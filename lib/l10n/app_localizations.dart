@@ -184,6 +184,108 @@ abstract class AppLocalizations {
   /// **'Deliver whole packages only'**
   String get wholePackagesOnly;
 
+  /// No description provided for @returnPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Return packages'**
+  String get returnPackages;
+
+  /// No description provided for @qtyToReturnPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages to return'**
+  String get qtyToReturnPackages;
+
+  /// No description provided for @wholePackagesReturnOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Return whole packages only'**
+  String get wholePackagesReturnOnly;
+
+  /// No description provided for @packagesDeliveredCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} delivered'**
+  String packagesDeliveredCount(String count);
+
+  /// No description provided for @noPackagesToReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'No delivered packages to return'**
+  String get noPackagesToReturn;
+
+  /// No description provided for @returnPackagesGoodsOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Returning goods reduces the order total. Cash refund to the customer is a separate step when you owe them.'**
+  String get returnPackagesGoodsOnlyHint;
+
+  /// No description provided for @returnCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Return credit'**
+  String get returnCredit;
+
+  /// No description provided for @netOrderTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Net order total'**
+  String get netOrderTotal;
+
+  /// No description provided for @cashRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash refunded'**
+  String get cashRefunded;
+
+  /// No description provided for @payableToCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Payable to customer'**
+  String get payableToCustomer;
+
+  /// No description provided for @recordCustomerRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund customer'**
+  String get recordCustomerRefund;
+
+  /// No description provided for @customerRefundRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer refund recorded'**
+  String get customerRefundRecorded;
+
+  /// No description provided for @issueCashRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue cash refund'**
+  String get issueCashRefund;
+
+  /// No description provided for @refundAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund amount'**
+  String get refundAmount;
+
+  /// No description provided for @refundAccountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an account for the cash refund'**
+  String get refundAccountRequired;
+
+  /// No description provided for @returnPackagesSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Return recorded'**
+  String get returnPackagesSuccess;
+
+  /// No description provided for @confirmReturnPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get confirmReturnPackages;
+
   /// No description provided for @salesTax.
   ///
   /// In en, this message translates to:
@@ -280,6 +382,12 @@ abstract class AppLocalizations {
   /// **'Receipts'**
   String get receiptsSection;
 
+  /// No description provided for @returnsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get returnsSection;
+
   /// No description provided for @deliveryDetails.
   ///
   /// In en, this message translates to:
@@ -291,6 +399,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Receipt details'**
   String get receiptDetails;
+
+  /// No description provided for @returnDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Return details'**
+  String get returnDetails;
 
   /// No description provided for @noDeliveriesYet.
   ///

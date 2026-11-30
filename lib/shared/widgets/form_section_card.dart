@@ -123,6 +123,8 @@ class FormPageScaffold extends StatelessWidget {
   final Color accentColor;
   final Widget body;
   final Widget? bottomBar;
+  final Widget? floatingActionButton;
+  final FloatingActionButtonLocation? floatingActionButtonLocation;
 
   const FormPageScaffold({
     super.key,
@@ -130,6 +132,8 @@ class FormPageScaffold extends StatelessWidget {
     required this.body,
     this.appBar,
     this.bottomBar,
+    this.floatingActionButton,
+    this.floatingActionButtonLocation,
   });
 
   @override
@@ -161,6 +165,8 @@ class FormPageScaffold extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: bottomBar,
+      floatingActionButton: floatingActionButton,
+      floatingActionButtonLocation: floatingActionButtonLocation,
     );
   }
 }

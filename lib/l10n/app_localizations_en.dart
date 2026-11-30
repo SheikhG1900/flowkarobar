@@ -53,6 +53,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wholePackagesOnly => 'Deliver whole packages only';
 
   @override
+  String get returnPackages => 'Return packages';
+
+  @override
+  String get qtyToReturnPackages => 'Packages to return';
+
+  @override
+  String get wholePackagesReturnOnly => 'Return whole packages only';
+
+  @override
+  String packagesDeliveredCount(String count) {
+    return '$count delivered';
+  }
+
+  @override
+  String get noPackagesToReturn => 'No delivered packages to return';
+
+  @override
+  String get returnPackagesGoodsOnlyHint =>
+      'Returning goods reduces the order total. Cash refund to the customer is a separate step when you owe them.';
+
+  @override
+  String get returnCredit => 'Return credit';
+
+  @override
+  String get netOrderTotal => 'Net order total';
+
+  @override
+  String get cashRefunded => 'Cash refunded';
+
+  @override
+  String get payableToCustomer => 'Payable to customer';
+
+  @override
+  String get recordCustomerRefund => 'Refund customer';
+
+  @override
+  String get customerRefundRecorded => 'Customer refund recorded';
+
+  @override
+  String get issueCashRefund => 'Issue cash refund';
+
+  @override
+  String get refundAmount => 'Refund amount';
+
+  @override
+  String get refundAccountRequired => 'Select an account for the cash refund';
+
+  @override
+  String get returnPackagesSuccess => 'Return recorded';
+
+  @override
+  String get confirmReturnPackages => 'Return';
+
+  @override
   String get salesTax => 'Sales tax';
 
   @override
@@ -101,10 +155,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receiptsSection => 'Receipts';
 
   @override
+  String get returnsSection => 'Returns';
+
+  @override
   String get deliveryDetails => 'Delivery details';
 
   @override
   String get receiptDetails => 'Receipt details';
+
+  @override
+  String get returnDetails => 'Return details';
 
   @override
   String get noDeliveriesYet => 'No deliveries yet';

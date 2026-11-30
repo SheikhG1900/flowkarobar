@@ -646,7 +646,12 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
     }
 
     final total = _total;
-    final payment = _parse(_paymentController).clamp(0, total).toDouble();
+    final decimals = ref.read(currencyDecimalPlacesProvider);
+    final payment = AmountFormatter.snapToRemainingIfRoundedEqual(
+      _parse(_paymentController),
+      total,
+      decimalPlaces: decimals,
+    );
     if (payment > 0 && _accountUuid == null) {
       ToastUtils.showErrorToast(context, ref, l10n.selectAccountForPayment);
       return;

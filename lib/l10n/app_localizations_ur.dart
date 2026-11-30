@@ -53,6 +53,60 @@ class AppLocalizationsUr extends AppLocalizations {
   String get wholePackagesOnly => 'صرف مکمل پیکج ڈیلیور کریں';
 
   @override
+  String get returnPackages => 'پیکج واپس کریں';
+
+  @override
+  String get qtyToReturnPackages => 'واپس کرنے کے پیکجز';
+
+  @override
+  String get wholePackagesReturnOnly => 'صرف مکمل پیکج واپس کریں';
+
+  @override
+  String packagesDeliveredCount(String count) {
+    return '$count ڈیلیور ہوئے';
+  }
+
+  @override
+  String get noPackagesToReturn => 'واپس کرنے کے لیے کوئی ڈیلیور پیکج نہیں';
+
+  @override
+  String get returnPackagesGoodsOnlyHint =>
+      'مال کی واپسی آرڈر کی کل رقم کم کرتی ہے۔ گاہک کو نقد رقم واپس کرنا الگ قدم ہے جب آپ کا ان پر واجب الادا ہو۔';
+
+  @override
+  String get returnCredit => 'واپسی کریڈٹ';
+
+  @override
+  String get netOrderTotal => 'خالص آرڈر کل';
+
+  @override
+  String get cashRefunded => 'نقد واپسی';
+
+  @override
+  String get payableToCustomer => 'گاہک کو واجب الادا';
+
+  @override
+  String get recordCustomerRefund => 'گاہک کو رقم واپس کریں';
+
+  @override
+  String get customerRefundRecorded => 'گاہک کی رقم واپسی ریکارڈ ہو گئی';
+
+  @override
+  String get issueCashRefund => 'نقد رقم واپس کریں';
+
+  @override
+  String get refundAmount => 'واپسی کی رقم';
+
+  @override
+  String get refundAccountRequired => 'نقد واپسی کے لیے اکاؤنٹ منتخب کریں';
+
+  @override
+  String get returnPackagesSuccess => 'واپسی ریکارڈ ہو گئی';
+
+  @override
+  String get confirmReturnPackages => 'واپس کریں';
+
+  @override
   String get salesTax => 'سیلز ٹیکس';
 
   @override
@@ -101,10 +155,16 @@ class AppLocalizationsUr extends AppLocalizations {
   String get receiptsSection => 'رسیدیں';
 
   @override
+  String get returnsSection => 'واپسیاں';
+
+  @override
   String get deliveryDetails => 'ڈیلیوری تفصیل';
 
   @override
   String get receiptDetails => 'رسید تفصیل';
+
+  @override
+  String get returnDetails => 'واپسی تفصیل';
 
   @override
   String get noDeliveriesYet => 'ابھی کوئی ڈیلیوری نہیں';

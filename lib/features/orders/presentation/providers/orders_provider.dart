@@ -97,6 +97,42 @@ final orderPaidAmountProvider =
   return ref.watch(ordersRepositoryProvider).getPaidAmountForOrder(orderUuid);
 });
 
+final orderReturnCreditProvider =
+    FutureProvider.family<double, String>((ref, orderUuid) {
+  return ref.watch(ordersRepositoryProvider).getReturnCreditForOrder(orderUuid);
+});
+
+final orderCashRefundedProvider =
+    FutureProvider.family<double, String>((ref, orderUuid) {
+  return ref
+      .watch(ordersRepositoryProvider)
+      .getCashRefundedForOrder(orderUuid);
+});
+
+final orderBalanceDueProvider =
+    FutureProvider.family<double, String>((ref, orderUuid) {
+  return ref.watch(ordersRepositoryProvider).getBalanceDueForOrder(orderUuid);
+});
+
+final orderPayableToCustomerProvider =
+    FutureProvider.family<double, String>((ref, orderUuid) {
+  return ref
+      .watch(ordersRepositoryProvider)
+      .getPayableToCustomerForOrder(orderUuid);
+});
+
+final orderReturnsStreamProvider =
+    StreamProvider.family<List<OrderReturn>, String>((ref, orderUuid) {
+  return ref.watch(ordersRepositoryProvider).watchReturnsForOrder(orderUuid);
+});
+
+final orderReturnViewsStreamProvider =
+    StreamProvider.family<List<OrderReturnView>, String>((ref, orderUuid) {
+  return ref
+      .watch(ordersRepositoryProvider)
+      .watchReturnViewsForOrder(orderUuid);
+});
+
 final orderPaymentsStreamProvider =
     StreamProvider.family<List<Transaction>, String>((ref, orderUuid) {
   return ref.watch(ordersRepositoryProvider).watchPaymentsForOrder(orderUuid);

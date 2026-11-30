@@ -19,6 +19,33 @@ class AmountFormatter {
     }
   }
 
+  /// Round [amount] to [decimalPlaces] (half away from zero via [toStringAsFixed]).
+  static double roundToDecimals(double amount, int decimalPlaces) {
+    if (!amount.isFinite) return 0;
+    final places = decimalPlaces < 0 ? 0 : decimalPlaces;
+    return double.parse(amount.toStringAsFixed(places));
+  }
+
+  /// When [amount] and [remaining] round to the same currency value, return the
+  /// exact [remaining] so a full payment clears the balance without exceeding it.
+  static double snapToRemainingIfRoundedEqual(
+    double amount,
+    double remaining, {
+    required int decimalPlaces,
+  }) {
+    if (!amount.isFinite) return 0;
+    final rem =
+        remaining.isFinite ? remaining.clamp(0, double.infinity).toDouble() : 0.0;
+    final roundedAmount = roundToDecimals(amount, decimalPlaces);
+    final roundedRemaining = roundToDecimals(rem, decimalPlaces);
+    if ((roundedAmount - roundedRemaining).abs() < 1e-9) {
+      return rem;
+    }
+    return roundToDecimals(amount, decimalPlaces)
+        .clamp(0, rem)
+        .toDouble();
+  }
+
   /// Format amount with proper comma separation and specified decimal places
   static String formatAmount(double amount, int decimalPlaces, {double scaleFactor = 1.0}) {
     final isNegative = amount < 0;

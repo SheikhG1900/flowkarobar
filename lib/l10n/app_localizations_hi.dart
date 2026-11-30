@@ -53,6 +53,60 @@ class AppLocalizationsHi extends AppLocalizations {
   String get wholePackagesOnly => 'केवल पूरे पैकेज डिलीवर करें';
 
   @override
+  String get returnPackages => 'पैकेज वापस करें';
+
+  @override
+  String get qtyToReturnPackages => 'वापस करने के पैकेज';
+
+  @override
+  String get wholePackagesReturnOnly => 'केवल पूरे पैकेज वापस करें';
+
+  @override
+  String packagesDeliveredCount(String count) {
+    return '$count डिलीवर हुए';
+  }
+
+  @override
+  String get noPackagesToReturn => 'वापस करने के लिए कोई डिलीवर पैकेज नहीं';
+
+  @override
+  String get returnPackagesGoodsOnlyHint =>
+      'माल वापसी ऑर्डर कुल घटाती है। ग्राहक को नकद रिफंड अलग कदम है जब आपका उन पर बकाया हो।';
+
+  @override
+  String get returnCredit => 'वापसी क्रेडिट';
+
+  @override
+  String get netOrderTotal => 'नेट ऑर्डर कुल';
+
+  @override
+  String get cashRefunded => 'नकद रिफंड';
+
+  @override
+  String get payableToCustomer => 'ग्राहक को देय';
+
+  @override
+  String get recordCustomerRefund => 'ग्राहक को रिफंड';
+
+  @override
+  String get customerRefundRecorded => 'ग्राहक रिफंड दर्ज हो गया';
+
+  @override
+  String get issueCashRefund => 'नकद रिफंड दें';
+
+  @override
+  String get refundAmount => 'रिफंड राशि';
+
+  @override
+  String get refundAccountRequired => 'नकद रिफंड के लिए खाता चुनें';
+
+  @override
+  String get returnPackagesSuccess => 'वापसी दर्ज हो गई';
+
+  @override
+  String get confirmReturnPackages => 'वापस करें';
+
+  @override
   String get salesTax => 'बिक्री कर';
 
   @override
@@ -101,10 +155,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String get receiptsSection => 'प्राप्तियाँ';
 
   @override
+  String get returnsSection => 'वापसी';
+
+  @override
   String get deliveryDetails => 'डिलीवरी विवरण';
 
   @override
   String get receiptDetails => 'प्राप्ति विवरण';
+
+  @override
+  String get returnDetails => 'वापसी विवरण';
 
   @override
   String get noDeliveriesYet => 'अभी कोई डिलीवरी नहीं';

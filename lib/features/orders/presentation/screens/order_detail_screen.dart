@@ -27,8 +27,8 @@ import 'package:flowpaisa/features/transactions/presentation/widgets/corner_badg
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/shared/widgets/entity_picker_sheet.dart';
+import 'package:flowpaisa/shared/widgets/app_floating_action_button.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
-import 'package:flowpaisa/shared/widgets/gradient_button.dart';
 import 'package:flowpaisa/shared/widgets/ltr_number_field.dart';
 import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
 
@@ -55,8 +55,172 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     ref.invalidate(orderDeliveriesStreamProvider(widget.orderUuid));
     ref.invalidate(orderReceiptsStreamProvider(widget.orderUuid));
     ref.invalidate(orderItemFulfillableQtyProvider(widget.orderUuid));
-    ref.invalidate(orderItemFulfillableQtyProvider(widget.orderUuid));
     ref.invalidate(saleOrderCatalogLineIssuesProvider(widget.orderUuid));
+    ref.invalidate(allReturnsStreamProvider);
+    ref.invalidate(orderReturnsStreamProvider(widget.orderUuid));
+    ref.invalidate(orderReturnViewsStreamProvider(widget.orderUuid));
+    ref.invalidate(orderReturnCreditProvider(widget.orderUuid));
+    ref.invalidate(orderCashRefundedProvider(widget.orderUuid));
+    ref.invalidate(orderBalanceDueProvider(widget.orderUuid));
+    ref.invalidate(orderPayableToCustomerProvider(widget.orderUuid));
+  }
+
+  Future<void> _openActionsDrawer(Order order) async {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isSale = order.orderType == orderTypeSale;
+    final typeColor = orderTypeColor(order.orderType);
+
+    final paid =
+        ref.read(orderPaidAmountProvider(order.uuid)).value ?? 0.0;
+    final returnCredit =
+        ref.read(orderReturnCreditProvider(order.uuid)).value ?? 0.0;
+    final balance = ref.read(orderBalanceDueProvider(order.uuid)).value ??
+        (order.totalAmount - returnCredit - paid)
+            .clamp(0, double.infinity)
+            .toDouble();
+    final payableToCustomer =
+        ref.read(orderPayableToCustomerProvider(order.uuid)).value ?? 0.0;
+    final groups = isSale
+        ? (ref.read(orderLineGroupsStreamProvider(order.uuid)).value ??
+            const <OrderLineGroup>[])
+        : const <OrderLineGroup>[];
+
+    final canPay = balance > 1e-9;
+    final canRefundCustomer = isSale && payableToCustomer > 1e-9;
+    final canDeliver = order.deliveryStatus != 'DELIVERED' &&
+        order.deliveryStatus != 'CANCELLED';
+    final canReturnPackages =
+        isSale && groups.any((g) => g.deliveredPackageQty > 1e-9);
+
+    final contacts = ref.read(contactsListProvider).value ?? const <Contact>[];
+    final contact =
+        contacts.where((c) => c.uuid == order.contactUuid).firstOrNull;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.onSurfaceVariant
+                              .withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: typeColor.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Icons.bolt_outlined,
+                              color: typeColor, size: 20),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          l10n.sectionActions,
+                          style: theme.textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    if (canPay) ...[
+                      _OrderActionTile(
+                        icon: Icons.payments_outlined,
+                        color: isSale
+                            ? AppColors.receivableColor
+                            : AppColors.payableColor,
+                        label: l10n.recordPayment,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _recordPayment(order, balance);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (canRefundCustomer) ...[
+                      _OrderActionTile(
+                        icon: Icons.outbox_outlined,
+                        color: AppColors.payableColor,
+                        label: l10n.recordCustomerRefund,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _recordCustomerRefund(order, payableToCustomer);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (canDeliver) ...[
+                      _OrderActionTile(
+                        icon: Icons.local_shipping_outlined,
+                        color: typeColor,
+                        label: isSale
+                            ? l10n.deliverShipment
+                            : l10n.receiveShipment,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _markDelivered(order);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (canReturnPackages) ...[
+                      _OrderActionTile(
+                        icon: Icons.assignment_return_outlined,
+                        color: AppColors.expenseColor,
+                        label: l10n.returnPackages,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _returnPackages(order);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    _OrderActionTile(
+                      icon: Icons.share_outlined,
+                      color: theme.colorScheme.primary,
+                      label: l10n.shareInvoice,
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        _shareInvoice(order, contact);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _recordPayment(Order order, double balance) async {
@@ -73,13 +237,21 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
     setState(() => _busy = true);
     try {
-      await ref.read(ordersRepositoryProvider).recordOrderPayment(
-            orderUuid: order.uuid,
-            amount: result.amount,
-            accountUuid: result.accountUuid,
-            date: result.date,
-            description: result.description,
-          );
+      final repo = ref.read(ordersRepositoryProvider);
+      final decimals = ref.read(currencyDecimalPlacesProvider);
+      final maxAllowed = await repo.maxPayableAmountForOrder(order.uuid);
+      final amount = AmountFormatter.snapToRemainingIfRoundedEqual(
+        result.amount,
+        maxAllowed,
+        decimalPlaces: decimals,
+      );
+      await repo.recordOrderPayment(
+        orderUuid: order.uuid,
+        amount: amount,
+        accountUuid: result.accountUuid,
+        date: result.date,
+        description: result.description,
+      );
       _refresh();
       if (!mounted) return;
       ToastUtils.showSuccessToast(context, ref, l10n.paymentRecorded);
@@ -272,10 +444,20 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
     setState(() => _busy = true);
     try {
+      final decimals = ref.read(currencyDecimalPlacesProvider);
+      final freshMax = await repo.maxPayableAmountForOrder(
+        order.uuid,
+        excludingPaymentUuid: payment.uuid,
+      );
+      final amount = AmountFormatter.snapToRemainingIfRoundedEqual(
+        result.amount,
+        freshMax,
+        decimalPlaces: decimals,
+      );
       await repo.updateOrderPayment(
         orderUuid: order.uuid,
         paymentUuid: payment.uuid,
-        amount: result.amount,
+        amount: amount,
         accountUuid: result.accountUuid,
         date: result.date,
         description: result.description,
@@ -432,6 +614,88 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     }
   }
 
+  Future<void> _returnPackages(Order order) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (order.orderType != orderTypeSale) return;
+
+    final groups =
+        await ref.read(orderLineGroupsStreamProvider(order.uuid).future);
+    if (!mounted) return;
+
+    final result = await showModalBottomSheet<_ReturnPackagesResult>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _ReturnPackagesSheet(
+        order: order,
+        groups: groups,
+      ),
+    );
+    if (result == null || !result.hasWork || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      final repo = ref.read(ordersRepositoryProvider);
+      for (final pkg in result.packages) {
+        await repo.returnSalePackages(
+          orderUuid: order.uuid,
+          groupUuid: pkg.groupUuid,
+          packageQty: pkg.packageQty,
+          notes: result.notes,
+        );
+      }
+      _refresh();
+      if (!mounted) return;
+      ToastUtils.showSuccessToast(context, ref, l10n.returnPackagesSuccess);
+    } catch (e) {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, l10n.errorOccurred(e.toString()));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _recordCustomerRefund(Order order, double payable) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (payable <= 1e-9) return;
+
+    final result = await showDialog<_PaymentResult>(
+      context: context,
+      builder: (context) => _PaymentDialog(
+        title: l10n.recordCustomerRefund,
+        initialAmount: payable,
+        maxAmount: payable,
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      final repo = ref.read(ordersRepositoryProvider);
+      final decimals = ref.read(currencyDecimalPlacesProvider);
+      final maxPayable = await repo.getPayableToCustomerForOrder(order.uuid);
+      final amount = AmountFormatter.snapToRemainingIfRoundedEqual(
+        result.amount,
+        maxPayable,
+        decimalPlaces: decimals,
+      );
+      await repo.recordOrderRefund(
+        orderUuid: order.uuid,
+        amount: amount,
+        accountUuid: result.accountUuid,
+        date: result.date,
+        description: result.description,
+      );
+      _refresh();
+      if (!mounted) return;
+      ToastUtils.showSuccessToast(context, ref, l10n.customerRefundRecorded);
+    } catch (e) {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, l10n.errorOccurred(e.toString()));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _recordRelatedCost(Order order) async {
     final l10n = AppLocalizations.of(context)!;
     final result = await showDialog<_CostResult>(
@@ -537,6 +801,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       orElse: () => Theme.of(context).colorScheme.primary,
     );
 
+    final order = orderAsync.asData?.value;
+
     return FormPageScaffold(
       accentColor: typeColor,
       appBar: AppBar(
@@ -546,6 +812,16 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
+      floatingActionButton: order == null
+          ? null
+          : AppFloatingActionButton(
+              heroTag: 'order-detail-actions-${order.uuid}',
+              tooltip: l10n.sectionActions,
+              backgroundColor: typeColor,
+              foregroundColor: Colors.white,
+              onPressed: _busy ? null : () => _openActionsDrawer(order),
+              child: const Icon(Icons.bolt_outlined),
+            ),
       body: orderAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(l10n.errorOccurred(e.toString()))),
@@ -595,15 +871,23 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             .length ??
         0;
     final paid = ref.watch(orderPaidAmountProvider(order.uuid)).value ?? 0.0;
+    final returnCredit =
+        ref.watch(orderReturnCreditProvider(order.uuid)).value ?? 0.0;
+    final cashRefunded =
+        ref.watch(orderCashRefundedProvider(order.uuid)).value ?? 0.0;
     final balance =
-        (order.totalAmount - paid).clamp(0, double.infinity).toDouble();
+        ref.watch(orderBalanceDueProvider(order.uuid)).value ??
+            (order.totalAmount - returnCredit - paid)
+                .clamp(0, double.infinity)
+                .toDouble();
+    final payableToCustomer =
+        ref.watch(orderPayableToCustomerProvider(order.uuid)).value ?? 0.0;
 
-    final canPay = order.paymentStatus != 'PAID' && balance > 0;
-    final canDeliver = order.deliveryStatus != 'DELIVERED' &&
-        order.deliveryStatus != 'CANCELLED';
+    final canRefundCustomer = isSale && payableToCustomer > 1e-9;
+    final returnsAsync = ref.watch(orderReturnViewsStreamProvider(order.uuid));
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
       children: [
         if (isSale && invalidCatalogCount > 0)
           Padding(
@@ -802,6 +1086,44 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             ),
           ],
         ),
+        if (isSale)
+          FormSectionCard(
+            title: l10n.returnsSection,
+            icon: Icons.assignment_return_outlined,
+            accentColor: AppColors.expenseColor,
+            children: [
+              returnsAsync.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (e, _) => Text(l10n.errorOccurred(e.toString())),
+                data: (returns) {
+                  if (returns.isEmpty) {
+                    return Text(
+                      l10n.noReturnsYet,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (var i = 0; i < returns.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 8),
+                        _ReturnTile(
+                          returnView: returns[i],
+                          accent: AppColors.expenseColor,
+                          dateFormat: dateFormat,
+                          ref: ref,
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
         FormSectionCard(
           title: l10n.sectionSummary,
           icon: Icons.receipt_long_outlined,
@@ -848,21 +1170,53 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               color: typeColor,
               bold: true,
             ),
+            if (returnCredit > 1e-9)
+              _AmountRow(
+                label: l10n.returnCredit,
+                value: -returnCredit,
+                ref: ref,
+                color: AppColors.expenseColor,
+              ),
+            if (returnCredit > 1e-9)
+              _AmountRow(
+                label: l10n.netOrderTotal,
+                value: (order.totalAmount - returnCredit)
+                    .clamp(0, double.infinity)
+                    .toDouble(),
+                ref: ref,
+                muted: true,
+              ),
             _AmountRow(
               label: l10n.paid,
               value: paid,
               ref: ref,
               color: AppColors.success,
             ),
-            _AmountRow(
-              label: l10n.balanceDue,
-              value: balance,
-              ref: ref,
-              color: isSale
-                  ? AppColors.receivableColor
-                  : AppColors.payableColor,
-              bold: true,
-            ),
+            if (cashRefunded > 1e-9)
+              _AmountRow(
+                label: l10n.cashRefunded,
+                value: -cashRefunded,
+                ref: ref,
+                color: AppColors.expenseColor,
+              ),
+            if (balance > 1e-9)
+              _AmountRow(
+                label: l10n.balanceDue,
+                value: balance,
+                ref: ref,
+                color: isSale
+                    ? AppColors.receivableColor
+                    : AppColors.payableColor,
+                bold: true,
+              ),
+            if (canRefundCustomer)
+              _AmountRow(
+                label: l10n.payableToCustomer,
+                value: payableToCustomer,
+                ref: ref,
+                color: AppColors.payableColor,
+                bold: true,
+              ),
           ],
         ),
         FormSectionCard(
@@ -972,47 +1326,61 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             ),
           ],
         ),
-        FormSectionCard(
-          title: l10n.sectionActions,
-          icon: Icons.bolt_outlined,
-          accentColor: typeColor,
+      ],
+    );
+  }
+}
+
+class _OrderActionTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+  final VoidCallback onTap;
+
+  const _OrderActionTile({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          border: Border.all(color: theme.dividerColor),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
           children: [
-            if (canPay)
-              GradientButton(
-                label: l10n.recordPayment,
-                icon: Icons.payments_outlined,
-                isLoading: _busy,
-                width: double.infinity,
-                gradient: AppColors.getPrimaryGradient(
-                  isSale
-                      ? AppColors.receivableColor
-                      : AppColors.payableColor,
-                ),
-                onPressed:
-                    _busy ? null : () => _recordPayment(order, balance),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
               ),
-            if (canDeliver)
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                onPressed: _busy ? null : () => _markDelivered(order),
-                icon: const Icon(Icons.local_shipping_outlined),
-                label: Text(
-                  isSale ? l10n.deliverShipment : l10n.receiveShipment,
-                ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-              onPressed: _busy ? null : () => _shareInvoice(order, contact),
-              icon: const Icon(Icons.share_outlined),
-              label: Text(l10n.shareInvoice),
+            ),
+            Icon(
+              Icons.chevron_right,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -1869,6 +2237,225 @@ class _ShipmentTile extends StatelessWidget {
   }
 }
 
+class _ReturnTile extends StatelessWidget {
+  final OrderReturnView returnView;
+  final Color accent;
+  final String dateFormat;
+  final WidgetRef ref;
+
+  const _ReturnTile({
+    required this.returnView,
+    required this.accent,
+    required this.dateFormat,
+    required this.ref,
+  });
+
+  void _openDetails(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final dateText = AppDateFormatter.formatDate(
+      returnView.at,
+      pattern: dateFormat,
+    );
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l10n.returnDetails,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  returnView.returnNumber,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  dateText,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                ),
+                if (returnView.notes != null &&
+                    returnView.notes!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    returnView.notes!.trim(),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ],
+                const SizedBox(height: 10),
+                _AmountRow(
+                  label: l10n.returnCredit,
+                  value: returnView.creditAmount,
+                  ref: ref,
+                  color: accent,
+                  bold: true,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.items,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (returnView.lines.isEmpty)
+                  Text(
+                    l10n.noProductsYet,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                  )
+                else
+                  for (var i = 0; i < returnView.lines.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              returnView.lines[i].productName,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            [
+                              AmountFormatter.formatQuantity(
+                                returnView.lines[i].quantity,
+                              ),
+                              if (returnView.lines[i].unit.trim().isNotEmpty)
+                                returnView.lines[i].unit,
+                            ].join(' '),
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: accent,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final dateText = AppDateFormatter.formatDate(
+      returnView.at,
+      pattern: dateFormat,
+    );
+    final qtyText = AmountFormatter.formatQuantity(returnView.totalQuantity);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openDetails(context),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest
+                .withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: accent.withValues(alpha: 0.22)),
+          ),
+          child: Row(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: Icon(
+                      Icons.assignment_return_outlined,
+                      size: 18,
+                      color: accent,
+                    ),
+                  ),
+                  if (returnView.isNotSynced)
+                    const Positioned(
+                      right: -4,
+                      top: -4,
+                      child: PendingSyncCornerBadge(iconSize: 10),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      returnView.returnNumber,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$dateText · ${l10n.shipmentLineCount(
+                        returnView.lines.length.toString(),
+                        qtyText,
+                      )}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: muted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                formatOrderAmount(ref, returnView.creditAmount),
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: accent,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Icon(Icons.chevron_right, size: 20, color: muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PaymentTile extends StatelessWidget {
   final Transaction payment;
   final Account? account;
@@ -2243,12 +2830,34 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
   late final TextEditingController _descriptionController;
   String? _accountUuid;
   late DateTime _date;
+  late final int _decimalPlaces;
+  /// Exact remaining balance (unrounded) — used when snapping a full payment.
+  late final double _exactMaxAmount;
+  /// Currency-rounded remaining for display / validation.
+  late final double _displayMaxAmount;
 
   @override
   void initState() {
     super.initState();
+    _decimalPlaces = ref.read(currencyDecimalPlacesProvider);
+    _exactMaxAmount = widget.maxAmount.isFinite
+        ? widget.maxAmount.clamp(0, double.infinity).toDouble()
+        : 0;
+    _displayMaxAmount = AmountFormatter.roundToDecimals(
+      _exactMaxAmount,
+      _decimalPlaces,
+    );
+    final snappedInitial = AmountFormatter.snapToRemainingIfRoundedEqual(
+      widget.initialAmount,
+      _exactMaxAmount,
+      decimalPlaces: _decimalPlaces,
+    );
+    final displayInitial = AmountFormatter.roundToDecimals(
+      snappedInitial,
+      _decimalPlaces,
+    );
     _amountController = TextEditingController(
-      text: AmountFormatter.formatQuantity(widget.initialAmount),
+      text: displayInitial.toStringAsFixed(_decimalPlaces),
     );
     _descriptionController = TextEditingController(
       text: widget.initialDescription?.trim() ?? '',
@@ -2278,11 +2887,21 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     if (_accountUuid == null) return;
+    final parsed = double.tryParse(_amountController.text.trim());
+    if (parsed == null) return;
+    // Full settlement: if rounded input equals rounded remaining, store the
+    // exact remaining so the payment never exceeds the raw balance.
+    final amount = AmountFormatter.snapToRemainingIfRoundedEqual(
+      parsed,
+      _exactMaxAmount,
+      decimalPlaces: _decimalPlaces,
+    );
+    if (amount <= 0) return;
     final desc = _descriptionController.text.trim();
     Navigator.pop(
       context,
       _PaymentResult(
-        double.parse(_amountController.text.trim()),
+        amount,
         _accountUuid!,
         _date,
         desc.isEmpty ? null : desc,
@@ -2300,7 +2919,7 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
       ref.watch(currencySymbolProvider),
       isRtl: isRtl,
     );
-    final maxLabel = formatOrderAmount(ref, widget.maxAmount);
+    final maxLabel = formatOrderAmount(ref, _displayMaxAmount);
 
     return AlertDialog(
       title: Text(widget.title),
@@ -2327,7 +2946,11 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
                   if (number == null || number <= 0) {
                     return l10n.amountGreaterThanZero;
                   }
-                  if (number > widget.maxAmount + 0.001) {
+                  final rounded = AmountFormatter.roundToDecimals(
+                    number,
+                    _decimalPlaces,
+                  );
+                  if (rounded > _displayMaxAmount + 1e-9) {
                     return l10n.paymentExceedsBalance(maxLabel);
                   }
                   return null;
@@ -3215,6 +3838,367 @@ class _CostDialogState extends ConsumerState<_CostDialog> {
         ),
         FilledButton(onPressed: _submit, child: Text(l10n.save)),
       ],
+    );
+  }
+}
+
+class _ReturnPackagesResult {
+  final List<({String groupUuid, double packageQty})> packages;
+  final String? notes;
+
+  const _ReturnPackagesResult({
+    required this.packages,
+    this.notes,
+  });
+
+  bool get hasWork => packages.isNotEmpty;
+}
+
+class _ReturnPackagesSheet extends ConsumerStatefulWidget {
+  final Order order;
+  final List<OrderLineGroup> groups;
+
+  const _ReturnPackagesSheet({
+    required this.order,
+    required this.groups,
+  });
+
+  @override
+  ConsumerState<_ReturnPackagesSheet> createState() =>
+      _ReturnPackagesSheetState();
+}
+
+class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
+  late final Map<String, TextEditingController> _pkgByGroup;
+  late final TextEditingController _notesController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pkgByGroup = {};
+    for (final g in widget.groups) {
+      if (g.deliveredPackageQty <= 1e-9) continue;
+      _pkgByGroup[g.uuid] = TextEditingController(
+        text: AmountFormatter.formatQuantity(g.deliveredPackageQty),
+      );
+    }
+    _notesController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    for (final c in _pkgByGroup.values) {
+      c.dispose();
+    }
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final packages = <({String groupUuid, double packageQty})>[];
+    final byId = {for (final g in widget.groups) g.uuid: g};
+    for (final entry in _pkgByGroup.entries) {
+      final raw = double.tryParse(entry.value.text.trim()) ?? 0;
+      if (raw <= 1e-9) continue;
+      final whole = raw.roundToDouble();
+      final g = byId[entry.key];
+      final open = g?.deliveredPackageQty ?? 0;
+      final qty = whole.clamp(0, open).toDouble();
+      if (qty > 1e-9) {
+        packages.add((groupUuid: entry.key, packageQty: qty));
+      }
+    }
+    if (packages.isEmpty) return;
+    final notes = _notesController.text.trim();
+    Navigator.pop(
+      context,
+      _ReturnPackagesResult(
+        packages: packages,
+        notes: notes.isEmpty ? null : notes,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final accent = AppColors.expenseColor;
+    final creditPreview = _creditPreview();
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.returnPackages,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.returnPackagesGoodsOnlyHint,
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.wholePackagesReturnOnly,
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+              const SizedBox(height: 12),
+              if (_pkgByGroup.isEmpty)
+                Text(
+                  l10n.noPackagesToReturn,
+                  style: theme.textTheme.bodyMedium,
+                )
+              else ...[
+                for (final entry in _pkgByGroup.entries)
+                  _buildPackageCard(
+                    entry: entry,
+                    accent: accent,
+                    muted: muted,
+                    l10n: l10n,
+                    theme: theme,
+                  ),
+                if (creditPreview > 1e-9) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '${l10n.returnCredit}: ${formatOrderAmount(ref, creditPreview)}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: accent,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _notesController,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: l10n.notesLabel,
+                    filled: true,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: _submit,
+                  icon: const Icon(Icons.assignment_return_outlined),
+                  label: Text(l10n.confirmReturnPackages),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    backgroundColor: accent,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  double _creditPreview() {
+    var total = 0.0;
+    final byId = {for (final g in widget.groups) g.uuid: g};
+    for (final entry in _pkgByGroup.entries) {
+      final qty = (double.tryParse(entry.value.text.trim()) ?? 0)
+          .roundToDouble()
+          .clamp(0, double.infinity)
+          .toDouble();
+      if (qty <= 1e-9) continue;
+      final g = byId[entry.key];
+      if (g == null) continue;
+      final use = qty.clamp(0, g.deliveredPackageQty).toDouble();
+      total += (g.discountedUnitPrice ?? g.unitPrice) * use;
+    }
+    return total;
+  }
+
+  Widget _buildPackageCard({
+    required MapEntry<String, TextEditingController> entry,
+    required Color accent,
+    required Color muted,
+    required AppLocalizations l10n,
+    required ThemeData theme,
+  }) {
+    final group =
+        widget.groups.where((g) => g.uuid == entry.key).firstOrNull;
+    if (group == null) return const SizedBox.shrink();
+    final open = group.deliveredPackageQty;
+    final qty = double.tryParse(entry.value.text.trim()) ?? 0;
+    final unitLabel = group.unit.trim().isEmpty
+        ? l10n.bundlePackage
+        : group.unit.trim();
+
+    void setPkg(double next) {
+      final clamped = next.clamp(0, open).toDouble();
+      entry.value.text =
+          clamped <= 0 ? '' : AmountFormatter.formatQuantity(clamped);
+      setState(() {});
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.07),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent.withValues(alpha: 0.28)),
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 3,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.75),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.inventory_2_outlined,
+                            size: 16, color: accent),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                group.nameSnapshot,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                l10n.packagesDeliveredCount(
+                                  AmountFormatter.formatQuantity(open),
+                                ),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: muted,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surface
+                                .withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color:
+                                  theme.dividerColor.withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                onPressed:
+                                    qty <= 0 ? null : () => setPkg(qty - 1),
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints(
+                                  minWidth: 36,
+                                  minHeight: 40,
+                                ),
+                                icon: const Icon(Icons.remove, size: 18),
+                              ),
+                              SizedBox(
+                                width: 56,
+                                child: LtrNumberField(
+                                  controller: entry.value,
+                                  textAlign: TextAlign.center,
+                                  decoration: const InputDecoration(
+                                    isDense: true,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    filled: false,
+                                    contentPadding:
+                                        EdgeInsets.symmetric(vertical: 8),
+                                    hintText: '0',
+                                  ),
+                                  onChanged: (_) {
+                                    final parsed = double.tryParse(
+                                      entry.value.text.trim(),
+                                    );
+                                    if (parsed != null &&
+                                        parsed > open + 1e-9) {
+                                      setPkg(open);
+                                    } else {
+                                      setState(() {});
+                                    }
+                                  },
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: qty + 1e-9 >= open
+                                    ? null
+                                    : () => setPkg(qty + 1),
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints(
+                                  minWidth: 36,
+                                  minHeight: 40,
+                                ),
+                                icon: const Icon(Icons.add, size: 18),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Text(
+                          '${AmountFormatter.formatQuantity(open)} $unitLabel',
+                          style: theme.textTheme.labelSmall
+                              ?.copyWith(color: muted),
+                        ),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: qty + 1e-9 >= open
+                              ? null
+                              : () => setPkg(open),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(l10n.fillOpenQuantity),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -65,6 +65,111 @@ class OrdersRepository {
     return sum;
   }
 
+  /// Commercial credit from goods returns (not cash). Sum of [OrderReturns.totalRefundAmount].
+  Future<double> getReturnCreditForOrder(String orderUuid) async {
+    final sum = await (_db.selectOnly(_db.orderReturns)
+          ..addColumns([_db.orderReturns.totalRefundAmount.sum()])
+          ..where(_db.orderReturns.orderUuid.equals(orderUuid) &
+              _db.orderReturns.isDeleted.equals(false)))
+        .getSingle()
+        .then(
+            (row) => row.read(_db.orderReturns.totalRefundAmount.sum()) ?? 0.0);
+    return sum;
+  }
+
+  /// Cash already paid out as refunds on this order.
+  /// Sale: non-cost [CASH_OUT]. Purchase: non-cost [CASH_IN] (supplier refund received).
+  Future<double> getCashRefundedForOrder(String orderUuid) async {
+    final order = await getOrder(orderUuid);
+    if (order == null) return 0;
+    final refundType = order.orderType == 'SALE' ? 'CASH_OUT' : 'CASH_IN';
+    final sum = await (_db.selectOnly(_db.transactions)
+          ..addColumns([_db.transactions.amount.sum()])
+          ..where(_db.transactions.orderUuid.equals(orderUuid) &
+              _db.transactions.type.equals(refundType) &
+              _db.transactions.isOrderCost.equals(false) &
+              _db.transactions.isDeleted.equals(false)))
+        .getSingle()
+        .then((row) => row.read(_db.transactions.amount.sum()) ?? 0.0);
+    return sum;
+  }
+
+  /// Invoice total after goods-return credits.
+  Future<double> getEffectiveOrderTotal(String orderUuid) async {
+    final order = await getOrder(orderUuid);
+    if (order == null) return 0;
+    final credit = await getReturnCreditForOrder(orderUuid);
+    return (order.totalAmount - credit).clamp(0, double.infinity).toDouble();
+  }
+
+  /// Amount still owed by the customer (sale) / to the supplier (purchase).
+  Future<double> getBalanceDueForOrder(String orderUuid) async {
+    final paid = await getPaidAmountForOrder(orderUuid);
+    final effective = await getEffectiveOrderTotal(orderUuid);
+    return (effective - paid).clamp(0, double.infinity).toDouble();
+  }
+
+  /// Net cash still payable to the customer after returns (sale only).
+  /// `paid − cashRefunded − effectiveTotal`.
+  Future<double> getPayableToCustomerForOrder(String orderUuid) async {
+    final order = await getOrder(orderUuid);
+    if (order == null || order.orderType != 'SALE') return 0;
+    final paid = await getPaidAmountForOrder(orderUuid);
+    final refunded = await getCashRefundedForOrder(orderUuid);
+    final effective = await getEffectiveOrderTotal(orderUuid);
+    return (paid - refunded - effective).clamp(0, double.infinity).toDouble();
+  }
+
+  Stream<List<OrderReturn>> watchReturnsForOrder(String orderUuid) {
+    return (_db.select(_db.orderReturns)
+          ..where((r) =>
+              r.orderUuid.equals(orderUuid) & r.isDeleted.equals(false))
+          ..orderBy([(r) => OrderingTerm.desc(r.date)]))
+        .watch();
+  }
+
+  /// Sale/purchase return history (newest first) with product lines.
+  Stream<List<OrderReturnView>> watchReturnViewsForOrder(String orderUuid) {
+    return watchReturnsForOrder(orderUuid).asyncMap((returns) async {
+      if (returns.isEmpty) return const <OrderReturnView>[];
+      final result = <OrderReturnView>[];
+      for (final ret in returns) {
+        final lines = await (_db.select(_db.orderReturnItems)
+              ..where((l) =>
+                  l.returnUuid.equals(ret.uuid) &
+                  l.isDeleted.equals(false)))
+            .get();
+        final productUuids = lines.map((l) => l.productUuid).toSet().toList();
+        final products = productUuids.isEmpty
+            ? const <Product>[]
+            : await (_db.select(_db.products)
+                  ..where((p) => p.uuid.isIn(productUuids)))
+                .get();
+        final nameById = {for (final p in products) p.uuid: p.name};
+        final unitById = {for (final p in products) p.uuid: p.unit};
+        result.add(
+          OrderReturnView(
+            uuid: ret.uuid,
+            returnNumber: ret.returnNumber,
+            at: ret.date,
+            creditAmount: ret.totalRefundAmount,
+            notes: ret.notes,
+            isNotSynced: ret.isNotSynced,
+            lines: [
+              for (final line in lines)
+                OrderReturnLineView(
+                  productName: nameById[line.productUuid] ?? line.productUuid,
+                  quantity: line.quantity,
+                  unit: unitById[line.productUuid] ?? '',
+                ),
+            ],
+          ),
+        );
+      }
+      return result;
+    });
+  }
+
   /// Customer/supplier payments linked to this order (excludes related costs).
   Stream<List<Transaction>> watchPaymentsForOrder(String orderUuid) {
     return (_db.select(_db.orders)
@@ -161,10 +266,12 @@ class OrdersRepository {
     if (order == null) return;
 
     final paid = await getPaidAmountForOrder(orderUuid);
-    final status = paid <= 0
-        ? 'UNPAID'
-        : paid + 0.001 >= order.totalAmount
-            ? 'PAID'
+    final effective = await getEffectiveOrderTotal(orderUuid);
+    final balanceDue = (effective - paid).clamp(0, double.infinity).toDouble();
+    final status = balanceDue <= 0.001
+        ? 'PAID'
+        : paid <= 0
+            ? 'UNPAID'
             : 'PARTIALLY_PAID';
 
     await (_db.update(_db.orders)..where((o) => o.uuid.equals(orderUuid)))
@@ -177,7 +284,7 @@ class OrdersRepository {
     );
   }
 
-  /// Remaining amount that can still be allocated to this order.
+  /// Remaining amount that can still be allocated to this order (after return credits).
   /// When [excludingPaymentUuid] is set (correction), that payment's amount
   /// is treated as available again.
   Future<double> maxPayableAmountForOrder(
@@ -187,6 +294,7 @@ class OrdersRepository {
     final order = await getOrder(orderUuid);
     if (order == null) return 0;
     final paid = await getPaidAmountForOrder(orderUuid);
+    final effective = await getEffectiveOrderTotal(orderUuid);
     var excluded = 0.0;
     if (excludingPaymentUuid != null) {
       final tx = await (_db.select(_db.transactions)
@@ -198,9 +306,71 @@ class OrdersRepository {
           .getSingleOrNull();
       excluded = tx?.amount ?? 0;
     }
-    return (order.totalAmount - (paid - excluded))
+    return (effective - (paid - excluded))
         .clamp(0, double.infinity)
         .toDouble();
+  }
+
+  /// If [amount] is within 0.01 of [remaining] (currency rounding dust), use
+  /// exact [remaining]; otherwise require amount ≤ remaining.
+  double _clampPaymentToRemaining(double amount, double remaining) {
+    if (amount <= remaining + 1e-9) return amount;
+    if (amount - remaining <= 0.01 + 1e-9) return remaining;
+    throw StateError(
+      'Payment exceeds remaining balance ($remaining)',
+    );
+  }
+
+  /// Pay cash refund to customer (sale). Amount capped at [getPayableToCustomerForOrder].
+  Future<void> recordOrderRefund({
+    required String orderUuid,
+    required double amount,
+    required String accountUuid,
+    DateTime? date,
+    String? description,
+  }) async {
+    if (amount <= 0) {
+      throw ArgumentError('Refund amount must be greater than zero');
+    }
+    await _db.transaction(() async {
+      final order = await getOrder(orderUuid);
+      if (order == null) return;
+      if (order.orderType != 'SALE') {
+        throw StateError('Cash refund-to-customer is only for sale orders');
+      }
+
+      final maxAllowed = await getPayableToCustomerForOrder(orderUuid);
+      final payAmount = () {
+        if (amount <= maxAllowed + 1e-9) return amount;
+        if (amount - maxAllowed <= 0.01 + 1e-9) return maxAllowed;
+        throw StateError(
+          'Refund exceeds payable to customer ($maxAllowed)',
+        );
+      }();
+
+      final when = date ?? DateTime.now();
+      final trimmed = description?.trim();
+      final desc = (trimmed != null && trimmed.isNotEmpty)
+          ? trimmed
+          : 'Refund for ${order.orderNumber}';
+
+      await _db.into(_db.transactions).insert(
+            TransactionsCompanion.insert(
+              uuid: const Uuid().v4(),
+              amount: payAmount,
+              type: 'CASH_OUT',
+              contactUuid: Value(order.contactUuid),
+              orderUuid: Value(orderUuid),
+              description: Value(desc),
+              date: when,
+              accountUuid: Value(accountUuid),
+              processedDate: Value(when),
+              isNotSynced: const Value(true),
+            ),
+          );
+
+      await _refreshOrderPaymentStatus(orderUuid);
+    });
   }
 
   Future<void> recordOrderPayment({
@@ -218,11 +388,7 @@ class OrdersRepository {
       if (order == null) return;
 
       final maxAllowed = await maxPayableAmountForOrder(orderUuid);
-      if (amount > maxAllowed + 0.001) {
-        throw StateError(
-          'Payment exceeds remaining balance ($maxAllowed)',
-        );
-      }
+      final payAmount = _clampPaymentToRemaining(amount, maxAllowed);
 
       final isSale = order.orderType == 'SALE';
       final when = date ?? DateTime.now();
@@ -235,7 +401,7 @@ class OrdersRepository {
       await _db.into(_db.transactions).insert(
             TransactionsCompanion.insert(
               uuid: const Uuid().v4(),
-              amount: amount,
+              amount: payAmount,
               type: isSale ? 'CASH_IN' : 'CASH_OUT',
               contactUuid: Value(order.contactUuid),
               orderUuid: Value(orderUuid),
@@ -284,11 +450,7 @@ class OrdersRepository {
         orderUuid,
         excludingPaymentUuid: paymentUuid,
       );
-      if (amount > maxAllowed + 0.001) {
-        throw StateError(
-          'Payment exceeds remaining balance ($maxAllowed)',
-        );
-      }
+      final payAmount = _clampPaymentToRemaining(amount, maxAllowed);
 
       final when = date ?? payment.date;
       final trimmed = description?.trim();
@@ -296,7 +458,7 @@ class OrdersRepository {
             ..where((t) => t.uuid.equals(paymentUuid)))
           .write(
         TransactionsCompanion(
-          amount: Value(amount),
+          amount: Value(payAmount),
           accountUuid: Value(accountUuid),
           date: Value(when),
           processedDate: Value(when),
@@ -1235,13 +1397,15 @@ class OrdersRepository {
   // Returns & Refunds
   // ==========================================
 
-  /// Returns whole packages for a sale bundle group (stock restore + refund line).
-  /// Refund amount defaults to [packageQty] × group discounted package price.
+  /// Returns whole packages for a sale bundle group (stock restore + order credit).
+  /// Commercial credit defaults to [packageQty] × group discounted package price.
+  /// Does **not** pay cash — use [recordOrderRefund] for payable-to-customer.
   Future<void> returnSalePackages({
     required String orderUuid,
     required String groupUuid,
     required double packageQty,
-    required String? accountUuid,
+    @Deprecated('Cash is settled via recordOrderRefund; ignored here')
+    String? accountUuid,
     DateTime? date,
     String? notes,
     double? refundAmountOverride,
@@ -1330,6 +1494,8 @@ class OrdersRepository {
         );
       }
 
+      // Goods return only: commercial credit on the return row.
+      // Cash payout is a separate [recordOrderRefund] against payable-to-customer.
       await createReturn(
         returnOrder: OrderReturnsCompanion.insert(
           uuid: returnUuid,
@@ -1339,10 +1505,11 @@ class OrdersRepository {
           contactUuid: Value(order.contactUuid),
           orderUuid: orderUuid,
           notes: Value(notes),
+          totalRefundAmount: Value(refund),
         ),
         returnItems: returnItems,
         refundAmount: refund,
-        accountUuid: accountUuid,
+        accountUuid: null,
       );
 
       await (_db.update(_db.orderLineGroups)..where((g) => g.uuid.equals(groupUuid)))
@@ -1355,6 +1522,7 @@ class OrdersRepository {
       );
 
       await _refreshSaleDeliveryStatus(orderUuid);
+      await _refreshOrderPaymentStatus(orderUuid);
     });
   }
 
@@ -1372,6 +1540,9 @@ class OrdersRepository {
       await _db.into(_db.orderReturns).insert(
             returnOrder.copyWith(
               uuid: Value(uuid),
+              totalRefundAmount: returnOrder.totalRefundAmount.present
+                  ? returnOrder.totalRefundAmount
+                  : Value(refundAmount),
               isNotSynced: const Value(true),
             ),
           );
