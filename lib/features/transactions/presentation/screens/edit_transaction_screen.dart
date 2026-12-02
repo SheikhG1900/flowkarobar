@@ -1259,6 +1259,7 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
                             isRtl
                                 ? '${currentTotalAmount.toStringAsFixed(2)} / ${totalAmount.toStringAsFixed(2)} ${ref.read(currencySymbolProvider)}'
                                 : '${ref.read(currencySymbolProvider)} ${currentTotalAmount.toStringAsFixed(2)} / ${totalAmount.toStringAsFixed(2)}',
+                            textDirection: TextDirection.ltr,
                             style: TextStyle(
                               color: (currentTotalAmount - totalAmount).abs() <
                                       0.01

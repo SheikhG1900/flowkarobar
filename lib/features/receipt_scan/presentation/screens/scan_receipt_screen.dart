@@ -426,6 +426,11 @@ class _ScanReceiptScreenState extends ConsumerState<ScanReceiptScreen> {
                                                                     limits
                                                                         .monthlyTotal,
                                                                   ),
+                                                            textDirection:
+                                                                limits.isUnlimited
+                                                                    ? null
+                                                                    : TextDirection
+                                                                        .ltr,
                                                             style: theme
                                                                 .textTheme
                                                                 .labelSmall

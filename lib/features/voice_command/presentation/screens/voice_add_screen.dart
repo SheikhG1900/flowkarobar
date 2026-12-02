@@ -1022,6 +1022,8 @@ class _VoiceAddScreenState extends ConsumerState<VoiceAddScreen> {
                       limits.monthlyRemaining,
                       limits.monthlyTotal,
                     ),
+              textDirection:
+                  limits.isUnlimited ? null : TextDirection.ltr,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontSize: 10,

@@ -61,7 +61,10 @@ class _ProductionOrderDetailScreenState
                 ? l10n.selectBatch
                 : l10n.insufficientStockToComplete,
           ),
-          content: Text(msg),
+          content: Text(
+            msg,
+            textDirection: TextDirection.ltr,
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),

@@ -747,6 +747,7 @@ class _EditSplitTransactionScreenState
                             isRtl
                                 ? '${currentTotalAmount.toStringAsFixed(2)} / ${totalAmount.toStringAsFixed(2)} ${currency.symbol}'
                                 : '${currency.symbol} ${currentTotalAmount.toStringAsFixed(2)} / ${totalAmount.toStringAsFixed(2)}',
+                            textDirection: TextDirection.ltr,
                             style: TextStyle(
                               color: (currentTotalAmount - totalAmount).abs() <
                                       0.01

@@ -21,7 +21,7 @@ import 'package:flutter/material.dart' hide Category;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:uuid/uuid.dart';
 
@@ -1477,6 +1477,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen> {
                             _importCurrent,
                             _importTotal,
                           ),
+                          textDirection: TextDirection.ltr,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 13,

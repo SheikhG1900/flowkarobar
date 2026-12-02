@@ -1596,6 +1596,7 @@ class _BundleGroupTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       pkgLabel,
+                      textDirection: TextDirection.ltr,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: muted,
                         fontWeight: FontWeight.w600,
@@ -1831,6 +1832,7 @@ class _ItemTile extends StatelessWidget {
                         AmountFormatter.formatQuantity(item.receivedQuantity),
                         AmountFormatter.formatQuantity(item.quantity),
                       ),
+                textDirection: TextDirection.ltr,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: muted,
                   fontWeight: FontWeight.w600,
@@ -2152,29 +2154,43 @@ class _ShipmentKindChip extends StatelessWidget {
     required this.color,
   });
 
+  static const double _height = 24;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: color.withValues(alpha: 0.28)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
-            ),
+    // No Container.alignment — under Wrap max-width that expands each chip
+    // to a full row. Fixed height + min Row keeps outline-aligned pills.
+    return SizedBox(
+      height: _height,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(
+            color: color.withValues(alpha: 0.45),
+            width: 1,
           ),
-        ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(icon, size: 12, color: color),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -2610,11 +2626,12 @@ class _ReturnTile extends StatelessWidget {
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        OrderStatusChip(
+                        _ShipmentKindChip(
+                          icon: leadingIcon,
                           label: dispositionLabel,
                           color: dispositionColor,
-                          icon: leadingIcon,
                         ),
                         if (returnView.hasPackageLines)
                           _ShipmentKindChip(
@@ -3681,6 +3698,8 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                                               group),
                                                     ),
                                                   ),
+                                                  textDirection:
+                                                      TextDirection.ltr,
                                                   style: theme
                                                       .textTheme.labelSmall
                                                       ?.copyWith(
@@ -3894,6 +3913,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                                       .formatQuantity(
                                                           item.quantity),
                                                 ),
+                                          textDirection: TextDirection.ltr,
                                           style: theme.textTheme.labelSmall
                                               ?.copyWith(
                                             color: muted,
