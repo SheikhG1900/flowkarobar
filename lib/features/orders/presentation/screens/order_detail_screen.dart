@@ -31,6 +31,7 @@ import 'package:flowpaisa/shared/widgets/entity_picker_sheet.dart';
 import 'package:flowpaisa/shared/widgets/app_floating_action_button.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/ltr_number_field.dart';
+import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
 import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
 
 class OrderDetailScreen extends ConsumerStatefulWidget {
@@ -1516,16 +1517,15 @@ class _DetailRow extends StatelessWidget {
 
     if (onTap == null) return row;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: row,
-        ),
-      ),
+    return HoverBorderCard(
+      accent: theme.colorScheme.primary,
+      borderRadius: 12,
+      fillColor: theme.colorScheme.surfaceContainerHighest
+          .withValues(alpha: 0.35),
+      idleBorderOpacity: theme.brightness == Brightness.dark ? 0.14 : 0.08,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      onTap: onTap,
+      child: row,
     );
   }
 }
@@ -1856,39 +1856,42 @@ class _ItemTile extends StatelessWidget {
       ],
     );
 
-    return Container(
-      width: double.infinity,
+    final content = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(child: identity),
+        const SizedBox(width: 10),
+        OrderLinePriceStack(
+          listUnitPrice: listUnit,
+          discountedUnitPrice: discountedUnit,
+          quantity: item.quantity,
+          accent: accent,
+          ref: ref,
+        ),
+      ],
+    );
+
+    if (openLinkedEntity == null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        decoration: BoxDecoration(
+          color: fillColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: borderColor),
+        ),
+        child: content,
+      );
+    }
+
+    return HoverBorderCard(
+      accent: warn ? AppColors.warning : accent,
+      borderRadius: 12,
+      fillColor: fillColor,
+      idleBorderOpacity: theme.brightness == Brightness.dark ? 0.14 : 0.08,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      decoration: BoxDecoration(
-        color: fillColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: openLinkedEntity == null
-                ? identity
-                : Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: openLinkedEntity,
-                      borderRadius: BorderRadius.circular(10),
-                      child: identity,
-                    ),
-                  ),
-          ),
-          const SizedBox(width: 10),
-          OrderLinePriceStack(
-            listUnitPrice: listUnit,
-            discountedUnitPrice: discountedUnit,
-            quantity: item.quantity,
-            accent: accent,
-            ref: ref,
-          ),
-        ],
-      ),
+      onTap: openLinkedEntity,
+      child: content,
     );
   }
 }
@@ -2058,140 +2061,99 @@ class _ShipmentTile extends StatelessWidget {
                 ? Icons.inventory_2_outlined
                 : Icons.shopping_bag_outlined;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => _openDetails(context),
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest
-                .withValues(alpha: 0.35),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: accent.withValues(alpha: 0.22)),
+    return HoverBorderCard(
+      accent: accent,
+      borderRadius: 12,
+      fillColor: theme.colorScheme.surfaceContainerHighest
+          .withValues(alpha: 0.35),
+      idleBorderOpacity: theme.brightness == Brightness.dark ? 0.14 : 0.08,
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      onTap: () => _openDetails(context),
+      child: Row(
+        children: [
+          _ShipmentLeadingIcon(
+            icon: leadingIcon,
+            color: accent,
+            badge: shipment.isNotSynced
+                ? const PendingSyncCornerBadge(iconSize: 10)
+                : null,
           ),
-          child: Row(
-            children: [
-              Icon(leadingIcon, size: 18, color: accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      dateText,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      [
-                        if (isSale &&
-                            shipment.deliverySeq != null &&
-                            shipment.deliverySeq! > 0)
-                          l10n.deliverySequence(shipment.deliverySeq!),
-                        mix
-                            ? l10n.shipmentPackageAndIndividual(
-                                shipment.packageLineCount.toString(),
-                                shipment.standaloneLineCount.toString(),
-                              )
-                            : l10n.shipmentLineCount(
-                                shipment.lines.length.toString(),
-                                qtyText,
-                              ),
-                      ].join(' · '),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: muted,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (isSale &&
-                        (shipment.hasPackageLines ||
-                            shipment.hasStandaloneLines)) ...[
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          if (shipment.hasPackageLines)
-                            _ShipmentKindChip(
-                              icon: Icons.inventory_2_outlined,
-                              label: l10n.deliveryLinePackage,
-                              color: accent,
-                            ),
-                          if (shipment.hasStandaloneLines)
-                            _ShipmentKindChip(
-                              icon: Icons.shopping_bag_outlined,
-                              label: l10n.deliveryLineIndividual,
-                              color: muted,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  dateText,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right, size: 20, color: muted),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    if (isSale &&
+                        shipment.deliverySeq != null &&
+                        shipment.deliverySeq! > 0)
+                      l10n.deliverySequence(shipment.deliverySeq!),
+                    mix
+                        ? l10n.shipmentPackageAndIndividual(
+                            shipment.packageLineCount.toString(),
+                            shipment.standaloneLineCount.toString(),
+                          )
+                        : l10n.shipmentLineCount(
+                            shipment.lines.length.toString(),
+                            qtyText,
+                          ),
+                  ].join(' · '),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+          Icon(Icons.chevron_right, size: 20, color: muted),
+        ],
       ),
     );
   }
 }
 
-class _ShipmentKindChip extends StatelessWidget {
+class _ShipmentLeadingIcon extends StatelessWidget {
   final IconData icon;
-  final String label;
   final Color color;
+  final Widget? badge;
 
-  const _ShipmentKindChip({
+  const _ShipmentLeadingIcon({
     required this.icon,
-    required this.label,
     required this.color,
+    this.badge,
   });
-
-  static const double _height = 24;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    // No Container.alignment — under Wrap max-width that expands each chip
-    // to a full row. Fixed height + min Row keeps outline-aligned pills.
-    return SizedBox(
-      height: _height,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(
-            color: color.withValues(alpha: 0.45),
-            width: 1,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Icon(icon, size: 12, color: color),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w700,
-                  height: 1.1,
-                ),
-              ),
-            ],
-          ),
-        ),
+    final iconBox = Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
+      child: Icon(icon, size: 18, color: color),
+    );
+    if (badge == null) return iconBox;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        iconBox,
+        Positioned(
+          right: -4,
+          top: -4,
+          child: badge!,
+        ),
+      ],
     );
   }
 }
@@ -2552,116 +2514,84 @@ class _ReturnTile extends StatelessWidget {
         ? Icons.paid_outlined
         : Icons.replay_outlined;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => _openDetails(context),
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-          decoration: BoxDecoration(
-            color: dispositionColor.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: dispositionColor.withValues(alpha: 0.35)),
+    return HoverBorderCard(
+      accent: dispositionColor,
+      borderRadius: 12,
+      fillColor: theme.colorScheme.surfaceContainerHighest
+          .withValues(alpha: 0.35),
+      idleBorderOpacity: theme.brightness == Brightness.dark ? 0.14 : 0.08,
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      onTap: () => _openDetails(context),
+      child: Row(
+        children: [
+          _ShipmentLeadingIcon(
+            icon: leadingIcon,
+            color: dispositionColor,
+            badge: returnView.isNotSynced
+                ? const PendingSyncCornerBadge(iconSize: 10)
+                : null,
           ),
-          child: Row(
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: dispositionColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: dispositionColor.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Icon(leadingIcon, size: 18, color: dispositionColor),
-                  ),
-                  if (returnView.isNotSynced)
-                    const Positioned(
-                      right: -4,
-                      top: -4,
-                      child: PendingSyncCornerBadge(iconSize: 10),
-                    ),
-                ],
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      dateText,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    Flexible(
+                      child: Text(
+                        dateText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(width: 6),
                     Text(
-                      [
-                        if (returnView.returnSeq != null &&
-                            returnView.returnSeq! > 0)
-                          l10n.deliverySequence(returnView.returnSeq!),
-                        mix
-                            ? l10n.shipmentPackageAndIndividual(
-                                returnView.packageLineCount.toString(),
-                                returnView.standaloneLineCount.toString(),
-                              )
-                            : l10n.shipmentLineCount(
-                                returnView.lines.length.toString(),
-                                qtyText,
-                              ),
-                      ].join(' · '),
+                      dispositionLabel,
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: muted,
+                        color: dispositionColor,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        _ShipmentKindChip(
-                          icon: leadingIcon,
-                          label: dispositionLabel,
-                          color: dispositionColor,
-                        ),
-                        if (returnView.hasPackageLines)
-                          _ShipmentKindChip(
-                            icon: Icons.inventory_2_outlined,
-                            label: l10n.deliveryLinePackage,
-                            color: muted,
-                          ),
-                        if (returnView.hasStandaloneLines)
-                          _ShipmentKindChip(
-                            icon: Icons.shopping_bag_outlined,
-                            label: l10n.deliveryLineIndividual,
-                            color: muted,
-                          ),
-                      ],
-                    ),
                   ],
                 ),
-              ),
-              if (returnView.isClaimed && returnView.creditAmount > 1e-9)
+                const SizedBox(height: 2),
                 Text(
-                  formatOrderAmount(ref, returnView.creditAmount),
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: dispositionColor,
-                    fontWeight: FontWeight.w800,
+                  [
+                    if (returnView.returnSeq != null &&
+                        returnView.returnSeq! > 0)
+                      l10n.deliverySequence(returnView.returnSeq!),
+                    mix
+                        ? l10n.shipmentPackageAndIndividual(
+                            returnView.packageLineCount.toString(),
+                            returnView.standaloneLineCount.toString(),
+                          )
+                        : l10n.shipmentLineCount(
+                            returnView.lines.length.toString(),
+                            qtyText,
+                          ),
+                  ].join(' · '),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: muted,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              Icon(Icons.chevron_right, size: 20, color: muted),
-            ],
+              ],
+            ),
           ),
-        ),
+          if (returnView.isClaimed && returnView.creditAmount > 1e-9)
+            Text(
+              formatOrderAmount(ref, returnView.creditAmount),
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: dispositionColor,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          Icon(Icons.chevron_right, size: 20, color: muted),
+        ],
       ),
     );
   }
@@ -2691,7 +2621,6 @@ class _PaymentTile extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final muted = theme.colorScheme.onSurfaceVariant;
-    final isDark = theme.brightness == Brightness.dark;
     final isRefund = isSale
         ? payment.type == 'CASH_OUT'
         : payment.type == 'CASH_IN';
@@ -2713,121 +2642,107 @@ class _PaymentTile extends StatelessWidget {
     final amountFontSize =
         AmountFormatter.getFontSize(payment.amount).clamp(14.0, 22.0);
 
+    final card = HoverBorderCard(
+      accent: amountColor,
+      borderRadius: 16,
+      fillColor: theme.cardColor,
+      idleBorderOpacity: theme.brightness == Brightness.dark ? 0.14 : 0.08,
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: amountColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: amountColor.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Icon(
+                  isRefund
+                      ? Icons.outbox_outlined
+                      : (isSale
+                          ? Icons.call_received_rounded
+                          : Icons.call_made_rounded),
+                  color: amountColor,
+                  size: 22,
+                ),
+              ),
+              if (payment.isNotSynced == true)
+                const Positioned(
+                  right: -3,
+                  bottom: -3,
+                  child: PendingSyncCornerBadge(iconSize: 11),
+                ),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  dateText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: muted,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            amountText,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: amountColor,
+              fontWeight: FontWeight.bold,
+              fontSize: amountFontSize,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (account == null) return card;
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Material(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            hoverColor: Colors.transparent,
-            onTap: onTap,
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: amountColor.withValues(alpha: isDark ? 0.2 : 0.12),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: amountColor.withValues(alpha: isDark ? 0.05 : 0.08),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-              child: Row(
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: amountColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: amountColor.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: Icon(
-                          isRefund
-                              ? Icons.outbox_outlined
-                              : (isSale
-                                  ? Icons.call_received_rounded
-                                  : Icons.call_made_rounded),
-                          color: amountColor,
-                          size: 22,
-                        ),
-                      ),
-                      if (payment.isNotSynced == true)
-                        const Positioned(
-                          right: -3,
-                          bottom: -3,
-                          child: PendingSyncCornerBadge(iconSize: 11),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          dateText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: muted,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    amountText,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: amountColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: amountFontSize,
-                    ),
-                  ),
-                ],
+        card,
+        PositionedDirectional(
+          end: -6,
+          bottom: -5,
+          child: Tooltip(
+            message: account!.name,
+            child: CornerBadgeContainer(
+              accentColor: TransferAccountBox.accentColorFor(account!, theme),
+              padding: const EdgeInsets.all(4),
+              child: Icon(
+                TransferAccountBox.iconForAccount(account),
+                size: 11,
+                color: TransferAccountBox.accentColorFor(account!, theme),
               ),
             ),
           ),
         ),
-        if (account != null)
-          PositionedDirectional(
-            end: -6,
-            bottom: -5,
-            child: Tooltip(
-              message: account!.name,
-              child: CornerBadgeContainer(
-                accentColor: TransferAccountBox.accentColorFor(account!, theme),
-                padding: const EdgeInsets.all(4),
-                child: Icon(
-                  TransferAccountBox.iconForAccount(account),
-                  size: 11,
-                  color: TransferAccountBox.accentColorFor(account!, theme),
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }

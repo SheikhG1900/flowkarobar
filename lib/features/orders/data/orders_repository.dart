@@ -1006,6 +1006,7 @@ class OrdersRepository {
             notes: delivery.notes,
             deliverySeq:
                 delivery.deliverySeq > 0 ? delivery.deliverySeq : null,
+            isNotSynced: delivery.isNotSynced,
             lines: [
               for (final line in lines)
                 OrderShipmentLineView(
@@ -1051,6 +1052,7 @@ class OrdersRepository {
             notes: receipt.notes,
             freightAmount: receipt.freightAmount,
             dutyAmount: receipt.dutyAmount,
+            isNotSynced: receipt.isNotSynced,
             lines: [
               for (final line in lines)
                 OrderShipmentLineView(

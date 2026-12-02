@@ -26,6 +26,7 @@ class OrderShipmentView {
   final List<OrderShipmentLineView> lines;
   final double freightAmount;
   final double dutyAmount;
+  final bool isNotSynced;
 
   /// Per-order delivery sequence (#1, #2, …). Null for purchase receipts.
   final int? deliverySeq;
@@ -37,6 +38,7 @@ class OrderShipmentView {
     this.notes,
     this.freightAmount = 0,
     this.dutyAmount = 0,
+    this.isNotSynced = false,
     this.deliverySeq,
   });
 

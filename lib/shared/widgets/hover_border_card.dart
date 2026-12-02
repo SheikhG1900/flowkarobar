@@ -12,6 +12,9 @@ class HoverBorderCard extends StatefulWidget {
   final double borderRadius;
   /// When set, uses a flat fill instead of the standard card decoration.
   final Color? fillColor;
+  /// Idle (non-hover) border opacity when [fillColor] is set.
+  /// Defaults to 0.18 (light) / 0.28 (dark).
+  final double? idleBorderOpacity;
   final Clip clipBehavior;
 
   const HoverBorderCard({
@@ -23,6 +26,7 @@ class HoverBorderCard extends StatefulWidget {
     this.padding,
     this.borderRadius = 20,
     this.fillColor,
+    this.idleBorderOpacity,
     this.clipBehavior = Clip.none,
   });
 
@@ -46,13 +50,15 @@ class _HoverBorderCardState extends State<HoverBorderCard> {
 
     final BoxDecoration decoration;
     if (widget.fillColor != null) {
+      final idleAlpha =
+          widget.idleBorderOpacity ?? (isDark ? 0.28 : 0.18);
       decoration = BoxDecoration(
         color: widget.fillColor,
         borderRadius: radius,
         border: Border.all(
           color: _hovered
               ? widget.accent
-              : widget.accent.withValues(alpha: isDark ? 0.28 : 0.18),
+              : widget.accent.withValues(alpha: idleAlpha),
           width: 1,
         ),
       );
