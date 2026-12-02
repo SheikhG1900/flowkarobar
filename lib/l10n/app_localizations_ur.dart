@@ -39,8 +39,19 @@ class AppLocalizationsUr extends AppLocalizations {
   String get bundlePackage => 'پیکج';
 
   @override
-  String packagesProgress(String delivered, String ordered) {
-    return '$delivered / $ordered پیکجز';
+  String get deliveryLinePackage => 'پیکج';
+
+  @override
+  String get deliveryLineIndividual => 'انفرادی';
+
+  @override
+  String shipmentPackageAndIndividual(String packages, String items) {
+    return '$packages پیکج · $items انفرادی';
+  }
+
+  @override
+  String packagesProgress(String delivered, String obligation) {
+    return '$delivered / $obligation پیکجز';
   }
 
   @override
@@ -71,7 +82,56 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get returnPackagesGoodsOnlyHint =>
-      'مال کی واپسی آرڈر کی کل رقم کم کرتی ہے۔ گاہک کو نقد رقم واپس کرنا الگ قدم ہے جب آپ کا ان پر واجب الادا ہو۔';
+      'منتخب کریں کہ یہ واپسی بدل کر بھیجی جائے گی یا آرڈر پر کلیم ہوگی۔ نقد واپسی الگ قدم ہے جب واجب الادا ہو۔';
+
+  @override
+  String get returnDispositionLabel => 'واپسی کی قسم';
+
+  @override
+  String get returnDispositionReplacement => 'تبدیلی';
+
+  @override
+  String get returnDispositionClaimed => 'کلیم';
+
+  @override
+  String get returnDispositionReplacementHint =>
+      'مال واپس آتا ہے تاکہ آپ دوبارہ ڈیلیور کر سکیں۔ آرڈر کل اور واجب الادا نہیں بدلتے۔';
+
+  @override
+  String get returnDispositionClaimedHint =>
+      'یہ رقم آرڈر پر سیٹل ہوتی ہے (نقد ادائیگی نہیں)۔ محفوظ کے بعد واپس نہیں ہو سکتی۔';
+
+  @override
+  String get confirmClaimedReturnTitle => 'کلیم واپسی کی تصدیق؟';
+
+  @override
+  String confirmClaimedReturnBody(String amount) {
+    return 'یہ آرڈر پر $amount سیٹل کرے گی۔ بعد میں نہیں ہٹائی جا سکتی۔ گاہک واپسی ریکارڈ کرنے تک نقد نہیں جاتی۔';
+  }
+
+  @override
+  String get confirmClaimedReturnDetails =>
+      'یہ آرڈر پر کریڈٹ سیٹل کرے گی اور بعد میں نہیں ہٹائی جا سکتی۔ گاہک واپسی ریکارڈ کرنے تک نقد نہیں جاتی۔';
+
+  @override
+  String get confirmClaimedReturnAction => 'آرڈر پر کلیم کریں';
+
+  @override
+  String get markReturnAsClaimed => 'کلیم کے طور پر نشان زد کریں';
+
+  @override
+  String get markReturnAsClaimedHint =>
+      'اس واپسی کو آرڈر پر سیٹل کریں۔ واپس نہیں ہو سکتا۔';
+
+  @override
+  String get returnClaimedSuccess => 'واپسی کلیم کے طور پر نشان زد';
+
+  @override
+  String get returnClaimBlockedPending =>
+      'کلیم نہیں ہو سکتا۔ مصنوعات پہلے سے ڈیلیور یا جزوی طور پر ڈیلیور ہیں، اس لیے اس واپسی کے لیے کافی باقی مقدار نہیں بچتی۔';
+
+  @override
+  String get markReturnAsClaimedUnavailable => 'کلیم نہیں ہو سکتا';
 
   @override
   String get returnCredit => 'واپسی کریڈٹ';
@@ -161,6 +221,11 @@ class AppLocalizationsUr extends AppLocalizations {
   String get deliveryDetails => 'ڈیلیوری تفصیل';
 
   @override
+  String deliverySequence(int number) {
+    return '#$number';
+  }
+
+  @override
   String get receiptDetails => 'رسید تفصیل';
 
   @override
@@ -178,8 +243,8 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
-  String deliveredQtyProgress(String delivered, String ordered) {
-    return '$delivered / $ordered ڈیلیور';
+  String deliveredQtyProgress(String delivered, String obligation) {
+    return '$delivered / $obligation ڈیلیور';
   }
 
   @override

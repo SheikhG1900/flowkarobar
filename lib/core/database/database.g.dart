@@ -11829,6 +11829,14 @@ class $OrderLineGroupsTable extends OrderLineGroups
           type: DriftSqlType.double,
           requiredDuringInsert: false,
           defaultValue: const Constant(0.0));
+  static const VerificationMeta _claimedPackageQtyMeta =
+      const VerificationMeta('claimedPackageQty');
+  @override
+  late final GeneratedColumn<double> claimedPackageQty =
+      GeneratedColumn<double>('claimed_package_qty', aliasedName, false,
+          type: DriftSqlType.double,
+          requiredDuringInsert: false,
+          defaultValue: const Constant(0.0));
   static const VerificationMeta _unitMeta = const VerificationMeta('unit');
   @override
   late final GeneratedColumn<String> unit = GeneratedColumn<String>(
@@ -11915,6 +11923,7 @@ class $OrderLineGroupsTable extends OrderLineGroups
         sellingProductUuid,
         packageQty,
         deliveredPackageQty,
+        claimedPackageQty,
         unit,
         unitPrice,
         discountedUnitPrice,
@@ -11987,6 +11996,12 @@ class $OrderLineGroupsTable extends OrderLineGroups
           _deliveredPackageQtyMeta,
           deliveredPackageQty.isAcceptableOrUnknown(
               data['delivered_package_qty']!, _deliveredPackageQtyMeta));
+    }
+    if (data.containsKey('claimed_package_qty')) {
+      context.handle(
+          _claimedPackageQtyMeta,
+          claimedPackageQty.isAcceptableOrUnknown(
+              data['claimed_package_qty']!, _claimedPackageQtyMeta));
     }
     if (data.containsKey('unit')) {
       context.handle(
@@ -12064,6 +12079,8 @@ class $OrderLineGroupsTable extends OrderLineGroups
       deliveredPackageQty: attachedDatabase.typeMapping.read(
           DriftSqlType.double,
           data['${effectivePrefix}delivered_package_qty'])!,
+      claimedPackageQty: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}claimed_package_qty'])!,
       unit: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}unit'])!,
       unitPrice: attachedDatabase.typeMapping
@@ -12108,6 +12125,10 @@ class OrderLineGroup extends DataClass implements Insertable<OrderLineGroup> {
 
   /// How many packages already delivered (whole packages only).
   final double deliveredPackageQty;
+
+  /// Packages permanently closed by a claimed return (not re-deliverable).
+  /// Pending packages = [packageQty] − [deliveredPackageQty] − [claimedPackageQty].
+  final double claimedPackageQty;
   final String unit;
 
   /// List price per package (before discount).
@@ -12135,6 +12156,7 @@ class OrderLineGroup extends DataClass implements Insertable<OrderLineGroup> {
       this.sellingProductUuid,
       required this.packageQty,
       required this.deliveredPackageQty,
+      required this.claimedPackageQty,
       required this.unit,
       required this.unitPrice,
       this.discountedUnitPrice,
@@ -12162,6 +12184,7 @@ class OrderLineGroup extends DataClass implements Insertable<OrderLineGroup> {
     }
     map['package_qty'] = Variable<double>(packageQty);
     map['delivered_package_qty'] = Variable<double>(deliveredPackageQty);
+    map['claimed_package_qty'] = Variable<double>(claimedPackageQty);
     map['unit'] = Variable<String>(unit);
     map['unit_price'] = Variable<double>(unitPrice);
     if (!nullToAbsent || discountedUnitPrice != null) {
@@ -12195,6 +12218,7 @@ class OrderLineGroup extends DataClass implements Insertable<OrderLineGroup> {
           : Value(sellingProductUuid),
       packageQty: Value(packageQty),
       deliveredPackageQty: Value(deliveredPackageQty),
+      claimedPackageQty: Value(claimedPackageQty),
       unit: Value(unit),
       unitPrice: Value(unitPrice),
       discountedUnitPrice: discountedUnitPrice == null && nullToAbsent
@@ -12226,6 +12250,7 @@ class OrderLineGroup extends DataClass implements Insertable<OrderLineGroup> {
       packageQty: serializer.fromJson<double>(json['packageQty']),
       deliveredPackageQty:
           serializer.fromJson<double>(json['deliveredPackageQty']),
+      claimedPackageQty: serializer.fromJson<double>(json['claimedPackageQty']),
       unit: serializer.fromJson<String>(json['unit']),
       unitPrice: serializer.fromJson<double>(json['unitPrice']),
       discountedUnitPrice:
@@ -12251,6 +12276,7 @@ class OrderLineGroup extends DataClass implements Insertable<OrderLineGroup> {
       'sellingProductUuid': serializer.toJson<String?>(sellingProductUuid),
       'packageQty': serializer.toJson<double>(packageQty),
       'deliveredPackageQty': serializer.toJson<double>(deliveredPackageQty),
+      'claimedPackageQty': serializer.toJson<double>(claimedPackageQty),
       'unit': serializer.toJson<String>(unit),
       'unitPrice': serializer.toJson<double>(unitPrice),
       'discountedUnitPrice': serializer.toJson<double?>(discountedUnitPrice),
@@ -12273,6 +12299,7 @@ class OrderLineGroup extends DataClass implements Insertable<OrderLineGroup> {
           Value<String?> sellingProductUuid = const Value.absent(),
           double? packageQty,
           double? deliveredPackageQty,
+          double? claimedPackageQty,
           String? unit,
           double? unitPrice,
           Value<double?> discountedUnitPrice = const Value.absent(),
@@ -12298,6 +12325,7 @@ class OrderLineGroup extends DataClass implements Insertable<OrderLineGroup> {
             : this.sellingProductUuid,
         packageQty: packageQty ?? this.packageQty,
         deliveredPackageQty: deliveredPackageQty ?? this.deliveredPackageQty,
+        claimedPackageQty: claimedPackageQty ?? this.claimedPackageQty,
         unit: unit ?? this.unit,
         unitPrice: unitPrice ?? this.unitPrice,
         discountedUnitPrice: discountedUnitPrice.present
@@ -12332,6 +12360,9 @@ class OrderLineGroup extends DataClass implements Insertable<OrderLineGroup> {
       deliveredPackageQty: data.deliveredPackageQty.present
           ? data.deliveredPackageQty.value
           : this.deliveredPackageQty,
+      claimedPackageQty: data.claimedPackageQty.present
+          ? data.claimedPackageQty.value
+          : this.claimedPackageQty,
       unit: data.unit.present ? data.unit.value : this.unit,
       unitPrice: data.unitPrice.present ? data.unitPrice.value : this.unitPrice,
       discountedUnitPrice: data.discountedUnitPrice.present
@@ -12363,6 +12394,7 @@ class OrderLineGroup extends DataClass implements Insertable<OrderLineGroup> {
           ..write('sellingProductUuid: $sellingProductUuid, ')
           ..write('packageQty: $packageQty, ')
           ..write('deliveredPackageQty: $deliveredPackageQty, ')
+          ..write('claimedPackageQty: $claimedPackageQty, ')
           ..write('unit: $unit, ')
           ..write('unitPrice: $unitPrice, ')
           ..write('discountedUnitPrice: $discountedUnitPrice, ')
@@ -12387,6 +12419,7 @@ class OrderLineGroup extends DataClass implements Insertable<OrderLineGroup> {
       sellingProductUuid,
       packageQty,
       deliveredPackageQty,
+      claimedPackageQty,
       unit,
       unitPrice,
       discountedUnitPrice,
@@ -12409,6 +12442,7 @@ class OrderLineGroup extends DataClass implements Insertable<OrderLineGroup> {
           other.sellingProductUuid == this.sellingProductUuid &&
           other.packageQty == this.packageQty &&
           other.deliveredPackageQty == this.deliveredPackageQty &&
+          other.claimedPackageQty == this.claimedPackageQty &&
           other.unit == this.unit &&
           other.unitPrice == this.unitPrice &&
           other.discountedUnitPrice == this.discountedUnitPrice &&
@@ -12430,6 +12464,7 @@ class OrderLineGroupsCompanion extends UpdateCompanion<OrderLineGroup> {
   final Value<String?> sellingProductUuid;
   final Value<double> packageQty;
   final Value<double> deliveredPackageQty;
+  final Value<double> claimedPackageQty;
   final Value<String> unit;
   final Value<double> unitPrice;
   final Value<double?> discountedUnitPrice;
@@ -12450,6 +12485,7 @@ class OrderLineGroupsCompanion extends UpdateCompanion<OrderLineGroup> {
     this.sellingProductUuid = const Value.absent(),
     this.packageQty = const Value.absent(),
     this.deliveredPackageQty = const Value.absent(),
+    this.claimedPackageQty = const Value.absent(),
     this.unit = const Value.absent(),
     this.unitPrice = const Value.absent(),
     this.discountedUnitPrice = const Value.absent(),
@@ -12471,6 +12507,7 @@ class OrderLineGroupsCompanion extends UpdateCompanion<OrderLineGroup> {
     this.sellingProductUuid = const Value.absent(),
     required double packageQty,
     this.deliveredPackageQty = const Value.absent(),
+    this.claimedPackageQty = const Value.absent(),
     this.unit = const Value.absent(),
     required double unitPrice,
     this.discountedUnitPrice = const Value.absent(),
@@ -12496,6 +12533,7 @@ class OrderLineGroupsCompanion extends UpdateCompanion<OrderLineGroup> {
     Expression<String>? sellingProductUuid,
     Expression<double>? packageQty,
     Expression<double>? deliveredPackageQty,
+    Expression<double>? claimedPackageQty,
     Expression<String>? unit,
     Expression<double>? unitPrice,
     Expression<double>? discountedUnitPrice,
@@ -12520,6 +12558,7 @@ class OrderLineGroupsCompanion extends UpdateCompanion<OrderLineGroup> {
       if (packageQty != null) 'package_qty': packageQty,
       if (deliveredPackageQty != null)
         'delivered_package_qty': deliveredPackageQty,
+      if (claimedPackageQty != null) 'claimed_package_qty': claimedPackageQty,
       if (unit != null) 'unit': unit,
       if (unitPrice != null) 'unit_price': unitPrice,
       if (discountedUnitPrice != null)
@@ -12544,6 +12583,7 @@ class OrderLineGroupsCompanion extends UpdateCompanion<OrderLineGroup> {
       Value<String?>? sellingProductUuid,
       Value<double>? packageQty,
       Value<double>? deliveredPackageQty,
+      Value<double>? claimedPackageQty,
       Value<String>? unit,
       Value<double>? unitPrice,
       Value<double?>? discountedUnitPrice,
@@ -12564,6 +12604,7 @@ class OrderLineGroupsCompanion extends UpdateCompanion<OrderLineGroup> {
       sellingProductUuid: sellingProductUuid ?? this.sellingProductUuid,
       packageQty: packageQty ?? this.packageQty,
       deliveredPackageQty: deliveredPackageQty ?? this.deliveredPackageQty,
+      claimedPackageQty: claimedPackageQty ?? this.claimedPackageQty,
       unit: unit ?? this.unit,
       unitPrice: unitPrice ?? this.unitPrice,
       discountedUnitPrice: discountedUnitPrice ?? this.discountedUnitPrice,
@@ -12606,6 +12647,9 @@ class OrderLineGroupsCompanion extends UpdateCompanion<OrderLineGroup> {
     if (deliveredPackageQty.present) {
       map['delivered_package_qty'] =
           Variable<double>(deliveredPackageQty.value);
+    }
+    if (claimedPackageQty.present) {
+      map['claimed_package_qty'] = Variable<double>(claimedPackageQty.value);
     }
     if (unit.present) {
       map['unit'] = Variable<String>(unit.value);
@@ -12655,6 +12699,7 @@ class OrderLineGroupsCompanion extends UpdateCompanion<OrderLineGroup> {
           ..write('sellingProductUuid: $sellingProductUuid, ')
           ..write('packageQty: $packageQty, ')
           ..write('deliveredPackageQty: $deliveredPackageQty, ')
+          ..write('claimedPackageQty: $claimedPackageQty, ')
           ..write('unit: $unit, ')
           ..write('unitPrice: $unitPrice, ')
           ..write('discountedUnitPrice: $discountedUnitPrice, ')
@@ -12795,6 +12840,14 @@ class $OrderItemsTable extends OrderItems
           type: DriftSqlType.double,
           requiredDuringInsert: false,
           defaultValue: const Constant(0.0));
+  static const VerificationMeta _claimedQuantityMeta =
+      const VerificationMeta('claimedQuantity');
+  @override
+  late final GeneratedColumn<double> claimedQuantity = GeneratedColumn<double>(
+      'claimed_quantity', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
   static const VerificationMeta _batchUuidMeta =
       const VerificationMeta('batchUuid');
   @override
@@ -12873,6 +12926,7 @@ class $OrderItemsTable extends OrderItems
         catalogNameSnapshot,
         receivedQuantity,
         deliveredQuantity,
+        claimedQuantity,
         batchUuid,
         purchasePriceSnapshot,
         unit,
@@ -12985,6 +13039,12 @@ class $OrderItemsTable extends OrderItems
           deliveredQuantity.isAcceptableOrUnknown(
               data['delivered_quantity']!, _deliveredQuantityMeta));
     }
+    if (data.containsKey('claimed_quantity')) {
+      context.handle(
+          _claimedQuantityMeta,
+          claimedQuantity.isAcceptableOrUnknown(
+              data['claimed_quantity']!, _claimedQuantityMeta));
+    }
     if (data.containsKey('batch_uuid')) {
       context.handle(_batchUuidMeta,
           batchUuid.isAcceptableOrUnknown(data['batch_uuid']!, _batchUuidMeta));
@@ -13059,6 +13119,8 @@ class $OrderItemsTable extends OrderItems
           DriftSqlType.double, data['${effectivePrefix}received_quantity'])!,
       deliveredQuantity: attachedDatabase.typeMapping.read(
           DriftSqlType.double, data['${effectivePrefix}delivered_quantity'])!,
+      claimedQuantity: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}claimed_quantity'])!,
       batchUuid: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}batch_uuid']),
       purchasePriceSnapshot: attachedDatabase.typeMapping.read(
@@ -13127,6 +13189,9 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
 
   /// Cumulative qty delivered against this SO line (sales).
   final double deliveredQuantity;
+
+  /// Qty permanently closed by claimed returns (not re-deliverable).
+  final double claimedQuantity;
   final String? batchUuid;
 
   /// Weight/estimate at save; sales goods COGS authoritative on delivery lines.
@@ -13153,6 +13218,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
       this.catalogNameSnapshot,
       required this.receivedQuantity,
       required this.deliveredQuantity,
+      required this.claimedQuantity,
       this.batchUuid,
       required this.purchasePriceSnapshot,
       required this.unit,
@@ -13193,6 +13259,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
     }
     map['received_quantity'] = Variable<double>(receivedQuantity);
     map['delivered_quantity'] = Variable<double>(deliveredQuantity);
+    map['claimed_quantity'] = Variable<double>(claimedQuantity);
     if (!nullToAbsent || batchUuid != null) {
       map['batch_uuid'] = Variable<String>(batchUuid);
     }
@@ -13237,6 +13304,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
           : Value(catalogNameSnapshot),
       receivedQuantity: Value(receivedQuantity),
       deliveredQuantity: Value(deliveredQuantity),
+      claimedQuantity: Value(claimedQuantity),
       batchUuid: batchUuid == null && nullToAbsent
           ? const Value.absent()
           : Value(batchUuid),
@@ -13274,6 +13342,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
           serializer.fromJson<String?>(json['catalogNameSnapshot']),
       receivedQuantity: serializer.fromJson<double>(json['receivedQuantity']),
       deliveredQuantity: serializer.fromJson<double>(json['deliveredQuantity']),
+      claimedQuantity: serializer.fromJson<double>(json['claimedQuantity']),
       batchUuid: serializer.fromJson<String?>(json['batchUuid']),
       purchasePriceSnapshot:
           serializer.fromJson<double>(json['purchasePriceSnapshot']),
@@ -13304,6 +13373,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
       'catalogNameSnapshot': serializer.toJson<String?>(catalogNameSnapshot),
       'receivedQuantity': serializer.toJson<double>(receivedQuantity),
       'deliveredQuantity': serializer.toJson<double>(deliveredQuantity),
+      'claimedQuantity': serializer.toJson<double>(claimedQuantity),
       'batchUuid': serializer.toJson<String?>(batchUuid),
       'purchasePriceSnapshot': serializer.toJson<double>(purchasePriceSnapshot),
       'unit': serializer.toJson<String>(unit),
@@ -13331,6 +13401,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
           Value<String?> catalogNameSnapshot = const Value.absent(),
           double? receivedQuantity,
           double? deliveredQuantity,
+          double? claimedQuantity,
           Value<String?> batchUuid = const Value.absent(),
           double? purchasePriceSnapshot,
           String? unit,
@@ -13365,6 +13436,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
             : this.catalogNameSnapshot,
         receivedQuantity: receivedQuantity ?? this.receivedQuantity,
         deliveredQuantity: deliveredQuantity ?? this.deliveredQuantity,
+        claimedQuantity: claimedQuantity ?? this.claimedQuantity,
         batchUuid: batchUuid.present ? batchUuid.value : this.batchUuid,
         purchasePriceSnapshot:
             purchasePriceSnapshot ?? this.purchasePriceSnapshot,
@@ -13411,6 +13483,9 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
       deliveredQuantity: data.deliveredQuantity.present
           ? data.deliveredQuantity.value
           : this.deliveredQuantity,
+      claimedQuantity: data.claimedQuantity.present
+          ? data.claimedQuantity.value
+          : this.claimedQuantity,
       batchUuid: data.batchUuid.present ? data.batchUuid.value : this.batchUuid,
       purchasePriceSnapshot: data.purchasePriceSnapshot.present
           ? data.purchasePriceSnapshot.value
@@ -13443,6 +13518,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
           ..write('catalogNameSnapshot: $catalogNameSnapshot, ')
           ..write('receivedQuantity: $receivedQuantity, ')
           ..write('deliveredQuantity: $deliveredQuantity, ')
+          ..write('claimedQuantity: $claimedQuantity, ')
           ..write('batchUuid: $batchUuid, ')
           ..write('purchasePriceSnapshot: $purchasePriceSnapshot, ')
           ..write('unit: $unit, ')
@@ -13472,6 +13548,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
         catalogNameSnapshot,
         receivedQuantity,
         deliveredQuantity,
+        claimedQuantity,
         batchUuid,
         purchasePriceSnapshot,
         unit,
@@ -13500,6 +13577,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
           other.catalogNameSnapshot == this.catalogNameSnapshot &&
           other.receivedQuantity == this.receivedQuantity &&
           other.deliveredQuantity == this.deliveredQuantity &&
+          other.claimedQuantity == this.claimedQuantity &&
           other.batchUuid == this.batchUuid &&
           other.purchasePriceSnapshot == this.purchasePriceSnapshot &&
           other.unit == this.unit &&
@@ -13526,6 +13604,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
   final Value<String?> catalogNameSnapshot;
   final Value<double> receivedQuantity;
   final Value<double> deliveredQuantity;
+  final Value<double> claimedQuantity;
   final Value<String?> batchUuid;
   final Value<double> purchasePriceSnapshot;
   final Value<String> unit;
@@ -13551,6 +13630,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
     this.catalogNameSnapshot = const Value.absent(),
     this.receivedQuantity = const Value.absent(),
     this.deliveredQuantity = const Value.absent(),
+    this.claimedQuantity = const Value.absent(),
     this.batchUuid = const Value.absent(),
     this.purchasePriceSnapshot = const Value.absent(),
     this.unit = const Value.absent(),
@@ -13577,6 +13657,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
     this.catalogNameSnapshot = const Value.absent(),
     this.receivedQuantity = const Value.absent(),
     this.deliveredQuantity = const Value.absent(),
+    this.claimedQuantity = const Value.absent(),
     this.batchUuid = const Value.absent(),
     this.purchasePriceSnapshot = const Value.absent(),
     this.unit = const Value.absent(),
@@ -13607,6 +13688,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
     Expression<String>? catalogNameSnapshot,
     Expression<double>? receivedQuantity,
     Expression<double>? deliveredQuantity,
+    Expression<double>? claimedQuantity,
     Expression<String>? batchUuid,
     Expression<double>? purchasePriceSnapshot,
     Expression<String>? unit,
@@ -13638,6 +13720,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
         'catalog_name_snapshot': catalogNameSnapshot,
       if (receivedQuantity != null) 'received_quantity': receivedQuantity,
       if (deliveredQuantity != null) 'delivered_quantity': deliveredQuantity,
+      if (claimedQuantity != null) 'claimed_quantity': claimedQuantity,
       if (batchUuid != null) 'batch_uuid': batchUuid,
       if (purchasePriceSnapshot != null)
         'purchase_price_snapshot': purchasePriceSnapshot,
@@ -13667,6 +13750,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
       Value<String?>? catalogNameSnapshot,
       Value<double>? receivedQuantity,
       Value<double>? deliveredQuantity,
+      Value<double>? claimedQuantity,
       Value<String?>? batchUuid,
       Value<double>? purchasePriceSnapshot,
       Value<String>? unit,
@@ -13692,6 +13776,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
       catalogNameSnapshot: catalogNameSnapshot ?? this.catalogNameSnapshot,
       receivedQuantity: receivedQuantity ?? this.receivedQuantity,
       deliveredQuantity: deliveredQuantity ?? this.deliveredQuantity,
+      claimedQuantity: claimedQuantity ?? this.claimedQuantity,
       batchUuid: batchUuid ?? this.batchUuid,
       purchasePriceSnapshot:
           purchasePriceSnapshot ?? this.purchasePriceSnapshot,
@@ -13758,6 +13843,9 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
     if (deliveredQuantity.present) {
       map['delivered_quantity'] = Variable<double>(deliveredQuantity.value);
     }
+    if (claimedQuantity.present) {
+      map['claimed_quantity'] = Variable<double>(claimedQuantity.value);
+    }
     if (batchUuid.present) {
       map['batch_uuid'] = Variable<String>(batchUuid.value);
     }
@@ -13805,6 +13893,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
           ..write('catalogNameSnapshot: $catalogNameSnapshot, ')
           ..write('receivedQuantity: $receivedQuantity, ')
           ..write('deliveredQuantity: $deliveredQuantity, ')
+          ..write('claimedQuantity: $claimedQuantity, ')
           ..write('batchUuid: $batchUuid, ')
           ..write('purchasePriceSnapshot: $purchasePriceSnapshot, ')
           ..write('unit: $unit, ')
@@ -14286,6 +14375,14 @@ class $GoodsDeliveriesTable extends GoodsDeliveries
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
       'notes', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _deliverySeqMeta =
+      const VerificationMeta('deliverySeq');
+  @override
+  late final GeneratedColumn<int> deliverySeq = GeneratedColumn<int>(
+      'delivery_seq', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -14328,6 +14425,7 @@ class $GoodsDeliveriesTable extends GoodsDeliveries
         orderUuid,
         deliveredAt,
         notes,
+        deliverySeq,
         createdAt,
         updatedAt,
         isDeleted,
@@ -14367,6 +14465,12 @@ class $GoodsDeliveriesTable extends GoodsDeliveries
       context.handle(
           _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
     }
+    if (data.containsKey('delivery_seq')) {
+      context.handle(
+          _deliverySeqMeta,
+          deliverySeq.isAcceptableOrUnknown(
+              data['delivery_seq']!, _deliverySeqMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -14402,6 +14506,8 @@ class $GoodsDeliveriesTable extends GoodsDeliveries
           .read(DriftSqlType.dateTime, data['${effectivePrefix}delivered_at'])!,
       notes: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}notes']),
+      deliverySeq: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}delivery_seq'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -14424,6 +14530,9 @@ class GoodsDelivery extends DataClass implements Insertable<GoodsDelivery> {
   final String orderUuid;
   final DateTime deliveredAt;
   final String? notes;
+
+  /// Per-order 1-based sequence (#1, #2, …). Never reused after soft-delete.
+  final int deliverySeq;
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isDeleted;
@@ -14433,6 +14542,7 @@ class GoodsDelivery extends DataClass implements Insertable<GoodsDelivery> {
       required this.orderUuid,
       required this.deliveredAt,
       this.notes,
+      required this.deliverySeq,
       required this.createdAt,
       required this.updatedAt,
       required this.isDeleted,
@@ -14446,6 +14556,7 @@ class GoodsDelivery extends DataClass implements Insertable<GoodsDelivery> {
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
+    map['delivery_seq'] = Variable<int>(deliverySeq);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     map['is_deleted'] = Variable<bool>(isDeleted);
@@ -14460,6 +14571,7 @@ class GoodsDelivery extends DataClass implements Insertable<GoodsDelivery> {
       deliveredAt: Value(deliveredAt),
       notes:
           notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      deliverySeq: Value(deliverySeq),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       isDeleted: Value(isDeleted),
@@ -14475,6 +14587,7 @@ class GoodsDelivery extends DataClass implements Insertable<GoodsDelivery> {
       orderUuid: serializer.fromJson<String>(json['orderUuid']),
       deliveredAt: serializer.fromJson<DateTime>(json['deliveredAt']),
       notes: serializer.fromJson<String?>(json['notes']),
+      deliverySeq: serializer.fromJson<int>(json['deliverySeq']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
@@ -14489,6 +14602,7 @@ class GoodsDelivery extends DataClass implements Insertable<GoodsDelivery> {
       'orderUuid': serializer.toJson<String>(orderUuid),
       'deliveredAt': serializer.toJson<DateTime>(deliveredAt),
       'notes': serializer.toJson<String?>(notes),
+      'deliverySeq': serializer.toJson<int>(deliverySeq),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'isDeleted': serializer.toJson<bool>(isDeleted),
@@ -14501,6 +14615,7 @@ class GoodsDelivery extends DataClass implements Insertable<GoodsDelivery> {
           String? orderUuid,
           DateTime? deliveredAt,
           Value<String?> notes = const Value.absent(),
+          int? deliverySeq,
           DateTime? createdAt,
           DateTime? updatedAt,
           bool? isDeleted,
@@ -14510,6 +14625,7 @@ class GoodsDelivery extends DataClass implements Insertable<GoodsDelivery> {
         orderUuid: orderUuid ?? this.orderUuid,
         deliveredAt: deliveredAt ?? this.deliveredAt,
         notes: notes.present ? notes.value : this.notes,
+        deliverySeq: deliverySeq ?? this.deliverySeq,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         isDeleted: isDeleted ?? this.isDeleted,
@@ -14522,6 +14638,8 @@ class GoodsDelivery extends DataClass implements Insertable<GoodsDelivery> {
       deliveredAt:
           data.deliveredAt.present ? data.deliveredAt.value : this.deliveredAt,
       notes: data.notes.present ? data.notes.value : this.notes,
+      deliverySeq:
+          data.deliverySeq.present ? data.deliverySeq.value : this.deliverySeq,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
@@ -14537,6 +14655,7 @@ class GoodsDelivery extends DataClass implements Insertable<GoodsDelivery> {
           ..write('orderUuid: $orderUuid, ')
           ..write('deliveredAt: $deliveredAt, ')
           ..write('notes: $notes, ')
+          ..write('deliverySeq: $deliverySeq, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDeleted: $isDeleted, ')
@@ -14547,7 +14666,7 @@ class GoodsDelivery extends DataClass implements Insertable<GoodsDelivery> {
 
   @override
   int get hashCode => Object.hash(uuid, orderUuid, deliveredAt, notes,
-      createdAt, updatedAt, isDeleted, isNotSynced);
+      deliverySeq, createdAt, updatedAt, isDeleted, isNotSynced);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -14556,6 +14675,7 @@ class GoodsDelivery extends DataClass implements Insertable<GoodsDelivery> {
           other.orderUuid == this.orderUuid &&
           other.deliveredAt == this.deliveredAt &&
           other.notes == this.notes &&
+          other.deliverySeq == this.deliverySeq &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.isDeleted == this.isDeleted &&
@@ -14567,6 +14687,7 @@ class GoodsDeliveriesCompanion extends UpdateCompanion<GoodsDelivery> {
   final Value<String> orderUuid;
   final Value<DateTime> deliveredAt;
   final Value<String?> notes;
+  final Value<int> deliverySeq;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<bool> isDeleted;
@@ -14577,6 +14698,7 @@ class GoodsDeliveriesCompanion extends UpdateCompanion<GoodsDelivery> {
     this.orderUuid = const Value.absent(),
     this.deliveredAt = const Value.absent(),
     this.notes = const Value.absent(),
+    this.deliverySeq = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDeleted = const Value.absent(),
@@ -14588,6 +14710,7 @@ class GoodsDeliveriesCompanion extends UpdateCompanion<GoodsDelivery> {
     required String orderUuid,
     required DateTime deliveredAt,
     this.notes = const Value.absent(),
+    this.deliverySeq = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDeleted = const Value.absent(),
@@ -14601,6 +14724,7 @@ class GoodsDeliveriesCompanion extends UpdateCompanion<GoodsDelivery> {
     Expression<String>? orderUuid,
     Expression<DateTime>? deliveredAt,
     Expression<String>? notes,
+    Expression<int>? deliverySeq,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<bool>? isDeleted,
@@ -14612,6 +14736,7 @@ class GoodsDeliveriesCompanion extends UpdateCompanion<GoodsDelivery> {
       if (orderUuid != null) 'order_uuid': orderUuid,
       if (deliveredAt != null) 'delivered_at': deliveredAt,
       if (notes != null) 'notes': notes,
+      if (deliverySeq != null) 'delivery_seq': deliverySeq,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (isDeleted != null) 'is_deleted': isDeleted,
@@ -14625,6 +14750,7 @@ class GoodsDeliveriesCompanion extends UpdateCompanion<GoodsDelivery> {
       Value<String>? orderUuid,
       Value<DateTime>? deliveredAt,
       Value<String?>? notes,
+      Value<int>? deliverySeq,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
       Value<bool>? isDeleted,
@@ -14635,6 +14761,7 @@ class GoodsDeliveriesCompanion extends UpdateCompanion<GoodsDelivery> {
       orderUuid: orderUuid ?? this.orderUuid,
       deliveredAt: deliveredAt ?? this.deliveredAt,
       notes: notes ?? this.notes,
+      deliverySeq: deliverySeq ?? this.deliverySeq,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isDeleted: isDeleted ?? this.isDeleted,
@@ -14657,6 +14784,9 @@ class GoodsDeliveriesCompanion extends UpdateCompanion<GoodsDelivery> {
     }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
+    }
+    if (deliverySeq.present) {
+      map['delivery_seq'] = Variable<int>(deliverySeq.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -14683,6 +14813,7 @@ class GoodsDeliveriesCompanion extends UpdateCompanion<GoodsDelivery> {
           ..write('orderUuid: $orderUuid, ')
           ..write('deliveredAt: $deliveredAt, ')
           ..write('notes: $notes, ')
+          ..write('deliverySeq: $deliverySeq, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDeleted: $isDeleted, ')
@@ -21711,6 +21842,22 @@ class $OrderReturnsTable extends OrderReturns
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
       'notes', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _returnSeqMeta =
+      const VerificationMeta('returnSeq');
+  @override
+  late final GeneratedColumn<int> returnSeq = GeneratedColumn<int>(
+      'return_seq', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _dispositionMeta =
+      const VerificationMeta('disposition');
+  @override
+  late final GeneratedColumn<String> disposition = GeneratedColumn<String>(
+      'disposition', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('CLAIMED'));
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -21757,6 +21904,8 @@ class $OrderReturnsTable extends OrderReturns
         date,
         totalRefundAmount,
         notes,
+        returnSeq,
+        disposition,
         createdAt,
         updatedAt,
         isDeleted,
@@ -21820,6 +21969,16 @@ class $OrderReturnsTable extends OrderReturns
       context.handle(
           _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
     }
+    if (data.containsKey('return_seq')) {
+      context.handle(_returnSeqMeta,
+          returnSeq.isAcceptableOrUnknown(data['return_seq']!, _returnSeqMeta));
+    }
+    if (data.containsKey('disposition')) {
+      context.handle(
+          _dispositionMeta,
+          disposition.isAcceptableOrUnknown(
+              data['disposition']!, _dispositionMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -21863,6 +22022,10 @@ class $OrderReturnsTable extends OrderReturns
           DriftSqlType.double, data['${effectivePrefix}total_refund_amount'])!,
       notes: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}notes']),
+      returnSeq: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}return_seq'])!,
+      disposition: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}disposition'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -21889,6 +22052,12 @@ class OrderReturn extends DataClass implements Insertable<OrderReturn> {
   final DateTime date;
   final double totalRefundAmount;
   final String? notes;
+
+  /// Per-order 1-based sequence (#1, #2, …). Never reused after soft-delete.
+  final int returnSeq;
+
+  /// REPLACEMENT = reship, no order credit. CLAIMED = settle on order (fixed).
+  final String disposition;
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isDeleted;
@@ -21902,6 +22071,8 @@ class OrderReturn extends DataClass implements Insertable<OrderReturn> {
       required this.date,
       required this.totalRefundAmount,
       this.notes,
+      required this.returnSeq,
+      required this.disposition,
       required this.createdAt,
       required this.updatedAt,
       required this.isDeleted,
@@ -21921,6 +22092,8 @@ class OrderReturn extends DataClass implements Insertable<OrderReturn> {
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
+    map['return_seq'] = Variable<int>(returnSeq);
+    map['disposition'] = Variable<String>(disposition);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     map['is_deleted'] = Variable<bool>(isDeleted);
@@ -21941,6 +22114,8 @@ class OrderReturn extends DataClass implements Insertable<OrderReturn> {
       totalRefundAmount: Value(totalRefundAmount),
       notes:
           notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      returnSeq: Value(returnSeq),
+      disposition: Value(disposition),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       isDeleted: Value(isDeleted),
@@ -21960,6 +22135,8 @@ class OrderReturn extends DataClass implements Insertable<OrderReturn> {
       date: serializer.fromJson<DateTime>(json['date']),
       totalRefundAmount: serializer.fromJson<double>(json['totalRefundAmount']),
       notes: serializer.fromJson<String?>(json['notes']),
+      returnSeq: serializer.fromJson<int>(json['returnSeq']),
+      disposition: serializer.fromJson<String>(json['disposition']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
@@ -21978,6 +22155,8 @@ class OrderReturn extends DataClass implements Insertable<OrderReturn> {
       'date': serializer.toJson<DateTime>(date),
       'totalRefundAmount': serializer.toJson<double>(totalRefundAmount),
       'notes': serializer.toJson<String?>(notes),
+      'returnSeq': serializer.toJson<int>(returnSeq),
+      'disposition': serializer.toJson<String>(disposition),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'isDeleted': serializer.toJson<bool>(isDeleted),
@@ -21994,6 +22173,8 @@ class OrderReturn extends DataClass implements Insertable<OrderReturn> {
           DateTime? date,
           double? totalRefundAmount,
           Value<String?> notes = const Value.absent(),
+          int? returnSeq,
+          String? disposition,
           DateTime? createdAt,
           DateTime? updatedAt,
           bool? isDeleted,
@@ -22007,6 +22188,8 @@ class OrderReturn extends DataClass implements Insertable<OrderReturn> {
         date: date ?? this.date,
         totalRefundAmount: totalRefundAmount ?? this.totalRefundAmount,
         notes: notes.present ? notes.value : this.notes,
+        returnSeq: returnSeq ?? this.returnSeq,
+        disposition: disposition ?? this.disposition,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         isDeleted: isDeleted ?? this.isDeleted,
@@ -22027,6 +22210,9 @@ class OrderReturn extends DataClass implements Insertable<OrderReturn> {
           ? data.totalRefundAmount.value
           : this.totalRefundAmount,
       notes: data.notes.present ? data.notes.value : this.notes,
+      returnSeq: data.returnSeq.present ? data.returnSeq.value : this.returnSeq,
+      disposition:
+          data.disposition.present ? data.disposition.value : this.disposition,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
@@ -22046,6 +22232,8 @@ class OrderReturn extends DataClass implements Insertable<OrderReturn> {
           ..write('date: $date, ')
           ..write('totalRefundAmount: $totalRefundAmount, ')
           ..write('notes: $notes, ')
+          ..write('returnSeq: $returnSeq, ')
+          ..write('disposition: $disposition, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDeleted: $isDeleted, ')
@@ -22064,6 +22252,8 @@ class OrderReturn extends DataClass implements Insertable<OrderReturn> {
       date,
       totalRefundAmount,
       notes,
+      returnSeq,
+      disposition,
       createdAt,
       updatedAt,
       isDeleted,
@@ -22080,6 +22270,8 @@ class OrderReturn extends DataClass implements Insertable<OrderReturn> {
           other.date == this.date &&
           other.totalRefundAmount == this.totalRefundAmount &&
           other.notes == this.notes &&
+          other.returnSeq == this.returnSeq &&
+          other.disposition == this.disposition &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.isDeleted == this.isDeleted &&
@@ -22095,6 +22287,8 @@ class OrderReturnsCompanion extends UpdateCompanion<OrderReturn> {
   final Value<DateTime> date;
   final Value<double> totalRefundAmount;
   final Value<String?> notes;
+  final Value<int> returnSeq;
+  final Value<String> disposition;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<bool> isDeleted;
@@ -22109,6 +22303,8 @@ class OrderReturnsCompanion extends UpdateCompanion<OrderReturn> {
     this.date = const Value.absent(),
     this.totalRefundAmount = const Value.absent(),
     this.notes = const Value.absent(),
+    this.returnSeq = const Value.absent(),
+    this.disposition = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDeleted = const Value.absent(),
@@ -22124,6 +22320,8 @@ class OrderReturnsCompanion extends UpdateCompanion<OrderReturn> {
     required DateTime date,
     this.totalRefundAmount = const Value.absent(),
     this.notes = const Value.absent(),
+    this.returnSeq = const Value.absent(),
+    this.disposition = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDeleted = const Value.absent(),
@@ -22143,6 +22341,8 @@ class OrderReturnsCompanion extends UpdateCompanion<OrderReturn> {
     Expression<DateTime>? date,
     Expression<double>? totalRefundAmount,
     Expression<String>? notes,
+    Expression<int>? returnSeq,
+    Expression<String>? disposition,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<bool>? isDeleted,
@@ -22158,6 +22358,8 @@ class OrderReturnsCompanion extends UpdateCompanion<OrderReturn> {
       if (date != null) 'date': date,
       if (totalRefundAmount != null) 'total_refund_amount': totalRefundAmount,
       if (notes != null) 'notes': notes,
+      if (returnSeq != null) 'return_seq': returnSeq,
+      if (disposition != null) 'disposition': disposition,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (isDeleted != null) 'is_deleted': isDeleted,
@@ -22175,6 +22377,8 @@ class OrderReturnsCompanion extends UpdateCompanion<OrderReturn> {
       Value<DateTime>? date,
       Value<double>? totalRefundAmount,
       Value<String?>? notes,
+      Value<int>? returnSeq,
+      Value<String>? disposition,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
       Value<bool>? isDeleted,
@@ -22189,6 +22393,8 @@ class OrderReturnsCompanion extends UpdateCompanion<OrderReturn> {
       date: date ?? this.date,
       totalRefundAmount: totalRefundAmount ?? this.totalRefundAmount,
       notes: notes ?? this.notes,
+      returnSeq: returnSeq ?? this.returnSeq,
+      disposition: disposition ?? this.disposition,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isDeleted: isDeleted ?? this.isDeleted,
@@ -22224,6 +22430,12 @@ class OrderReturnsCompanion extends UpdateCompanion<OrderReturn> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (returnSeq.present) {
+      map['return_seq'] = Variable<int>(returnSeq.value);
+    }
+    if (disposition.present) {
+      map['disposition'] = Variable<String>(disposition.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -22253,6 +22465,8 @@ class OrderReturnsCompanion extends UpdateCompanion<OrderReturn> {
           ..write('date: $date, ')
           ..write('totalRefundAmount: $totalRefundAmount, ')
           ..write('notes: $notes, ')
+          ..write('returnSeq: $returnSeq, ')
+          ..write('disposition: $disposition, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDeleted: $isDeleted, ')
@@ -22313,6 +22527,12 @@ class $OrderReturnItemsTable extends OrderReturnItems
       requiredDuringInsert: false,
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'REFERENCES product_batches (uuid)'));
+  static const VerificationMeta _packageQtyMeta =
+      const VerificationMeta('packageQty');
+  @override
+  late final GeneratedColumn<double> packageQty = GeneratedColumn<double>(
+      'package_qty', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -22357,6 +22577,7 @@ class $OrderReturnItemsTable extends OrderReturnItems
         quantity,
         refundUnitPrice,
         batchUuid,
+        packageQty,
         createdAt,
         updatedAt,
         isDeleted,
@@ -22412,6 +22633,12 @@ class $OrderReturnItemsTable extends OrderReturnItems
       context.handle(_batchUuidMeta,
           batchUuid.isAcceptableOrUnknown(data['batch_uuid']!, _batchUuidMeta));
     }
+    if (data.containsKey('package_qty')) {
+      context.handle(
+          _packageQtyMeta,
+          packageQty.isAcceptableOrUnknown(
+              data['package_qty']!, _packageQtyMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -22451,6 +22678,8 @@ class $OrderReturnItemsTable extends OrderReturnItems
           DriftSqlType.double, data['${effectivePrefix}refund_unit_price'])!,
       batchUuid: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}batch_uuid']),
+      packageQty: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}package_qty']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -22475,6 +22704,9 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
   final double quantity;
   final double refundUnitPrice;
   final String? batchUuid;
+
+  /// Set when this line came from a whole-package return (same as delivery lines).
+  final double? packageQty;
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isDeleted;
@@ -22486,6 +22718,7 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
       required this.quantity,
       required this.refundUnitPrice,
       this.batchUuid,
+      this.packageQty,
       required this.createdAt,
       required this.updatedAt,
       required this.isDeleted,
@@ -22500,6 +22733,9 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
     map['refund_unit_price'] = Variable<double>(refundUnitPrice);
     if (!nullToAbsent || batchUuid != null) {
       map['batch_uuid'] = Variable<String>(batchUuid);
+    }
+    if (!nullToAbsent || packageQty != null) {
+      map['package_qty'] = Variable<double>(packageQty);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -22518,6 +22754,9 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
       batchUuid: batchUuid == null && nullToAbsent
           ? const Value.absent()
           : Value(batchUuid),
+      packageQty: packageQty == null && nullToAbsent
+          ? const Value.absent()
+          : Value(packageQty),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       isDeleted: Value(isDeleted),
@@ -22535,6 +22774,7 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
       quantity: serializer.fromJson<double>(json['quantity']),
       refundUnitPrice: serializer.fromJson<double>(json['refundUnitPrice']),
       batchUuid: serializer.fromJson<String?>(json['batchUuid']),
+      packageQty: serializer.fromJson<double?>(json['packageQty']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
@@ -22551,6 +22791,7 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
       'quantity': serializer.toJson<double>(quantity),
       'refundUnitPrice': serializer.toJson<double>(refundUnitPrice),
       'batchUuid': serializer.toJson<String?>(batchUuid),
+      'packageQty': serializer.toJson<double?>(packageQty),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'isDeleted': serializer.toJson<bool>(isDeleted),
@@ -22565,6 +22806,7 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
           double? quantity,
           double? refundUnitPrice,
           Value<String?> batchUuid = const Value.absent(),
+          Value<double?> packageQty = const Value.absent(),
           DateTime? createdAt,
           DateTime? updatedAt,
           bool? isDeleted,
@@ -22576,6 +22818,7 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
         quantity: quantity ?? this.quantity,
         refundUnitPrice: refundUnitPrice ?? this.refundUnitPrice,
         batchUuid: batchUuid.present ? batchUuid.value : this.batchUuid,
+        packageQty: packageQty.present ? packageQty.value : this.packageQty,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         isDeleted: isDeleted ?? this.isDeleted,
@@ -22593,6 +22836,8 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
           ? data.refundUnitPrice.value
           : this.refundUnitPrice,
       batchUuid: data.batchUuid.present ? data.batchUuid.value : this.batchUuid,
+      packageQty:
+          data.packageQty.present ? data.packageQty.value : this.packageQty,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
@@ -22610,6 +22855,7 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
           ..write('quantity: $quantity, ')
           ..write('refundUnitPrice: $refundUnitPrice, ')
           ..write('batchUuid: $batchUuid, ')
+          ..write('packageQty: $packageQty, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDeleted: $isDeleted, ')
@@ -22619,8 +22865,18 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
   }
 
   @override
-  int get hashCode => Object.hash(uuid, returnUuid, productUuid, quantity,
-      refundUnitPrice, batchUuid, createdAt, updatedAt, isDeleted, isNotSynced);
+  int get hashCode => Object.hash(
+      uuid,
+      returnUuid,
+      productUuid,
+      quantity,
+      refundUnitPrice,
+      batchUuid,
+      packageQty,
+      createdAt,
+      updatedAt,
+      isDeleted,
+      isNotSynced);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -22631,6 +22887,7 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
           other.quantity == this.quantity &&
           other.refundUnitPrice == this.refundUnitPrice &&
           other.batchUuid == this.batchUuid &&
+          other.packageQty == this.packageQty &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.isDeleted == this.isDeleted &&
@@ -22644,6 +22901,7 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
   final Value<double> quantity;
   final Value<double> refundUnitPrice;
   final Value<String?> batchUuid;
+  final Value<double?> packageQty;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<bool> isDeleted;
@@ -22656,6 +22914,7 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
     this.quantity = const Value.absent(),
     this.refundUnitPrice = const Value.absent(),
     this.batchUuid = const Value.absent(),
+    this.packageQty = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDeleted = const Value.absent(),
@@ -22669,6 +22928,7 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
     required double quantity,
     required double refundUnitPrice,
     this.batchUuid = const Value.absent(),
+    this.packageQty = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDeleted = const Value.absent(),
@@ -22686,6 +22946,7 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
     Expression<double>? quantity,
     Expression<double>? refundUnitPrice,
     Expression<String>? batchUuid,
+    Expression<double>? packageQty,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<bool>? isDeleted,
@@ -22699,6 +22960,7 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
       if (quantity != null) 'quantity': quantity,
       if (refundUnitPrice != null) 'refund_unit_price': refundUnitPrice,
       if (batchUuid != null) 'batch_uuid': batchUuid,
+      if (packageQty != null) 'package_qty': packageQty,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (isDeleted != null) 'is_deleted': isDeleted,
@@ -22714,6 +22976,7 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
       Value<double>? quantity,
       Value<double>? refundUnitPrice,
       Value<String?>? batchUuid,
+      Value<double?>? packageQty,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
       Value<bool>? isDeleted,
@@ -22726,6 +22989,7 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
       quantity: quantity ?? this.quantity,
       refundUnitPrice: refundUnitPrice ?? this.refundUnitPrice,
       batchUuid: batchUuid ?? this.batchUuid,
+      packageQty: packageQty ?? this.packageQty,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isDeleted: isDeleted ?? this.isDeleted,
@@ -22755,6 +23019,9 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
     if (batchUuid.present) {
       map['batch_uuid'] = Variable<String>(batchUuid.value);
     }
+    if (packageQty.present) {
+      map['package_qty'] = Variable<double>(packageQty.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -22782,6 +23049,7 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
           ..write('quantity: $quantity, ')
           ..write('refundUnitPrice: $refundUnitPrice, ')
           ..write('batchUuid: $batchUuid, ')
+          ..write('packageQty: $packageQty, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDeleted: $isDeleted, ')
@@ -32963,6 +33231,7 @@ typedef $$OrderLineGroupsTableCreateCompanionBuilder = OrderLineGroupsCompanion
   Value<String?> sellingProductUuid,
   required double packageQty,
   Value<double> deliveredPackageQty,
+  Value<double> claimedPackageQty,
   Value<String> unit,
   required double unitPrice,
   Value<double?> discountedUnitPrice,
@@ -32985,6 +33254,7 @@ typedef $$OrderLineGroupsTableUpdateCompanionBuilder = OrderLineGroupsCompanion
   Value<String?> sellingProductUuid,
   Value<double> packageQty,
   Value<double> deliveredPackageQty,
+  Value<double> claimedPackageQty,
   Value<String> unit,
   Value<double> unitPrice,
   Value<double?> discountedUnitPrice,
@@ -33087,6 +33357,10 @@ class $$OrderLineGroupsTableFilterComposer
 
   ColumnFilters<double> get deliveredPackageQty => $composableBuilder(
       column: $table.deliveredPackageQty,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get claimedPackageQty => $composableBuilder(
+      column: $table.claimedPackageQty,
       builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get unit => $composableBuilder(
@@ -33231,6 +33505,10 @@ class $$OrderLineGroupsTableOrderingComposer
       column: $table.deliveredPackageQty,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<double> get claimedPackageQty => $composableBuilder(
+      column: $table.claimedPackageQty,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get unit => $composableBuilder(
       column: $table.unit, builder: (column) => ColumnOrderings(column));
 
@@ -33348,6 +33626,9 @@ class $$OrderLineGroupsTableAnnotationComposer
 
   GeneratedColumn<double> get deliveredPackageQty => $composableBuilder(
       column: $table.deliveredPackageQty, builder: (column) => column);
+
+  GeneratedColumn<double> get claimedPackageQty => $composableBuilder(
+      column: $table.claimedPackageQty, builder: (column) => column);
 
   GeneratedColumn<String> get unit =>
       $composableBuilder(column: $table.unit, builder: (column) => column);
@@ -33497,6 +33778,7 @@ class $$OrderLineGroupsTableTableManager extends RootTableManager<
             Value<String?> sellingProductUuid = const Value.absent(),
             Value<double> packageQty = const Value.absent(),
             Value<double> deliveredPackageQty = const Value.absent(),
+            Value<double> claimedPackageQty = const Value.absent(),
             Value<String> unit = const Value.absent(),
             Value<double> unitPrice = const Value.absent(),
             Value<double?> discountedUnitPrice = const Value.absent(),
@@ -33518,6 +33800,7 @@ class $$OrderLineGroupsTableTableManager extends RootTableManager<
             sellingProductUuid: sellingProductUuid,
             packageQty: packageQty,
             deliveredPackageQty: deliveredPackageQty,
+            claimedPackageQty: claimedPackageQty,
             unit: unit,
             unitPrice: unitPrice,
             discountedUnitPrice: discountedUnitPrice,
@@ -33539,6 +33822,7 @@ class $$OrderLineGroupsTableTableManager extends RootTableManager<
             Value<String?> sellingProductUuid = const Value.absent(),
             required double packageQty,
             Value<double> deliveredPackageQty = const Value.absent(),
+            Value<double> claimedPackageQty = const Value.absent(),
             Value<String> unit = const Value.absent(),
             required double unitPrice,
             Value<double?> discountedUnitPrice = const Value.absent(),
@@ -33560,6 +33844,7 @@ class $$OrderLineGroupsTableTableManager extends RootTableManager<
             sellingProductUuid: sellingProductUuid,
             packageQty: packageQty,
             deliveredPackageQty: deliveredPackageQty,
+            claimedPackageQty: claimedPackageQty,
             unit: unit,
             unitPrice: unitPrice,
             discountedUnitPrice: discountedUnitPrice,
@@ -33689,6 +33974,7 @@ typedef $$OrderItemsTableCreateCompanionBuilder = OrderItemsCompanion Function({
   Value<String?> catalogNameSnapshot,
   Value<double> receivedQuantity,
   Value<double> deliveredQuantity,
+  Value<double> claimedQuantity,
   Value<String?> batchUuid,
   Value<double> purchasePriceSnapshot,
   Value<String> unit,
@@ -33715,6 +34001,7 @@ typedef $$OrderItemsTableUpdateCompanionBuilder = OrderItemsCompanion Function({
   Value<String?> catalogNameSnapshot,
   Value<double> receivedQuantity,
   Value<double> deliveredQuantity,
+  Value<double> claimedQuantity,
   Value<String?> batchUuid,
   Value<double> purchasePriceSnapshot,
   Value<String> unit,
@@ -33903,6 +34190,10 @@ class $$OrderItemsTableFilterComposer
 
   ColumnFilters<double> get deliveredQuantity => $composableBuilder(
       column: $table.deliveredQuantity,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get claimedQuantity => $composableBuilder(
+      column: $table.claimedQuantity,
       builder: (column) => ColumnFilters(column));
 
   ColumnFilters<double> get purchasePriceSnapshot => $composableBuilder(
@@ -34136,6 +34427,10 @@ class $$OrderItemsTableOrderingComposer
       column: $table.deliveredQuantity,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<double> get claimedQuantity => $composableBuilder(
+      column: $table.claimedQuantity,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<double> get purchasePriceSnapshot => $composableBuilder(
       column: $table.purchasePriceSnapshot,
       builder: (column) => ColumnOrderings(column));
@@ -34317,6 +34612,9 @@ class $$OrderItemsTableAnnotationComposer
 
   GeneratedColumn<double> get deliveredQuantity => $composableBuilder(
       column: $table.deliveredQuantity, builder: (column) => column);
+
+  GeneratedColumn<double> get claimedQuantity => $composableBuilder(
+      column: $table.claimedQuantity, builder: (column) => column);
 
   GeneratedColumn<double> get purchasePriceSnapshot => $composableBuilder(
       column: $table.purchasePriceSnapshot, builder: (column) => column);
@@ -34548,6 +34846,7 @@ class $$OrderItemsTableTableManager extends RootTableManager<
             Value<String?> catalogNameSnapshot = const Value.absent(),
             Value<double> receivedQuantity = const Value.absent(),
             Value<double> deliveredQuantity = const Value.absent(),
+            Value<double> claimedQuantity = const Value.absent(),
             Value<String?> batchUuid = const Value.absent(),
             Value<double> purchasePriceSnapshot = const Value.absent(),
             Value<String> unit = const Value.absent(),
@@ -34574,6 +34873,7 @@ class $$OrderItemsTableTableManager extends RootTableManager<
             catalogNameSnapshot: catalogNameSnapshot,
             receivedQuantity: receivedQuantity,
             deliveredQuantity: deliveredQuantity,
+            claimedQuantity: claimedQuantity,
             batchUuid: batchUuid,
             purchasePriceSnapshot: purchasePriceSnapshot,
             unit: unit,
@@ -34600,6 +34900,7 @@ class $$OrderItemsTableTableManager extends RootTableManager<
             Value<String?> catalogNameSnapshot = const Value.absent(),
             Value<double> receivedQuantity = const Value.absent(),
             Value<double> deliveredQuantity = const Value.absent(),
+            Value<double> claimedQuantity = const Value.absent(),
             Value<String?> batchUuid = const Value.absent(),
             Value<double> purchasePriceSnapshot = const Value.absent(),
             Value<String> unit = const Value.absent(),
@@ -34626,6 +34927,7 @@ class $$OrderItemsTableTableManager extends RootTableManager<
             catalogNameSnapshot: catalogNameSnapshot,
             receivedQuantity: receivedQuantity,
             deliveredQuantity: deliveredQuantity,
+            claimedQuantity: claimedQuantity,
             batchUuid: batchUuid,
             purchasePriceSnapshot: purchasePriceSnapshot,
             unit: unit,
@@ -35118,6 +35420,7 @@ typedef $$GoodsDeliveriesTableCreateCompanionBuilder = GoodsDeliveriesCompanion
   required String orderUuid,
   required DateTime deliveredAt,
   Value<String?> notes,
+  Value<int> deliverySeq,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<bool> isDeleted,
@@ -35130,6 +35433,7 @@ typedef $$GoodsDeliveriesTableUpdateCompanionBuilder = GoodsDeliveriesCompanion
   Value<String> orderUuid,
   Value<DateTime> deliveredAt,
   Value<String?> notes,
+  Value<int> deliverySeq,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<bool> isDeleted,
@@ -35193,6 +35497,9 @@ class $$GoodsDeliveriesTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get deliverySeq => $composableBuilder(
+      column: $table.deliverySeq, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -35266,6 +35573,9 @@ class $$GoodsDeliveriesTableOrderingComposer
   ColumnOrderings<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<int> get deliverySeq => $composableBuilder(
+      column: $table.deliverySeq, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
@@ -35316,6 +35626,9 @@ class $$GoodsDeliveriesTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get deliverySeq => $composableBuilder(
+      column: $table.deliverySeq, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -35400,6 +35713,7 @@ class $$GoodsDeliveriesTableTableManager extends RootTableManager<
             Value<String> orderUuid = const Value.absent(),
             Value<DateTime> deliveredAt = const Value.absent(),
             Value<String?> notes = const Value.absent(),
+            Value<int> deliverySeq = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<bool> isDeleted = const Value.absent(),
@@ -35411,6 +35725,7 @@ class $$GoodsDeliveriesTableTableManager extends RootTableManager<
             orderUuid: orderUuid,
             deliveredAt: deliveredAt,
             notes: notes,
+            deliverySeq: deliverySeq,
             createdAt: createdAt,
             updatedAt: updatedAt,
             isDeleted: isDeleted,
@@ -35422,6 +35737,7 @@ class $$GoodsDeliveriesTableTableManager extends RootTableManager<
             required String orderUuid,
             required DateTime deliveredAt,
             Value<String?> notes = const Value.absent(),
+            Value<int> deliverySeq = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<bool> isDeleted = const Value.absent(),
@@ -35433,6 +35749,7 @@ class $$GoodsDeliveriesTableTableManager extends RootTableManager<
             orderUuid: orderUuid,
             deliveredAt: deliveredAt,
             notes: notes,
+            deliverySeq: deliverySeq,
             createdAt: createdAt,
             updatedAt: updatedAt,
             isDeleted: isDeleted,
@@ -41489,6 +41806,8 @@ typedef $$OrderReturnsTableCreateCompanionBuilder = OrderReturnsCompanion
   required DateTime date,
   Value<double> totalRefundAmount,
   Value<String?> notes,
+  Value<int> returnSeq,
+  Value<String> disposition,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<bool> isDeleted,
@@ -41505,6 +41824,8 @@ typedef $$OrderReturnsTableUpdateCompanionBuilder = OrderReturnsCompanion
   Value<DateTime> date,
   Value<double> totalRefundAmount,
   Value<String?> notes,
+  Value<int> returnSeq,
+  Value<String> disposition,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<bool> isDeleted,
@@ -41589,6 +41910,12 @@ class $$OrderReturnsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get returnSeq => $composableBuilder(
+      column: $table.returnSeq, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get disposition => $composableBuilder(
+      column: $table.disposition, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -41693,6 +42020,12 @@ class $$OrderReturnsTableOrderingComposer
   ColumnOrderings<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<int> get returnSeq => $composableBuilder(
+      column: $table.returnSeq, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get disposition => $composableBuilder(
+      column: $table.disposition, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
@@ -41772,6 +42105,12 @@ class $$OrderReturnsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get returnSeq =>
+      $composableBuilder(column: $table.returnSeq, builder: (column) => column);
+
+  GeneratedColumn<String> get disposition => $composableBuilder(
+      column: $table.disposition, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -41879,6 +42218,8 @@ class $$OrderReturnsTableTableManager extends RootTableManager<
             Value<DateTime> date = const Value.absent(),
             Value<double> totalRefundAmount = const Value.absent(),
             Value<String?> notes = const Value.absent(),
+            Value<int> returnSeq = const Value.absent(),
+            Value<String> disposition = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<bool> isDeleted = const Value.absent(),
@@ -41894,6 +42235,8 @@ class $$OrderReturnsTableTableManager extends RootTableManager<
             date: date,
             totalRefundAmount: totalRefundAmount,
             notes: notes,
+            returnSeq: returnSeq,
+            disposition: disposition,
             createdAt: createdAt,
             updatedAt: updatedAt,
             isDeleted: isDeleted,
@@ -41909,6 +42252,8 @@ class $$OrderReturnsTableTableManager extends RootTableManager<
             required DateTime date,
             Value<double> totalRefundAmount = const Value.absent(),
             Value<String?> notes = const Value.absent(),
+            Value<int> returnSeq = const Value.absent(),
+            Value<String> disposition = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<bool> isDeleted = const Value.absent(),
@@ -41924,6 +42269,8 @@ class $$OrderReturnsTableTableManager extends RootTableManager<
             date: date,
             totalRefundAmount: totalRefundAmount,
             notes: notes,
+            returnSeq: returnSeq,
+            disposition: disposition,
             createdAt: createdAt,
             updatedAt: updatedAt,
             isDeleted: isDeleted,
@@ -42027,6 +42374,7 @@ typedef $$OrderReturnItemsTableCreateCompanionBuilder
   required double quantity,
   required double refundUnitPrice,
   Value<String?> batchUuid,
+  Value<double?> packageQty,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<bool> isDeleted,
@@ -42041,6 +42389,7 @@ typedef $$OrderReturnItemsTableUpdateCompanionBuilder
   Value<double> quantity,
   Value<double> refundUnitPrice,
   Value<String?> batchUuid,
+  Value<double?> packageQty,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<bool> isDeleted,
@@ -42116,6 +42465,9 @@ class $$OrderReturnItemsTableFilterComposer
   ColumnFilters<double> get refundUnitPrice => $composableBuilder(
       column: $table.refundUnitPrice,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get packageQty => $composableBuilder(
+      column: $table.packageQty, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -42209,6 +42561,9 @@ class $$OrderReturnItemsTableOrderingComposer
       column: $table.refundUnitPrice,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<double> get packageQty => $composableBuilder(
+      column: $table.packageQty, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
@@ -42299,6 +42654,9 @@ class $$OrderReturnItemsTableAnnotationComposer
 
   GeneratedColumn<double> get refundUnitPrice => $composableBuilder(
       column: $table.refundUnitPrice, builder: (column) => column);
+
+  GeneratedColumn<double> get packageQty => $composableBuilder(
+      column: $table.packageQty, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -42404,6 +42762,7 @@ class $$OrderReturnItemsTableTableManager extends RootTableManager<
             Value<double> quantity = const Value.absent(),
             Value<double> refundUnitPrice = const Value.absent(),
             Value<String?> batchUuid = const Value.absent(),
+            Value<double?> packageQty = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<bool> isDeleted = const Value.absent(),
@@ -42417,6 +42776,7 @@ class $$OrderReturnItemsTableTableManager extends RootTableManager<
             quantity: quantity,
             refundUnitPrice: refundUnitPrice,
             batchUuid: batchUuid,
+            packageQty: packageQty,
             createdAt: createdAt,
             updatedAt: updatedAt,
             isDeleted: isDeleted,
@@ -42430,6 +42790,7 @@ class $$OrderReturnItemsTableTableManager extends RootTableManager<
             required double quantity,
             required double refundUnitPrice,
             Value<String?> batchUuid = const Value.absent(),
+            Value<double?> packageQty = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<bool> isDeleted = const Value.absent(),
@@ -42443,6 +42804,7 @@ class $$OrderReturnItemsTableTableManager extends RootTableManager<
             quantity: quantity,
             refundUnitPrice: refundUnitPrice,
             batchUuid: batchUuid,
+            packageQty: packageQty,
             createdAt: createdAt,
             updatedAt: updatedAt,
             isDeleted: isDeleted,

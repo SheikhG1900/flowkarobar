@@ -39,8 +39,19 @@ class AppLocalizationsHi extends AppLocalizations {
   String get bundlePackage => 'पैकेज';
 
   @override
-  String packagesProgress(String delivered, String ordered) {
-    return '$delivered / $ordered पैकेज';
+  String get deliveryLinePackage => 'पैकेज';
+
+  @override
+  String get deliveryLineIndividual => 'अलग';
+
+  @override
+  String shipmentPackageAndIndividual(String packages, String items) {
+    return '$packages पैकेज · $items अलग';
+  }
+
+  @override
+  String packagesProgress(String delivered, String obligation) {
+    return '$delivered / $obligation पैकेज';
   }
 
   @override
@@ -71,7 +82,56 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get returnPackagesGoodsOnlyHint =>
-      'माल वापसी ऑर्डर कुल घटाती है। ग्राहक को नकद रिफंड अलग कदम है जब आपका उन पर बकाया हो।';
+      'चुनें कि यह वापसी बदली जाएगी या ऑर्डर पर क्लेम होगी। नकद रिफंड अलग कदम है जब देय हो।';
+
+  @override
+  String get returnDispositionLabel => 'वापसी प्रकार';
+
+  @override
+  String get returnDispositionReplacement => 'प्रतिस्थापन';
+
+  @override
+  String get returnDispositionClaimed => 'क्लेम';
+
+  @override
+  String get returnDispositionReplacementHint =>
+      'माल वापस आता है ताकि आप फिर से डिलीवर कर सकें। ऑर्डर कुल और देय राशि नहीं बदलती।';
+
+  @override
+  String get returnDispositionClaimedHint =>
+      'यह मूल्य ऑर्डर पर सेटल होता है (नकद भुगतान नहीं)। सेव के बाद बदला नहीं जा सकता।';
+
+  @override
+  String get confirmClaimedReturnTitle => 'क्लेम वापसी की पुष्टि करें?';
+
+  @override
+  String confirmClaimedReturnBody(String amount) {
+    return 'यह ऑर्डर पर $amount सेटल करेगा। बाद में हटाया नहीं जा सकता। ग्राहक रिफंड रिकॉर्ड करने तक नकद नहीं जाता।';
+  }
+
+  @override
+  String get confirmClaimedReturnDetails =>
+      'यह ऑर्डर पर क्रेडिट सेटल करेगा और बाद में हटाया नहीं जा सकता। ग्राहक रिफंड रिकॉर्ड करने तक नकद नहीं जाता।';
+
+  @override
+  String get confirmClaimedReturnAction => 'ऑर्डर पर क्लेम करें';
+
+  @override
+  String get markReturnAsClaimed => 'क्लेम के रूप में चिह्नित करें';
+
+  @override
+  String get markReturnAsClaimedHint =>
+      'इस वापसी को ऑर्डर पर सेटल करें। पूर्ववत नहीं हो सकता।';
+
+  @override
+  String get returnClaimedSuccess => 'वापसी क्लेम के रूप में चिह्नित';
+
+  @override
+  String get returnClaimBlockedPending =>
+      'क्लेम नहीं हो सकता। उत्पाद पहले से डिलीवर या आंशिक रूप से डिलीवर हैं, इसलिए इस वापसी के लिए पर्याप्त शेष मात्रा नहीं बची है।';
+
+  @override
+  String get markReturnAsClaimedUnavailable => 'क्लेम नहीं हो सकता';
 
   @override
   String get returnCredit => 'वापसी क्रेडिट';
@@ -161,6 +221,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get deliveryDetails => 'डिलीवरी विवरण';
 
   @override
+  String deliverySequence(int number) {
+    return '#$number';
+  }
+
+  @override
   String get receiptDetails => 'प्राप्ति विवरण';
 
   @override
@@ -178,8 +243,8 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String deliveredQtyProgress(String delivered, String ordered) {
-    return '$delivered / $ordered डिलीवर';
+  String deliveredQtyProgress(String delivered, String obligation) {
+    return '$delivered / $obligation डिलीवर';
   }
 
   @override

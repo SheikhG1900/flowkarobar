@@ -39,8 +39,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bundlePackage => 'Package';
 
   @override
-  String packagesProgress(String delivered, String ordered) {
-    return '$delivered / $ordered packages';
+  String get deliveryLinePackage => 'Package';
+
+  @override
+  String get deliveryLineIndividual => 'Individual';
+
+  @override
+  String shipmentPackageAndIndividual(String packages, String items) {
+    return '$packages package · $items individual';
+  }
+
+  @override
+  String packagesProgress(String delivered, String obligation) {
+    return '$delivered / $obligation packages';
   }
 
   @override
@@ -71,7 +82,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get returnPackagesGoodsOnlyHint =>
-      'Returning goods reduces the order total. Cash refund to the customer is a separate step when you owe them.';
+      'Choose whether this return will be replaced or claimed on the order. Cash refund is a separate step when payable.';
+
+  @override
+  String get returnDispositionLabel => 'Return type';
+
+  @override
+  String get returnDispositionReplacement => 'Replacement';
+
+  @override
+  String get returnDispositionClaimed => 'Claimed';
+
+  @override
+  String get returnDispositionReplacementHint =>
+      'Goods come back so you can deliver again. Order total and payable are unchanged.';
+
+  @override
+  String get returnDispositionClaimedHint =>
+      'Settles this value on the order (not a cash payout). Cannot be reversed after save.';
+
+  @override
+  String get confirmClaimedReturnTitle => 'Confirm claimed return?';
+
+  @override
+  String confirmClaimedReturnBody(String amount) {
+    return 'This will settle $amount on the order. It cannot be unmarked later. Cash is not paid until you record a customer refund.';
+  }
+
+  @override
+  String get confirmClaimedReturnDetails =>
+      'This settles credit on the order and cannot be unmarked later. Cash is not paid until you record a customer refund.';
+
+  @override
+  String get confirmClaimedReturnAction => 'Claim on order';
+
+  @override
+  String get markReturnAsClaimed => 'Mark as claimed';
+
+  @override
+  String get markReturnAsClaimedHint =>
+      'Settle this return on the order. Cannot be undone.';
+
+  @override
+  String get returnClaimedSuccess => 'Return marked as claimed';
+
+  @override
+  String get returnClaimBlockedPending =>
+      'Cannot be claimed. Products are already delivered or partially delivered, so there is not enough pending quantity left for this return.';
+
+  @override
+  String get markReturnAsClaimedUnavailable => 'Cannot be claimed';
 
   @override
   String get returnCredit => 'Return credit';
@@ -161,6 +221,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deliveryDetails => 'Delivery details';
 
   @override
+  String deliverySequence(int number) {
+    return '#$number';
+  }
+
+  @override
   String get receiptDetails => 'Receipt details';
 
   @override
@@ -178,8 +243,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String deliveredQtyProgress(String delivered, String ordered) {
-    return '$delivered / $ordered delivered';
+  String deliveredQtyProgress(String delivered, String obligation) {
+    return '$delivered / $obligation delivered';
   }
 
   @override

@@ -9,7 +9,6 @@ import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:flowpaisa/features/accounts/presentation/widgets/account_picker.dart';
 import 'package:flowpaisa/features/accounts/presentation/widgets/transfer_account_box.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_availability.dart';
 import 'package:flowpaisa/features/catalog/presentation/providers/catalog_provider.dart';
 import 'package:flowpaisa/features/catalog/presentation/screens/add_selling_product_screen.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
@@ -17,6 +16,8 @@ import 'package:flowpaisa/features/contacts/presentation/screens/contact_details
 import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
 import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowpaisa/features/inventory/presentation/screens/product_details_screen.dart';
+import 'package:flowpaisa/features/orders/data/orders_repository.dart';
+import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
@@ -55,7 +56,6 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     ref.invalidate(orderDeliveriesStreamProvider(widget.orderUuid));
     ref.invalidate(orderReceiptsStreamProvider(widget.orderUuid));
     ref.invalidate(orderItemFulfillableQtyProvider(widget.orderUuid));
-    ref.invalidate(saleOrderCatalogLineIssuesProvider(widget.orderUuid));
     ref.invalidate(allReturnsStreamProvider);
     ref.invalidate(orderReturnsStreamProvider(widget.orderUuid));
     ref.invalidate(orderReturnViewsStreamProvider(widget.orderUuid));
@@ -90,8 +90,14 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final canRefundCustomer = isSale && payableToCustomer > 1e-9;
     final canDeliver = order.deliveryStatus != 'DELIVERED' &&
         order.deliveryStatus != 'CANCELLED';
-    final canReturnPackages =
-        isSale && groups.any((g) => g.deliveredPackageQty > 1e-9);
+    final orderItems =
+        ref.read(orderItemsStreamProvider(order.uuid)).value ??
+            const <OrderItem>[];
+    final canReturnPackages = isSale &&
+        (groups.any((g) => g.deliveredPackageQty > 1e-9) ||
+            orderItems.any((i) =>
+                (i.groupUuid == null || i.groupUuid!.trim().isEmpty) &&
+                i.deliveredQuantity > 1e-9));
 
     final contacts = ref.read(contactsListProvider).value ?? const <Contact>[];
     final contact =
@@ -272,8 +278,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final theme = Theme.of(context);
     final dateFormat = ref.read(userProfileProvider).dateFormat;
     final isSale = order.orderType == orderTypeSale;
-    final accent =
-        isSale ? AppColors.incomeColor : AppColors.expenseColor;
+    final isRefund = isSale
+        ? payment.type == 'CASH_OUT'
+        : payment.type == 'CASH_IN';
+    final accent = isRefund
+        ? AppColors.payableColor
+        : (isSale ? AppColors.incomeColor : AppColors.expenseColor);
     final desc = payment.description?.trim();
     final dateText = AppDateFormatter.formatDate(
       payment.date,
@@ -330,9 +340,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isSale
-                                ? l10n.collectPayment
-                                : l10n.payToSupplier,
+                            isRefund
+                                ? l10n.recordCustomerRefund
+                                : (isSale
+                                    ? l10n.collectPayment
+                                    : l10n.payToSupplier),
                             style: theme.textTheme.labelMedium?.copyWith(
                               color: Colors.white70,
                               fontWeight: FontWeight.w700,
@@ -341,7 +353,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '${isSale ? '\u200E+' : '\u200E-'} ${formatOrderAmount(ref, payment.amount)}',
+                            '${isRefund ? '\u200E-' : (isSale ? '\u200E+' : '\u200E-')} ${formatOrderAmount(ref, payment.amount)}',
                             style: theme.textTheme.headlineMedium?.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w800,
@@ -423,16 +435,23 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   }) async {
     final l10n = AppLocalizations.of(context)!;
     final repo = ref.read(ordersRepositoryProvider);
-    final maxAmount = await repo.maxPayableAmountForOrder(
-      order.uuid,
-      excludingPaymentUuid: payment.uuid,
-    );
+    final isSale = order.orderType == orderTypeSale;
+    final isCustomerRefund = isSale && payment.type == 'CASH_OUT';
+    final maxAmount = isCustomerRefund
+        ? (await repo.getPayableToCustomerForOrder(order.uuid)) +
+            payment.amount
+        : await repo.maxPayableAmountForOrder(
+            order.uuid,
+            excludingPaymentUuid: payment.uuid,
+          );
     if (!mounted) return;
 
     final result = await showDialog<_PaymentResult>(
       context: context,
       builder: (context) => _PaymentDialog(
-        title: l10n.correctPayment,
+        title: isCustomerRefund
+            ? l10n.recordCustomerRefund
+            : l10n.correctPayment,
         initialAmount: payment.amount,
         maxAmount: maxAmount,
         initialAccountUuid: payment.accountUuid,
@@ -445,10 +464,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     setState(() => _busy = true);
     try {
       final decimals = ref.read(currencyDecimalPlacesProvider);
-      final freshMax = await repo.maxPayableAmountForOrder(
-        order.uuid,
-        excludingPaymentUuid: payment.uuid,
-      );
+      final freshMax = isCustomerRefund
+          ? (await repo.getPayableToCustomerForOrder(order.uuid)) +
+              payment.amount
+          : await repo.maxPayableAmountForOrder(
+              order.uuid,
+              excludingPaymentUuid: payment.uuid,
+            );
       final amount = AmountFormatter.snapToRemainingIfRoundedEqual(
         result.amount,
         freshMax,
@@ -526,35 +548,6 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         : const <OrderLineGroup>[];
     if (!mounted) return;
 
-    if (order.orderType == orderTypeSale) {
-      final issues = await ref
-          .read(catalogRepositoryProvider)
-          .saleLineCatalogIssuesForOrder(order.uuid);
-      final problemCount =
-          issues.values.where((i) => i.isProblem).length;
-      if (problemCount > 0) {
-        if (!mounted) return;
-        final proceed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(l10n.saleCatalogLinesInvalidTitle),
-            content: Text(l10n.saleCatalogLinesInvalidBody(problemCount)),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(l10n.proceed),
-              ),
-            ],
-          ),
-        );
-        if (proceed != true || !mounted) return;
-      }
-    }
-
     final fulfillable = order.orderType == orderTypeSale
         ? await ref.read(orderItemFulfillableQtyProvider(order.uuid).future)
         : const <String, double?>{};
@@ -589,19 +582,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           dutyAmount: shipment.duty,
         );
       } else {
-        for (final pkg in shipment.packages) {
-          await repo.deliverSalePackages(
-            orderUuid: order.uuid,
-            groupUuid: pkg.groupUuid,
-            packageQty: pkg.packageQty,
-          );
-        }
-        if (shipment.lines.isNotEmpty) {
-          await repo.deliverSaleShipment(
-            orderUuid: order.uuid,
-            lines: shipment.lines,
-          );
-        }
+        await repo.deliverSaleDispatch(
+          orderUuid: order.uuid,
+          packages: shipment.packages,
+          lines: shipment.lines,
+        );
       }
       _refresh();
       if (!mounted) return;
@@ -620,6 +605,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
     final groups =
         await ref.read(orderLineGroupsStreamProvider(order.uuid).future);
+    final items =
+        await ref.read(orderItemsStreamProvider(order.uuid).future);
     if (!mounted) return;
 
     final result = await showModalBottomSheet<_ReturnPackagesResult>(
@@ -628,21 +615,20 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       builder: (context) => _ReturnPackagesSheet(
         order: order,
         groups: groups,
+        items: items,
       ),
     );
     if (result == null || !result.hasWork || !mounted) return;
 
     setState(() => _busy = true);
     try {
-      final repo = ref.read(ordersRepositoryProvider);
-      for (final pkg in result.packages) {
-        await repo.returnSalePackages(
-          orderUuid: order.uuid,
-          groupUuid: pkg.groupUuid,
-          packageQty: pkg.packageQty,
-          notes: result.notes,
-        );
-      }
+      await ref.read(ordersRepositoryProvider).returnSaleDispatch(
+            orderUuid: order.uuid,
+            packages: result.packages,
+            lines: result.lines,
+            disposition: result.disposition,
+            notes: result.notes,
+          );
       _refresh();
       if (!mounted) return;
       ToastUtils.showSuccessToast(context, ref, l10n.returnPackagesSuccess);
@@ -863,13 +849,6 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final accounts =
         ref.watch(accountsStreamProvider).value ?? const <Account>[];
     final accountsByUuid = {for (final a in accounts) a.uuid: a};
-    final catalogIssues = isSale
-        ? ref.watch(saleOrderCatalogLineIssuesProvider(order.uuid)).asData?.value
-        : null;
-    final invalidCatalogCount = catalogIssues?.values
-            .where((i) => i.isProblem)
-            .length ??
-        0;
     final paid = ref.watch(orderPaidAmountProvider(order.uuid)).value ?? 0.0;
     final returnCredit =
         ref.watch(orderReturnCreditProvider(order.uuid)).value ?? 0.0;
@@ -885,37 +864,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
     final canRefundCustomer = isSale && payableToCustomer > 1e-9;
     final returnsAsync = ref.watch(orderReturnViewsStreamProvider(order.uuid));
+    final shipments = shipmentsAsync.asData?.value ?? const [];
+    final returns = returnsAsync.asData?.value ?? const [];
+    final payments = paymentsAsync.asData?.value ?? const [];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
       children: [
-        if (isSale && invalidCatalogCount > 0)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Material(
-              color: AppColors.warning.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.warning_amber_rounded,
-                        color: AppColors.warning),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        l10n.saleCatalogLinesInvalidBody(invalidCatalogCount),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
         _OrderHero(
           typeLabel: isSale ? l10n.sale : l10n.purchase,
           orderNumber: order.orderNumber,
@@ -1014,7 +969,6 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       components: members,
                       ref: ref,
                       accent: typeColor,
-                      catalogIssues: catalogIssues,
                       fulfillableByItem: fulfillableByItem,
                     ),
                   );
@@ -1033,8 +987,6 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       ref: ref,
                       accent: typeColor,
                       isSale: isSale,
-                      catalogIssue: catalogIssues?[standalone[i].uuid] ??
-                          SaleCatalogLineIssue.none,
                       availableQuantity:
                           fulfillableByItem[standalone[i].uuid],
                     ),
@@ -1046,81 +998,48 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             ),
           ],
         ),
-        FormSectionCard(
-          title: isSale ? l10n.deliveriesSection : l10n.receiptsSection,
-          icon: isSale
-              ? Icons.local_shipping_outlined
-              : Icons.move_to_inbox_outlined,
-          accentColor: typeColor,
-          children: [
-            shipmentsAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (e, _) => Text(l10n.errorOccurred(e.toString())),
-              data: (shipments) {
-                if (shipments.isEmpty) {
-                  return Text(
-                    isSale ? l10n.noDeliveriesYet : l10n.noReceiptsYet,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+        if (shipments.isNotEmpty)
+          FormSectionCard(
+            title: isSale ? l10n.deliveriesSection : l10n.receiptsSection,
+            icon: isSale
+                ? Icons.local_shipping_outlined
+                : Icons.move_to_inbox_outlined,
+            accentColor: typeColor,
+            children: [
+              Column(
+                children: [
+                  for (var i = 0; i < shipments.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    _ShipmentTile(
+                      shipment: shipments[i],
+                      accent: typeColor,
+                      isSale: isSale,
+                      dateFormat: dateFormat,
+                      ref: ref,
                     ),
-                  );
-                }
-                return Column(
-                  children: [
-                    for (var i = 0; i < shipments.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 8),
-                      _ShipmentTile(
-                        shipment: shipments[i],
-                        accent: typeColor,
-                        isSale: isSale,
-                        dateFormat: dateFormat,
-                        ref: ref,
-                      ),
-                    ],
                   ],
-                );
-              },
-            ),
-          ],
-        ),
-        if (isSale)
+                ],
+              ),
+            ],
+          ),
+        if (isSale && returns.isNotEmpty)
           FormSectionCard(
             title: l10n.returnsSection,
             icon: Icons.assignment_return_outlined,
             accentColor: AppColors.expenseColor,
             children: [
-              returnsAsync.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-                error: (e, _) => Text(l10n.errorOccurred(e.toString())),
-                data: (returns) {
-                  if (returns.isEmpty) {
-                    return Text(
-                      l10n.noReturnsYet,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    );
-                  }
-                  return Column(
-                    children: [
-                      for (var i = 0; i < returns.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 8),
-                        _ReturnTile(
-                          returnView: returns[i],
-                          accent: AppColors.expenseColor,
-                          dateFormat: dateFormat,
-                          ref: ref,
-                        ),
-                      ],
-                    ],
-                  );
-                },
+              Column(
+                children: [
+                  for (var i = 0; i < returns.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    _ReturnTile(
+                      returnView: returns[i],
+                      dateFormat: dateFormat,
+                      ref: ref,
+                      onMutated: _refresh,
+                    ),
+                  ],
+                ],
               ),
             ],
           ),
@@ -1219,57 +1138,40 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               ),
           ],
         ),
-        FormSectionCard(
-          title: l10n.orderPayments,
-          icon: Icons.payments_outlined,
-          accentColor: typeColor,
-          children: [
-            paymentsAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (e, _) => Text(l10n.errorOccurred(e.toString())),
-              data: (payments) {
-                if (payments.isEmpty) {
-                  return Text(
-                    l10n.noOrderPayments,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+        if (payments.isNotEmpty)
+          FormSectionCard(
+            title: l10n.orderPayments,
+            icon: Icons.payments_outlined,
+            accentColor: typeColor,
+            children: [
+              Column(
+                children: [
+                  for (var i = 0; i < payments.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    _PaymentTile(
+                      payment: payments[i],
+                      account: payments[i].accountUuid == null
+                          ? null
+                          : accountsByUuid[payments[i].accountUuid!],
+                      accent: typeColor,
+                      isSale: isSale,
+                      dateFormat: dateFormat,
+                      ref: ref,
+                      onTap: _busy
+                          ? null
+                          : () => _openPaymentActions(
+                                order: order,
+                                payment: payments[i],
+                                account: payments[i].accountUuid == null
+                                    ? null
+                                    : accountsByUuid[payments[i].accountUuid!],
+                              ),
                     ),
-                  );
-                }
-                return Column(
-                  children: [
-                    for (var i = 0; i < payments.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 8),
-                      _PaymentTile(
-                        payment: payments[i],
-                        account: payments[i].accountUuid == null
-                            ? null
-                            : accountsByUuid[payments[i].accountUuid!],
-                        accent: typeColor,
-                        isSale: isSale,
-                        dateFormat: dateFormat,
-                        ref: ref,
-                        onTap: _busy
-                            ? null
-                            : () => _openPaymentActions(
-                                  order: order,
-                                  payment: payments[i],
-                                  account: payments[i].accountUuid == null
-                                      ? null
-                                      : accountsByUuid[
-                                          payments[i].accountUuid!],
-                                ),
-                      ),
-                    ],
                   ],
-                );
-              },
-            ),
-          ],
-        ),
+                ],
+              ),
+            ],
+          ),
         FormSectionCard(
           title: l10n.relatedCosts,
           icon: Icons.outbound_outlined,
@@ -1633,7 +1535,6 @@ class _BundleGroupTile extends StatelessWidget {
   final List<OrderItem> components;
   final WidgetRef ref;
   final Color accent;
-  final Map<String, SaleCatalogLineIssue>? catalogIssues;
   final Map<String, double?> fulfillableByItem;
 
   const _BundleGroupTile({
@@ -1641,7 +1542,6 @@ class _BundleGroupTile extends StatelessWidget {
     required this.components,
     required this.ref,
     required this.accent,
-    this.catalogIssues,
     this.fulfillableByItem = const {},
   });
 
@@ -1653,8 +1553,12 @@ class _BundleGroupTile extends StatelessWidget {
     final listUnit = group.unitPrice;
     final discUnit = group.discountedUnitPrice ?? group.unitPrice;
     final pkgLabel = l10n.packagesProgress(
-      AmountFormatter.formatQuantity(group.deliveredPackageQty),
-      AmountFormatter.formatQuantity(group.packageQty),
+      AmountFormatter.formatQuantity(
+        OrdersRepository.netDeliveredPackageQty(group),
+      ),
+      AmountFormatter.formatQuantity(
+        OrdersRepository.netObligationPackageQty(group),
+      ),
     );
     final catalogLabel = group.catalogNameSnapshot?.trim();
 
@@ -1756,8 +1660,6 @@ class _BundleGroupTile extends StatelessWidget {
                 ref: ref,
                 accent: accent,
                 isSale: true,
-                catalogIssue: catalogIssues?[components[i].uuid] ??
-                    SaleCatalogLineIssue.none,
                 availableQuantity: fulfillableByItem[components[i].uuid],
                 compactInBundle: true,
               ),
@@ -1774,7 +1676,6 @@ class _ItemTile extends StatelessWidget {
   final WidgetRef ref;
   final Color accent;
   final bool isSale;
-  final SaleCatalogLineIssue catalogIssue;
   /// Captured once when detail loads; compared to open qty (not recalculated).
   final double? availableQuantity;
 
@@ -1786,40 +1687,21 @@ class _ItemTile extends StatelessWidget {
     required this.ref,
     required this.accent,
     required this.isSale,
-    this.catalogIssue = SaleCatalogLineIssue.none,
     this.availableQuantity,
     this.compactInBundle = false,
   });
-
-  String? _issueLabel(AppLocalizations l10n) {
-    switch (catalogIssue) {
-      case SaleCatalogLineIssue.catalogItemUnavailable:
-        return l10n.saleLineCatalogItemUnavailable;
-      case SaleCatalogLineIssue.catalogDeleted:
-        return l10n.saleLineCatalogDeleted;
-      case SaleCatalogLineIssue.catalogExpired:
-        return l10n.saleLineCatalogExpired;
-      case SaleCatalogLineIssue.none:
-        return null;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    final issueLabel = _issueLabel(l10n);
-    final catalogWarn = catalogIssue.isProblem;
-    final openQty = isSale
-        ? (item.quantity - item.deliveredQuantity)
-            .clamp(0, double.infinity)
-            .toDouble()
-        : 0.0;
+    final openQty =
+        isSale ? OrdersRepository.openItemQty(item) : 0.0;
     final stockShort = isSale &&
         availableQuantity != null &&
         openQty > availableQuantity! + 1e-9;
-    final warn = catalogWarn || stockShort;
+    final warn = stockShort;
     final catalogLabel = item.catalogNameSnapshot?.trim();
     final listUnit = item.unitPrice;
     final discountedUnit = orderItemDiscountedUnitPrice(
@@ -1922,42 +1804,15 @@ class _ItemTile extends StatelessWidget {
                     Icon(Icons.chevron_right, size: 18, color: muted),
                 ],
               ),
-              if ((isSale &&
-                      catalogLabel != null &&
-                      catalogLabel.isNotEmpty) ||
-                  issueLabel != null) ...[
+              if (isSale &&
+                  catalogLabel != null &&
+                  catalogLabel.isNotEmpty) ...[
                 const SizedBox(height: 1),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      if (isSale &&
-                          catalogLabel != null &&
-                          catalogLabel.isNotEmpty)
-                        TextSpan(
-                          text: catalogLabel,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: accent,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      if (isSale &&
-                          catalogLabel != null &&
-                          catalogLabel.isNotEmpty &&
-                          issueLabel != null)
-                        TextSpan(
-                          text: ' · ',
-                          style: theme.textTheme.labelSmall
-                              ?.copyWith(color: muted),
-                        ),
-                      if (issueLabel != null)
-                        TextSpan(
-                          text: issueLabel,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: AppColors.warning,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                    ],
+                Text(
+                  catalogLabel,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -1965,8 +1820,12 @@ class _ItemTile extends StatelessWidget {
               Text(
                 isSale
                     ? l10n.deliveredQtyProgress(
-                        AmountFormatter.formatQuantity(item.deliveredQuantity),
-                        AmountFormatter.formatQuantity(item.quantity),
+                        AmountFormatter.formatQuantity(
+                          OrdersRepository.netDeliveredQty(item),
+                        ),
+                        AmountFormatter.formatQuantity(
+                          OrdersRepository.netObligationQty(item),
+                        ),
                       )
                     : l10n.receivedQtyProgress(
                         AmountFormatter.formatQuantity(item.receivedQuantity),
@@ -2055,113 +1914,120 @@ class _ShipmentTile extends StatelessWidget {
       shipment.at,
       pattern: dateFormat,
     );
+    final seqLabel = isSale &&
+            shipment.deliverySeq != null &&
+            shipment.deliverySeq! > 0
+        ? l10n.deliverySequence(shipment.deliverySeq!)
+        : null;
+    final notes = shipment.notes?.trim();
+    final mix = isSale &&
+        shipment.hasPackageLines &&
+        shipment.hasStandaloneLines;
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      backgroundColor: Colors.transparent,
       builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  isSale ? l10n.deliveryDetails : l10n.receiptDetails,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  dateText,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                ),
-                if (shipment.notes != null &&
-                    shipment.notes!.trim().isNotEmpty) ...[
+        return Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   const SizedBox(height: 10),
-                  Text(
-                    shipment.notes!.trim(),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ],
-                if (!isSale &&
-                    (shipment.freightAmount > 0 ||
-                        shipment.dutyAmount > 0)) ...[
-                  const SizedBox(height: 10),
-                  if (shipment.freightAmount > 0)
-                    _AmountRow(
-                      label: l10n.inboundFreight,
-                      value: shipment.freightAmount,
-                      ref: ref,
-                      muted: true,
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.onSurfaceVariant
+                          .withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(99),
                     ),
-                  if (shipment.dutyAmount > 0)
-                    _AmountRow(
-                      label: l10n.importDuty,
-                      value: shipment.dutyAmount,
-                      ref: ref,
-                      muted: true,
-                    ),
-                ],
-                const SizedBox(height: 12),
-                Text(
-                  l10n.items,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
                   ),
-                ),
-                const SizedBox(height: 8),
-                if (shipment.lines.isEmpty)
-                  Text(
-                    l10n.noProductsYet,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                  )
-                else
-                  for (var i = 0; i < shipment.lines.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 8),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.4),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: accent.withValues(alpha: 0.2),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                    child: _EventDetailHeaderCard(
+                      accent: accent,
+                      title: seqLabel != null
+                          ? '$dateText · $seqLabel'
+                          : dateText,
+                      metaChips: [
+                        if (mix) ...[
+                          _SheetMetaChip(
+                            icon: Icons.inventory_2_outlined,
+                            label: l10n.deliveryLinePackage,
+                          ),
+                          _SheetMetaChip(
+                            icon: Icons.shopping_bag_outlined,
+                            label: l10n.deliveryLineIndividual,
+                          ),
+                        ] else if (isSale && shipment.hasPackageLines)
+                          _SheetMetaChip(
+                            icon: Icons.inventory_2_outlined,
+                            label: l10n.deliveryLinePackage,
+                          )
+                        else if (isSale && shipment.hasStandaloneLines)
+                          _SheetMetaChip(
+                            icon: Icons.shopping_bag_outlined,
+                            label: l10n.deliveryLineIndividual,
+                          ),
+                        if (!isSale && shipment.freightAmount > 1e-9)
+                          _SheetMetaChip(
+                            icon: Icons.local_shipping_outlined,
+                            label:
+                                '${l10n.inboundFreight}: ${formatOrderAmount(ref, shipment.freightAmount)}',
+                          ),
+                        if (!isSale && shipment.dutyAmount > 1e-9)
+                          _SheetMetaChip(
+                            icon: Icons.account_balance_outlined,
+                            label:
+                                '${l10n.importDuty}: ${formatOrderAmount(ref, shipment.dutyAmount)}',
+                          ),
+                      ],
+                      notes: (notes != null && notes.isNotEmpty) ? notes : null,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          l10n.items,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              shipment.lines[i].productName,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
+                        const SizedBox(height: 8),
+                        if (shipment.lines.isEmpty)
                           Text(
-                            [
-                              AmountFormatter.formatQuantity(
-                                shipment.lines[i].quantity,
-                              ),
-                              if (shipment.lines[i].unit.trim().isNotEmpty)
-                                shipment.lines[i].unit,
-                            ].join(' '),
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: accent,
-                              fontWeight: FontWeight.w800,
+                            l10n.noProductsYet,
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(color: muted),
+                          )
+                        else
+                          for (var i = 0;
+                              i < shipment.lines.length;
+                              i++) ...[
+                            if (i > 0) const SizedBox(height: 8),
+                            _ShipmentLineRow(
+                              line: shipment.lines[i],
+                              accent: accent,
+                              showKind: isSale,
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                      ],
                     ),
-                  ],
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -2179,6 +2045,16 @@ class _ShipmentTile extends StatelessWidget {
       pattern: dateFormat,
     );
     final qtyText = AmountFormatter.formatQuantity(shipment.totalQuantity);
+    final mix = isSale &&
+            shipment.hasPackageLines &&
+            shipment.hasStandaloneLines;
+    final leadingIcon = !isSale
+        ? Icons.move_to_inbox_outlined
+        : mix
+            ? Icons.local_shipping_outlined
+            : shipment.hasPackageLines
+                ? Icons.inventory_2_outlined
+                : Icons.shopping_bag_outlined;
 
     return Material(
       color: Colors.transparent,
@@ -2196,13 +2072,7 @@ class _ShipmentTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(
-                isSale
-                    ? Icons.local_shipping_outlined
-                    : Icons.move_to_inbox_outlined,
-                size: 18,
-                color: accent,
-              ),
+              Icon(leadingIcon, size: 18, color: accent),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -2216,15 +2086,49 @@ class _ShipmentTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      l10n.shipmentLineCount(
-                        shipment.lines.length.toString(),
-                        qtyText,
-                      ),
+                      [
+                        if (isSale &&
+                            shipment.deliverySeq != null &&
+                            shipment.deliverySeq! > 0)
+                          l10n.deliverySequence(shipment.deliverySeq!),
+                        mix
+                            ? l10n.shipmentPackageAndIndividual(
+                                shipment.packageLineCount.toString(),
+                                shipment.standaloneLineCount.toString(),
+                              )
+                            : l10n.shipmentLineCount(
+                                shipment.lines.length.toString(),
+                                qtyText,
+                              ),
+                      ].join(' · '),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: muted,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    if (isSale &&
+                        (shipment.hasPackageLines ||
+                            shipment.hasStandaloneLines)) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (shipment.hasPackageLines)
+                            _ShipmentKindChip(
+                              icon: Icons.inventory_2_outlined,
+                              label: l10n.deliveryLinePackage,
+                              color: accent,
+                            ),
+                          if (shipment.hasStandaloneLines)
+                            _ShipmentKindChip(
+                              icon: Icons.shopping_bag_outlined,
+                              label: l10n.deliveryLineIndividual,
+                              color: muted,
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -2237,18 +2141,224 @@ class _ShipmentTile extends StatelessWidget {
   }
 }
 
+class _ShipmentKindChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _ShipmentKindChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShipmentLineRow extends StatelessWidget {
+  final OrderShipmentLineView line;
+  final Color accent;
+  final bool showKind;
+
+  const _ShipmentLineRow({
+    required this.line,
+    required this.accent,
+    required this.showKind,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final fromPackage = showKind && line.isFromPackage;
+    final kindColor = fromPackage ? accent : muted;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: kindColor.withValues(alpha: fromPackage ? 0.35 : 0.2),
+        ),
+      ),
+      child: Row(
+        children: [
+          if (showKind) ...[
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: kindColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                fromPackage
+                    ? Icons.inventory_2_outlined
+                    : Icons.shopping_bag_outlined,
+                size: 16,
+                color: kindColor,
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  line.productName,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (showKind) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    fromPackage
+                        ? [
+                            l10n.deliveryLinePackage,
+                            if (line.packageQty != null)
+                              AmountFormatter.formatQuantity(line.packageQty!),
+                          ].join(' · ')
+                        : l10n.deliveryLineIndividual,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: kindColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            [
+              AmountFormatter.formatQuantity(line.quantity),
+              if (line.unit.trim().isNotEmpty) line.unit,
+            ].join(' '),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: accent,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ReturnTile extends StatelessWidget {
   final OrderReturnView returnView;
-  final Color accent;
   final String dateFormat;
   final WidgetRef ref;
+  final VoidCallback? onMutated;
 
   const _ReturnTile({
     required this.returnView,
-    required this.accent,
     required this.dateFormat,
     required this.ref,
+    this.onMutated,
   });
+
+  void _toastAfterSheetClosed(
+    BuildContext context,
+    BuildContext sheetContext,
+    void Function() showToast,
+  ) {
+    // SnackBars bind to the page Scaffold and sit under the modal sheet.
+    if (sheetContext.mounted) {
+      Navigator.pop(sheetContext);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      showToast();
+    });
+  }
+
+  Future<void> _claimReplacement(
+    BuildContext context,
+    BuildContext sheetContext, {
+    required double credit,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final repo = ref.read(ordersRepositoryProvider);
+    if (!context.mounted) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => _ClaimConfirmDialog(
+        credit: credit,
+        amountText: formatOrderAmount(ref, credit),
+        accent: AppColors.payableColor,
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await repo.claimSaleReturn(returnView.uuid);
+      if (!context.mounted) return;
+      onMutated?.call();
+      _toastAfterSheetClosed(
+        context,
+        sheetContext,
+        () => ToastUtils.showSuccessToast(
+          context,
+          ref,
+          l10n.returnClaimedSuccess,
+        ),
+      );
+    } on ClaimReturnBlockedException {
+      if (!context.mounted) return;
+      _toastAfterSheetClosed(
+        context,
+        sheetContext,
+        () => ToastUtils.showErrorToast(
+          context,
+          ref,
+          l10n.returnClaimBlockedPending,
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      _toastAfterSheetClosed(
+        context,
+        sheetContext,
+        () => ToastUtils.showErrorToast(
+          context,
+          ref,
+          l10n.errorOccurred(e.toString()),
+        ),
+      );
+    }
+  }
 
   void _openDetails(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -2258,109 +2368,145 @@ class _ReturnTile extends StatelessWidget {
       returnView.at,
       pattern: dateFormat,
     );
+    final dispositionColor = returnView.isClaimed
+        ? AppColors.payableColor
+        : AppColors.info;
+    final dispositionLabel = returnView.isClaimed
+        ? l10n.returnDispositionClaimed
+        : l10n.returnDispositionReplacement;
+    final seqLabel = returnView.returnSeq != null && returnView.returnSeq! > 0
+        ? l10n.deliverySequence(returnView.returnSeq!)
+        : returnView.returnNumber;
+    final notes = returnView.notes?.trim();
+    final showCredit =
+        returnView.isClaimed && returnView.creditAmount > 1e-9;
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
+      backgroundColor: Colors.transparent,
       builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.returnDetails,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  returnView.returnNumber,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  dateText,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                ),
-                if (returnView.notes != null &&
-                    returnView.notes!.trim().isNotEmpty) ...[
+        return Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   const SizedBox(height: 10),
-                  Text(
-                    returnView.notes!.trim(),
-                    style: theme.textTheme.bodyMedium,
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.onSurfaceVariant
+                          .withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
                   ),
-                ],
-                const SizedBox(height: 10),
-                _AmountRow(
-                  label: l10n.returnCredit,
-                  value: returnView.creditAmount,
-                  ref: ref,
-                  color: accent,
-                  bold: true,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  l10n.items,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (returnView.lines.isEmpty)
-                  Text(
-                    l10n.noProductsYet,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                  )
-                else
-                  for (var i = 0; i < returnView.lines.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 8),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.4),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: accent.withValues(alpha: 0.2),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                    child: _EventDetailHeaderCard(
+                      accent: dispositionColor,
+                      title: '$dateText · $seqLabel',
+                      heroAmount: showCredit
+                          ? formatOrderAmount(ref, returnView.creditAmount)
+                          : null,
+                      heroAmountLabel: showCredit ? l10n.returnCredit : null,
+                      metaChips: [
+                        _SheetMetaChip(
+                          icon: returnView.isClaimed
+                              ? Icons.paid_outlined
+                              : Icons.replay_outlined,
+                          label: dispositionLabel,
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              returnView.lines[i].productName,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                        if (returnView.hasPackageLines)
+                          _SheetMetaChip(
+                            icon: Icons.inventory_2_outlined,
+                            label: l10n.deliveryLinePackage,
                           ),
-                          const SizedBox(width: 8),
+                        if (returnView.hasStandaloneLines)
+                          _SheetMetaChip(
+                            icon: Icons.shopping_bag_outlined,
+                            label: l10n.deliveryLineIndividual,
+                          ),
+                      ],
+                      notes: (notes != null && notes.isNotEmpty) ? notes : null,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          l10n.items,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (returnView.lines.isEmpty)
                           Text(
-                            [
-                              AmountFormatter.formatQuantity(
-                                returnView.lines[i].quantity,
-                              ),
-                              if (returnView.lines[i].unit.trim().isNotEmpty)
-                                returnView.lines[i].unit,
-                            ].join(' '),
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: accent,
-                              fontWeight: FontWeight.w800,
+                            l10n.noProductsYet,
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(color: muted),
+                          )
+                        else
+                          for (var i = 0;
+                              i < returnView.lines.length;
+                              i++) ...[
+                            if (i > 0) const SizedBox(height: 8),
+                            _ShipmentLineRow(
+                              line: returnView.lines[i].toShipmentLine(),
+                              accent: dispositionColor,
+                              showKind: true,
                             ),
+                          ],
+                        if (!returnView.isClaimed) ...[
+                          const SizedBox(height: 12),
+                          FutureBuilder<({bool canClaim, double credit})>(
+                            future: ref
+                                .read(ordersRepositoryProvider)
+                                .previewClaimSaleReturnEligibility(
+                                  returnView.uuid,
+                                ),
+                            builder: (context, snap) {
+                              final canClaim =
+                                  snap.data?.canClaim ?? false;
+                              final credit = snap.data?.credit ?? 0.0;
+                              final loading = snap.connectionState !=
+                                  ConnectionState.done;
+                              return _SheetActionTile(
+                                icon: Icons.paid_outlined,
+                                color: AppColors.payableColor,
+                                title: canClaim
+                                    ? l10n.markReturnAsClaimed
+                                    : l10n.markReturnAsClaimedUnavailable,
+                                subtitle: loading
+                                    ? null
+                                    : (canClaim
+                                        ? l10n.markReturnAsClaimedHint
+                                        : l10n.returnClaimBlockedPending),
+                                enabled: !loading && canClaim,
+                                onTap: () => _claimReplacement(
+                                  context,
+                                  sheetContext,
+                                  credit: credit,
+                                ),
+                              );
+                            },
                           ),
                         ],
-                      ),
+                      ],
                     ),
-                  ],
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -2378,6 +2524,17 @@ class _ReturnTile extends StatelessWidget {
       pattern: dateFormat,
     );
     final qtyText = AmountFormatter.formatQuantity(returnView.totalQuantity);
+    final mix =
+        returnView.hasPackageLines && returnView.hasStandaloneLines;
+    final dispositionColor = returnView.isClaimed
+        ? AppColors.payableColor
+        : AppColors.info;
+    final dispositionLabel = returnView.isClaimed
+        ? l10n.returnDispositionClaimed
+        : l10n.returnDispositionReplacement;
+    final leadingIcon = returnView.isClaimed
+        ? Icons.paid_outlined
+        : Icons.replay_outlined;
 
     return Material(
       color: Colors.transparent,
@@ -2388,24 +2545,26 @@ class _ReturnTile extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest
-                .withValues(alpha: 0.35),
+            color: dispositionColor.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: accent.withValues(alpha: 0.22)),
+            border: Border.all(color: dispositionColor.withValues(alpha: 0.35)),
           ),
           child: Row(
             children: [
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: Icon(
-                      Icons.assignment_return_outlined,
-                      size: 18,
-                      color: accent,
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: dispositionColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: dispositionColor.withValues(alpha: 0.35),
+                      ),
                     ),
+                    child: Icon(leadingIcon, size: 18, color: dispositionColor),
                   ),
                   if (returnView.isNotSynced)
                     const Positioned(
@@ -2415,38 +2574,73 @@ class _ReturnTile extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      returnView.returnNumber,
+                      dateText,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$dateText · ${l10n.shipmentLineCount(
-                        returnView.lines.length.toString(),
-                        qtyText,
-                      )}',
+                      [
+                        if (returnView.returnSeq != null &&
+                            returnView.returnSeq! > 0)
+                          l10n.deliverySequence(returnView.returnSeq!),
+                        mix
+                            ? l10n.shipmentPackageAndIndividual(
+                                returnView.packageLineCount.toString(),
+                                returnView.standaloneLineCount.toString(),
+                              )
+                            : l10n.shipmentLineCount(
+                                returnView.lines.length.toString(),
+                                qtyText,
+                              ),
+                      ].join(' · '),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: muted,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        OrderStatusChip(
+                          label: dispositionLabel,
+                          color: dispositionColor,
+                          icon: leadingIcon,
+                        ),
+                        if (returnView.hasPackageLines)
+                          _ShipmentKindChip(
+                            icon: Icons.inventory_2_outlined,
+                            label: l10n.deliveryLinePackage,
+                            color: muted,
+                          ),
+                        if (returnView.hasStandaloneLines)
+                          _ShipmentKindChip(
+                            icon: Icons.shopping_bag_outlined,
+                            label: l10n.deliveryLineIndividual,
+                            color: muted,
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-              Text(
-                formatOrderAmount(ref, returnView.creditAmount),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: accent,
-                  fontWeight: FontWeight.w800,
+              if (returnView.isClaimed && returnView.creditAmount > 1e-9)
+                Text(
+                  formatOrderAmount(ref, returnView.creditAmount),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: dispositionColor,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
               Icon(Icons.chevron_right, size: 20, color: muted),
             ],
           ),
@@ -2481,18 +2675,24 @@ class _PaymentTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final muted = theme.colorScheme.onSurfaceVariant;
     final isDark = theme.brightness == Brightness.dark;
-    final amountColor =
-        isSale ? AppColors.incomeColor : AppColors.expenseColor;
+    final isRefund = isSale
+        ? payment.type == 'CASH_OUT'
+        : payment.type == 'CASH_IN';
+    final amountColor = isRefund
+        ? AppColors.payableColor
+        : (isSale ? AppColors.incomeColor : AppColors.expenseColor);
     final desc = payment.description?.trim();
     final title = (desc != null && desc.isNotEmpty)
         ? desc
-        : (isSale ? l10n.collectPayment : l10n.payToSupplier);
+        : (isRefund
+            ? l10n.recordCustomerRefund
+            : (isSale ? l10n.collectPayment : l10n.payToSupplier));
     final dateText = AppDateFormatter.formatDate(
       payment.date,
       pattern: dateFormat,
     );
     final amountText =
-        '${isSale ? '\u200E+' : '\u200E-'} ${formatOrderAmount(ref, payment.amount)}';
+        '${isRefund ? '\u200E-' : (isSale ? '\u200E+' : '\u200E-')} ${formatOrderAmount(ref, payment.amount)}';
     final amountFontSize =
         AmountFormatter.getFontSize(payment.amount).clamp(14.0, 22.0);
 
@@ -2537,9 +2737,11 @@ class _PaymentTile extends StatelessWidget {
                           ),
                         ),
                         child: Icon(
-                          isSale
-                              ? Icons.call_received_rounded
-                              : Icons.call_made_rounded,
+                          isRefund
+                              ? Icons.outbox_outlined
+                              : (isSale
+                                  ? Icons.call_received_rounded
+                                  : Icons.call_made_rounded),
                           color: amountColor,
                           size: 22,
                         ),
@@ -2673,6 +2875,102 @@ class _AmountRow extends StatelessWidget {
   }
 }
 
+class _EventDetailHeaderCard extends StatelessWidget {
+  final Color accent;
+  final String title;
+  final List<Widget> metaChips;
+  final String? notes;
+  final String? heroAmount;
+  final String? heroAmountLabel;
+
+  const _EventDetailHeaderCard({
+    required this.accent,
+    required this.title,
+    this.metaChips = const [],
+    this.notes,
+    this.heroAmount,
+    this.heroAmountLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // Darken accent so white title/chips stay readable on bright hues (amber/cyan).
+    final deep = Color.lerp(accent, Colors.black, 0.34)!;
+    final deeper = Color.lerp(accent, Colors.black, 0.48)!;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [deep, deeper],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: deep.withValues(alpha: 0.32),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              height: 1.1,
+            ),
+          ),
+          if (heroAmount != null) ...[
+            const SizedBox(height: 10),
+            if (heroAmountLabel != null)
+              Text(
+                heroAmountLabel!,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: Colors.white.withValues(alpha: 0.78),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            Text(
+              heroAmount!,
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+          if (metaChips.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: metaChips,
+            ),
+          ],
+          if (notes != null && notes!.trim().isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              notes!.trim(),
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: Colors.white.withValues(alpha: 0.92),
+                height: 1.35,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _SheetMetaChip extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -2716,7 +3014,8 @@ class _SheetActionTile extends StatelessWidget {
   final Color color;
   final String title;
   final String? subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool enabled;
 
   const _SheetActionTile({
     required this.icon,
@@ -2724,67 +3023,164 @@ class _SheetActionTile extends StatelessWidget {
     required this.title,
     this.subtitle,
     required this.onTap,
+    this.enabled = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final effective = enabled ? color : muted;
+    final fillAlpha = enabled ? 0.08 : 0.05;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Material(
-        color: color.withValues(alpha: 0.08),
+        color: effective.withValues(alpha: fillAlpha),
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          onTap: onTap,
+          onTap: enabled ? onTap : null,
           borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
+          child: Opacity(
+            opacity: enabled ? 1 : 0.72,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: effective.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                      border: enabled
+                          ? null
+                          : Border.all(color: muted.withValues(alpha: 0.35)),
+                    ),
+                    child: Icon(
+                      enabled ? icon : Icons.block,
+                      color: effective,
+                      size: 20,
+                    ),
                   ),
-                  child: Icon(icon, color: color, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: color == AppColors.error
-                              ? AppColors.error
-                              : null,
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          subtitle!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                          title,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: !enabled
+                                ? muted
+                                : (color == AppColors.error
+                                    ? AppColors.error
+                                    : null),
                           ),
                         ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: enabled
+                                  ? muted
+                                  : AppColors.warning.withValues(alpha: 0.95),
+                              fontWeight:
+                                  enabled ? FontWeight.w400 : FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                Icon(
-                  Icons.chevron_right,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ],
+                  Icon(
+                    enabled ? Icons.chevron_right : Icons.lock_outline,
+                    color: muted,
+                    size: 20,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ClaimConfirmDialog extends StatelessWidget {
+  final double credit;
+  final String amountText;
+  final Color accent;
+
+  const _ClaimConfirmDialog({
+    required this.credit,
+    required this.amountText,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return AlertDialog(
+      title: Text(
+        l10n.confirmClaimedReturnTitle,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            l10n.returnCredit,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: muted,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.3,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            amountText,
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.ltr,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              color: accent,
+              fontWeight: FontWeight.w800,
+              height: 1.1,
+              fontSize:
+                  AmountFormatter.getFontSize(credit).clamp(28.0, 40.0),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            l10n.confirmClaimedReturnDetails,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: muted,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+      actionsAlignment: MainAxisAlignment.spaceBetween,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          style: FilledButton.styleFrom(backgroundColor: accent),
+          child: Text(l10n.confirmClaimedReturnAction),
+        ),
+      ],
     );
   }
 }
@@ -3052,10 +3448,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
     final groupedItemIds = <String>{};
     if (_isSale) {
       for (final g in widget.groups) {
-        final open =
-            (g.packageQty - g.deliveredPackageQty)
-                .clamp(0, double.infinity)
-                .toDouble();
+        final open = OrdersRepository.openPackageQty(g);
         if (open <= 1e-9) continue;
         _pkgByGroup[g.uuid] = TextEditingController(
           text: AmountFormatter.formatQuantity(open),
@@ -3067,10 +3460,11 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
     }
     for (final item in widget.items) {
       if (_isSale && groupedItemIds.contains(item.uuid)) continue;
-      final done =
-          _isSale ? item.deliveredQuantity : item.receivedQuantity;
-      final open =
-          (item.quantity - done).clamp(0, double.infinity).toDouble();
+      final open = _isSale
+          ? OrdersRepository.openItemQty(item)
+          : (item.quantity - item.receivedQuantity)
+              .clamp(0, double.infinity)
+              .toDouble();
       if (open <= 1e-9) continue;
       // Purchases skip non-product lines in receive; sales include all open.
       if (!_isSale &&
@@ -3097,8 +3491,10 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
   }
 
   double _openQty(OrderItem item) {
-    final done = _isSale ? item.deliveredQuantity : item.receivedQuantity;
-    return (item.quantity - done).clamp(0, double.infinity).toDouble();
+    if (_isSale) return OrdersRepository.openItemQty(item);
+    return (item.quantity - item.receivedQuantity)
+        .clamp(0, double.infinity)
+        .toDouble();
   }
 
   void _setQty(String itemUuid, double qty, double open) {
@@ -3132,9 +3528,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
       final g = byGroup[entry.key];
       final open = g == null
           ? whole
-          : (g.packageQty - g.deliveredPackageQty)
-              .clamp(0, double.infinity)
-              .toDouble();
+          : OrdersRepository.openPackageQty(g);
       final qty = whole.clamp(0, open).toDouble();
       if (qty > 1e-9) {
         packages.add((groupUuid: entry.key, packageQty: qty));
@@ -3201,10 +3595,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                           .where((g) => g.uuid == entry.key)
                           .firstOrNull;
                       if (group == null) return const SizedBox.shrink();
-                      final open = (group.packageQty -
-                              group.deliveredPackageQty)
-                          .clamp(0, double.infinity)
-                          .toDouble();
+                      final open = OrdersRepository.openPackageQty(group);
                       final qty =
                           double.tryParse(entry.value.text.trim()) ?? 0;
                       final accent = orderTypeColor(widget.order.orderType);
@@ -3279,12 +3670,15 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                                   l10n.packagesProgress(
                                                     AmountFormatter
                                                         .formatQuantity(
-                                                      group
-                                                          .deliveredPackageQty,
+                                                      OrdersRepository
+                                                          .netDeliveredPackageQty(
+                                                              group),
                                                     ),
                                                     AmountFormatter
                                                         .formatQuantity(
-                                                      group.packageQty,
+                                                      OrdersRepository
+                                                          .netObligationPackageQty(
+                                                              group),
                                                     ),
                                                   ),
                                                   style: theme
@@ -3483,10 +3877,15 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                           _isSale
                                               ? l10n.deliveredQtyProgress(
                                                   AmountFormatter
-                                                      .formatQuantity(done),
+                                                      .formatQuantity(
+                                                    OrdersRepository
+                                                        .netDeliveredQty(item),
+                                                  ),
                                                   AmountFormatter
                                                       .formatQuantity(
-                                                          item.quantity),
+                                                    OrdersRepository
+                                                        .netObligationQty(item),
+                                                  ),
                                                 )
                                               : l10n.receivedQtyProgress(
                                                   AmountFormatter
@@ -3844,23 +4243,29 @@ class _CostDialogState extends ConsumerState<_CostDialog> {
 
 class _ReturnPackagesResult {
   final List<({String groupUuid, double packageQty})> packages;
+  final List<({String orderItemUuid, double quantity})> lines;
+  final String disposition;
   final String? notes;
 
   const _ReturnPackagesResult({
     required this.packages,
+    required this.lines,
+    required this.disposition,
     this.notes,
   });
 
-  bool get hasWork => packages.isNotEmpty;
+  bool get hasWork => packages.isNotEmpty || lines.isNotEmpty;
 }
 
 class _ReturnPackagesSheet extends ConsumerStatefulWidget {
   final Order order;
   final List<OrderLineGroup> groups;
+  final List<OrderItem> items;
 
   const _ReturnPackagesSheet({
     required this.order,
     required this.groups,
+    required this.items,
   });
 
   @override
@@ -3870,7 +4275,9 @@ class _ReturnPackagesSheet extends ConsumerStatefulWidget {
 
 class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
   late final Map<String, TextEditingController> _pkgByGroup;
+  late final Map<String, TextEditingController> _qtyByItem;
   late final TextEditingController _notesController;
+  String _disposition = OrderReturnDisposition.replacement;
 
   @override
   void initState() {
@@ -3882,6 +4289,19 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
         text: AmountFormatter.formatQuantity(g.deliveredPackageQty),
       );
     }
+    _qtyByItem = {};
+    for (final item in widget.items) {
+      if (item.groupUuid != null && item.groupUuid!.trim().isNotEmpty) {
+        continue;
+      }
+      if (item.deliveredQuantity <= 1e-9) continue;
+      if (item.productUuid == null || item.productUuid!.trim().isEmpty) {
+        continue;
+      }
+      _qtyByItem[item.uuid] = TextEditingController(
+        text: AmountFormatter.formatQuantity(item.deliveredQuantity),
+      );
+    }
     _notesController = TextEditingController();
   }
 
@@ -3890,11 +4310,15 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
     for (final c in _pkgByGroup.values) {
       c.dispose();
     }
+    for (final c in _qtyByItem.values) {
+      c.dispose();
+    }
     _notesController.dispose();
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
     final packages = <({String groupUuid, double packageQty})>[];
     final byId = {for (final g in widget.groups) g.uuid: g};
     for (final entry in _pkgByGroup.entries) {
@@ -3908,12 +4332,41 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
         packages.add((groupUuid: entry.key, packageQty: qty));
       }
     }
-    if (packages.isEmpty) return;
+
+    final lines = <({String orderItemUuid, double quantity})>[];
+    final itemsById = {for (final i in widget.items) i.uuid: i};
+    for (final entry in _qtyByItem.entries) {
+      final raw = double.tryParse(entry.value.text.trim()) ?? 0;
+      if (raw <= 1e-9) continue;
+      final item = itemsById[entry.key];
+      final open = item?.deliveredQuantity ?? 0;
+      final qty = raw.clamp(0, open).toDouble();
+      if (qty > 1e-9) {
+        lines.add((orderItemUuid: entry.key, quantity: qty));
+      }
+    }
+    if (packages.isEmpty && lines.isEmpty) return;
+
+    if (_disposition == OrderReturnDisposition.claimed) {
+      final credit = _creditPreview();
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => _ClaimConfirmDialog(
+          credit: credit,
+          amountText: formatOrderAmount(ref, credit),
+          accent: AppColors.payableColor,
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
     final notes = _notesController.text.trim();
     Navigator.pop(
       context,
       _ReturnPackagesResult(
         packages: packages,
+        lines: lines,
+        disposition: _disposition,
         notes: notes.isEmpty ? null : notes,
       ),
     );
@@ -3926,7 +4379,9 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
     final muted = theme.colorScheme.onSurfaceVariant;
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     final accent = AppColors.expenseColor;
-    final creditPreview = _creditPreview();
+    final isClaimed = _disposition == OrderReturnDisposition.claimed;
+    final creditPreview = isClaimed ? _creditPreview() : 0.0;
+    final hasRows = _pkgByGroup.isNotEmpty || _qtyByItem.isNotEmpty;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
@@ -3948,28 +4403,91 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
                 l10n.returnPackagesGoodsOnlyHint,
                 style: theme.textTheme.bodySmall?.copyWith(color: muted),
               ),
-              const SizedBox(height: 4),
-              Text(
-                l10n.wholePackagesReturnOnly,
-                style: theme.textTheme.bodySmall?.copyWith(color: muted),
-              ),
+              if (_pkgByGroup.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  l10n.wholePackagesReturnOnly,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+              ],
               const SizedBox(height: 12),
-              if (_pkgByGroup.isEmpty)
+              if (!hasRows)
                 Text(
                   l10n.noPackagesToReturn,
                   style: theme.textTheme.bodyMedium,
                 )
               else ...[
-                for (final entry in _pkgByGroup.entries)
-                  _buildPackageCard(
-                    entry: entry,
-                    accent: accent,
-                    muted: muted,
-                    l10n: l10n,
-                    theme: theme,
+                if (_pkgByGroup.isNotEmpty) ...[
+                  Text(
+                    l10n.deliveryLinePackage,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                if (creditPreview > 1e-9) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 8),
+                  for (final entry in _pkgByGroup.entries)
+                    _buildPackageCard(
+                      entry: entry,
+                      accent: accent,
+                      muted: muted,
+                      l10n: l10n,
+                      theme: theme,
+                    ),
+                ],
+                if (_qtyByItem.isNotEmpty) ...[
+                  if (_pkgByGroup.isNotEmpty) const SizedBox(height: 8),
+                  Text(
+                    l10n.deliveryLineIndividual,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final entry in _qtyByItem.entries)
+                    _buildItemCard(
+                      entry: entry,
+                      accent: accent,
+                      muted: muted,
+                      l10n: l10n,
+                      theme: theme,
+                    ),
+                ],
+                const SizedBox(height: 4),
+                Text(
+                  l10n.returnDispositionLabel,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<String>(
+                  segments: [
+                    ButtonSegment(
+                      value: OrderReturnDisposition.replacement,
+                      label: Text(l10n.returnDispositionReplacement),
+                      icon: const Icon(Icons.replay_outlined, size: 18),
+                    ),
+                    ButtonSegment(
+                      value: OrderReturnDisposition.claimed,
+                      label: Text(l10n.returnDispositionClaimed),
+                      icon: const Icon(Icons.verified_outlined, size: 18),
+                    ),
+                  ],
+                  selected: {_disposition},
+                  onSelectionChanged: (next) {
+                    if (next.isEmpty) return;
+                    setState(() => _disposition = next.first);
+                  },
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isClaimed
+                      ? l10n.returnDispositionClaimedHint
+                      : l10n.returnDispositionReplacementHint,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+                if (isClaimed && creditPreview > 1e-9) ...[
+                  const SizedBox(height: 8),
                   Text(
                     '${l10n.returnCredit}: ${formatOrderAmount(ref, creditPreview)}',
                     style: theme.textTheme.titleSmall?.copyWith(
@@ -4019,7 +4537,197 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
       final use = qty.clamp(0, g.deliveredPackageQty).toDouble();
       total += (g.discountedUnitPrice ?? g.unitPrice) * use;
     }
+    final itemsById = {for (final i in widget.items) i.uuid: i};
+    for (final entry in _qtyByItem.entries) {
+      final qty = (double.tryParse(entry.value.text.trim()) ?? 0)
+          .clamp(0, double.infinity)
+          .toDouble();
+      if (qty <= 1e-9) continue;
+      final item = itemsById[entry.key];
+      if (item == null) continue;
+      final use = qty.clamp(0, item.deliveredQuantity).toDouble();
+      total += OrdersRepository.saleLineUnitPrice(item) * use;
+    }
     return total;
+  }
+
+  Widget _buildItemCard({
+    required MapEntry<String, TextEditingController> entry,
+    required Color accent,
+    required Color muted,
+    required AppLocalizations l10n,
+    required ThemeData theme,
+  }) {
+    final item = widget.items.where((i) => i.uuid == entry.key).firstOrNull;
+    if (item == null) return const SizedBox.shrink();
+    final open = item.deliveredQuantity;
+    final qty = double.tryParse(entry.value.text.trim()) ?? 0;
+    final unitLabel = item.unit.trim().isEmpty ? '' : item.unit.trim();
+
+    void setQty(double next) {
+      final clamped = next.clamp(0, open).toDouble();
+      entry.value.text =
+          clamped <= 0 ? '' : AmountFormatter.formatQuantity(clamped);
+      setState(() {});
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: muted.withValues(alpha: 0.35)),
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 3,
+                decoration: BoxDecoration(
+                  color: muted.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.shopping_bag_outlined,
+                            size: 16, color: muted),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.productNameSnapshot,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                l10n.deliveryLineIndividual,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: muted,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surface
+                                .withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color:
+                                  theme.dividerColor.withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                onPressed:
+                                    qty <= 0 ? null : () => setQty(qty - 1),
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints(
+                                  minWidth: 36,
+                                  minHeight: 40,
+                                ),
+                                icon: const Icon(Icons.remove, size: 18),
+                              ),
+                              SizedBox(
+                                width: 56,
+                                child: LtrNumberField(
+                                  controller: entry.value,
+                                  textAlign: TextAlign.center,
+                                  decoration: const InputDecoration(
+                                    isDense: true,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    filled: false,
+                                    contentPadding:
+                                        EdgeInsets.symmetric(vertical: 8),
+                                    hintText: '0',
+                                  ),
+                                  onChanged: (_) {
+                                    final parsed = double.tryParse(
+                                      entry.value.text.trim(),
+                                    );
+                                    if (parsed != null &&
+                                        parsed > open + 1e-9) {
+                                      setQty(open);
+                                    } else {
+                                      setState(() {});
+                                    }
+                                  },
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: qty + 1e-9 >= open
+                                    ? null
+                                    : () => setQty(qty + 1),
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints(
+                                  minWidth: 36,
+                                  minHeight: 40,
+                                ),
+                                icon: const Icon(Icons.add, size: 18),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Text(
+                          [
+                            AmountFormatter.formatQuantity(open),
+                            if (unitLabel.isNotEmpty) unitLabel,
+                            l10n.deliveryLineIndividual,
+                          ].join(' · '),
+                          style: theme.textTheme.labelSmall
+                              ?.copyWith(color: muted),
+                        ),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: qty + 1e-9 >= open
+                              ? null
+                              : () => setQty(open),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(l10n.fillOpenQuantity),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildPackageCard({

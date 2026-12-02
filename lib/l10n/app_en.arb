@@ -9,11 +9,20 @@
   "orderLineGroups": "Order bundles",
   "orderCharges": "Order Charges",
   "bundlePackage": "Package",
-  "packagesProgress": "{delivered} / {ordered} packages",
+  "deliveryLinePackage": "Package",
+  "deliveryLineIndividual": "Individual",
+  "shipmentPackageAndIndividual": "{packages} package · {items} individual",
+  "@shipmentPackageAndIndividual": {
+    "placeholders": {
+      "packages": { "type": "String" },
+      "items": { "type": "String" }
+    }
+  },
+  "packagesProgress": "{delivered} / {obligation} packages",
   "@packagesProgress": {
     "placeholders": {
       "delivered": { "type": "String" },
-      "ordered": { "type": "String" }
+      "obligation": { "type": "String" }
     }
   },
   "qtyToDeliverPackages": "Packages to deliver",
@@ -29,7 +38,26 @@
     }
   },
   "noPackagesToReturn": "No delivered packages to return",
-  "returnPackagesGoodsOnlyHint": "Returning goods reduces the order total. Cash refund to the customer is a separate step when you owe them.",
+  "returnPackagesGoodsOnlyHint": "Choose whether this return will be replaced or claimed on the order. Cash refund is a separate step when payable.",
+  "returnDispositionLabel": "Return type",
+  "returnDispositionReplacement": "Replacement",
+  "returnDispositionClaimed": "Claimed",
+  "returnDispositionReplacementHint": "Goods come back so you can deliver again. Order total and payable are unchanged.",
+  "returnDispositionClaimedHint": "Settles this value on the order (not a cash payout). Cannot be reversed after save.",
+  "confirmClaimedReturnTitle": "Confirm claimed return?",
+  "confirmClaimedReturnBody": "This will settle {amount} on the order. It cannot be unmarked later. Cash is not paid until you record a customer refund.",
+  "@confirmClaimedReturnBody": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "confirmClaimedReturnDetails": "This settles credit on the order and cannot be unmarked later. Cash is not paid until you record a customer refund.",
+  "confirmClaimedReturnAction": "Claim on order",
+  "markReturnAsClaimed": "Mark as claimed",
+  "markReturnAsClaimedHint": "Settle this return on the order. Cannot be undone.",
+  "returnClaimedSuccess": "Return marked as claimed",
+  "returnClaimBlockedPending": "Cannot be claimed. Products are already delivered or partially delivered, so there is not enough pending quantity left for this return.",
+  "markReturnAsClaimedUnavailable": "Cannot be claimed",
   "returnCredit": "Return credit",
   "netOrderTotal": "Net order total",
   "cashRefunded": "Cash refunded",
@@ -59,6 +87,12 @@
   "receiptsSection": "Receipts",
   "returnsSection": "Returns",
   "deliveryDetails": "Delivery details",
+  "deliverySequence": "#{number}",
+  "@deliverySequence": {
+    "placeholders": {
+      "number": { "type": "int" }
+    }
+  },
   "receiptDetails": "Receipt details",
   "returnDetails": "Return details",
   "noDeliveriesYet": "No deliveries yet",
@@ -70,11 +104,11 @@
       "qty": { "type": "String" }
     }
   },
-  "deliveredQtyProgress": "{delivered} / {ordered} delivered",
+  "deliveredQtyProgress": "{delivered} / {obligation} delivered",
   "@deliveredQtyProgress": {
     "placeholders": {
       "delivered": { "type": "String" },
-      "ordered": { "type": "String" }
+      "obligation": { "type": "String" }
     }
   },
   "receivedQtyProgress": "{received} / {ordered} received",

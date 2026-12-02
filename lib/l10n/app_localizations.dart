@@ -160,11 +160,29 @@ abstract class AppLocalizations {
   /// **'Package'**
   String get bundlePackage;
 
+  /// No description provided for @deliveryLinePackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Package'**
+  String get deliveryLinePackage;
+
+  /// No description provided for @deliveryLineIndividual.
+  ///
+  /// In en, this message translates to:
+  /// **'Individual'**
+  String get deliveryLineIndividual;
+
+  /// No description provided for @shipmentPackageAndIndividual.
+  ///
+  /// In en, this message translates to:
+  /// **'{packages} package · {items} individual'**
+  String shipmentPackageAndIndividual(String packages, String items);
+
   /// No description provided for @packagesProgress.
   ///
   /// In en, this message translates to:
-  /// **'{delivered} / {ordered} packages'**
-  String packagesProgress(String delivered, String ordered);
+  /// **'{delivered} / {obligation} packages'**
+  String packagesProgress(String delivered, String obligation);
 
   /// No description provided for @qtyToDeliverPackages.
   ///
@@ -217,8 +235,92 @@ abstract class AppLocalizations {
   /// No description provided for @returnPackagesGoodsOnlyHint.
   ///
   /// In en, this message translates to:
-  /// **'Returning goods reduces the order total. Cash refund to the customer is a separate step when you owe them.'**
+  /// **'Choose whether this return will be replaced or claimed on the order. Cash refund is a separate step when payable.'**
   String get returnPackagesGoodsOnlyHint;
+
+  /// No description provided for @returnDispositionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Return type'**
+  String get returnDispositionLabel;
+
+  /// No description provided for @returnDispositionReplacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Replacement'**
+  String get returnDispositionReplacement;
+
+  /// No description provided for @returnDispositionClaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed'**
+  String get returnDispositionClaimed;
+
+  /// No description provided for @returnDispositionReplacementHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Goods come back so you can deliver again. Order total and payable are unchanged.'**
+  String get returnDispositionReplacementHint;
+
+  /// No description provided for @returnDispositionClaimedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Settles this value on the order (not a cash payout). Cannot be reversed after save.'**
+  String get returnDispositionClaimedHint;
+
+  /// No description provided for @confirmClaimedReturnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm claimed return?'**
+  String get confirmClaimedReturnTitle;
+
+  /// No description provided for @confirmClaimedReturnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will settle {amount} on the order. It cannot be unmarked later. Cash is not paid until you record a customer refund.'**
+  String confirmClaimedReturnBody(String amount);
+
+  /// No description provided for @confirmClaimedReturnDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'This settles credit on the order and cannot be unmarked later. Cash is not paid until you record a customer refund.'**
+  String get confirmClaimedReturnDetails;
+
+  /// No description provided for @confirmClaimedReturnAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim on order'**
+  String get confirmClaimedReturnAction;
+
+  /// No description provided for @markReturnAsClaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as claimed'**
+  String get markReturnAsClaimed;
+
+  /// No description provided for @markReturnAsClaimedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle this return on the order. Cannot be undone.'**
+  String get markReturnAsClaimedHint;
+
+  /// No description provided for @returnClaimedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Return marked as claimed'**
+  String get returnClaimedSuccess;
+
+  /// No description provided for @returnClaimBlockedPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be claimed. Products are already delivered or partially delivered, so there is not enough pending quantity left for this return.'**
+  String get returnClaimBlockedPending;
+
+  /// No description provided for @markReturnAsClaimedUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be claimed'**
+  String get markReturnAsClaimedUnavailable;
 
   /// No description provided for @returnCredit.
   ///
@@ -394,6 +496,12 @@ abstract class AppLocalizations {
   /// **'Delivery details'**
   String get deliveryDetails;
 
+  /// No description provided for @deliverySequence.
+  ///
+  /// In en, this message translates to:
+  /// **'#{number}'**
+  String deliverySequence(int number);
+
   /// No description provided for @receiptDetails.
   ///
   /// In en, this message translates to:
@@ -427,8 +535,8 @@ abstract class AppLocalizations {
   /// No description provided for @deliveredQtyProgress.
   ///
   /// In en, this message translates to:
-  /// **'{delivered} / {ordered} delivered'**
-  String deliveredQtyProgress(String delivered, String ordered);
+  /// **'{delivered} / {obligation} delivered'**
+  String deliveredQtyProgress(String delivered, String obligation);
 
   /// No description provided for @receivedQtyProgress.
   ///

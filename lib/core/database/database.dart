@@ -213,6 +213,9 @@ class OrderItems extends Table {
   /// Cumulative qty delivered against this SO line (sales).
   RealColumn get deliveredQuantity => real().withDefault(const Constant(0.0))();
 
+  /// Qty permanently closed by claimed returns (not re-deliverable).
+  RealColumn get claimedQuantity => real().withDefault(const Constant(0.0))();
+
   TextColumn get batchUuid => text().nullable().references(ProductBatches, #uuid)();
   /// Weight/estimate at save; sales goods COGS authoritative on delivery lines.
   RealColumn get purchasePriceSnapshot => real().withDefault(const Constant(0.0))();
@@ -246,6 +249,11 @@ class OrderLineGroups extends Table {
 
   /// How many packages already delivered (whole packages only).
   RealColumn get deliveredPackageQty =>
+      real().withDefault(const Constant(0.0))();
+
+  /// Packages permanently closed by a claimed return (not re-deliverable).
+  /// Pending packages = [packageQty] − [deliveredPackageQty] − [claimedPackageQty].
+  RealColumn get claimedPackageQty =>
       real().withDefault(const Constant(0.0))();
 
   TextColumn get unit => text().withDefault(const Constant('Pkg'))();
@@ -295,6 +303,9 @@ class GoodsDeliveries extends Table {
   TextColumn get orderUuid => text().references(Orders, #uuid)();
   DateTimeColumn get deliveredAt => dateTime()();
   TextColumn get notes => text().nullable()();
+
+  /// Per-order 1-based sequence (#1, #2, …). Never reused after soft-delete.
+  IntColumn get deliverySeq => integer().withDefault(const Constant(0))();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -580,6 +591,13 @@ class OrderReturns extends Table {
   RealColumn get totalRefundAmount => real().withDefault(const Constant(0.0))();
   TextColumn get notes => text().nullable()();
 
+  /// Per-order 1-based sequence (#1, #2, …). Never reused after soft-delete.
+  IntColumn get returnSeq => integer().withDefault(const Constant(0))();
+
+  /// REPLACEMENT = reship, no order credit. CLAIMED = settle on order (fixed).
+  TextColumn get disposition =>
+      text().withDefault(const Constant('CLAIMED'))();
+
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
   BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
@@ -596,6 +614,9 @@ class OrderReturnItems extends Table {
   RealColumn get quantity => real()();
   RealColumn get refundUnitPrice => real()();
   TextColumn get batchUuid => text().nullable().references(ProductBatches, #uuid)();
+
+  /// Set when this line came from a whole-package return (same as delivery lines).
+  RealColumn get packageQty => real().nullable()();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -935,7 +956,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? openConnection(fileName));
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 25;
 
   // Compatibility getters and helpers for deprecated tables
   $ProductCategoriesTable get categories => productCategories;
@@ -1042,8 +1063,130 @@ class AppDatabase extends _$AppDatabase {
           if (from < 21) {
             await _migrateOrderLineGroupsToV21(m);
           }
+          if (from < 22) {
+            await _migrateReturnDispositionToV22();
+          }
+          if (from < 23) {
+            await _migrateReturnItemPackageQtyToV23();
+          }
+          if (from < 24) {
+            await _migrateDeliverySeqToV24();
+          }
+          if (from < 25) {
+            await _migrateReturnSeqToV25();
+          }
         },
       );
+
+  Future<void> _migrateReturnSeqToV25() async {
+    try {
+      await customStatement(
+        'ALTER TABLE order_returns ADD COLUMN return_seq '
+        'INTEGER NOT NULL DEFAULT 0',
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Database migrate v25 order_returns.return_seq skipped: $e');
+      }
+    }
+
+    // Backfill stable per-order sequences (oldest first), including soft-deleted.
+    // Also rewrite return_number to #N so lists/notes match deliveries.
+    try {
+      final rows = await customSelect(
+        'SELECT uuid, order_uuid FROM order_returns '
+        'ORDER BY order_uuid, date ASC, created_at ASC',
+      ).get();
+      final nextByOrder = <String, int>{};
+      for (final row in rows) {
+        final uuid = row.read<String>('uuid');
+        final orderUuid = row.read<String>('order_uuid');
+        final seq = (nextByOrder[orderUuid] ?? 0) + 1;
+        nextByOrder[orderUuid] = seq;
+        await customStatement(
+          'UPDATE order_returns SET return_seq = $seq, '
+          "return_number = '#$seq' WHERE uuid = '$uuid'",
+        );
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('Database migrate v25 return_seq backfill skipped: $e');
+      }
+    }
+  }
+
+  Future<void> _migrateDeliverySeqToV24() async {
+    try {
+      await customStatement(
+        'ALTER TABLE goods_deliveries ADD COLUMN delivery_seq '
+        'INTEGER NOT NULL DEFAULT 0',
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Database migrate v24 goods_deliveries.delivery_seq skipped: $e');
+      }
+    }
+
+    // Backfill stable per-order sequences (oldest first), including soft-deleted.
+    try {
+      final rows = await customSelect(
+        'SELECT uuid, order_uuid FROM goods_deliveries '
+        'ORDER BY order_uuid, delivered_at ASC, created_at ASC',
+      ).get();
+      final nextByOrder = <String, int>{};
+      for (final row in rows) {
+        final uuid = row.read<String>('uuid');
+        final orderUuid = row.read<String>('order_uuid');
+        final seq = (nextByOrder[orderUuid] ?? 0) + 1;
+        nextByOrder[orderUuid] = seq;
+        await customStatement(
+          'UPDATE goods_deliveries SET delivery_seq = $seq '
+          "WHERE uuid = '$uuid'",
+        );
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('Database migrate v24 delivery_seq backfill skipped: $e');
+      }
+    }
+  }
+
+  Future<void> _migrateReturnItemPackageQtyToV23() async {
+    try {
+      await customStatement(
+        'ALTER TABLE order_return_items ADD COLUMN package_qty REAL',
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Database migrate v23 order_return_items.package_qty skipped: $e');
+      }
+    }
+  }
+
+  Future<void> _migrateReturnDispositionToV22() async {
+    Future<void> addColumn(String sql, String label) async {
+      try {
+        await customStatement(sql);
+      } catch (e) {
+        if (kDebugMode) {
+          print('Database migrate v22 $label skipped: $e');
+        }
+      }
+    }
+
+    await addColumn(
+      "ALTER TABLE order_returns ADD COLUMN disposition TEXT NOT NULL DEFAULT 'CLAIMED'",
+      'order_returns.disposition',
+    );
+    await addColumn(
+      'ALTER TABLE order_line_groups ADD COLUMN claimed_package_qty REAL NOT NULL DEFAULT 0.0',
+      'order_line_groups.claimed_package_qty',
+    );
+    await addColumn(
+      'ALTER TABLE order_items ADD COLUMN claimed_quantity REAL NOT NULL DEFAULT 0.0',
+      'order_items.claimed_quantity',
+    );
+  }
 
   Future<void> _migrateOrderLineGroupsToV21(Migrator m) async {
     Future<void> addColumn(String sql, String label) async {

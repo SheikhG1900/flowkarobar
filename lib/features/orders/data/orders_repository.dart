@@ -5,6 +5,7 @@ import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
 import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
 import 'package:flowpaisa/features/inventory/domain/order_costing.dart';
 import 'package:flowpaisa/features/orders/domain/bundle_pricing.dart';
+import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
 import 'package:uuid/uuid.dart';
 
@@ -65,15 +66,18 @@ class OrdersRepository {
     return sum;
   }
 
-  /// Commercial credit from goods returns (not cash). Sum of [OrderReturns.totalRefundAmount].
+  /// Commercial credit from **claimed** goods returns (not cash).
+  /// Replacement returns do not contribute.
   Future<double> getReturnCreditForOrder(String orderUuid) async {
-    final sum = await (_db.selectOnly(_db.orderReturns)
-          ..addColumns([_db.orderReturns.totalRefundAmount.sum()])
-          ..where(_db.orderReturns.orderUuid.equals(orderUuid) &
-              _db.orderReturns.isDeleted.equals(false)))
-        .getSingle()
-        .then(
-            (row) => row.read(_db.orderReturns.totalRefundAmount.sum()) ?? 0.0);
+    final rows = await (_db.select(_db.orderReturns)
+          ..where((r) =>
+              r.orderUuid.equals(orderUuid) & r.isDeleted.equals(false)))
+        .get();
+    var sum = 0.0;
+    for (final r in rows) {
+      if (!OrderReturnDisposition.isClaimed(r.disposition)) continue;
+      sum += r.totalRefundAmount;
+    }
     return sum;
   }
 
@@ -147,12 +151,17 @@ class OrdersRepository {
                 .get();
         final nameById = {for (final p in products) p.uuid: p.name};
         final unitById = {for (final p in products) p.uuid: p.unit};
+        final claimed = OrderReturnDisposition.isClaimed(ret.disposition);
         result.add(
           OrderReturnView(
             uuid: ret.uuid,
             returnNumber: ret.returnNumber,
+            returnSeq: ret.returnSeq > 0 ? ret.returnSeq : null,
             at: ret.date,
-            creditAmount: ret.totalRefundAmount,
+            creditAmount: claimed ? ret.totalRefundAmount : 0,
+            disposition: claimed
+                ? OrderReturnDisposition.claimed
+                : OrderReturnDisposition.replacement,
             notes: ret.notes,
             isNotSynced: ret.isNotSynced,
             lines: [
@@ -161,6 +170,7 @@ class OrdersRepository {
                   productName: nameById[line.productUuid] ?? line.productUuid,
                   quantity: line.quantity,
                   unit: unitById[line.productUuid] ?? '',
+                  packageQty: line.packageQty,
                 ),
             ],
           ),
@@ -170,21 +180,24 @@ class OrdersRepository {
     });
   }
 
-  /// Customer/supplier payments linked to this order (excludes related costs).
+  /// Customer/supplier cash linked to this order (payments + refunds; excludes costs).
   Stream<List<Transaction>> watchPaymentsForOrder(String orderUuid) {
     return (_db.select(_db.orders)
           ..where((o) => o.uuid.equals(orderUuid)))
         .watch()
         .asyncExpand((orders) {
       if (orders.isEmpty) return Stream.value(const <Transaction>[]);
-      final paymentType =
-          orders.first.orderType == 'SALE' ? 'CASH_IN' : 'CASH_OUT';
+      final isSale = orders.first.orderType == 'SALE';
+      // Sale: CASH_IN collections + CASH_OUT customer refunds.
+      // Purchase: CASH_OUT payments + CASH_IN supplier refunds.
       return (_db.select(_db.transactions)
             ..where((t) =>
                 t.orderUuid.equals(orderUuid) &
-                t.type.equals(paymentType) &
                 t.isOrderCost.equals(false) &
-                t.isDeleted.equals(false))
+                t.isDeleted.equals(false) &
+                (isSale
+                    ? (t.type.equals('CASH_IN') | t.type.equals('CASH_OUT'))
+                    : (t.type.equals('CASH_OUT') | t.type.equals('CASH_IN'))))
             ..orderBy([(t) => OrderingTerm.desc(t.date)]))
           .watch();
     });
@@ -446,10 +459,18 @@ class OrdersRepository {
         throw StateError('Payment not found for this order');
       }
 
-      final maxAllowed = await maxPayableAmountForOrder(
-        orderUuid,
-        excludingPaymentUuid: paymentUuid,
-      );
+      final isSale = order.orderType == 'SALE';
+      final isCustomerRefund = isSale && payment.type == 'CASH_OUT';
+      final double maxAllowed;
+      if (isCustomerRefund) {
+        final payable = await getPayableToCustomerForOrder(orderUuid);
+        maxAllowed = payable + payment.amount;
+      } else {
+        maxAllowed = await maxPayableAmountForOrder(
+          orderUuid,
+          excludingPaymentUuid: paymentUuid,
+        );
+      }
       final payAmount = _clampPaymentToRemaining(amount, maxAllowed);
 
       final when = date ?? payment.date;
@@ -524,16 +545,12 @@ class OrdersRepository {
       return;
     }
 
-    // Bundle groups: deliver remaining whole packages first.
     final groups = await getGroupsForOrder(orderUuid);
+    final packages = <({String groupUuid, double packageQty})>[];
     for (final g in groups) {
-      final openPkgs = g.packageQty - g.deliveredPackageQty;
+      final openPkgs = openPackageQty(g);
       if (openPkgs > 1e-9) {
-        await deliverSalePackages(
-          orderUuid: orderUuid,
-          groupUuid: g.uuid,
-          packageQty: openPkgs,
-        );
+        packages.add((groupUuid: g.uuid, packageQty: openPkgs));
       }
     }
 
@@ -547,98 +564,104 @@ class OrdersRepository {
       if (item.groupUuid != null && item.groupUuid!.trim().isNotEmpty) {
         continue;
       }
-      final open = item.quantity - item.deliveredQuantity;
+      final open = openItemQty(item);
       if (open > 1e-9) {
         lines.add((orderItemUuid: item.uuid, quantity: open));
       }
     }
-    if (lines.isEmpty) return;
-    await deliverSaleShipment(orderUuid: orderUuid, lines: lines);
+    if (packages.isEmpty && lines.isEmpty) return;
+    await deliverSaleDispatch(
+      orderUuid: orderUuid,
+      packages: packages,
+      lines: lines,
+    );
   }
 
-  /// Partial or full sale delivery. Consumes stock only for the given qtys.
+  /// One delivery event: package components and/or standalone lines together.
+  Future<void> deliverSaleDispatch({
+    required String orderUuid,
+    List<({String groupUuid, double packageQty})> packages = const [],
+    List<({String orderItemUuid, double quantity})> lines = const [],
+    DateTime? deliveredAt,
+    String? notes,
+  }) async {
+    await _db.transaction(() async {
+      final shipmentLines =
+          <({String orderItemUuid, double quantity, double? packageQty})>[];
+      final groupDeltas = <String, double>{};
+
+      for (final pkg in packages) {
+        final built = await _buildPackageDeliveryLines(
+          orderUuid: orderUuid,
+          groupUuid: pkg.groupUuid,
+          packageQty: pkg.packageQty,
+        );
+        shipmentLines.addAll(built.lines);
+        groupDeltas[pkg.groupUuid] =
+            (groupDeltas[pkg.groupUuid] ?? 0) + built.wholePackages;
+      }
+
+      for (final line in lines) {
+        if (line.quantity <= 1e-9) continue;
+        shipmentLines.add((
+          orderItemUuid: line.orderItemUuid,
+          quantity: line.quantity,
+          packageQty: null,
+        ));
+      }
+
+      if (shipmentLines.isEmpty) {
+        throw ArgumentError('delivery lines required');
+      }
+
+      await _insertSaleDelivery(
+        orderUuid: orderUuid,
+        lines: shipmentLines,
+        deliveredAt: deliveredAt,
+        notes: notes,
+      );
+
+      for (final entry in groupDeltas.entries) {
+        final group = await (_db.select(_db.orderLineGroups)
+              ..where((g) =>
+                  g.uuid.equals(entry.key) &
+                  g.orderUuid.equals(orderUuid) &
+                  g.isDeleted.equals(false)))
+            .getSingleOrNull();
+        if (group == null) continue;
+        await (_db.update(_db.orderLineGroups)
+              ..where((g) => g.uuid.equals(entry.key)))
+            .write(
+          OrderLineGroupsCompanion(
+            deliveredPackageQty:
+                Value(group.deliveredPackageQty + entry.value),
+            isNotSynced: const Value(true),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+      }
+
+      await _refreshSaleDeliveryStatus(orderUuid);
+    });
+  }
+
+  /// Partial or full sale delivery of standalone lines.
+  /// Prefer [deliverSaleDispatch] when packages and standalones ship together.
   Future<void> deliverSaleShipment({
     required String orderUuid,
     required List<({String orderItemUuid, double quantity})> lines,
     DateTime? deliveredAt,
     String? notes,
-    double? packageQty,
   }) async {
     if (lines.isEmpty) {
       throw ArgumentError('delivery lines required');
     }
-
-    await _db.transaction(() async {
-      final order = await getOrder(orderUuid);
-      if (order == null) throw StateError('Order not found: $orderUuid');
-      if (order.orderType != 'SALE') {
-        throw StateError('Goods delivery only for sale orders');
-      }
-      if (order.deliveryStatus == 'CANCELLED') {
-        throw StateError('Cannot deliver a cancelled order');
-      }
-
-      final orderItems = await (_db.select(_db.orderItems)
-            ..where((oi) =>
-                oi.orderUuid.equals(orderUuid) & oi.isDeleted.equals(false)))
-          .get();
-      final byId = {for (final i in orderItems) i.uuid: i};
-
-      final deliveryUuid = const Uuid().v4();
-      final when = deliveredAt ?? DateTime.now();
-      await _db.into(_db.goodsDeliveries).insert(
-            GoodsDeliveriesCompanion.insert(
-              uuid: deliveryUuid,
-              orderUuid: orderUuid,
-              deliveredAt: when,
-              notes: Value(notes),
-            ),
-          );
-
-      for (final line in lines) {
-        if (line.quantity <= 1e-9) continue;
-        final item = byId[line.orderItemUuid];
-        if (item == null) {
-          throw StateError('Order item not found: ${line.orderItemUuid}');
-        }
-        final open = item.quantity - item.deliveredQuantity;
-        if (line.quantity > open + 1e-9) {
-          throw StateError(
-            'Deliver ${line.quantity} exceeds open $open for ${item.productNameSnapshot}',
-          );
-        }
-
-        final unitCogs =
-            await _applySaleStockForQuantity(item, line.quantity);
-
-        await _db.into(_db.goodsDeliveryLines).insert(
-              GoodsDeliveryLinesCompanion.insert(
-                uuid: const Uuid().v4(),
-                deliveryUuid: deliveryUuid,
-                orderItemUuid: item.uuid,
-                productUuid: Value(item.productUuid),
-                quantity: line.quantity,
-                unitCogs: Value(unitCogs),
-                packageQty: Value(packageQty),
-              ),
-            );
-
-        final nextDelivered = item.deliveredQuantity + line.quantity;
-        await (_db.update(_db.orderItems)
-              ..where((oi) => oi.uuid.equals(item.uuid)))
-            .write(
-          OrderItemsCompanion(
-            deliveredQuantity: Value(nextDelivered),
-            isNotSynced: const Value(true),
-            updatedAt: Value(DateTime.now()),
-          ),
-        );
-        // Keep in-memory map fresh for multi-line same item (shouldn't happen).
-        byId[item.uuid] = item.copyWith(deliveredQuantity: nextDelivered);
-      }
-
-      await _refreshSaleDeliveryStatus(orderUuid);
-    });
+    await deliverSaleDispatch(
+      orderUuid: orderUuid,
+      lines: lines,
+      deliveredAt: deliveredAt,
+      notes: notes,
+    );
   }
 
   /// Delivers whole packages for a bundle group (all components in BOM proportion).
@@ -649,82 +672,207 @@ class OrdersRepository {
     DateTime? deliveredAt,
     String? notes,
   }) async {
+    await deliverSaleDispatch(
+      orderUuid: orderUuid,
+      packages: [(groupUuid: groupUuid, packageQty: packageQty)],
+      deliveredAt: deliveredAt,
+      notes: notes,
+    );
+  }
+
+  Future<
+      ({
+        double wholePackages,
+        List<({String orderItemUuid, double quantity, double? packageQty})>
+            lines,
+      })> _buildPackageDeliveryLines({
+    required String orderUuid,
+    required String groupUuid,
+    required double packageQty,
+  }) async {
     if (packageQty <= 1e-9) {
       throw ArgumentError('packageQty must be > 0');
     }
-    // Whole packages only (allow small float noise).
     final whole = packageQty.roundToDouble();
     if ((packageQty - whole).abs() > 1e-6) {
       throw ArgumentError('Bundle dispatch must be whole packages');
     }
 
-    await _db.transaction(() async {
-      final group = await (_db.select(_db.orderLineGroups)
-            ..where((g) =>
-                g.uuid.equals(groupUuid) &
-                g.orderUuid.equals(orderUuid) &
-                g.isDeleted.equals(false)))
-          .getSingleOrNull();
-      if (group == null) {
-        throw StateError('Order line group not found: $groupUuid');
-      }
-      final openPkgs = group.packageQty - group.deliveredPackageQty;
-      if (whole > openPkgs + 1e-9) {
+    final group = await (_db.select(_db.orderLineGroups)
+          ..where((g) =>
+              g.uuid.equals(groupUuid) &
+              g.orderUuid.equals(orderUuid) &
+              g.isDeleted.equals(false)))
+        .getSingleOrNull();
+    if (group == null) {
+      throw StateError('Order line group not found: $groupUuid');
+    }
+    final openPkgs = openPackageQty(group);
+    if (whole > openPkgs + 1e-9) {
+      throw StateError(
+        'Deliver $whole packages exceeds open $openPkgs for ${group.nameSnapshot}',
+      );
+    }
+
+    final items = await (_db.select(_db.orderItems)
+          ..where((oi) =>
+              oi.orderUuid.equals(orderUuid) &
+              oi.groupUuid.equals(groupUuid) &
+              oi.isDeleted.equals(false)))
+        .get();
+    if (items.isEmpty) {
+      throw StateError('No lines for group $groupUuid');
+    }
+
+    final lines =
+        <({String orderItemUuid, double quantity, double? packageQty})>[];
+    for (final item in items) {
+      final perPkg = item.bundleComponentQty;
+      if (perPkg == null || perPkg <= 1e-9) {
         throw StateError(
-          'Deliver $whole packages exceeds open $openPkgs for ${group.nameSnapshot}',
+          'Missing bundleComponentQty on ${item.productNameSnapshot}',
+        );
+      }
+      final addQty = perPkg * whole;
+      final next = item.deliveredQuantity + addQty;
+      final packagesAlongLine = next / perPkg;
+      if ((packagesAlongLine - packagesAlongLine.roundToDouble()).abs() >
+          1e-6) {
+        throw StateError(
+          'Delivered qty for ${item.productNameSnapshot} must stay a multiple of $perPkg',
+        );
+      }
+      lines.add((
+        orderItemUuid: item.uuid,
+        quantity: addQty,
+        packageQty: whole,
+      ));
+    }
+    return (wholePackages: whole, lines: lines);
+  }
+
+  /// Next per-order delivery number (1-based). Includes soft-deleted so seq is never reused.
+  Future<int> _nextDeliverySeq(String orderUuid) async {
+    final row = await _db.customSelect(
+      'SELECT MAX(delivery_seq) AS max_seq FROM goods_deliveries '
+      'WHERE order_uuid = ?',
+      variables: [Variable<String>(orderUuid)],
+    ).getSingle();
+    final maxSeq = row.readNullable<int>('max_seq') ?? 0;
+    return maxSeq + 1;
+  }
+
+  /// Next per-order return number (1-based). Includes soft-deleted so seq is never reused.
+  Future<int> _nextReturnSeq(String orderUuid) async {
+    final row = await _db.customSelect(
+      'SELECT MAX(return_seq) AS max_seq FROM order_returns '
+      'WHERE order_uuid = ?',
+      variables: [Variable<String>(orderUuid)],
+    ).getSingle();
+    final maxSeq = row.readNullable<int>('max_seq') ?? 0;
+    return maxSeq + 1;
+  }
+
+  Future<void> _insertSaleDelivery({
+    required String orderUuid,
+    required List<({String orderItemUuid, double quantity, double? packageQty})>
+        lines,
+    DateTime? deliveredAt,
+    String? notes,
+  }) async {
+    final order = await getOrder(orderUuid);
+    if (order == null) throw StateError('Order not found: $orderUuid');
+    if (order.orderType != 'SALE') {
+      throw StateError('Goods delivery only for sale orders');
+    }
+    if (order.deliveryStatus == 'CANCELLED') {
+      throw StateError('Cannot deliver a cancelled order');
+    }
+
+    final orderItems = await (_db.select(_db.orderItems)
+          ..where((oi) =>
+              oi.orderUuid.equals(orderUuid) & oi.isDeleted.equals(false)))
+        .get();
+    final byId = {for (final i in orderItems) i.uuid: i};
+
+    final deliveryUuid = const Uuid().v4();
+    final when = deliveredAt ?? DateTime.now();
+    final deliverySeq = await _nextDeliverySeq(orderUuid);
+    await _db.into(_db.goodsDeliveries).insert(
+          GoodsDeliveriesCompanion.insert(
+            uuid: deliveryUuid,
+            orderUuid: orderUuid,
+            deliveredAt: when,
+            notes: Value(notes),
+            deliverySeq: Value(deliverySeq),
+          ),
+        );
+
+    for (final line in lines) {
+      if (line.quantity <= 1e-9) continue;
+      final item = byId[line.orderItemUuid];
+      if (item == null) {
+        throw StateError('Order item not found: ${line.orderItemUuid}');
+      }
+      final open = openItemQty(item);
+      if (line.quantity > open + 1e-9) {
+        throw StateError(
+          'Deliver ${line.quantity} exceeds open $open for ${item.productNameSnapshot}',
         );
       }
 
-      final items = await (_db.select(_db.orderItems)
-            ..where((oi) =>
-                oi.orderUuid.equals(orderUuid) &
-                oi.groupUuid.equals(groupUuid) &
-                oi.isDeleted.equals(false)))
-          .get();
-      if (items.isEmpty) {
-        throw StateError('No lines for group $groupUuid');
-      }
+      final unitCogs = await _applySaleStockForQuantity(item, line.quantity);
 
-      final lines = <({String orderItemUuid, double quantity})>[];
-      for (final item in items) {
-        final perPkg = item.bundleComponentQty;
-        if (perPkg == null || perPkg <= 1e-9) {
-          throw StateError(
-            'Missing bundleComponentQty on ${item.productNameSnapshot}',
+      await _db.into(_db.goodsDeliveryLines).insert(
+            GoodsDeliveryLinesCompanion.insert(
+              uuid: const Uuid().v4(),
+              deliveryUuid: deliveryUuid,
+              orderItemUuid: item.uuid,
+              productUuid: Value(item.productUuid),
+              quantity: line.quantity,
+              unitCogs: Value(unitCogs),
+              packageQty: Value(line.packageQty),
+            ),
           );
-        }
-        // Guard: delivered must stay a multiple of per-package qty.
-        final addQty = perPkg * whole;
-        final next = item.deliveredQuantity + addQty;
-        final packagesAlongLine = next / perPkg;
-        if ((packagesAlongLine - packagesAlongLine.roundToDouble()).abs() >
-            1e-6) {
-          throw StateError(
-            'Delivered qty for ${item.productNameSnapshot} must stay a multiple of $perPkg',
-          );
-        }
-        lines.add((orderItemUuid: item.uuid, quantity: addQty));
-      }
 
-      await deliverSaleShipment(
-        orderUuid: orderUuid,
-        lines: lines,
-        deliveredAt: deliveredAt,
-        notes: notes,
-        packageQty: whole,
-      );
-
-      await (_db.update(_db.orderLineGroups)
-            ..where((g) => g.uuid.equals(groupUuid)))
+      final nextDelivered = item.deliveredQuantity + line.quantity;
+      await (_db.update(_db.orderItems)..where((oi) => oi.uuid.equals(item.uuid)))
           .write(
-        OrderLineGroupsCompanion(
-          deliveredPackageQty: Value(group.deliveredPackageQty + whole),
+        OrderItemsCompanion(
+          deliveredQuantity: Value(nextDelivered),
           isNotSynced: const Value(true),
           updatedAt: Value(DateTime.now()),
         ),
       );
-    });
+      byId[item.uuid] = item.copyWith(deliveredQuantity: nextDelivered);
+    }
   }
+
+  /// Net delivered packages (returns of any disposition already reduced this).
+  static double netDeliveredPackageQty(OrderLineGroup g) => g.deliveredPackageQty;
+
+  /// Net package obligation: ordered packages − claimed.
+  static double netObligationPackageQty(OrderLineGroup g) =>
+      (g.packageQty - g.claimedPackageQty).clamp(0, double.infinity).toDouble();
+
+  /// Packages still open to deliver: obligation − net delivered.
+  static double openPackageQty(OrderLineGroup g) =>
+      (netObligationPackageQty(g) - netDeliveredPackageQty(g))
+          .clamp(0, double.infinity)
+          .toDouble();
+
+  /// Net delivered qty (returns of any disposition already reduced this).
+  static double netDeliveredQty(OrderItem item) => item.deliveredQuantity;
+
+  /// Net line obligation: ordered − claimed.
+  static double netObligationQty(OrderItem item) =>
+      (item.quantity - item.claimedQuantity).clamp(0, double.infinity).toDouble();
+
+  /// Line qty still open to deliver: obligation − net delivered.
+  static double openItemQty(OrderItem item) =>
+      (netObligationQty(item) - netDeliveredQty(item))
+          .clamp(0, double.infinity)
+          .toDouble();
 
   Future<void> _refreshSaleDeliveryStatus(String orderUuid) async {
     final items = await (_db.select(_db.orderItems)
@@ -737,7 +885,8 @@ class OrdersRepository {
     var anyDelivered = false;
     for (final i in items) {
       if (i.deliveredQuantity > 1e-9) anyDelivered = true;
-      if (i.deliveredQuantity + 1e-9 < i.quantity) allDone = false;
+      final settled = i.deliveredQuantity + i.claimedQuantity;
+      if (settled + 1e-9 < i.quantity) allDone = false;
     }
 
     final status = allDone
@@ -855,6 +1004,8 @@ class OrdersRepository {
             uuid: delivery.uuid,
             at: delivery.deliveredAt,
             notes: delivery.notes,
+            deliverySeq:
+                delivery.deliverySeq > 0 ? delivery.deliverySeq : null,
             lines: [
               for (final line in lines)
                 OrderShipmentLineView(
@@ -862,6 +1013,7 @@ class OrdersRepository {
                       nameByItem[line.orderItemUuid] ?? line.productUuid ?? '—',
                   quantity: line.quantity,
                   unit: unitByItem[line.orderItemUuid] ?? '',
+                  packageQty: line.packageQty,
                 ),
             ],
           ),
@@ -1397,105 +1549,221 @@ class OrdersRepository {
   // Returns & Refunds
   // ==========================================
 
-  /// Returns whole packages for a sale bundle group (stock restore + order credit).
-  /// Commercial credit defaults to [packageQty] × group discounted package price.
-  /// Does **not** pay cash — use [recordOrderRefund] for payable-to-customer.
+  /// Commercial unit price for a sale line (after discount).
+  static double saleLineUnitPrice(OrderItem item) {
+    if (item.discountedUnitPrice != null) return item.discountedUnitPrice!;
+    if (item.quantity > 1e-9 && item.discountAmount > 0) {
+      return (item.unitPrice - item.discountAmount / item.quantity)
+          .clamp(0, double.infinity)
+          .toDouble();
+    }
+    return item.unitPrice;
+  }
+
+  /// Returns whole packages for a sale bundle group (stock restore).
   Future<void> returnSalePackages({
     required String orderUuid,
     required String groupUuid,
     required double packageQty,
+    String disposition = OrderReturnDisposition.replacement,
     @Deprecated('Cash is settled via recordOrderRefund; ignored here')
     String? accountUuid,
     DateTime? date,
     String? notes,
     double? refundAmountOverride,
   }) async {
-    if (packageQty <= 1e-9) {
-      throw ArgumentError('packageQty must be > 0');
-    }
-    final whole = packageQty.roundToDouble();
-    if ((packageQty - whole).abs() > 1e-6) {
-      throw ArgumentError('Bundle return must be whole packages');
-    }
+    await returnSaleDispatch(
+      orderUuid: orderUuid,
+      packages: [(groupUuid: groupUuid, packageQty: packageQty)],
+      disposition: disposition,
+      date: date,
+      notes: notes,
+      refundAmountOverride: refundAmountOverride,
+    );
+  }
+
+  /// One return event: package components and/or standalone delivered lines.
+  ///
+  /// [disposition]:
+  /// - [OrderReturnDisposition.replacement] — no order credit; qty can be re-delivered.
+  /// - [OrderReturnDisposition.claimed] — settles credit on the order; qty not
+  ///   re-deliverable. Does **not** pay cash — use [recordOrderRefund].
+  ///
+  /// Claimed is final. Replacement may later upgrade via [claimSaleReturn].
+  Future<void> returnSaleDispatch({
+    required String orderUuid,
+    List<({String groupUuid, double packageQty})> packages = const [],
+    List<({String orderItemUuid, double quantity})> lines = const [],
+    String disposition = OrderReturnDisposition.replacement,
+    DateTime? date,
+    String? notes,
+    double? refundAmountOverride,
+  }) async {
+    final isClaimed = OrderReturnDisposition.isClaimed(disposition);
+    final resolvedDisposition = isClaimed
+        ? OrderReturnDisposition.claimed
+        : OrderReturnDisposition.replacement;
 
     await _db.transaction(() async {
       final order = await getOrder(orderUuid);
       if (order == null || order.orderType != 'SALE') {
         throw StateError('Sale order not found: $orderUuid');
       }
-      final group = await (_db.select(_db.orderLineGroups)
-            ..where((g) =>
-                g.uuid.equals(groupUuid) &
-                g.orderUuid.equals(orderUuid) &
-                g.isDeleted.equals(false)))
-          .getSingleOrNull();
-      if (group == null) {
-        throw StateError('Order line group not found: $groupUuid');
-      }
-      if (whole > group.deliveredPackageQty + 1e-9) {
-        throw StateError(
-          'Return $whole packages exceeds delivered ${group.deliveredPackageQty}',
-        );
-      }
-
-      final items = await (_db.select(_db.orderItems)
-            ..where((oi) =>
-                oi.orderUuid.equals(orderUuid) &
-                oi.groupUuid.equals(groupUuid) &
-                oi.isDeleted.equals(false)))
-          .get();
-      if (items.isEmpty) {
-        throw StateError('No lines for group $groupUuid');
-      }
 
       final when = date ?? DateTime.now();
-      final discUnit = group.discountedUnitPrice ?? group.unitPrice;
-      final refund = refundAmountOverride ?? (discUnit * whole);
       final returnUuid = const Uuid().v4();
-      final returnNumber =
-          'RET-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+      final returnSeq = await _nextReturnSeq(orderUuid);
+      final returnNumber = '#$returnSeq';
 
       final returnItems = <OrderReturnItemsCompanion>[];
-      for (final item in items) {
-        final perPkg = item.bundleComponentQty;
-        if (perPkg == null || perPkg <= 1e-9) {
+      final itemUpdates = <String, ({double delivered, double claimed})>{};
+      final groupDeltas = <String, double>{};
+      var creditValue = 0.0;
+
+      for (final pkg in packages) {
+        if (pkg.packageQty <= 1e-9) continue;
+        final whole = pkg.packageQty.roundToDouble();
+        if ((pkg.packageQty - whole).abs() > 1e-6) {
+          throw ArgumentError('Bundle return must be whole packages');
+        }
+
+        final group = await (_db.select(_db.orderLineGroups)
+              ..where((g) =>
+                  g.uuid.equals(pkg.groupUuid) &
+                  g.orderUuid.equals(orderUuid) &
+                  g.isDeleted.equals(false)))
+            .getSingleOrNull();
+        if (group == null) {
+          throw StateError('Order line group not found: ${pkg.groupUuid}');
+        }
+        final already = groupDeltas[pkg.groupUuid] ?? 0;
+        if (whole + already > group.deliveredPackageQty + 1e-9) {
           throw StateError(
-            'Missing bundleComponentQty on ${item.productNameSnapshot}',
+            'Return ${whole + already} packages exceeds delivered ${group.deliveredPackageQty}',
           );
         }
-        final qty = perPkg * whole;
-        if (qty > item.deliveredQuantity + 1e-9) {
-          throw StateError(
-            'Return qty $qty exceeds delivered ${item.deliveredQuantity} for ${item.productNameSnapshot}',
+
+        final items = await (_db.select(_db.orderItems)
+              ..where((oi) =>
+                  oi.orderUuid.equals(orderUuid) &
+                  oi.groupUuid.equals(pkg.groupUuid) &
+                  oi.isDeleted.equals(false)))
+            .get();
+        if (items.isEmpty) {
+          throw StateError('No lines for group ${pkg.groupUuid}');
+        }
+
+        if (isClaimed) {
+          final discUnit = group.discountedUnitPrice ?? group.unitPrice;
+          creditValue += discUnit * whole;
+        }
+        groupDeltas[pkg.groupUuid] = already + whole;
+
+        for (final item in items) {
+          final perPkg = item.bundleComponentQty;
+          if (perPkg == null || perPkg <= 1e-9) {
+            throw StateError(
+              'Missing bundleComponentQty on ${item.productNameSnapshot}',
+            );
+          }
+          final qty = perPkg * whole;
+          final prev = itemUpdates[item.uuid];
+          final deliveredNow = prev?.delivered ?? item.deliveredQuantity;
+          final claimedNow = prev?.claimed ?? item.claimedQuantity;
+          if (qty > deliveredNow + 1e-9) {
+            throw StateError(
+              'Return qty $qty exceeds delivered $deliveredNow for ${item.productNameSnapshot}',
+            );
+          }
+          final productUuid = item.productUuid;
+          if (productUuid == null || productUuid.isEmpty) continue;
+
+          returnItems.add(
+            OrderReturnItemsCompanion.insert(
+              uuid: const Uuid().v4(),
+              returnUuid: returnUuid,
+              productUuid: productUuid,
+              quantity: qty,
+              refundUnitPrice: item.purchasePriceSnapshot,
+              batchUuid: Value(item.batchUuid),
+              packageQty: Value(whole),
+            ),
+          );
+          itemUpdates[item.uuid] = (
+            delivered: deliveredNow - qty,
+            claimed: isClaimed ? claimedNow + qty : claimedNow,
           );
         }
-        final productUuid = item.productUuid;
-        if (productUuid == null || productUuid.isEmpty) continue;
+      }
 
-        // refundUnitPrice here is inventory cost hint when restoring without a lot.
-        returnItems.add(
-          OrderReturnItemsCompanion.insert(
-            uuid: const Uuid().v4(),
-            returnUuid: returnUuid,
-            productUuid: productUuid,
-            quantity: qty,
-            refundUnitPrice: item.purchasePriceSnapshot,
-            batchUuid: Value(item.batchUuid),
-          ),
-        );
+      if (lines.isNotEmpty) {
+        final allItems = await getItemsForOrder(orderUuid);
+        final byId = {for (final i in allItems) i.uuid: i};
+        for (final line in lines) {
+          if (line.quantity <= 1e-9) continue;
+          final item = byId[line.orderItemUuid];
+          if (item == null) {
+            throw StateError('Order item not found: ${line.orderItemUuid}');
+          }
+          if (item.groupUuid != null && item.groupUuid!.trim().isNotEmpty) {
+            throw StateError(
+              'Use package return for bundled line ${item.productNameSnapshot}',
+            );
+          }
+          final prev = itemUpdates[item.uuid];
+          final deliveredNow = prev?.delivered ?? item.deliveredQuantity;
+          final claimedNow = prev?.claimed ?? item.claimedQuantity;
+          if (line.quantity > deliveredNow + 1e-9) {
+            throw StateError(
+              'Return ${line.quantity} exceeds delivered $deliveredNow for ${item.productNameSnapshot}',
+            );
+          }
+          final productUuid = item.productUuid;
+          if (productUuid == null || productUuid.isEmpty) continue;
 
-        await (_db.update(_db.orderItems)..where((oi) => oi.uuid.equals(item.uuid)))
+          if (isClaimed) {
+            creditValue += saleLineUnitPrice(item) * line.quantity;
+          }
+
+          returnItems.add(
+            OrderReturnItemsCompanion.insert(
+              uuid: const Uuid().v4(),
+              returnUuid: returnUuid,
+              productUuid: productUuid,
+              quantity: line.quantity,
+              refundUnitPrice: item.purchasePriceSnapshot,
+              batchUuid: Value(item.batchUuid),
+              packageQty: const Value(null),
+            ),
+          );
+          itemUpdates[item.uuid] = (
+            delivered: deliveredNow - line.quantity,
+            claimed: isClaimed ? claimedNow + line.quantity : claimedNow,
+          );
+        }
+      }
+
+      if (returnItems.isEmpty) {
+        throw ArgumentError('return lines required');
+      }
+
+      if (isClaimed && refundAmountOverride != null) {
+        creditValue = refundAmountOverride;
+      }
+
+      for (final entry in itemUpdates.entries) {
+        await (_db.update(_db.orderItems)
+              ..where((oi) => oi.uuid.equals(entry.key)))
             .write(
           OrderItemsCompanion(
-            deliveredQuantity: Value(item.deliveredQuantity - qty),
+            deliveredQuantity: Value(entry.value.delivered),
+            claimedQuantity: Value(entry.value.claimed),
             isNotSynced: const Value(true),
             updatedAt: Value(DateTime.now()),
           ),
         );
       }
 
-      // Goods return only: commercial credit on the return row.
-      // Cash payout is a separate [recordOrderRefund] against payable-to-customer.
       await createReturn(
         returnOrder: OrderReturnsCompanion.insert(
           uuid: returnUuid,
@@ -1505,25 +1773,255 @@ class OrdersRepository {
           contactUuid: Value(order.contactUuid),
           orderUuid: orderUuid,
           notes: Value(notes),
-          totalRefundAmount: Value(refund),
+          totalRefundAmount: Value(creditValue),
+          disposition: Value(resolvedDisposition),
+          returnSeq: Value(returnSeq),
         ),
         returnItems: returnItems,
-        refundAmount: refund,
+        refundAmount: creditValue,
         accountUuid: null,
       );
 
-      await (_db.update(_db.orderLineGroups)..where((g) => g.uuid.equals(groupUuid)))
+      for (final entry in groupDeltas.entries) {
+        final group = await (_db.select(_db.orderLineGroups)
+              ..where((g) =>
+                  g.uuid.equals(entry.key) &
+                  g.orderUuid.equals(orderUuid) &
+                  g.isDeleted.equals(false)))
+            .getSingleOrNull();
+        if (group == null) continue;
+        await (_db.update(_db.orderLineGroups)
+              ..where((g) => g.uuid.equals(entry.key)))
+            .write(
+          OrderLineGroupsCompanion(
+            deliveredPackageQty:
+                Value(group.deliveredPackageQty - entry.value),
+            claimedPackageQty: Value(
+              isClaimed
+                  ? group.claimedPackageQty + entry.value
+                  : group.claimedPackageQty,
+            ),
+            isNotSynced: const Value(true),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+      }
+
+      await _refreshSaleDeliveryStatus(orderUuid);
+      await _refreshOrderPaymentStatus(orderUuid);
+    });
+  }
+
+  /// Credit that would apply if [claimSaleReturn] succeeds.
+  Future<double> previewClaimSaleReturnCredit(String returnUuid) async {
+    final plan = await _planClaimSaleReturn(returnUuid);
+    return plan.credit;
+  }
+
+  /// Whether [claimSaleReturn] would succeed, plus credit when allowed.
+  Future<({bool canClaim, double credit})> previewClaimSaleReturnEligibility(
+    String returnUuid,
+  ) async {
+    try {
+      final credit = await previewClaimSaleReturnCredit(returnUuid);
+      return (canClaim: true, credit: credit);
+    } on ClaimReturnBlockedException {
+      return (canClaim: false, credit: 0.0);
+    }
+  }
+
+  /// Upgrade a replacement return to claimed when pending open qty covers every line.
+  ///
+  /// Gate: `(obligation − netDelivered) ≥ return qty` i.e. [openItemQty] /
+  /// [openPackageQty] ≥ claiming quantity (see `.cursor/rules/order-delivery-qty.mdc`).
+  /// Does not move stock again. Throws [ClaimReturnBlockedException] when short.
+  Future<void> claimSaleReturn(String returnUuid) async {
+    await _db.transaction(() async {
+      final plan = await _planClaimSaleReturn(returnUuid);
+
+      for (final entry in plan.itemClaim.entries) {
+        final item = plan.itemsById[entry.key];
+        if (item == null) continue;
+        await (_db.update(_db.orderItems)..where((oi) => oi.uuid.equals(entry.key)))
+            .write(
+          OrderItemsCompanion(
+            claimedQuantity: Value(item.claimedQuantity + entry.value),
+            isNotSynced: const Value(true),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+      }
+
+      for (final entry in plan.groupClaim.entries) {
+        final group = plan.groupsById[entry.key];
+        if (group == null) continue;
+        await (_db.update(_db.orderLineGroups)
+              ..where((g) => g.uuid.equals(entry.key)))
+            .write(
+          OrderLineGroupsCompanion(
+            claimedPackageQty: Value(group.claimedPackageQty + entry.value),
+            isNotSynced: const Value(true),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+      }
+
+      await (_db.update(_db.orderReturns)
+            ..where((r) => r.uuid.equals(returnUuid)))
           .write(
-        OrderLineGroupsCompanion(
-          deliveredPackageQty: Value(group.deliveredPackageQty - whole),
+        OrderReturnsCompanion(
+          disposition: const Value(OrderReturnDisposition.claimed),
+          totalRefundAmount: Value(plan.credit),
           isNotSynced: const Value(true),
           updatedAt: Value(DateTime.now()),
         ),
       );
 
-      await _refreshSaleDeliveryStatus(orderUuid);
-      await _refreshOrderPaymentStatus(orderUuid);
+      await _refreshSaleDeliveryStatus(plan.orderUuid);
+      await _refreshOrderPaymentStatus(plan.orderUuid);
     });
+  }
+
+  Future<
+      ({
+        String orderUuid,
+        double credit,
+        Map<String, double> itemClaim,
+        Map<String, double> groupClaim,
+        Map<String, OrderItem> itemsById,
+        Map<String, OrderLineGroup> groupsById,
+      })> _planClaimSaleReturn(String returnUuid) async {
+    final ret = await (_db.select(_db.orderReturns)
+          ..where((r) => r.uuid.equals(returnUuid) & r.isDeleted.equals(false)))
+        .getSingleOrNull();
+    if (ret == null) {
+      throw StateError('Return not found: $returnUuid');
+    }
+    if (ret.orderType != 'SALE') {
+      throw StateError('Only sale returns can be claimed');
+    }
+    if (!OrderReturnDisposition.isReplacement(ret.disposition)) {
+      throw StateError('Return is already claimed');
+    }
+
+    final returnLines = await (_db.select(_db.orderReturnItems)
+          ..where((l) =>
+              l.returnUuid.equals(returnUuid) & l.isDeleted.equals(false)))
+        .get();
+    if (returnLines.isEmpty) {
+      throw StateError('Return has no lines');
+    }
+
+    final orderItems = await getItemsForOrder(ret.orderUuid);
+    final itemsById = {for (final i in orderItems) i.uuid: i};
+    final groups = await (_db.select(_db.orderLineGroups)
+          ..where((g) =>
+              g.orderUuid.equals(ret.orderUuid) & g.isDeleted.equals(false)))
+        .get();
+    final groupsById = {for (final g in groups) g.uuid: g};
+
+    final itemClaim = <String, double>{};
+    final groupClaim = <String, double>{};
+    var credit = 0.0;
+
+    // Working open after planned allocations within this claim.
+    final openItemLeft = {
+      for (final i in orderItems) i.uuid: openItemQty(i),
+    };
+    final openPkgLeft = {
+      for (final g in groups) g.uuid: openPackageQty(g),
+    };
+
+    final packageLines = returnLines
+        .where((l) => l.packageQty != null && l.packageQty! > 1e-9)
+        .toList();
+    final standaloneLines = returnLines
+        .where((l) => l.packageQty == null || l.packageQty! <= 1e-9)
+        .toList();
+
+    for (final line in packageLines) {
+      final n = line.packageQty!;
+      OrderItem? matched;
+      for (final item in orderItems) {
+        if (item.productUuid != line.productUuid) continue;
+        final groupUuid = item.groupUuid?.trim();
+        if (groupUuid == null || groupUuid.isEmpty) continue;
+        final perPkg = item.bundleComponentQty;
+        if (perPkg == null || perPkg <= 1e-9) continue;
+        final expected = perPkg * n;
+        if ((expected - line.quantity).abs() > 1e-6) continue;
+        matched = item;
+        break;
+      }
+      if (matched == null) {
+        throw ClaimReturnBlockedException();
+      }
+      final groupUuid = matched.groupUuid!.trim();
+      final prevGroup = groupClaim[groupUuid];
+      if (prevGroup != null && (prevGroup - n).abs() > 1e-6) {
+        throw ClaimReturnBlockedException();
+      }
+      groupClaim[groupUuid] = n;
+      itemClaim[matched.uuid] = (itemClaim[matched.uuid] ?? 0) + line.quantity;
+    }
+
+    for (final entry in groupClaim.entries) {
+      final left = openPkgLeft[entry.key] ?? 0;
+      if (entry.value > left + 1e-9) {
+        throw ClaimReturnBlockedException();
+      }
+      openPkgLeft[entry.key] = left - entry.value;
+      final group = groupsById[entry.key];
+      if (group != null) {
+        final discUnit = group.discountedUnitPrice ?? group.unitPrice;
+        credit += discUnit * entry.value;
+      }
+    }
+
+    for (final entry in itemClaim.entries) {
+      final left = openItemLeft[entry.key] ?? 0;
+      if (entry.value > left + 1e-9) {
+        throw ClaimReturnBlockedException();
+      }
+      openItemLeft[entry.key] = left - entry.value;
+    }
+
+    for (final line in standaloneLines) {
+      if (line.quantity <= 1e-9) continue;
+      final candidates = orderItems
+          .where((i) {
+            if (i.productUuid != line.productUuid) return false;
+            final g = i.groupUuid?.trim();
+            return g == null || g.isEmpty;
+          })
+          .toList()
+        ..sort((a, b) =>
+            (openItemLeft[b.uuid] ?? 0).compareTo(openItemLeft[a.uuid] ?? 0));
+
+      var remaining = line.quantity;
+      for (final item in candidates) {
+        if (remaining <= 1e-9) break;
+        final left = openItemLeft[item.uuid] ?? 0;
+        if (left <= 1e-9) continue;
+        final take = remaining < left ? remaining : left;
+        itemClaim[item.uuid] = (itemClaim[item.uuid] ?? 0) + take;
+        openItemLeft[item.uuid] = left - take;
+        credit += saleLineUnitPrice(item) * take;
+        remaining -= take;
+      }
+      if (remaining > 1e-9) {
+        throw ClaimReturnBlockedException();
+      }
+    }
+
+    return (
+      orderUuid: ret.orderUuid,
+      credit: credit,
+      itemClaim: itemClaim,
+      groupClaim: groupClaim,
+      itemsById: itemsById,
+      groupsById: groupsById,
+    );
   }
 
   Future<void> createReturn({

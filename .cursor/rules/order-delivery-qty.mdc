@@ -1,0 +1,66 @@
+---
+description: Sale delivery / return quantity formulas (net delivered, obligation, open, claim gate)
+alwaysApply: false
+globs:
+  - lib/features/orders/**/*
+---
+
+# Sale delivery & return quantities
+
+Canonical helpers: `OrdersRepository.openItemQty` / `openPackageQty`,
+`netDeliveredQty` / `netObligationQty` (and package variants).
+
+## Definitions (line item)
+
+Returns of **any** disposition already reduce `deliveredQuantity` in the DB.
+Do **not** subtract return history again in the UI.
+
+```text
+numerator   (net delivered)  = deliveredQuantity
+denominator (net obligation) = quantity − claimedQuantity   (≥ 0)
+open        (still to deliver) = denominator − numerator
+                               = quantity − claimedQuantity − deliveredQuantity   (≥ 0)
+```
+
+## Definitions (bundle / packages)
+
+```text
+numerator   = deliveredPackageQty
+denominator = packageQty − claimedPackageQty   (≥ 0)
+open        = denominator − numerator
+            = packageQty − claimedPackageQty − deliveredPackageQty   (≥ 0)
+```
+
+## UI progress
+
+Show **`numerator / denominator`** (not `delivered / ordered`).
+
+Example: ordered 10, delivered 2, two replacement returns of 1 then both claimed
+→ delivered 0, claimed 2 → progress **0 / 8**.
+
+## What moves the counters
+
+| Event | delivered | claimed |
+|-------|-----------|---------|
+| Deliver | ↑ | — |
+| Return (replacement or claimed) | ↓ | claimed only if disposition is claimed |
+| Claim a replacement later | — | ↑ (no second stock move) |
+
+## Claim-replacement eligibility
+
+For every line/package on **that** return:
+
+```text
+open ≥ claimingQuantity
+i.e. (denominator − numerator) ≥ qty on this return
+```
+
+Use **current** claimed (before the upgrade). If goods were re-delivered after the
+replacement, open shrinks and claim is blocked (`ClaimReturnBlockedException`).
+
+Claimed is final; replacement may upgrade to claimed only.
+
+## Credit
+
+Claimed returns contribute `totalRefundAmount` to order return credit.
+Replacement returns contribute **0** until claimed.

@@ -9,11 +9,20 @@
   "orderLineGroups": "آرڈر بنڈلز",
   "orderCharges": "آرڈر چارجز",
   "bundlePackage": "پیکج",
-  "packagesProgress": "{delivered} / {ordered} پیکجز",
+  "deliveryLinePackage": "پیکج",
+  "deliveryLineIndividual": "انفرادی",
+  "shipmentPackageAndIndividual": "{packages} پیکج · {items} انفرادی",
+  "@shipmentPackageAndIndividual": {
+    "placeholders": {
+      "packages": { "type": "String" },
+      "items": { "type": "String" }
+    }
+  },
+  "packagesProgress": "{delivered} / {obligation} پیکجز",
   "@packagesProgress": {
     "placeholders": {
       "delivered": { "type": "String" },
-      "ordered": { "type": "String" }
+      "obligation": { "type": "String" }
     }
   },
   "qtyToDeliverPackages": "ڈیلیور کرنے کے پیکجز",
@@ -29,7 +38,26 @@
     }
   },
   "noPackagesToReturn": "واپس کرنے کے لیے کوئی ڈیلیور پیکج نہیں",
-  "returnPackagesGoodsOnlyHint": "مال کی واپسی آرڈر کی کل رقم کم کرتی ہے۔ گاہک کو نقد رقم واپس کرنا الگ قدم ہے جب آپ کا ان پر واجب الادا ہو۔",
+  "returnPackagesGoodsOnlyHint": "منتخب کریں کہ یہ واپسی بدل کر بھیجی جائے گی یا آرڈر پر کلیم ہوگی۔ نقد واپسی الگ قدم ہے جب واجب الادا ہو۔",
+  "returnDispositionLabel": "واپسی کی قسم",
+  "returnDispositionReplacement": "تبدیلی",
+  "returnDispositionClaimed": "کلیم",
+  "returnDispositionReplacementHint": "مال واپس آتا ہے تاکہ آپ دوبارہ ڈیلیور کر سکیں۔ آرڈر کل اور واجب الادا نہیں بدلتے۔",
+  "returnDispositionClaimedHint": "یہ رقم آرڈر پر سیٹل ہوتی ہے (نقد ادائیگی نہیں)۔ محفوظ کے بعد واپس نہیں ہو سکتی۔",
+  "confirmClaimedReturnTitle": "کلیم واپسی کی تصدیق؟",
+  "confirmClaimedReturnBody": "یہ آرڈر پر {amount} سیٹل کرے گی۔ بعد میں نہیں ہٹائی جا سکتی۔ گاہک واپسی ریکارڈ کرنے تک نقد نہیں جاتی۔",
+  "@confirmClaimedReturnBody": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "confirmClaimedReturnDetails": "یہ آرڈر پر کریڈٹ سیٹل کرے گی اور بعد میں نہیں ہٹائی جا سکتی۔ گاہک واپسی ریکارڈ کرنے تک نقد نہیں جاتی۔",
+  "confirmClaimedReturnAction": "آرڈر پر کلیم کریں",
+  "markReturnAsClaimed": "کلیم کے طور پر نشان زد کریں",
+  "markReturnAsClaimedHint": "اس واپسی کو آرڈر پر سیٹل کریں۔ واپس نہیں ہو سکتا۔",
+  "returnClaimedSuccess": "واپسی کلیم کے طور پر نشان زد",
+  "returnClaimBlockedPending": "کلیم نہیں ہو سکتا۔ مصنوعات پہلے سے ڈیلیور یا جزوی طور پر ڈیلیور ہیں، اس لیے اس واپسی کے لیے کافی باقی مقدار نہیں بچتی۔",
+  "markReturnAsClaimedUnavailable": "کلیم نہیں ہو سکتا",
   "returnCredit": "واپسی کریڈٹ",
   "netOrderTotal": "خالص آرڈر کل",
   "cashRefunded": "نقد واپسی",
@@ -59,6 +87,12 @@
   "receiptsSection": "رسیدیں",
   "returnsSection": "واپسیاں",
   "deliveryDetails": "ڈیلیوری تفصیل",
+  "deliverySequence": "#{number}",
+  "@deliverySequence": {
+    "placeholders": {
+      "number": { "type": "int" }
+    }
+  },
   "receiptDetails": "رسید تفصیل",
   "returnDetails": "واپسی تفصیل",
   "noDeliveriesYet": "ابھی کوئی ڈیلیوری نہیں",
@@ -70,11 +104,11 @@
       "qty": { "type": "String" }
     }
   },
-  "deliveredQtyProgress": "{delivered} / {ordered} ڈیلیور",
+  "deliveredQtyProgress": "{delivered} / {obligation} ڈیلیور",
   "@deliveredQtyProgress": {
     "placeholders": {
       "delivered": { "type": "String" },
-      "ordered": { "type": "String" }
+      "obligation": { "type": "String" }
     }
   },
   "receivedQtyProgress": "{received} / {ordered} موصول",

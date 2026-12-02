@@ -5,6 +5,7 @@ import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
+import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/features/orders/presentation/screens/add_order_screen.dart';
 import 'package:flowpaisa/features/orders/presentation/screens/order_detail_screen.dart';
@@ -324,10 +325,21 @@ class _ReturnsTab extends ConsumerWidget {
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final item = returns[index];
-            final color = orderTypeColor(item.orderType);
+            final isClaimed =
+                OrderReturnDisposition.isClaimed(item.disposition);
+            final dispositionColor =
+                isClaimed ? AppColors.payableColor : AppColors.info;
+            final dispositionLabel = isClaimed
+                ? l10n.returnDispositionClaimed
+                : l10n.returnDispositionReplacement;
+            final dispositionIcon =
+                isClaimed ? Icons.paid_outlined : Icons.replay_outlined;
+            final showCredit = isClaimed && item.totalRefundAmount > 1e-9;
             return Container(
-              decoration:
-                  AppColors.transactionListItemDecoration(theme, color),
+              decoration: AppColors.transactionListItemDecoration(
+                theme,
+                dispositionColor,
+              ),
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,22 +348,31 @@ class _ReturnsTab extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          item.returnNumber,
+                          item.returnSeq > 0
+                              ? l10n.deliverySequence(item.returnSeq)
+                              : item.returnNumber,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                      Text(
-                        formatOrderAmount(ref, item.totalRefundAmount),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: color,
-                          fontWeight: FontWeight.w700,
+                      if (showCredit)
+                        Text(
+                          formatOrderAmount(ref, item.totalRefundAmount),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: dispositionColor,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
+                  OrderStatusChip(
+                    label: dispositionLabel,
+                    color: dispositionColor,
+                    icon: dispositionIcon,
+                  ),
+                  const SizedBox(height: 6),
                   Row(
                     children: [
                       Expanded(
