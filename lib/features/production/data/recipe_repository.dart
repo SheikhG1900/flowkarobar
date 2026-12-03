@@ -362,7 +362,7 @@ class RecipeRepository {
         final mode = ProductionConsumeMode.all.contains(i.consumeMode)
             ? i.consumeMode
             : ProductionConsumeMode.auto;
-        final batch = i.batchNumber?.trim();
+        final batch = i.batchLabel?.trim();
         await _db.into(_db.productionOrderInputs).insert(
               ProductionOrderInputsCompanion.insert(
                 uuid: const Uuid().v4(),
@@ -371,7 +371,7 @@ class RecipeRepository {
                 productNameSnapshot: i.productNameSnapshot,
                 plannedQuantity: i.quantity * scaleFactor,
                 consumeMode: Value(mode),
-                batchNumber: Value(
+                batchLabel: Value(
                   mode == ProductionConsumeMode.batch &&
                           batch != null &&
                           batch.isNotEmpty

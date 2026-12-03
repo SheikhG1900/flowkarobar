@@ -11,6 +11,8 @@ import 'package:flowpaisa/features/catalog/presentation/providers/catalog_provid
 import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowpaisa/shared/widgets/batch_label_widgets.dart';
 import 'package:flowpaisa/shared/widgets/entity_picker_sheet.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
@@ -25,13 +27,13 @@ class _ComponentLine {
   Product product;
   final TextEditingController qty;
   String consumeMode;
-  String? batchNumber;
+  String? batchLabel;
 
   _ComponentLine({
     required this.product,
     double quantity = 1,
     this.consumeMode = SellingConsumeMode.auto,
-    this.batchNumber,
+    this.batchLabel,
   }) : qty = TextEditingController(
           text: AmountFormatter.formatQuantity(quantity),
         );
@@ -100,13 +102,13 @@ class _AddSellingProductScreenState
       final mode = SellingConsumeMode.all.contains(c.consumeMode)
           ? c.consumeMode
           : SellingConsumeMode.auto;
-      final batch = c.batchNumber?.trim();
+      final batch = c.batchLabel?.trim();
       _components.add(
         _ComponentLine(
           product: p,
           quantity: c.quantity,
           consumeMode: mode,
-          batchNumber: mode == SellingConsumeMode.batch ? batch : null,
+          batchLabel: mode == SellingConsumeMode.batch ? batch : null,
         ),
       );
     }
@@ -136,34 +138,24 @@ class _AddSellingProductScreenState
     final l10n = AppLocalizations.of(context)!;
     final batches = await ref
         .read(inventoryRepositoryProvider)
-        .distinctBatchNumbers(line.product.uuid);
+        .distinctBatchLabels(line.product.uuid);
     if (!mounted) return;
     if (batches.isEmpty) {
       ToastUtils.showErrorToast(context, ref, l10n.noOpenLots);
       return;
     }
 
-    final picked = await showModalBottomSheet<String>(
+    final exclusive =
+        ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
+    final picked = await showBatchLabelPickerSheet(
       context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(title: Text(l10n.selectBatch)),
-            for (final b in batches)
-              ListTile(
-                title: Text(b),
-                selected: line.batchNumber == b,
-                onTap: () => Navigator.pop(context, b),
-              ),
-          ],
-        ),
-      ),
+      labels: batches,
+      exclusiveLabels: exclusive,
     );
     if (picked == null) return;
     setState(() {
       line.consumeMode = SellingConsumeMode.batch;
-      line.batchNumber = picked;
+      line.batchLabel = picked;
     });
   }
 
@@ -180,7 +172,7 @@ class _AddSellingProductScreenState
     }
     for (final c in _components) {
       if (c.consumeMode == SellingConsumeMode.batch &&
-          (c.batchNumber == null || c.batchNumber!.trim().isEmpty)) {
+          (c.batchLabel == null || c.batchLabel!.trim().isEmpty)) {
         ToastUtils.showErrorToast(context, ref, l10n.selectBatch);
         return;
       }
@@ -195,8 +187,8 @@ class _AddSellingProductScreenState
               productUuid: c.product.uuid,
               quantity: double.tryParse(c.qty.text.trim()) ?? 0,
               consumeMode: c.consumeMode,
-              batchNumber: c.consumeMode == SellingConsumeMode.batch
-                  ? c.batchNumber?.trim()
+              batchLabel: c.consumeMode == SellingConsumeMode.batch
+                  ? c.batchLabel?.trim()
                   : null,
             ),
           )
@@ -561,14 +553,20 @@ class _AddSellingProductScreenState
               selected: line.consumeMode == SellingConsumeMode.auto,
               onSelected: (_) => setState(() {
                 line.consumeMode = SellingConsumeMode.auto;
-                line.batchNumber = null;
+                line.batchLabel = null;
               }),
             ),
             ChoiceChip(
-              label: Text(
-                line.batchNumber == null || line.batchNumber!.isEmpty
+              label: ExclusiveAwareBatchLabel(
+                text: line.batchLabel == null || line.batchLabel!.isEmpty
                     ? l10n.consumeModeBatch
-                    : '${l10n.consumeModeBatch}: ${line.batchNumber}',
+                    : '${l10n.consumeModeBatch}: ${line.batchLabel}',
+                exclusive: line.consumeMode == SellingConsumeMode.batch &&
+                    isExclusiveBatchLabel(
+                      line.batchLabel,
+                      ref.watch(operatingDefaultsProvider)
+                          .exclusiveBatchLabelKeys,
+                    ),
               ),
               selected: line.consumeMode == SellingConsumeMode.batch,
               onSelected: (_) => _pickBatch(line),

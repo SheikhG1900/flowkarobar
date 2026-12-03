@@ -944,6 +944,12 @@ class SyncEngine {
       sqlData[snakeKey] = value;
     });
 
+    // Legacy sync payloads used batch_number; local schema is batch_label.
+    if (sqlData.containsKey('batch_number')) {
+      sqlData.putIfAbsent('batch_label', () => sqlData['batch_number']);
+      sqlData.remove('batch_number');
+    }
+
     final sqlTable = SyncTables.sqlTableName(tableName);
 
     // user_preferences uses key as sync identity; id is auto-increment and differs per device.

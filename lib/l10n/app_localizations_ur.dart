@@ -300,6 +300,38 @@ class AppLocalizationsUr extends AppLocalizations {
   String get operatingDefaultsSaved => 'آپریٹنگ ڈیفالٹس محفوظ ہو گئے';
 
   @override
+  String get exclusiveBatchLabelsTitle => 'خصوصی بیچ لیبلز';
+
+  @override
+  String get exclusiveBatchLabelsHint =>
+      'وہ لیبل نشان زد کریں جو AUTO FEFO کھپت یا ریسٹاک میں استعمال نہ ہوں۔ مصنوعات پر پہلے سے استعمال شدہ لیبل منتخب کریں، یا حسبِ ضرورت شامل کریں۔';
+
+  @override
+  String get exclusiveBatchLabelsEmpty =>
+      'ابھی کوئی بیچ لیبل نہیں۔ بیچ لیبل والا اسٹاک شامل کریں، یا نیچے حسبِ ضرورت لیبل لکھیں۔';
+
+  @override
+  String get exclusiveBatchLabelsNoneSelected =>
+      'ابھی کوئی خصوصی لیبل منتخب نہیں۔';
+
+  @override
+  String get exclusiveBatchLabelsAllSelected =>
+      'تمام معلوم بیچ لیبل پہلے سے خصوصی ہیں۔';
+
+  @override
+  String get addExclusiveBatchLabel => 'بیچ لیبلز سے شامل کریں';
+
+  @override
+  String get addExclusiveBatchLabelCustom => 'حسبِ ضرورت خصوصی لیبل شامل کریں';
+
+  @override
+  String get exclusiveBatchLabel => 'خصوصی';
+
+  @override
+  String get exclusiveBatchLabelPickerHint =>
+      'خصوصی لیبل AUTO کھپت میں نہیں آتے جب تک آپ انہیں واضح طور پر منتخب نہ کریں۔';
+
+  @override
   String get orderReturnItems => 'واپسی آئٹمز';
 
   @override
@@ -1185,7 +1217,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get consumeModeBatch => 'بیچ';
 
   @override
-  String get selectBatch => 'بیچ منتخب کریں';
+  String get selectBatch => 'بیچ لیبل منتخب کریں';
 
   @override
   String get costWeight => 'لاگت کا حصہ';
@@ -1228,7 +1260,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get productionDate => 'پیداوار کی تاریخ';
 
   @override
-  String get outputBatchNumber => 'آؤٹ پٹ بیچ #';
+  String get outputBatchNumber => 'آؤٹ پٹ بیچ لیبل';
 
   @override
   String get atLeastOneInput => 'کم از کم ایک ان پٹ شامل کریں';
@@ -1309,14 +1341,14 @@ class AppLocalizationsUr extends AppLocalizations {
   String get manualLotUpdated => 'لاٹ کامیابی سے اپڈیٹ ہو گیا';
 
   @override
-  String get changeLotBatch => 'بیچ تبدیل کریں';
+  String get changeLotBatch => 'بیچ لیبل تبدیل کریں';
 
   @override
-  String get lotBatchUpdated => 'بیچ اپڈیٹ ہو گیا';
+  String get lotBatchUpdated => 'بیچ لیبل اپڈیٹ ہو گیا';
 
   @override
   String get changeLotBatchHint =>
-      'اس لاٹ کو اپنے کاروبار کی تنظیم کے لیے دوسرے بیچ میں لے جائیں (جیسے short-expiry)۔ اسٹاک مقدار اور لاگت وہی رہیں گی۔';
+      'اس لاٹ کو اپنے کاروبار کی تنظیم کے لیے دوسرے بیچ لیبل میں لے جائیں (جیسے short-expiry)۔ اسٹاک مقدار اور لاگت وہی رہیں گی۔';
 
   @override
   String get manualLotCostSplitHint =>
@@ -1360,7 +1392,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get lotUnitCost => 'یونٹ لاگت';
 
   @override
-  String get lotBatchNumber => 'بیچ نمبر';
+  String get lotBatchNumber => 'بیچ لیبل';
 
   @override
   String get lotDescription => 'تفصیل';

@@ -8,13 +8,13 @@ class SellingProductComponentInput {
   final String productUuid;
   final double quantity;
   final String consumeMode;
-  final String? batchNumber;
+  final String? batchLabel;
 
   const SellingProductComponentInput({
     required this.productUuid,
     required this.quantity,
     this.consumeMode = SellingConsumeMode.auto,
-    this.batchNumber,
+    this.batchLabel,
   });
 }
 
@@ -76,7 +76,7 @@ class SellingProductRepository {
         throw ArgumentError('Invalid consume mode: ${c.consumeMode}');
       }
       if (c.consumeMode == SellingConsumeMode.batch) {
-        final batch = c.batchNumber?.trim() ?? '';
+        final batch = c.batchLabel?.trim() ?? '';
         if (batch.isEmpty) {
           throw ArgumentError('Batch number required when consume mode is BATCH');
         }
@@ -247,7 +247,7 @@ class SellingProductRepository {
   ) async {
     for (final c in components) {
       final batch = c.consumeMode == SellingConsumeMode.batch
-          ? c.batchNumber?.trim()
+          ? c.batchLabel?.trim()
           : null;
       await _db.into(_db.sellingProductComponents).insert(
             SellingProductComponentsCompanion.insert(
@@ -256,7 +256,7 @@ class SellingProductRepository {
               productUuid: c.productUuid,
               quantity: c.quantity,
               consumeMode: Value(c.consumeMode),
-              batchNumber: Value(
+              batchLabel: Value(
                 batch == null || batch.isEmpty ? null : batch,
               ),
             ),

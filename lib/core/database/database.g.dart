@@ -7091,11 +7091,11 @@ class $ProductBatchesTable extends ProductBatches
       requiredDuringInsert: true,
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('REFERENCES products (uuid)'));
-  static const VerificationMeta _batchNumberMeta =
-      const VerificationMeta('batchNumber');
+  static const VerificationMeta _batchLabelMeta =
+      const VerificationMeta('batchLabel');
   @override
-  late final GeneratedColumn<String> batchNumber = GeneratedColumn<String>(
-      'batch_number', aliasedName, false,
+  late final GeneratedColumn<String> batchLabel = GeneratedColumn<String>(
+      'batch_label', aliasedName, false,
       additionalChecks:
           GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 100),
       type: DriftSqlType.string,
@@ -7228,7 +7228,7 @@ class $ProductBatchesTable extends ProductBatches
   List<GeneratedColumn> get $columns => [
         uuid,
         productUuid,
-        batchNumber,
+        batchLabel,
         totalQuantity,
         consumedQuantity,
         effectiveCost,
@@ -7271,13 +7271,13 @@ class $ProductBatchesTable extends ProductBatches
     } else if (isInserting) {
       context.missing(_productUuidMeta);
     }
-    if (data.containsKey('batch_number')) {
+    if (data.containsKey('batch_label')) {
       context.handle(
-          _batchNumberMeta,
-          batchNumber.isAcceptableOrUnknown(
-              data['batch_number']!, _batchNumberMeta));
+          _batchLabelMeta,
+          batchLabel.isAcceptableOrUnknown(
+              data['batch_label']!, _batchLabelMeta));
     } else if (isInserting) {
-      context.missing(_batchNumberMeta);
+      context.missing(_batchLabelMeta);
     }
     if (data.containsKey('total_quantity')) {
       context.handle(
@@ -7386,8 +7386,8 @@ class $ProductBatchesTable extends ProductBatches
           .read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
       productUuid: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}product_uuid'])!,
-      batchNumber: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}batch_number'])!,
+      batchLabel: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_label'])!,
       totalQuantity: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}total_quantity'])!,
       consumedQuantity: attachedDatabase.typeMapping.read(
@@ -7435,7 +7435,7 @@ class $ProductBatchesTable extends ProductBatches
 class ProductBatche extends DataClass implements Insertable<ProductBatche> {
   final String uuid;
   final String productUuid;
-  final String batchNumber;
+  final String batchLabel;
 
   /// Qty received into this lot (purchase / opening / production / adjustment).
   final double totalQuantity;
@@ -7473,7 +7473,7 @@ class ProductBatche extends DataClass implements Insertable<ProductBatche> {
   const ProductBatche(
       {required this.uuid,
       required this.productUuid,
-      required this.batchNumber,
+      required this.batchLabel,
       required this.totalQuantity,
       required this.consumedQuantity,
       required this.effectiveCost,
@@ -7496,7 +7496,7 @@ class ProductBatche extends DataClass implements Insertable<ProductBatche> {
     final map = <String, Expression>{};
     map['uuid'] = Variable<String>(uuid);
     map['product_uuid'] = Variable<String>(productUuid);
-    map['batch_number'] = Variable<String>(batchNumber);
+    map['batch_label'] = Variable<String>(batchLabel);
     map['total_quantity'] = Variable<double>(totalQuantity);
     map['consumed_quantity'] = Variable<double>(consumedQuantity);
     map['effective_cost'] = Variable<double>(effectiveCost);
@@ -7540,7 +7540,7 @@ class ProductBatche extends DataClass implements Insertable<ProductBatche> {
     return ProductBatchesCompanion(
       uuid: Value(uuid),
       productUuid: Value(productUuid),
-      batchNumber: Value(batchNumber),
+      batchLabel: Value(batchLabel),
       totalQuantity: Value(totalQuantity),
       consumedQuantity: Value(consumedQuantity),
       effectiveCost: Value(effectiveCost),
@@ -7585,7 +7585,7 @@ class ProductBatche extends DataClass implements Insertable<ProductBatche> {
     return ProductBatche(
       uuid: serializer.fromJson<String>(json['uuid']),
       productUuid: serializer.fromJson<String>(json['productUuid']),
-      batchNumber: serializer.fromJson<String>(json['batchNumber']),
+      batchLabel: serializer.fromJson<String>(json['batchLabel']),
       totalQuantity: serializer.fromJson<double>(json['totalQuantity']),
       consumedQuantity: serializer.fromJson<double>(json['consumedQuantity']),
       effectiveCost: serializer.fromJson<double>(json['effectiveCost']),
@@ -7613,7 +7613,7 @@ class ProductBatche extends DataClass implements Insertable<ProductBatche> {
     return <String, dynamic>{
       'uuid': serializer.toJson<String>(uuid),
       'productUuid': serializer.toJson<String>(productUuid),
-      'batchNumber': serializer.toJson<String>(batchNumber),
+      'batchLabel': serializer.toJson<String>(batchLabel),
       'totalQuantity': serializer.toJson<double>(totalQuantity),
       'consumedQuantity': serializer.toJson<double>(consumedQuantity),
       'effectiveCost': serializer.toJson<double>(effectiveCost),
@@ -7638,7 +7638,7 @@ class ProductBatche extends DataClass implements Insertable<ProductBatche> {
   ProductBatche copyWith(
           {String? uuid,
           String? productUuid,
-          String? batchNumber,
+          String? batchLabel,
           double? totalQuantity,
           double? consumedQuantity,
           double? effectiveCost,
@@ -7659,7 +7659,7 @@ class ProductBatche extends DataClass implements Insertable<ProductBatche> {
       ProductBatche(
         uuid: uuid ?? this.uuid,
         productUuid: productUuid ?? this.productUuid,
-        batchNumber: batchNumber ?? this.batchNumber,
+        batchLabel: batchLabel ?? this.batchLabel,
         totalQuantity: totalQuantity ?? this.totalQuantity,
         consumedQuantity: consumedQuantity ?? this.consumedQuantity,
         effectiveCost: effectiveCost ?? this.effectiveCost,
@@ -7693,8 +7693,8 @@ class ProductBatche extends DataClass implements Insertable<ProductBatche> {
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
       productUuid:
           data.productUuid.present ? data.productUuid.value : this.productUuid,
-      batchNumber:
-          data.batchNumber.present ? data.batchNumber.value : this.batchNumber,
+      batchLabel:
+          data.batchLabel.present ? data.batchLabel.value : this.batchLabel,
       totalQuantity: data.totalQuantity.present
           ? data.totalQuantity.value
           : this.totalQuantity,
@@ -7742,7 +7742,7 @@ class ProductBatche extends DataClass implements Insertable<ProductBatche> {
     return (StringBuffer('ProductBatche(')
           ..write('uuid: $uuid, ')
           ..write('productUuid: $productUuid, ')
-          ..write('batchNumber: $batchNumber, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('totalQuantity: $totalQuantity, ')
           ..write('consumedQuantity: $consumedQuantity, ')
           ..write('effectiveCost: $effectiveCost, ')
@@ -7768,7 +7768,7 @@ class ProductBatche extends DataClass implements Insertable<ProductBatche> {
   int get hashCode => Object.hash(
       uuid,
       productUuid,
-      batchNumber,
+      batchLabel,
       totalQuantity,
       consumedQuantity,
       effectiveCost,
@@ -7792,7 +7792,7 @@ class ProductBatche extends DataClass implements Insertable<ProductBatche> {
       (other is ProductBatche &&
           other.uuid == this.uuid &&
           other.productUuid == this.productUuid &&
-          other.batchNumber == this.batchNumber &&
+          other.batchLabel == this.batchLabel &&
           other.totalQuantity == this.totalQuantity &&
           other.consumedQuantity == this.consumedQuantity &&
           other.effectiveCost == this.effectiveCost &&
@@ -7815,7 +7815,7 @@ class ProductBatche extends DataClass implements Insertable<ProductBatche> {
 class ProductBatchesCompanion extends UpdateCompanion<ProductBatche> {
   final Value<String> uuid;
   final Value<String> productUuid;
-  final Value<String> batchNumber;
+  final Value<String> batchLabel;
   final Value<double> totalQuantity;
   final Value<double> consumedQuantity;
   final Value<double> effectiveCost;
@@ -7837,7 +7837,7 @@ class ProductBatchesCompanion extends UpdateCompanion<ProductBatche> {
   const ProductBatchesCompanion({
     this.uuid = const Value.absent(),
     this.productUuid = const Value.absent(),
-    this.batchNumber = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.totalQuantity = const Value.absent(),
     this.consumedQuantity = const Value.absent(),
     this.effectiveCost = const Value.absent(),
@@ -7860,7 +7860,7 @@ class ProductBatchesCompanion extends UpdateCompanion<ProductBatche> {
   ProductBatchesCompanion.insert({
     required String uuid,
     required String productUuid,
-    required String batchNumber,
+    required String batchLabel,
     this.totalQuantity = const Value.absent(),
     this.consumedQuantity = const Value.absent(),
     this.effectiveCost = const Value.absent(),
@@ -7881,11 +7881,11 @@ class ProductBatchesCompanion extends UpdateCompanion<ProductBatche> {
     this.rowid = const Value.absent(),
   })  : uuid = Value(uuid),
         productUuid = Value(productUuid),
-        batchNumber = Value(batchNumber);
+        batchLabel = Value(batchLabel);
   static Insertable<ProductBatche> custom({
     Expression<String>? uuid,
     Expression<String>? productUuid,
-    Expression<String>? batchNumber,
+    Expression<String>? batchLabel,
     Expression<double>? totalQuantity,
     Expression<double>? consumedQuantity,
     Expression<double>? effectiveCost,
@@ -7908,7 +7908,7 @@ class ProductBatchesCompanion extends UpdateCompanion<ProductBatche> {
     return RawValuesInsertable({
       if (uuid != null) 'uuid': uuid,
       if (productUuid != null) 'product_uuid': productUuid,
-      if (batchNumber != null) 'batch_number': batchNumber,
+      if (batchLabel != null) 'batch_label': batchLabel,
       if (totalQuantity != null) 'total_quantity': totalQuantity,
       if (consumedQuantity != null) 'consumed_quantity': consumedQuantity,
       if (effectiveCost != null) 'effective_cost': effectiveCost,
@@ -7935,7 +7935,7 @@ class ProductBatchesCompanion extends UpdateCompanion<ProductBatche> {
   ProductBatchesCompanion copyWith(
       {Value<String>? uuid,
       Value<String>? productUuid,
-      Value<String>? batchNumber,
+      Value<String>? batchLabel,
       Value<double>? totalQuantity,
       Value<double>? consumedQuantity,
       Value<double>? effectiveCost,
@@ -7957,7 +7957,7 @@ class ProductBatchesCompanion extends UpdateCompanion<ProductBatche> {
     return ProductBatchesCompanion(
       uuid: uuid ?? this.uuid,
       productUuid: productUuid ?? this.productUuid,
-      batchNumber: batchNumber ?? this.batchNumber,
+      batchLabel: batchLabel ?? this.batchLabel,
       totalQuantity: totalQuantity ?? this.totalQuantity,
       consumedQuantity: consumedQuantity ?? this.consumedQuantity,
       effectiveCost: effectiveCost ?? this.effectiveCost,
@@ -7989,8 +7989,8 @@ class ProductBatchesCompanion extends UpdateCompanion<ProductBatche> {
     if (productUuid.present) {
       map['product_uuid'] = Variable<String>(productUuid.value);
     }
-    if (batchNumber.present) {
-      map['batch_number'] = Variable<String>(batchNumber.value);
+    if (batchLabel.present) {
+      map['batch_label'] = Variable<String>(batchLabel.value);
     }
     if (totalQuantity.present) {
       map['total_quantity'] = Variable<double>(totalQuantity.value);
@@ -8056,7 +8056,7 @@ class ProductBatchesCompanion extends UpdateCompanion<ProductBatche> {
     return (StringBuffer('ProductBatchesCompanion(')
           ..write('uuid: $uuid, ')
           ..write('productUuid: $productUuid, ')
-          ..write('batchNumber: $batchNumber, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('totalQuantity: $totalQuantity, ')
           ..write('consumedQuantity: $consumedQuantity, ')
           ..write('effectiveCost: $effectiveCost, ')
@@ -8647,11 +8647,11 @@ class $SellingProductComponentsTable extends SellingProductComponents
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant('AUTO'));
-  static const VerificationMeta _batchNumberMeta =
-      const VerificationMeta('batchNumber');
+  static const VerificationMeta _batchLabelMeta =
+      const VerificationMeta('batchLabel');
   @override
-  late final GeneratedColumn<String> batchNumber = GeneratedColumn<String>(
-      'batch_number', aliasedName, true,
+  late final GeneratedColumn<String> batchLabel = GeneratedColumn<String>(
+      'batch_label', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
@@ -8696,7 +8696,7 @@ class $SellingProductComponentsTable extends SellingProductComponents
         productUuid,
         quantity,
         consumeMode,
-        batchNumber,
+        batchLabel,
         createdAt,
         updatedAt,
         isDeleted,
@@ -8747,11 +8747,11 @@ class $SellingProductComponentsTable extends SellingProductComponents
           consumeMode.isAcceptableOrUnknown(
               data['consume_mode']!, _consumeModeMeta));
     }
-    if (data.containsKey('batch_number')) {
+    if (data.containsKey('batch_label')) {
       context.handle(
-          _batchNumberMeta,
-          batchNumber.isAcceptableOrUnknown(
-              data['batch_number']!, _batchNumberMeta));
+          _batchLabelMeta,
+          batchLabel.isAcceptableOrUnknown(
+              data['batch_label']!, _batchLabelMeta));
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -8791,8 +8791,8 @@ class $SellingProductComponentsTable extends SellingProductComponents
           .read(DriftSqlType.double, data['${effectivePrefix}quantity'])!,
       consumeMode: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}consume_mode'])!,
-      batchNumber: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}batch_number']),
+      batchLabel: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_label']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -8821,7 +8821,7 @@ class SellingProductComponent extends DataClass
   final String consumeMode;
 
   /// Required when [consumeMode] is BATCH.
-  final String? batchNumber;
+  final String? batchLabel;
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isDeleted;
@@ -8832,7 +8832,7 @@ class SellingProductComponent extends DataClass
       required this.productUuid,
       required this.quantity,
       required this.consumeMode,
-      this.batchNumber,
+      this.batchLabel,
       required this.createdAt,
       required this.updatedAt,
       required this.isDeleted,
@@ -8845,8 +8845,8 @@ class SellingProductComponent extends DataClass
     map['product_uuid'] = Variable<String>(productUuid);
     map['quantity'] = Variable<double>(quantity);
     map['consume_mode'] = Variable<String>(consumeMode);
-    if (!nullToAbsent || batchNumber != null) {
-      map['batch_number'] = Variable<String>(batchNumber);
+    if (!nullToAbsent || batchLabel != null) {
+      map['batch_label'] = Variable<String>(batchLabel);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -8862,9 +8862,9 @@ class SellingProductComponent extends DataClass
       productUuid: Value(productUuid),
       quantity: Value(quantity),
       consumeMode: Value(consumeMode),
-      batchNumber: batchNumber == null && nullToAbsent
+      batchLabel: batchLabel == null && nullToAbsent
           ? const Value.absent()
-          : Value(batchNumber),
+          : Value(batchLabel),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       isDeleted: Value(isDeleted),
@@ -8882,7 +8882,7 @@ class SellingProductComponent extends DataClass
       productUuid: serializer.fromJson<String>(json['productUuid']),
       quantity: serializer.fromJson<double>(json['quantity']),
       consumeMode: serializer.fromJson<String>(json['consumeMode']),
-      batchNumber: serializer.fromJson<String?>(json['batchNumber']),
+      batchLabel: serializer.fromJson<String?>(json['batchLabel']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
@@ -8898,7 +8898,7 @@ class SellingProductComponent extends DataClass
       'productUuid': serializer.toJson<String>(productUuid),
       'quantity': serializer.toJson<double>(quantity),
       'consumeMode': serializer.toJson<String>(consumeMode),
-      'batchNumber': serializer.toJson<String?>(batchNumber),
+      'batchLabel': serializer.toJson<String?>(batchLabel),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'isDeleted': serializer.toJson<bool>(isDeleted),
@@ -8912,7 +8912,7 @@ class SellingProductComponent extends DataClass
           String? productUuid,
           double? quantity,
           String? consumeMode,
-          Value<String?> batchNumber = const Value.absent(),
+          Value<String?> batchLabel = const Value.absent(),
           DateTime? createdAt,
           DateTime? updatedAt,
           bool? isDeleted,
@@ -8923,7 +8923,7 @@ class SellingProductComponent extends DataClass
         productUuid: productUuid ?? this.productUuid,
         quantity: quantity ?? this.quantity,
         consumeMode: consumeMode ?? this.consumeMode,
-        batchNumber: batchNumber.present ? batchNumber.value : this.batchNumber,
+        batchLabel: batchLabel.present ? batchLabel.value : this.batchLabel,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         isDeleted: isDeleted ?? this.isDeleted,
@@ -8941,8 +8941,8 @@ class SellingProductComponent extends DataClass
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
       consumeMode:
           data.consumeMode.present ? data.consumeMode.value : this.consumeMode,
-      batchNumber:
-          data.batchNumber.present ? data.batchNumber.value : this.batchNumber,
+      batchLabel:
+          data.batchLabel.present ? data.batchLabel.value : this.batchLabel,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
@@ -8959,7 +8959,7 @@ class SellingProductComponent extends DataClass
           ..write('productUuid: $productUuid, ')
           ..write('quantity: $quantity, ')
           ..write('consumeMode: $consumeMode, ')
-          ..write('batchNumber: $batchNumber, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDeleted: $isDeleted, ')
@@ -8975,7 +8975,7 @@ class SellingProductComponent extends DataClass
       productUuid,
       quantity,
       consumeMode,
-      batchNumber,
+      batchLabel,
       createdAt,
       updatedAt,
       isDeleted,
@@ -8989,7 +8989,7 @@ class SellingProductComponent extends DataClass
           other.productUuid == this.productUuid &&
           other.quantity == this.quantity &&
           other.consumeMode == this.consumeMode &&
-          other.batchNumber == this.batchNumber &&
+          other.batchLabel == this.batchLabel &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.isDeleted == this.isDeleted &&
@@ -9003,7 +9003,7 @@ class SellingProductComponentsCompanion
   final Value<String> productUuid;
   final Value<double> quantity;
   final Value<String> consumeMode;
-  final Value<String?> batchNumber;
+  final Value<String?> batchLabel;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<bool> isDeleted;
@@ -9015,7 +9015,7 @@ class SellingProductComponentsCompanion
     this.productUuid = const Value.absent(),
     this.quantity = const Value.absent(),
     this.consumeMode = const Value.absent(),
-    this.batchNumber = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDeleted = const Value.absent(),
@@ -9028,7 +9028,7 @@ class SellingProductComponentsCompanion
     required String productUuid,
     required double quantity,
     this.consumeMode = const Value.absent(),
-    this.batchNumber = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDeleted = const Value.absent(),
@@ -9044,7 +9044,7 @@ class SellingProductComponentsCompanion
     Expression<String>? productUuid,
     Expression<double>? quantity,
     Expression<String>? consumeMode,
-    Expression<String>? batchNumber,
+    Expression<String>? batchLabel,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<bool>? isDeleted,
@@ -9058,7 +9058,7 @@ class SellingProductComponentsCompanion
       if (productUuid != null) 'product_uuid': productUuid,
       if (quantity != null) 'quantity': quantity,
       if (consumeMode != null) 'consume_mode': consumeMode,
-      if (batchNumber != null) 'batch_number': batchNumber,
+      if (batchLabel != null) 'batch_label': batchLabel,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (isDeleted != null) 'is_deleted': isDeleted,
@@ -9073,7 +9073,7 @@ class SellingProductComponentsCompanion
       Value<String>? productUuid,
       Value<double>? quantity,
       Value<String>? consumeMode,
-      Value<String?>? batchNumber,
+      Value<String?>? batchLabel,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
       Value<bool>? isDeleted,
@@ -9085,7 +9085,7 @@ class SellingProductComponentsCompanion
       productUuid: productUuid ?? this.productUuid,
       quantity: quantity ?? this.quantity,
       consumeMode: consumeMode ?? this.consumeMode,
-      batchNumber: batchNumber ?? this.batchNumber,
+      batchLabel: batchLabel ?? this.batchLabel,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isDeleted: isDeleted ?? this.isDeleted,
@@ -9112,8 +9112,8 @@ class SellingProductComponentsCompanion
     if (consumeMode.present) {
       map['consume_mode'] = Variable<String>(consumeMode.value);
     }
-    if (batchNumber.present) {
-      map['batch_number'] = Variable<String>(batchNumber.value);
+    if (batchLabel.present) {
+      map['batch_label'] = Variable<String>(batchLabel.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -9141,7 +9141,7 @@ class SellingProductComponentsCompanion
           ..write('productUuid: $productUuid, ')
           ..write('quantity: $quantity, ')
           ..write('consumeMode: $consumeMode, ')
-          ..write('batchNumber: $batchNumber, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDeleted: $isDeleted, ')
@@ -15985,11 +15985,11 @@ class $GoodsReceiptLinesTable extends GoodsReceiptLines
           type: DriftSqlType.double,
           requiredDuringInsert: false,
           defaultValue: const Constant(0.0));
-  static const VerificationMeta _batchNumberMeta =
-      const VerificationMeta('batchNumber');
+  static const VerificationMeta _batchLabelMeta =
+      const VerificationMeta('batchLabel');
   @override
-  late final GeneratedColumn<String> batchNumber = GeneratedColumn<String>(
-      'batch_number', aliasedName, false,
+  late final GeneratedColumn<String> batchLabel = GeneratedColumn<String>(
+      'batch_label', aliasedName, false,
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
@@ -16055,7 +16055,7 @@ class $GoodsReceiptLinesTable extends GoodsReceiptLines
         productUuid,
         quantity,
         effectiveUnitCost,
-        batchNumber,
+        batchLabel,
         manufactureDate,
         expiryDate,
         lotUuid,
@@ -16116,11 +16116,11 @@ class $GoodsReceiptLinesTable extends GoodsReceiptLines
           effectiveUnitCost.isAcceptableOrUnknown(
               data['effective_unit_cost']!, _effectiveUnitCostMeta));
     }
-    if (data.containsKey('batch_number')) {
+    if (data.containsKey('batch_label')) {
       context.handle(
-          _batchNumberMeta,
-          batchNumber.isAcceptableOrUnknown(
-              data['batch_number']!, _batchNumberMeta));
+          _batchLabelMeta,
+          batchLabel.isAcceptableOrUnknown(
+              data['batch_label']!, _batchLabelMeta));
     }
     if (data.containsKey('manufacture_date')) {
       context.handle(
@@ -16177,8 +16177,8 @@ class $GoodsReceiptLinesTable extends GoodsReceiptLines
           .read(DriftSqlType.double, data['${effectivePrefix}quantity'])!,
       effectiveUnitCost: attachedDatabase.typeMapping.read(
           DriftSqlType.double, data['${effectivePrefix}effective_unit_cost'])!,
-      batchNumber: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}batch_number'])!,
+      batchLabel: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_label'])!,
       manufactureDate: attachedDatabase.typeMapping.read(
           DriftSqlType.dateTime, data['${effectivePrefix}manufacture_date']),
       expiryDate: attachedDatabase.typeMapping
@@ -16212,7 +16212,7 @@ class GoodsReceiptLine extends DataClass
 
   /// Unit cost stamped onto the lot (discounts + landed share).
   final double effectiveUnitCost;
-  final String batchNumber;
+  final String batchLabel;
   final DateTime? manufactureDate;
   final DateTime? expiryDate;
 
@@ -16229,7 +16229,7 @@ class GoodsReceiptLine extends DataClass
       required this.productUuid,
       required this.quantity,
       required this.effectiveUnitCost,
-      required this.batchNumber,
+      required this.batchLabel,
       this.manufactureDate,
       this.expiryDate,
       this.lotUuid,
@@ -16246,7 +16246,7 @@ class GoodsReceiptLine extends DataClass
     map['product_uuid'] = Variable<String>(productUuid);
     map['quantity'] = Variable<double>(quantity);
     map['effective_unit_cost'] = Variable<double>(effectiveUnitCost);
-    map['batch_number'] = Variable<String>(batchNumber);
+    map['batch_label'] = Variable<String>(batchLabel);
     if (!nullToAbsent || manufactureDate != null) {
       map['manufacture_date'] = Variable<DateTime>(manufactureDate);
     }
@@ -16271,7 +16271,7 @@ class GoodsReceiptLine extends DataClass
       productUuid: Value(productUuid),
       quantity: Value(quantity),
       effectiveUnitCost: Value(effectiveUnitCost),
-      batchNumber: Value(batchNumber),
+      batchLabel: Value(batchLabel),
       manufactureDate: manufactureDate == null && nullToAbsent
           ? const Value.absent()
           : Value(manufactureDate),
@@ -16298,7 +16298,7 @@ class GoodsReceiptLine extends DataClass
       productUuid: serializer.fromJson<String>(json['productUuid']),
       quantity: serializer.fromJson<double>(json['quantity']),
       effectiveUnitCost: serializer.fromJson<double>(json['effectiveUnitCost']),
-      batchNumber: serializer.fromJson<String>(json['batchNumber']),
+      batchLabel: serializer.fromJson<String>(json['batchLabel']),
       manufactureDate: serializer.fromJson<DateTime?>(json['manufactureDate']),
       expiryDate: serializer.fromJson<DateTime?>(json['expiryDate']),
       lotUuid: serializer.fromJson<String?>(json['lotUuid']),
@@ -16318,7 +16318,7 @@ class GoodsReceiptLine extends DataClass
       'productUuid': serializer.toJson<String>(productUuid),
       'quantity': serializer.toJson<double>(quantity),
       'effectiveUnitCost': serializer.toJson<double>(effectiveUnitCost),
-      'batchNumber': serializer.toJson<String>(batchNumber),
+      'batchLabel': serializer.toJson<String>(batchLabel),
       'manufactureDate': serializer.toJson<DateTime?>(manufactureDate),
       'expiryDate': serializer.toJson<DateTime?>(expiryDate),
       'lotUuid': serializer.toJson<String?>(lotUuid),
@@ -16336,7 +16336,7 @@ class GoodsReceiptLine extends DataClass
           String? productUuid,
           double? quantity,
           double? effectiveUnitCost,
-          String? batchNumber,
+          String? batchLabel,
           Value<DateTime?> manufactureDate = const Value.absent(),
           Value<DateTime?> expiryDate = const Value.absent(),
           Value<String?> lotUuid = const Value.absent(),
@@ -16351,7 +16351,7 @@ class GoodsReceiptLine extends DataClass
         productUuid: productUuid ?? this.productUuid,
         quantity: quantity ?? this.quantity,
         effectiveUnitCost: effectiveUnitCost ?? this.effectiveUnitCost,
-        batchNumber: batchNumber ?? this.batchNumber,
+        batchLabel: batchLabel ?? this.batchLabel,
         manufactureDate: manufactureDate.present
             ? manufactureDate.value
             : this.manufactureDate,
@@ -16376,8 +16376,8 @@ class GoodsReceiptLine extends DataClass
       effectiveUnitCost: data.effectiveUnitCost.present
           ? data.effectiveUnitCost.value
           : this.effectiveUnitCost,
-      batchNumber:
-          data.batchNumber.present ? data.batchNumber.value : this.batchNumber,
+      batchLabel:
+          data.batchLabel.present ? data.batchLabel.value : this.batchLabel,
       manufactureDate: data.manufactureDate.present
           ? data.manufactureDate.value
           : this.manufactureDate,
@@ -16401,7 +16401,7 @@ class GoodsReceiptLine extends DataClass
           ..write('productUuid: $productUuid, ')
           ..write('quantity: $quantity, ')
           ..write('effectiveUnitCost: $effectiveUnitCost, ')
-          ..write('batchNumber: $batchNumber, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('manufactureDate: $manufactureDate, ')
           ..write('expiryDate: $expiryDate, ')
           ..write('lotUuid: $lotUuid, ')
@@ -16421,7 +16421,7 @@ class GoodsReceiptLine extends DataClass
       productUuid,
       quantity,
       effectiveUnitCost,
-      batchNumber,
+      batchLabel,
       manufactureDate,
       expiryDate,
       lotUuid,
@@ -16439,7 +16439,7 @@ class GoodsReceiptLine extends DataClass
           other.productUuid == this.productUuid &&
           other.quantity == this.quantity &&
           other.effectiveUnitCost == this.effectiveUnitCost &&
-          other.batchNumber == this.batchNumber &&
+          other.batchLabel == this.batchLabel &&
           other.manufactureDate == this.manufactureDate &&
           other.expiryDate == this.expiryDate &&
           other.lotUuid == this.lotUuid &&
@@ -16456,7 +16456,7 @@ class GoodsReceiptLinesCompanion extends UpdateCompanion<GoodsReceiptLine> {
   final Value<String> productUuid;
   final Value<double> quantity;
   final Value<double> effectiveUnitCost;
-  final Value<String> batchNumber;
+  final Value<String> batchLabel;
   final Value<DateTime?> manufactureDate;
   final Value<DateTime?> expiryDate;
   final Value<String?> lotUuid;
@@ -16472,7 +16472,7 @@ class GoodsReceiptLinesCompanion extends UpdateCompanion<GoodsReceiptLine> {
     this.productUuid = const Value.absent(),
     this.quantity = const Value.absent(),
     this.effectiveUnitCost = const Value.absent(),
-    this.batchNumber = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.manufactureDate = const Value.absent(),
     this.expiryDate = const Value.absent(),
     this.lotUuid = const Value.absent(),
@@ -16489,7 +16489,7 @@ class GoodsReceiptLinesCompanion extends UpdateCompanion<GoodsReceiptLine> {
     required String productUuid,
     required double quantity,
     this.effectiveUnitCost = const Value.absent(),
-    this.batchNumber = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.manufactureDate = const Value.absent(),
     this.expiryDate = const Value.absent(),
     this.lotUuid = const Value.absent(),
@@ -16510,7 +16510,7 @@ class GoodsReceiptLinesCompanion extends UpdateCompanion<GoodsReceiptLine> {
     Expression<String>? productUuid,
     Expression<double>? quantity,
     Expression<double>? effectiveUnitCost,
-    Expression<String>? batchNumber,
+    Expression<String>? batchLabel,
     Expression<DateTime>? manufactureDate,
     Expression<DateTime>? expiryDate,
     Expression<String>? lotUuid,
@@ -16527,7 +16527,7 @@ class GoodsReceiptLinesCompanion extends UpdateCompanion<GoodsReceiptLine> {
       if (productUuid != null) 'product_uuid': productUuid,
       if (quantity != null) 'quantity': quantity,
       if (effectiveUnitCost != null) 'effective_unit_cost': effectiveUnitCost,
-      if (batchNumber != null) 'batch_number': batchNumber,
+      if (batchLabel != null) 'batch_label': batchLabel,
       if (manufactureDate != null) 'manufacture_date': manufactureDate,
       if (expiryDate != null) 'expiry_date': expiryDate,
       if (lotUuid != null) 'lot_uuid': lotUuid,
@@ -16546,7 +16546,7 @@ class GoodsReceiptLinesCompanion extends UpdateCompanion<GoodsReceiptLine> {
       Value<String>? productUuid,
       Value<double>? quantity,
       Value<double>? effectiveUnitCost,
-      Value<String>? batchNumber,
+      Value<String>? batchLabel,
       Value<DateTime?>? manufactureDate,
       Value<DateTime?>? expiryDate,
       Value<String?>? lotUuid,
@@ -16562,7 +16562,7 @@ class GoodsReceiptLinesCompanion extends UpdateCompanion<GoodsReceiptLine> {
       productUuid: productUuid ?? this.productUuid,
       quantity: quantity ?? this.quantity,
       effectiveUnitCost: effectiveUnitCost ?? this.effectiveUnitCost,
-      batchNumber: batchNumber ?? this.batchNumber,
+      batchLabel: batchLabel ?? this.batchLabel,
       manufactureDate: manufactureDate ?? this.manufactureDate,
       expiryDate: expiryDate ?? this.expiryDate,
       lotUuid: lotUuid ?? this.lotUuid,
@@ -16595,8 +16595,8 @@ class GoodsReceiptLinesCompanion extends UpdateCompanion<GoodsReceiptLine> {
     if (effectiveUnitCost.present) {
       map['effective_unit_cost'] = Variable<double>(effectiveUnitCost.value);
     }
-    if (batchNumber.present) {
-      map['batch_number'] = Variable<String>(batchNumber.value);
+    if (batchLabel.present) {
+      map['batch_label'] = Variable<String>(batchLabel.value);
     }
     if (manufactureDate.present) {
       map['manufacture_date'] = Variable<DateTime>(manufactureDate.value);
@@ -16634,7 +16634,7 @@ class GoodsReceiptLinesCompanion extends UpdateCompanion<GoodsReceiptLine> {
           ..write('productUuid: $productUuid, ')
           ..write('quantity: $quantity, ')
           ..write('effectiveUnitCost: $effectiveUnitCost, ')
-          ..write('batchNumber: $batchNumber, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('manufactureDate: $manufactureDate, ')
           ..write('expiryDate: $expiryDate, ')
           ..write('lotUuid: $lotUuid, ')
@@ -17085,11 +17085,11 @@ class $RecipeInputsTable extends RecipeInputs
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant('AUTO'));
-  static const VerificationMeta _batchNumberMeta =
-      const VerificationMeta('batchNumber');
+  static const VerificationMeta _batchLabelMeta =
+      const VerificationMeta('batchLabel');
   @override
-  late final GeneratedColumn<String> batchNumber = GeneratedColumn<String>(
-      'batch_number', aliasedName, true,
+  late final GeneratedColumn<String> batchLabel = GeneratedColumn<String>(
+      'batch_label', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _unitMeta = const VerificationMeta('unit');
   @override
@@ -17142,7 +17142,7 @@ class $RecipeInputsTable extends RecipeInputs
         productNameSnapshot,
         quantity,
         consumeMode,
-        batchNumber,
+        batchLabel,
         unit,
         createdAt,
         updatedAt,
@@ -17201,11 +17201,11 @@ class $RecipeInputsTable extends RecipeInputs
           consumeMode.isAcceptableOrUnknown(
               data['consume_mode']!, _consumeModeMeta));
     }
-    if (data.containsKey('batch_number')) {
+    if (data.containsKey('batch_label')) {
       context.handle(
-          _batchNumberMeta,
-          batchNumber.isAcceptableOrUnknown(
-              data['batch_number']!, _batchNumberMeta));
+          _batchLabelMeta,
+          batchLabel.isAcceptableOrUnknown(
+              data['batch_label']!, _batchLabelMeta));
     }
     if (data.containsKey('unit')) {
       context.handle(
@@ -17251,8 +17251,8 @@ class $RecipeInputsTable extends RecipeInputs
           .read(DriftSqlType.double, data['${effectivePrefix}quantity'])!,
       consumeMode: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}consume_mode'])!,
-      batchNumber: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}batch_number']),
+      batchLabel: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_label']),
       unit: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}unit'])!,
       createdAt: attachedDatabase.typeMapping
@@ -17283,7 +17283,7 @@ class RecipeInput extends DataClass implements Insertable<RecipeInput> {
   final String consumeMode;
 
   /// Preferred batch label when [consumeMode] is BATCH; copied onto draft POs.
-  final String? batchNumber;
+  final String? batchLabel;
   final String unit;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -17296,7 +17296,7 @@ class RecipeInput extends DataClass implements Insertable<RecipeInput> {
       required this.productNameSnapshot,
       required this.quantity,
       required this.consumeMode,
-      this.batchNumber,
+      this.batchLabel,
       required this.unit,
       required this.createdAt,
       required this.updatedAt,
@@ -17311,8 +17311,8 @@ class RecipeInput extends DataClass implements Insertable<RecipeInput> {
     map['product_name_snapshot'] = Variable<String>(productNameSnapshot);
     map['quantity'] = Variable<double>(quantity);
     map['consume_mode'] = Variable<String>(consumeMode);
-    if (!nullToAbsent || batchNumber != null) {
-      map['batch_number'] = Variable<String>(batchNumber);
+    if (!nullToAbsent || batchLabel != null) {
+      map['batch_label'] = Variable<String>(batchLabel);
     }
     map['unit'] = Variable<String>(unit);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -17330,9 +17330,9 @@ class RecipeInput extends DataClass implements Insertable<RecipeInput> {
       productNameSnapshot: Value(productNameSnapshot),
       quantity: Value(quantity),
       consumeMode: Value(consumeMode),
-      batchNumber: batchNumber == null && nullToAbsent
+      batchLabel: batchLabel == null && nullToAbsent
           ? const Value.absent()
-          : Value(batchNumber),
+          : Value(batchLabel),
       unit: Value(unit),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -17352,7 +17352,7 @@ class RecipeInput extends DataClass implements Insertable<RecipeInput> {
           serializer.fromJson<String>(json['productNameSnapshot']),
       quantity: serializer.fromJson<double>(json['quantity']),
       consumeMode: serializer.fromJson<String>(json['consumeMode']),
-      batchNumber: serializer.fromJson<String?>(json['batchNumber']),
+      batchLabel: serializer.fromJson<String?>(json['batchLabel']),
       unit: serializer.fromJson<String>(json['unit']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -17370,7 +17370,7 @@ class RecipeInput extends DataClass implements Insertable<RecipeInput> {
       'productNameSnapshot': serializer.toJson<String>(productNameSnapshot),
       'quantity': serializer.toJson<double>(quantity),
       'consumeMode': serializer.toJson<String>(consumeMode),
-      'batchNumber': serializer.toJson<String?>(batchNumber),
+      'batchLabel': serializer.toJson<String?>(batchLabel),
       'unit': serializer.toJson<String>(unit),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -17386,7 +17386,7 @@ class RecipeInput extends DataClass implements Insertable<RecipeInput> {
           String? productNameSnapshot,
           double? quantity,
           String? consumeMode,
-          Value<String?> batchNumber = const Value.absent(),
+          Value<String?> batchLabel = const Value.absent(),
           String? unit,
           DateTime? createdAt,
           DateTime? updatedAt,
@@ -17399,7 +17399,7 @@ class RecipeInput extends DataClass implements Insertable<RecipeInput> {
         productNameSnapshot: productNameSnapshot ?? this.productNameSnapshot,
         quantity: quantity ?? this.quantity,
         consumeMode: consumeMode ?? this.consumeMode,
-        batchNumber: batchNumber.present ? batchNumber.value : this.batchNumber,
+        batchLabel: batchLabel.present ? batchLabel.value : this.batchLabel,
         unit: unit ?? this.unit,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
@@ -17419,8 +17419,8 @@ class RecipeInput extends DataClass implements Insertable<RecipeInput> {
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
       consumeMode:
           data.consumeMode.present ? data.consumeMode.value : this.consumeMode,
-      batchNumber:
-          data.batchNumber.present ? data.batchNumber.value : this.batchNumber,
+      batchLabel:
+          data.batchLabel.present ? data.batchLabel.value : this.batchLabel,
       unit: data.unit.present ? data.unit.value : this.unit,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -17439,7 +17439,7 @@ class RecipeInput extends DataClass implements Insertable<RecipeInput> {
           ..write('productNameSnapshot: $productNameSnapshot, ')
           ..write('quantity: $quantity, ')
           ..write('consumeMode: $consumeMode, ')
-          ..write('batchNumber: $batchNumber, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('unit: $unit, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -17457,7 +17457,7 @@ class RecipeInput extends DataClass implements Insertable<RecipeInput> {
       productNameSnapshot,
       quantity,
       consumeMode,
-      batchNumber,
+      batchLabel,
       unit,
       createdAt,
       updatedAt,
@@ -17473,7 +17473,7 @@ class RecipeInput extends DataClass implements Insertable<RecipeInput> {
           other.productNameSnapshot == this.productNameSnapshot &&
           other.quantity == this.quantity &&
           other.consumeMode == this.consumeMode &&
-          other.batchNumber == this.batchNumber &&
+          other.batchLabel == this.batchLabel &&
           other.unit == this.unit &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -17488,7 +17488,7 @@ class RecipeInputsCompanion extends UpdateCompanion<RecipeInput> {
   final Value<String> productNameSnapshot;
   final Value<double> quantity;
   final Value<String> consumeMode;
-  final Value<String?> batchNumber;
+  final Value<String?> batchLabel;
   final Value<String> unit;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -17502,7 +17502,7 @@ class RecipeInputsCompanion extends UpdateCompanion<RecipeInput> {
     this.productNameSnapshot = const Value.absent(),
     this.quantity = const Value.absent(),
     this.consumeMode = const Value.absent(),
-    this.batchNumber = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.unit = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -17517,7 +17517,7 @@ class RecipeInputsCompanion extends UpdateCompanion<RecipeInput> {
     required String productNameSnapshot,
     required double quantity,
     this.consumeMode = const Value.absent(),
-    this.batchNumber = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.unit = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -17536,7 +17536,7 @@ class RecipeInputsCompanion extends UpdateCompanion<RecipeInput> {
     Expression<String>? productNameSnapshot,
     Expression<double>? quantity,
     Expression<String>? consumeMode,
-    Expression<String>? batchNumber,
+    Expression<String>? batchLabel,
     Expression<String>? unit,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -17552,7 +17552,7 @@ class RecipeInputsCompanion extends UpdateCompanion<RecipeInput> {
         'product_name_snapshot': productNameSnapshot,
       if (quantity != null) 'quantity': quantity,
       if (consumeMode != null) 'consume_mode': consumeMode,
-      if (batchNumber != null) 'batch_number': batchNumber,
+      if (batchLabel != null) 'batch_label': batchLabel,
       if (unit != null) 'unit': unit,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -17569,7 +17569,7 @@ class RecipeInputsCompanion extends UpdateCompanion<RecipeInput> {
       Value<String>? productNameSnapshot,
       Value<double>? quantity,
       Value<String>? consumeMode,
-      Value<String?>? batchNumber,
+      Value<String?>? batchLabel,
       Value<String>? unit,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
@@ -17583,7 +17583,7 @@ class RecipeInputsCompanion extends UpdateCompanion<RecipeInput> {
       productNameSnapshot: productNameSnapshot ?? this.productNameSnapshot,
       quantity: quantity ?? this.quantity,
       consumeMode: consumeMode ?? this.consumeMode,
-      batchNumber: batchNumber ?? this.batchNumber,
+      batchLabel: batchLabel ?? this.batchLabel,
       unit: unit ?? this.unit,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -17615,8 +17615,8 @@ class RecipeInputsCompanion extends UpdateCompanion<RecipeInput> {
     if (consumeMode.present) {
       map['consume_mode'] = Variable<String>(consumeMode.value);
     }
-    if (batchNumber.present) {
-      map['batch_number'] = Variable<String>(batchNumber.value);
+    if (batchLabel.present) {
+      map['batch_label'] = Variable<String>(batchLabel.value);
     }
     if (unit.present) {
       map['unit'] = Variable<String>(unit.value);
@@ -17648,7 +17648,7 @@ class RecipeInputsCompanion extends UpdateCompanion<RecipeInput> {
           ..write('productNameSnapshot: $productNameSnapshot, ')
           ..write('quantity: $quantity, ')
           ..write('consumeMode: $consumeMode, ')
-          ..write('batchNumber: $batchNumber, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('unit: $unit, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -19402,11 +19402,11 @@ class $ProductionOrderInputsTable extends ProductionOrderInputs
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant('AUTO'));
-  static const VerificationMeta _batchNumberMeta =
-      const VerificationMeta('batchNumber');
+  static const VerificationMeta _batchLabelMeta =
+      const VerificationMeta('batchLabel');
   @override
-  late final GeneratedColumn<String> batchNumber = GeneratedColumn<String>(
-      'batch_number', aliasedName, true,
+  late final GeneratedColumn<String> batchLabel = GeneratedColumn<String>(
+      'batch_label', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _unitMeta = const VerificationMeta('unit');
   @override
@@ -19460,7 +19460,7 @@ class $ProductionOrderInputsTable extends ProductionOrderInputs
         plannedQuantity,
         actualQuantity,
         consumeMode,
-        batchNumber,
+        batchLabel,
         unit,
         createdAt,
         updatedAt,
@@ -19528,11 +19528,11 @@ class $ProductionOrderInputsTable extends ProductionOrderInputs
           consumeMode.isAcceptableOrUnknown(
               data['consume_mode']!, _consumeModeMeta));
     }
-    if (data.containsKey('batch_number')) {
+    if (data.containsKey('batch_label')) {
       context.handle(
-          _batchNumberMeta,
-          batchNumber.isAcceptableOrUnknown(
-              data['batch_number']!, _batchNumberMeta));
+          _batchLabelMeta,
+          batchLabel.isAcceptableOrUnknown(
+              data['batch_label']!, _batchLabelMeta));
     }
     if (data.containsKey('unit')) {
       context.handle(
@@ -19581,8 +19581,8 @@ class $ProductionOrderInputsTable extends ProductionOrderInputs
           DriftSqlType.double, data['${effectivePrefix}actual_quantity'])!,
       consumeMode: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}consume_mode'])!,
-      batchNumber: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}batch_number']),
+      batchLabel: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_label']),
       unit: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}unit'])!,
       createdAt: attachedDatabase.typeMapping
@@ -19613,9 +19613,9 @@ class ProductionOrderInput extends DataClass
   /// Qty actually consumed on complete (defaults to planned).
   final double actualQuantity;
 
-  /// AUTO = FEFO across all lots; BATCH = FEFO within [batchNumber] only.
+  /// AUTO = FEFO across all lots; BATCH = FEFO within [batchLabel] only.
   final String consumeMode;
-  final String? batchNumber;
+  final String? batchLabel;
   final String unit;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -19629,7 +19629,7 @@ class ProductionOrderInput extends DataClass
       required this.plannedQuantity,
       required this.actualQuantity,
       required this.consumeMode,
-      this.batchNumber,
+      this.batchLabel,
       required this.unit,
       required this.createdAt,
       required this.updatedAt,
@@ -19645,8 +19645,8 @@ class ProductionOrderInput extends DataClass
     map['planned_quantity'] = Variable<double>(plannedQuantity);
     map['actual_quantity'] = Variable<double>(actualQuantity);
     map['consume_mode'] = Variable<String>(consumeMode);
-    if (!nullToAbsent || batchNumber != null) {
-      map['batch_number'] = Variable<String>(batchNumber);
+    if (!nullToAbsent || batchLabel != null) {
+      map['batch_label'] = Variable<String>(batchLabel);
     }
     map['unit'] = Variable<String>(unit);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -19665,9 +19665,9 @@ class ProductionOrderInput extends DataClass
       plannedQuantity: Value(plannedQuantity),
       actualQuantity: Value(actualQuantity),
       consumeMode: Value(consumeMode),
-      batchNumber: batchNumber == null && nullToAbsent
+      batchLabel: batchLabel == null && nullToAbsent
           ? const Value.absent()
-          : Value(batchNumber),
+          : Value(batchLabel),
       unit: Value(unit),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -19689,7 +19689,7 @@ class ProductionOrderInput extends DataClass
       plannedQuantity: serializer.fromJson<double>(json['plannedQuantity']),
       actualQuantity: serializer.fromJson<double>(json['actualQuantity']),
       consumeMode: serializer.fromJson<String>(json['consumeMode']),
-      batchNumber: serializer.fromJson<String?>(json['batchNumber']),
+      batchLabel: serializer.fromJson<String?>(json['batchLabel']),
       unit: serializer.fromJson<String>(json['unit']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -19708,7 +19708,7 @@ class ProductionOrderInput extends DataClass
       'plannedQuantity': serializer.toJson<double>(plannedQuantity),
       'actualQuantity': serializer.toJson<double>(actualQuantity),
       'consumeMode': serializer.toJson<String>(consumeMode),
-      'batchNumber': serializer.toJson<String?>(batchNumber),
+      'batchLabel': serializer.toJson<String?>(batchLabel),
       'unit': serializer.toJson<String>(unit),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -19725,7 +19725,7 @@ class ProductionOrderInput extends DataClass
           double? plannedQuantity,
           double? actualQuantity,
           String? consumeMode,
-          Value<String?> batchNumber = const Value.absent(),
+          Value<String?> batchLabel = const Value.absent(),
           String? unit,
           DateTime? createdAt,
           DateTime? updatedAt,
@@ -19739,7 +19739,7 @@ class ProductionOrderInput extends DataClass
         plannedQuantity: plannedQuantity ?? this.plannedQuantity,
         actualQuantity: actualQuantity ?? this.actualQuantity,
         consumeMode: consumeMode ?? this.consumeMode,
-        batchNumber: batchNumber.present ? batchNumber.value : this.batchNumber,
+        batchLabel: batchLabel.present ? batchLabel.value : this.batchLabel,
         unit: unit ?? this.unit,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
@@ -19765,8 +19765,8 @@ class ProductionOrderInput extends DataClass
           : this.actualQuantity,
       consumeMode:
           data.consumeMode.present ? data.consumeMode.value : this.consumeMode,
-      batchNumber:
-          data.batchNumber.present ? data.batchNumber.value : this.batchNumber,
+      batchLabel:
+          data.batchLabel.present ? data.batchLabel.value : this.batchLabel,
       unit: data.unit.present ? data.unit.value : this.unit,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -19786,7 +19786,7 @@ class ProductionOrderInput extends DataClass
           ..write('plannedQuantity: $plannedQuantity, ')
           ..write('actualQuantity: $actualQuantity, ')
           ..write('consumeMode: $consumeMode, ')
-          ..write('batchNumber: $batchNumber, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('unit: $unit, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -19805,7 +19805,7 @@ class ProductionOrderInput extends DataClass
       plannedQuantity,
       actualQuantity,
       consumeMode,
-      batchNumber,
+      batchLabel,
       unit,
       createdAt,
       updatedAt,
@@ -19822,7 +19822,7 @@ class ProductionOrderInput extends DataClass
           other.plannedQuantity == this.plannedQuantity &&
           other.actualQuantity == this.actualQuantity &&
           other.consumeMode == this.consumeMode &&
-          other.batchNumber == this.batchNumber &&
+          other.batchLabel == this.batchLabel &&
           other.unit == this.unit &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -19839,7 +19839,7 @@ class ProductionOrderInputsCompanion
   final Value<double> plannedQuantity;
   final Value<double> actualQuantity;
   final Value<String> consumeMode;
-  final Value<String?> batchNumber;
+  final Value<String?> batchLabel;
   final Value<String> unit;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -19854,7 +19854,7 @@ class ProductionOrderInputsCompanion
     this.plannedQuantity = const Value.absent(),
     this.actualQuantity = const Value.absent(),
     this.consumeMode = const Value.absent(),
-    this.batchNumber = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.unit = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -19870,7 +19870,7 @@ class ProductionOrderInputsCompanion
     required double plannedQuantity,
     this.actualQuantity = const Value.absent(),
     this.consumeMode = const Value.absent(),
-    this.batchNumber = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.unit = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -19890,7 +19890,7 @@ class ProductionOrderInputsCompanion
     Expression<double>? plannedQuantity,
     Expression<double>? actualQuantity,
     Expression<String>? consumeMode,
-    Expression<String>? batchNumber,
+    Expression<String>? batchLabel,
     Expression<String>? unit,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -19908,7 +19908,7 @@ class ProductionOrderInputsCompanion
       if (plannedQuantity != null) 'planned_quantity': plannedQuantity,
       if (actualQuantity != null) 'actual_quantity': actualQuantity,
       if (consumeMode != null) 'consume_mode': consumeMode,
-      if (batchNumber != null) 'batch_number': batchNumber,
+      if (batchLabel != null) 'batch_label': batchLabel,
       if (unit != null) 'unit': unit,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -19926,7 +19926,7 @@ class ProductionOrderInputsCompanion
       Value<double>? plannedQuantity,
       Value<double>? actualQuantity,
       Value<String>? consumeMode,
-      Value<String?>? batchNumber,
+      Value<String?>? batchLabel,
       Value<String>? unit,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
@@ -19941,7 +19941,7 @@ class ProductionOrderInputsCompanion
       plannedQuantity: plannedQuantity ?? this.plannedQuantity,
       actualQuantity: actualQuantity ?? this.actualQuantity,
       consumeMode: consumeMode ?? this.consumeMode,
-      batchNumber: batchNumber ?? this.batchNumber,
+      batchLabel: batchLabel ?? this.batchLabel,
       unit: unit ?? this.unit,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -19977,8 +19977,8 @@ class ProductionOrderInputsCompanion
     if (consumeMode.present) {
       map['consume_mode'] = Variable<String>(consumeMode.value);
     }
-    if (batchNumber.present) {
-      map['batch_number'] = Variable<String>(batchNumber.value);
+    if (batchLabel.present) {
+      map['batch_label'] = Variable<String>(batchLabel.value);
     }
     if (unit.present) {
       map['unit'] = Variable<String>(unit.value);
@@ -20011,7 +20011,7 @@ class ProductionOrderInputsCompanion
           ..write('plannedQuantity: $plannedQuantity, ')
           ..write('actualQuantity: $actualQuantity, ')
           ..write('consumeMode: $consumeMode, ')
-          ..write('batchNumber: $batchNumber, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('unit: $unit, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -20094,11 +20094,11 @@ class $ProductionOrderOutputsTable extends ProductionOrderOutputs
   late final GeneratedColumn<String> outputLotUuid = GeneratedColumn<String>(
       'output_lot_uuid', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _batchNumberMeta =
-      const VerificationMeta('batchNumber');
+  static const VerificationMeta _batchLabelMeta =
+      const VerificationMeta('batchLabel');
   @override
-  late final GeneratedColumn<String> batchNumber = GeneratedColumn<String>(
-      'batch_number', aliasedName, false,
+  late final GeneratedColumn<String> batchLabel = GeneratedColumn<String>(
+      'batch_label', aliasedName, false,
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
@@ -20156,7 +20156,7 @@ class $ProductionOrderOutputsTable extends ProductionOrderOutputs
         costWeight,
         unitCostSnapshot,
         outputLotUuid,
-        batchNumber,
+        batchLabel,
         unit,
         createdAt,
         updatedAt,
@@ -20236,11 +20236,11 @@ class $ProductionOrderOutputsTable extends ProductionOrderOutputs
           outputLotUuid.isAcceptableOrUnknown(
               data['output_lot_uuid']!, _outputLotUuidMeta));
     }
-    if (data.containsKey('batch_number')) {
+    if (data.containsKey('batch_label')) {
       context.handle(
-          _batchNumberMeta,
-          batchNumber.isAcceptableOrUnknown(
-              data['batch_number']!, _batchNumberMeta));
+          _batchLabelMeta,
+          batchLabel.isAcceptableOrUnknown(
+              data['batch_label']!, _batchLabelMeta));
     }
     if (data.containsKey('unit')) {
       context.handle(
@@ -20293,8 +20293,8 @@ class $ProductionOrderOutputsTable extends ProductionOrderOutputs
           DriftSqlType.double, data['${effectivePrefix}unit_cost_snapshot'])!,
       outputLotUuid: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}output_lot_uuid']),
-      batchNumber: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}batch_number'])!,
+      batchLabel: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_label'])!,
       unit: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}unit'])!,
       createdAt: attachedDatabase.typeMapping
@@ -20329,7 +20329,7 @@ class ProductionOrderOutput extends DataClass
   /// Frozen unit cost after complete.
   final double unitCostSnapshot;
   final String? outputLotUuid;
-  final String batchNumber;
+  final String batchLabel;
   final String unit;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -20345,7 +20345,7 @@ class ProductionOrderOutput extends DataClass
       required this.costWeight,
       required this.unitCostSnapshot,
       this.outputLotUuid,
-      required this.batchNumber,
+      required this.batchLabel,
       required this.unit,
       required this.createdAt,
       required this.updatedAt,
@@ -20365,7 +20365,7 @@ class ProductionOrderOutput extends DataClass
     if (!nullToAbsent || outputLotUuid != null) {
       map['output_lot_uuid'] = Variable<String>(outputLotUuid);
     }
-    map['batch_number'] = Variable<String>(batchNumber);
+    map['batch_label'] = Variable<String>(batchLabel);
     map['unit'] = Variable<String>(unit);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -20387,7 +20387,7 @@ class ProductionOrderOutput extends DataClass
       outputLotUuid: outputLotUuid == null && nullToAbsent
           ? const Value.absent()
           : Value(outputLotUuid),
-      batchNumber: Value(batchNumber),
+      batchLabel: Value(batchLabel),
       unit: Value(unit),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -20411,7 +20411,7 @@ class ProductionOrderOutput extends DataClass
       costWeight: serializer.fromJson<double>(json['costWeight']),
       unitCostSnapshot: serializer.fromJson<double>(json['unitCostSnapshot']),
       outputLotUuid: serializer.fromJson<String?>(json['outputLotUuid']),
-      batchNumber: serializer.fromJson<String>(json['batchNumber']),
+      batchLabel: serializer.fromJson<String>(json['batchLabel']),
       unit: serializer.fromJson<String>(json['unit']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -20432,7 +20432,7 @@ class ProductionOrderOutput extends DataClass
       'costWeight': serializer.toJson<double>(costWeight),
       'unitCostSnapshot': serializer.toJson<double>(unitCostSnapshot),
       'outputLotUuid': serializer.toJson<String?>(outputLotUuid),
-      'batchNumber': serializer.toJson<String>(batchNumber),
+      'batchLabel': serializer.toJson<String>(batchLabel),
       'unit': serializer.toJson<String>(unit),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -20451,7 +20451,7 @@ class ProductionOrderOutput extends DataClass
           double? costWeight,
           double? unitCostSnapshot,
           Value<String?> outputLotUuid = const Value.absent(),
-          String? batchNumber,
+          String? batchLabel,
           String? unit,
           DateTime? createdAt,
           DateTime? updatedAt,
@@ -20468,7 +20468,7 @@ class ProductionOrderOutput extends DataClass
         unitCostSnapshot: unitCostSnapshot ?? this.unitCostSnapshot,
         outputLotUuid:
             outputLotUuid.present ? outputLotUuid.value : this.outputLotUuid,
-        batchNumber: batchNumber ?? this.batchNumber,
+        batchLabel: batchLabel ?? this.batchLabel,
         unit: unit ?? this.unit,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
@@ -20501,8 +20501,8 @@ class ProductionOrderOutput extends DataClass
       outputLotUuid: data.outputLotUuid.present
           ? data.outputLotUuid.value
           : this.outputLotUuid,
-      batchNumber:
-          data.batchNumber.present ? data.batchNumber.value : this.batchNumber,
+      batchLabel:
+          data.batchLabel.present ? data.batchLabel.value : this.batchLabel,
       unit: data.unit.present ? data.unit.value : this.unit,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -20524,7 +20524,7 @@ class ProductionOrderOutput extends DataClass
           ..write('costWeight: $costWeight, ')
           ..write('unitCostSnapshot: $unitCostSnapshot, ')
           ..write('outputLotUuid: $outputLotUuid, ')
-          ..write('batchNumber: $batchNumber, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('unit: $unit, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -20545,7 +20545,7 @@ class ProductionOrderOutput extends DataClass
       costWeight,
       unitCostSnapshot,
       outputLotUuid,
-      batchNumber,
+      batchLabel,
       unit,
       createdAt,
       updatedAt,
@@ -20564,7 +20564,7 @@ class ProductionOrderOutput extends DataClass
           other.costWeight == this.costWeight &&
           other.unitCostSnapshot == this.unitCostSnapshot &&
           other.outputLotUuid == this.outputLotUuid &&
-          other.batchNumber == this.batchNumber &&
+          other.batchLabel == this.batchLabel &&
           other.unit == this.unit &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -20583,7 +20583,7 @@ class ProductionOrderOutputsCompanion
   final Value<double> costWeight;
   final Value<double> unitCostSnapshot;
   final Value<String?> outputLotUuid;
-  final Value<String> batchNumber;
+  final Value<String> batchLabel;
   final Value<String> unit;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -20600,7 +20600,7 @@ class ProductionOrderOutputsCompanion
     this.costWeight = const Value.absent(),
     this.unitCostSnapshot = const Value.absent(),
     this.outputLotUuid = const Value.absent(),
-    this.batchNumber = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.unit = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -20618,7 +20618,7 @@ class ProductionOrderOutputsCompanion
     this.costWeight = const Value.absent(),
     this.unitCostSnapshot = const Value.absent(),
     this.outputLotUuid = const Value.absent(),
-    this.batchNumber = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.unit = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -20640,7 +20640,7 @@ class ProductionOrderOutputsCompanion
     Expression<double>? costWeight,
     Expression<double>? unitCostSnapshot,
     Expression<String>? outputLotUuid,
-    Expression<String>? batchNumber,
+    Expression<String>? batchLabel,
     Expression<String>? unit,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -20660,7 +20660,7 @@ class ProductionOrderOutputsCompanion
       if (costWeight != null) 'cost_weight': costWeight,
       if (unitCostSnapshot != null) 'unit_cost_snapshot': unitCostSnapshot,
       if (outputLotUuid != null) 'output_lot_uuid': outputLotUuid,
-      if (batchNumber != null) 'batch_number': batchNumber,
+      if (batchLabel != null) 'batch_label': batchLabel,
       if (unit != null) 'unit': unit,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -20680,7 +20680,7 @@ class ProductionOrderOutputsCompanion
       Value<double>? costWeight,
       Value<double>? unitCostSnapshot,
       Value<String?>? outputLotUuid,
-      Value<String>? batchNumber,
+      Value<String>? batchLabel,
       Value<String>? unit,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
@@ -20697,7 +20697,7 @@ class ProductionOrderOutputsCompanion
       costWeight: costWeight ?? this.costWeight,
       unitCostSnapshot: unitCostSnapshot ?? this.unitCostSnapshot,
       outputLotUuid: outputLotUuid ?? this.outputLotUuid,
-      batchNumber: batchNumber ?? this.batchNumber,
+      batchLabel: batchLabel ?? this.batchLabel,
       unit: unit ?? this.unit,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -20739,8 +20739,8 @@ class ProductionOrderOutputsCompanion
     if (outputLotUuid.present) {
       map['output_lot_uuid'] = Variable<String>(outputLotUuid.value);
     }
-    if (batchNumber.present) {
-      map['batch_number'] = Variable<String>(batchNumber.value);
+    if (batchLabel.present) {
+      map['batch_label'] = Variable<String>(batchLabel.value);
     }
     if (unit.present) {
       map['unit'] = Variable<String>(unit.value);
@@ -20775,7 +20775,7 @@ class ProductionOrderOutputsCompanion
           ..write('costWeight: $costWeight, ')
           ..write('unitCostSnapshot: $unitCostSnapshot, ')
           ..write('outputLotUuid: $outputLotUuid, ')
-          ..write('batchNumber: $batchNumber, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('unit: $unit, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -29094,7 +29094,7 @@ typedef $$ProductBatchesTableCreateCompanionBuilder = ProductBatchesCompanion
     Function({
   required String uuid,
   required String productUuid,
-  required String batchNumber,
+  required String batchLabel,
   Value<double> totalQuantity,
   Value<double> consumedQuantity,
   Value<double> effectiveCost,
@@ -29118,7 +29118,7 @@ typedef $$ProductBatchesTableUpdateCompanionBuilder = ProductBatchesCompanion
     Function({
   Value<String> uuid,
   Value<String> productUuid,
-  Value<String> batchNumber,
+  Value<String> batchLabel,
   Value<double> totalQuantity,
   Value<double> consumedQuantity,
   Value<double> effectiveCost,
@@ -29236,8 +29236,8 @@ class $$ProductBatchesTableFilterComposer
   ColumnFilters<String> get uuid => $composableBuilder(
       column: $table.uuid, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<double> get totalQuantity => $composableBuilder(
       column: $table.totalQuantity, builder: (column) => ColumnFilters(column));
@@ -29414,8 +29414,8 @@ class $$ProductBatchesTableOrderingComposer
   ColumnOrderings<String> get uuid => $composableBuilder(
       column: $table.uuid, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<double> get totalQuantity => $composableBuilder(
       column: $table.totalQuantity,
@@ -29510,8 +29510,8 @@ class $$ProductBatchesTableAnnotationComposer
   GeneratedColumn<String> get uuid =>
       $composableBuilder(column: $table.uuid, builder: (column) => column);
 
-  GeneratedColumn<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => column);
+  GeneratedColumn<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => column);
 
   GeneratedColumn<double> get totalQuantity => $composableBuilder(
       column: $table.totalQuantity, builder: (column) => column);
@@ -29702,7 +29702,7 @@ class $$ProductBatchesTableTableManager extends RootTableManager<
           updateCompanionCallback: ({
             Value<String> uuid = const Value.absent(),
             Value<String> productUuid = const Value.absent(),
-            Value<String> batchNumber = const Value.absent(),
+            Value<String> batchLabel = const Value.absent(),
             Value<double> totalQuantity = const Value.absent(),
             Value<double> consumedQuantity = const Value.absent(),
             Value<double> effectiveCost = const Value.absent(),
@@ -29725,7 +29725,7 @@ class $$ProductBatchesTableTableManager extends RootTableManager<
               ProductBatchesCompanion(
             uuid: uuid,
             productUuid: productUuid,
-            batchNumber: batchNumber,
+            batchLabel: batchLabel,
             totalQuantity: totalQuantity,
             consumedQuantity: consumedQuantity,
             effectiveCost: effectiveCost,
@@ -29748,7 +29748,7 @@ class $$ProductBatchesTableTableManager extends RootTableManager<
           createCompanionCallback: ({
             required String uuid,
             required String productUuid,
-            required String batchNumber,
+            required String batchLabel,
             Value<double> totalQuantity = const Value.absent(),
             Value<double> consumedQuantity = const Value.absent(),
             Value<double> effectiveCost = const Value.absent(),
@@ -29771,7 +29771,7 @@ class $$ProductBatchesTableTableManager extends RootTableManager<
               ProductBatchesCompanion.insert(
             uuid: uuid,
             productUuid: productUuid,
-            batchNumber: batchNumber,
+            batchLabel: batchLabel,
             totalQuantity: totalQuantity,
             consumedQuantity: consumedQuantity,
             effectiveCost: effectiveCost,
@@ -30605,7 +30605,7 @@ typedef $$SellingProductComponentsTableCreateCompanionBuilder
   required String productUuid,
   required double quantity,
   Value<String> consumeMode,
-  Value<String?> batchNumber,
+  Value<String?> batchLabel,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<bool> isDeleted,
@@ -30619,7 +30619,7 @@ typedef $$SellingProductComponentsTableUpdateCompanionBuilder
   Value<String> productUuid,
   Value<double> quantity,
   Value<String> consumeMode,
-  Value<String?> batchNumber,
+  Value<String?> batchLabel,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<bool> isDeleted,
@@ -30681,8 +30681,8 @@ class $$SellingProductComponentsTableFilterComposer
   ColumnFilters<String> get consumeMode => $composableBuilder(
       column: $table.consumeMode, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -30755,8 +30755,8 @@ class $$SellingProductComponentsTableOrderingComposer
   ColumnOrderings<String> get consumeMode => $composableBuilder(
       column: $table.consumeMode, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
@@ -30829,8 +30829,8 @@ class $$SellingProductComponentsTableAnnotationComposer
   GeneratedColumn<String> get consumeMode => $composableBuilder(
       column: $table.consumeMode, builder: (column) => column);
 
-  GeneratedColumn<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => column);
+  GeneratedColumn<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -30917,7 +30917,7 @@ class $$SellingProductComponentsTableTableManager extends RootTableManager<
             Value<String> productUuid = const Value.absent(),
             Value<double> quantity = const Value.absent(),
             Value<String> consumeMode = const Value.absent(),
-            Value<String?> batchNumber = const Value.absent(),
+            Value<String?> batchLabel = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<bool> isDeleted = const Value.absent(),
@@ -30930,7 +30930,7 @@ class $$SellingProductComponentsTableTableManager extends RootTableManager<
             productUuid: productUuid,
             quantity: quantity,
             consumeMode: consumeMode,
-            batchNumber: batchNumber,
+            batchLabel: batchLabel,
             createdAt: createdAt,
             updatedAt: updatedAt,
             isDeleted: isDeleted,
@@ -30943,7 +30943,7 @@ class $$SellingProductComponentsTableTableManager extends RootTableManager<
             required String productUuid,
             required double quantity,
             Value<String> consumeMode = const Value.absent(),
-            Value<String?> batchNumber = const Value.absent(),
+            Value<String?> batchLabel = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<bool> isDeleted = const Value.absent(),
@@ -30956,7 +30956,7 @@ class $$SellingProductComponentsTableTableManager extends RootTableManager<
             productUuid: productUuid,
             quantity: quantity,
             consumeMode: consumeMode,
-            batchNumber: batchNumber,
+            batchLabel: batchLabel,
             createdAt: createdAt,
             updatedAt: updatedAt,
             isDeleted: isDeleted,
@@ -36799,7 +36799,7 @@ typedef $$GoodsReceiptLinesTableCreateCompanionBuilder
   required String productUuid,
   required double quantity,
   Value<double> effectiveUnitCost,
-  Value<String> batchNumber,
+  Value<String> batchLabel,
   Value<DateTime?> manufactureDate,
   Value<DateTime?> expiryDate,
   Value<String?> lotUuid,
@@ -36817,7 +36817,7 @@ typedef $$GoodsReceiptLinesTableUpdateCompanionBuilder
   Value<String> productUuid,
   Value<double> quantity,
   Value<double> effectiveUnitCost,
-  Value<String> batchNumber,
+  Value<String> batchLabel,
   Value<DateTime?> manufactureDate,
   Value<DateTime?> expiryDate,
   Value<String?> lotUuid,
@@ -36896,8 +36896,8 @@ class $$GoodsReceiptLinesTableFilterComposer
       column: $table.effectiveUnitCost,
       builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get manufactureDate => $composableBuilder(
       column: $table.manufactureDate,
@@ -37001,8 +37001,8 @@ class $$GoodsReceiptLinesTableOrderingComposer
       column: $table.effectiveUnitCost,
       builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<DateTime> get manufactureDate => $composableBuilder(
       column: $table.manufactureDate,
@@ -37105,8 +37105,8 @@ class $$GoodsReceiptLinesTableAnnotationComposer
   GeneratedColumn<double> get effectiveUnitCost => $composableBuilder(
       column: $table.effectiveUnitCost, builder: (column) => column);
 
-  GeneratedColumn<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => column);
+  GeneratedColumn<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => column);
 
   GeneratedColumn<DateTime> get manufactureDate => $composableBuilder(
       column: $table.manufactureDate, builder: (column) => column);
@@ -37222,7 +37222,7 @@ class $$GoodsReceiptLinesTableTableManager extends RootTableManager<
             Value<String> productUuid = const Value.absent(),
             Value<double> quantity = const Value.absent(),
             Value<double> effectiveUnitCost = const Value.absent(),
-            Value<String> batchNumber = const Value.absent(),
+            Value<String> batchLabel = const Value.absent(),
             Value<DateTime?> manufactureDate = const Value.absent(),
             Value<DateTime?> expiryDate = const Value.absent(),
             Value<String?> lotUuid = const Value.absent(),
@@ -37239,7 +37239,7 @@ class $$GoodsReceiptLinesTableTableManager extends RootTableManager<
             productUuid: productUuid,
             quantity: quantity,
             effectiveUnitCost: effectiveUnitCost,
-            batchNumber: batchNumber,
+            batchLabel: batchLabel,
             manufactureDate: manufactureDate,
             expiryDate: expiryDate,
             lotUuid: lotUuid,
@@ -37256,7 +37256,7 @@ class $$GoodsReceiptLinesTableTableManager extends RootTableManager<
             required String productUuid,
             required double quantity,
             Value<double> effectiveUnitCost = const Value.absent(),
-            Value<String> batchNumber = const Value.absent(),
+            Value<String> batchLabel = const Value.absent(),
             Value<DateTime?> manufactureDate = const Value.absent(),
             Value<DateTime?> expiryDate = const Value.absent(),
             Value<String?> lotUuid = const Value.absent(),
@@ -37273,7 +37273,7 @@ class $$GoodsReceiptLinesTableTableManager extends RootTableManager<
             productUuid: productUuid,
             quantity: quantity,
             effectiveUnitCost: effectiveUnitCost,
-            batchNumber: batchNumber,
+            batchLabel: batchLabel,
             manufactureDate: manufactureDate,
             expiryDate: expiryDate,
             lotUuid: lotUuid,
@@ -37882,7 +37882,7 @@ typedef $$RecipeInputsTableCreateCompanionBuilder = RecipeInputsCompanion
   required String productNameSnapshot,
   required double quantity,
   Value<String> consumeMode,
-  Value<String?> batchNumber,
+  Value<String?> batchLabel,
   Value<String> unit,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -37898,7 +37898,7 @@ typedef $$RecipeInputsTableUpdateCompanionBuilder = RecipeInputsCompanion
   Value<String> productNameSnapshot,
   Value<double> quantity,
   Value<String> consumeMode,
-  Value<String?> batchNumber,
+  Value<String?> batchLabel,
   Value<String> unit,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -37962,8 +37962,8 @@ class $$RecipeInputsTableFilterComposer
   ColumnFilters<String> get consumeMode => $composableBuilder(
       column: $table.consumeMode, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get unit => $composableBuilder(
       column: $table.unit, builder: (column) => ColumnFilters(column));
@@ -38043,8 +38043,8 @@ class $$RecipeInputsTableOrderingComposer
   ColumnOrderings<String> get consumeMode => $composableBuilder(
       column: $table.consumeMode, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get unit => $composableBuilder(
       column: $table.unit, builder: (column) => ColumnOrderings(column));
@@ -38123,8 +38123,8 @@ class $$RecipeInputsTableAnnotationComposer
   GeneratedColumn<String> get consumeMode => $composableBuilder(
       column: $table.consumeMode, builder: (column) => column);
 
-  GeneratedColumn<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => column);
+  GeneratedColumn<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => column);
 
   GeneratedColumn<String> get unit =>
       $composableBuilder(column: $table.unit, builder: (column) => column);
@@ -38211,7 +38211,7 @@ class $$RecipeInputsTableTableManager extends RootTableManager<
             Value<String> productNameSnapshot = const Value.absent(),
             Value<double> quantity = const Value.absent(),
             Value<String> consumeMode = const Value.absent(),
-            Value<String?> batchNumber = const Value.absent(),
+            Value<String?> batchLabel = const Value.absent(),
             Value<String> unit = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -38226,7 +38226,7 @@ class $$RecipeInputsTableTableManager extends RootTableManager<
             productNameSnapshot: productNameSnapshot,
             quantity: quantity,
             consumeMode: consumeMode,
-            batchNumber: batchNumber,
+            batchLabel: batchLabel,
             unit: unit,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -38241,7 +38241,7 @@ class $$RecipeInputsTableTableManager extends RootTableManager<
             required String productNameSnapshot,
             required double quantity,
             Value<String> consumeMode = const Value.absent(),
-            Value<String?> batchNumber = const Value.absent(),
+            Value<String?> batchLabel = const Value.absent(),
             Value<String> unit = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -38256,7 +38256,7 @@ class $$RecipeInputsTableTableManager extends RootTableManager<
             productNameSnapshot: productNameSnapshot,
             quantity: quantity,
             consumeMode: consumeMode,
-            batchNumber: batchNumber,
+            batchLabel: batchLabel,
             unit: unit,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -39853,7 +39853,7 @@ typedef $$ProductionOrderInputsTableCreateCompanionBuilder
   required double plannedQuantity,
   Value<double> actualQuantity,
   Value<String> consumeMode,
-  Value<String?> batchNumber,
+  Value<String?> batchLabel,
   Value<String> unit,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -39870,7 +39870,7 @@ typedef $$ProductionOrderInputsTableUpdateCompanionBuilder
   Value<double> plannedQuantity,
   Value<double> actualQuantity,
   Value<String> consumeMode,
-  Value<String?> batchNumber,
+  Value<String?> batchLabel,
   Value<String> unit,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -39962,8 +39962,8 @@ class $$ProductionOrderInputsTableFilterComposer
   ColumnFilters<String> get consumeMode => $composableBuilder(
       column: $table.consumeMode, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get unit => $composableBuilder(
       column: $table.unit, builder: (column) => ColumnFilters(column));
@@ -40071,8 +40071,8 @@ class $$ProductionOrderInputsTableOrderingComposer
   ColumnOrderings<String> get consumeMode => $composableBuilder(
       column: $table.consumeMode, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get unit => $composableBuilder(
       column: $table.unit, builder: (column) => ColumnOrderings(column));
@@ -40154,8 +40154,8 @@ class $$ProductionOrderInputsTableAnnotationComposer
   GeneratedColumn<String> get consumeMode => $composableBuilder(
       column: $table.consumeMode, builder: (column) => column);
 
-  GeneratedColumn<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => column);
+  GeneratedColumn<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => column);
 
   GeneratedColumn<String> get unit =>
       $composableBuilder(column: $table.unit, builder: (column) => column);
@@ -40273,7 +40273,7 @@ class $$ProductionOrderInputsTableTableManager extends RootTableManager<
             Value<double> plannedQuantity = const Value.absent(),
             Value<double> actualQuantity = const Value.absent(),
             Value<String> consumeMode = const Value.absent(),
-            Value<String?> batchNumber = const Value.absent(),
+            Value<String?> batchLabel = const Value.absent(),
             Value<String> unit = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -40289,7 +40289,7 @@ class $$ProductionOrderInputsTableTableManager extends RootTableManager<
             plannedQuantity: plannedQuantity,
             actualQuantity: actualQuantity,
             consumeMode: consumeMode,
-            batchNumber: batchNumber,
+            batchLabel: batchLabel,
             unit: unit,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -40305,7 +40305,7 @@ class $$ProductionOrderInputsTableTableManager extends RootTableManager<
             required double plannedQuantity,
             Value<double> actualQuantity = const Value.absent(),
             Value<String> consumeMode = const Value.absent(),
-            Value<String?> batchNumber = const Value.absent(),
+            Value<String?> batchLabel = const Value.absent(),
             Value<String> unit = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -40321,7 +40321,7 @@ class $$ProductionOrderInputsTableTableManager extends RootTableManager<
             plannedQuantity: plannedQuantity,
             actualQuantity: actualQuantity,
             consumeMode: consumeMode,
-            batchNumber: batchNumber,
+            batchLabel: batchLabel,
             unit: unit,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -40435,7 +40435,7 @@ typedef $$ProductionOrderOutputsTableCreateCompanionBuilder
   Value<double> costWeight,
   Value<double> unitCostSnapshot,
   Value<String?> outputLotUuid,
-  Value<String> batchNumber,
+  Value<String> batchLabel,
   Value<String> unit,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -40454,7 +40454,7 @@ typedef $$ProductionOrderOutputsTableUpdateCompanionBuilder
   Value<double> costWeight,
   Value<double> unitCostSnapshot,
   Value<String?> outputLotUuid,
-  Value<String> batchNumber,
+  Value<String> batchLabel,
   Value<String> unit,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -40533,8 +40533,8 @@ class $$ProductionOrderOutputsTableFilterComposer
   ColumnFilters<String> get outputLotUuid => $composableBuilder(
       column: $table.outputLotUuid, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get unit => $composableBuilder(
       column: $table.unit, builder: (column) => ColumnFilters(column));
@@ -40627,8 +40627,8 @@ class $$ProductionOrderOutputsTableOrderingComposer
       column: $table.outputLotUuid,
       builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get unit => $composableBuilder(
       column: $table.unit, builder: (column) => ColumnOrderings(column));
@@ -40716,8 +40716,8 @@ class $$ProductionOrderOutputsTableAnnotationComposer
   GeneratedColumn<String> get outputLotUuid => $composableBuilder(
       column: $table.outputLotUuid, builder: (column) => column);
 
-  GeneratedColumn<String> get batchNumber => $composableBuilder(
-      column: $table.batchNumber, builder: (column) => column);
+  GeneratedColumn<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => column);
 
   GeneratedColumn<String> get unit =>
       $composableBuilder(column: $table.unit, builder: (column) => column);
@@ -40811,7 +40811,7 @@ class $$ProductionOrderOutputsTableTableManager extends RootTableManager<
             Value<double> costWeight = const Value.absent(),
             Value<double> unitCostSnapshot = const Value.absent(),
             Value<String?> outputLotUuid = const Value.absent(),
-            Value<String> batchNumber = const Value.absent(),
+            Value<String> batchLabel = const Value.absent(),
             Value<String> unit = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -40829,7 +40829,7 @@ class $$ProductionOrderOutputsTableTableManager extends RootTableManager<
             costWeight: costWeight,
             unitCostSnapshot: unitCostSnapshot,
             outputLotUuid: outputLotUuid,
-            batchNumber: batchNumber,
+            batchLabel: batchLabel,
             unit: unit,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -40847,7 +40847,7 @@ class $$ProductionOrderOutputsTableTableManager extends RootTableManager<
             Value<double> costWeight = const Value.absent(),
             Value<double> unitCostSnapshot = const Value.absent(),
             Value<String?> outputLotUuid = const Value.absent(),
-            Value<String> batchNumber = const Value.absent(),
+            Value<String> batchLabel = const Value.absent(),
             Value<String> unit = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -40865,7 +40865,7 @@ class $$ProductionOrderOutputsTableTableManager extends RootTableManager<
             costWeight: costWeight,
             unitCostSnapshot: unitCostSnapshot,
             outputLotUuid: outputLotUuid,
-            batchNumber: batchNumber,
+            batchLabel: batchLabel,
             unit: unit,
             createdAt: createdAt,
             updatedAt: updatedAt,

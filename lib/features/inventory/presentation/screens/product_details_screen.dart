@@ -15,6 +15,7 @@ import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dar
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
+import 'package:flowpaisa/shared/widgets/batch_label_widgets.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
 import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
@@ -165,7 +166,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
   Map<String, List<ProductBatche>> _groupByBatch(List<ProductBatche> lots) {
     final map = <String, List<ProductBatche>>{};
     for (final lot in lots) {
-      map.putIfAbsent(lot.batchNumber, () => []).add(lot);
+      map.putIfAbsent(lot.batchLabel, () => []).add(lot);
     }
     return map;
   }
@@ -177,6 +178,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     required Map<String, LotPurchaseContext> sources,
     required String dateFormat,
   }) {
+    final exclusiveKeys =
+        ref.watch(operatingDefaultsProvider).exclusiveBatchLabelKeys;
+    final exclusiveBatch = isExclusiveBatchLabel(batchKey, exclusiveKeys);
     if (groupLots.length == 1) {
       final lot = groupLots.first;
       final lotSource = sources[lot.uuid];
@@ -186,6 +190,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
         source: lotSource,
         dateFormat: dateFormat,
         showBatchInFooter: true,
+        exclusiveBatch: exclusiveBatch,
         onOpenOrder: () => _handleLotTap(
           product: product,
           lot: lot,
@@ -195,7 +200,8 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     }
     return _BatchLotPanel(
       product: product,
-      batchNumber: batchKey.isEmpty ? '—' : batchKey,
+      batchLabel: batchKey.isEmpty ? '—' : batchKey,
+      exclusiveBatch: exclusiveBatch,
       lots: groupLots,
       sources: sources,
       dateFormat: dateFormat,
@@ -1050,6 +1056,8 @@ class _QtyFocusCard extends ConsumerWidget {
   final int? countBadge;
   /// Footer: batch label (single lot or batch header).
   final String? footerBatch;
+  /// Whether [footerBatch] is marked exclusive in operating defaults.
+  final bool footerBatchExclusive;
   /// Optional lot note; shown only when non-empty.
   final String? description;
   /// Edit / change-batch affordance next to remaining qty.
@@ -1075,6 +1083,7 @@ class _QtyFocusCard extends ConsumerWidget {
     this.badgeTooltip,
     this.countBadge,
     this.footerBatch,
+    this.footerBatchExclusive = false,
     this.description,
     this.showEditIcon = false,
     this.showPendingSync = false,
@@ -1086,6 +1095,7 @@ class _QtyFocusCard extends ConsumerWidget {
     required LotPurchaseContext? source,
     required String dateFormat,
     required bool showBatchInFooter,
+    bool exclusiveBatch = false,
     VoidCallback? onOpenOrder,
     bool dense = false,
   }) {
@@ -1109,9 +1119,10 @@ class _QtyFocusCard extends ConsumerWidget {
           onOpenOrder: onOpenOrder,
           badgeIcon: _lotTypeIcon(lot),
           badgeTooltip: _lotTypeLabel(l10n, lot),
-          footerBatch: showBatchInFooter && lot.batchNumber.isNotEmpty
-              ? lot.batchNumber
+          footerBatch: showBatchInFooter && lot.batchLabel.isNotEmpty
+              ? lot.batchLabel
               : null,
+          footerBatchExclusive: exclusiveBatch,
           description: desc == null || desc.isEmpty ? null : desc,
           showEditIcon: true,
           showPendingSync: lot.isNotSynced == true,
@@ -1219,6 +1230,7 @@ class _QtyFocusCard extends ConsumerWidget {
                       SizedBox(height: dense ? 8 : 10),
                       _ItemFooter(
                         batch: footerBatch,
+                        batchExclusive: footerBatchExclusive,
                         expiryText: earliestExpiry == null
                             ? null
                             : AppDateFormatter.formatDate(
@@ -1440,6 +1452,7 @@ class _CornerBadge extends StatelessWidget {
 
 class _ItemFooter extends StatelessWidget {
   final String? batch;
+  final bool batchExclusive;
   final String? expiryText;
   final bool expiryWarn;
   final String? orderHint;
@@ -1448,6 +1461,7 @@ class _ItemFooter extends StatelessWidget {
 
   const _ItemFooter({
     this.batch,
+    this.batchExclusive = false,
     this.expiryText,
     this.expiryWarn = false,
     this.orderHint,
@@ -1482,6 +1496,7 @@ class _ItemFooter extends StatelessWidget {
       String? secondary,
       Color? secondaryColor,
       int maxLines = 1,
+      Widget? trailing,
     }) {
       return Row(
         crossAxisAlignment:
@@ -1509,6 +1524,10 @@ class _ItemFooter extends StatelessWidget {
               ],
             ),
           ),
+          if (trailing != null) ...[
+            const SizedBox(width: 4),
+            trailing,
+          ],
         ],
       );
     }
@@ -1533,6 +1552,9 @@ class _ItemFooter extends StatelessWidget {
             color: muted,
             secondary: hasOrder ? orderHint : null,
             secondaryColor: theme.colorScheme.primary,
+            trailing: hasBatch && batchExclusive
+                ? const ExclusiveBatchLabelBadge(compact: true)
+                : null,
           )
         : null;
     final expiryCell = hasExpiry
@@ -1665,7 +1687,8 @@ class _QtyStat extends StatelessWidget {
 
 class _BatchLotPanel extends StatefulWidget {
   final Product product;
-  final String batchNumber;
+  final String batchLabel;
+  final bool exclusiveBatch;
   final List<ProductBatche> lots;
   final Map<String, LotPurchaseContext> sources;
   final String dateFormat;
@@ -1673,7 +1696,8 @@ class _BatchLotPanel extends StatefulWidget {
 
   const _BatchLotPanel({
     required this.product,
-    required this.batchNumber,
+    required this.batchLabel,
+    this.exclusiveBatch = false,
     required this.lots,
     required this.sources,
     required this.dateFormat,
@@ -1727,7 +1751,8 @@ class _BatchLotPanelState extends State<_BatchLotPanel> {
       accent: accent,
       unit: widget.product.unit,
       countBadge: lots.length,
-      footerBatch: widget.batchNumber,
+      footerBatch: widget.batchLabel,
+      footerBatchExclusive: widget.exclusiveBatch,
       onOpenOrder: () => setState(() => _expanded = !_expanded),
       trailing: Icon(
         _expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
@@ -1800,7 +1825,7 @@ class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
   @override
   void initState() {
     super.initState();
-    _batch = TextEditingController(text: widget.lot.batchNumber);
+    _batch = TextEditingController(text: widget.lot.batchLabel);
   }
 
   @override
@@ -1809,31 +1834,22 @@ class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
     super.dispose();
   }
 
-  Future<void> _pickBatchNumber() async {
+  Future<void> _pickbatchLabel() async {
     final l10n = AppLocalizations.of(context)!;
     final batches = await ref
         .read(inventoryRepositoryProvider)
-        .distinctBatchNumbers(widget.product.uuid);
+        .distinctBatchLabels(widget.product.uuid);
     if (!mounted) return;
     if (batches.isEmpty) {
       ToastUtils.showErrorToast(context, ref, l10n.noOpenLots);
       return;
     }
-    final picked = await showModalBottomSheet<String>(
+    final exclusive =
+        ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
+    final picked = await showBatchLabelPickerSheet(
       context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(title: Text(l10n.selectBatch)),
-            for (final b in batches)
-              ListTile(
-                title: Text(b),
-                onTap: () => Navigator.pop(context, b),
-              ),
-          ],
-        ),
-      ),
+      labels: batches,
+      exclusiveLabels: exclusive,
     );
     if (picked == null) return;
     setState(() => _batch.text = picked);
@@ -1843,9 +1859,9 @@ class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _saving = true);
     try {
-      await ref.read(inventoryRepositoryProvider).updateLotBatchNumber(
+      await ref.read(inventoryRepositoryProvider).updateLotBatchLabel(
             lotUuid: widget.lot.uuid,
-            batchNumber: _batch.text.trim().isEmpty ? null : _batch.text.trim(),
+            batchLabel: _batch.text.trim().isEmpty ? null : _batch.text.trim(),
           );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -1926,7 +1942,7 @@ class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   tooltip: l10n.selectBatch,
-                  onPressed: _pickBatchNumber,
+                  onPressed: _pickbatchLabel,
                   icon: const Icon(Icons.list_alt_outlined),
                 ),
               ),
@@ -1984,7 +2000,7 @@ class _ManualLotSheetState extends ConsumerState<_ManualLotSheet> {
     _cost = TextEditingController(
       text: lot == null ? '' : AmountFormatter.formatQuantity(lot.effectiveCost),
     );
-    _batch = TextEditingController(text: lot?.batchNumber ?? '');
+    _batch = TextEditingController(text: lot?.batchLabel ?? '');
     _description = TextEditingController(text: lot?.description ?? '');
     _manualType = lot?.manualType ?? ManualBatchType.opening;
     if (_manualType.isEmpty || !ManualBatchType.all.contains(_manualType)) {
@@ -2022,31 +2038,22 @@ class _ManualLotSheetState extends ConsumerState<_ManualLotSheet> {
     });
   }
 
-  Future<void> _pickBatchNumber() async {
+  Future<void> _pickbatchLabel() async {
     final l10n = AppLocalizations.of(context)!;
     final batches = await ref
         .read(inventoryRepositoryProvider)
-        .distinctBatchNumbers(widget.product.uuid);
+        .distinctBatchLabels(widget.product.uuid);
     if (!mounted) return;
     if (batches.isEmpty) {
       ToastUtils.showErrorToast(context, ref, l10n.noOpenLots);
       return;
     }
-    final picked = await showModalBottomSheet<String>(
+    final exclusive =
+        ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
+    final picked = await showBatchLabelPickerSheet(
       context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(title: Text(l10n.selectBatch)),
-            for (final b in batches)
-              ListTile(
-                title: Text(b),
-                onTap: () => Navigator.pop(context, b),
-              ),
-          ],
-        ),
-      ),
+      labels: batches,
+      exclusiveLabels: exclusive,
     );
     if (picked == null) return;
     setState(() => _batch.text = picked);
@@ -2072,7 +2079,7 @@ class _ManualLotSheetState extends ConsumerState<_ManualLotSheet> {
           productUuid: widget.product.uuid,
           quantity: qty,
           effectiveCost: cost,
-          batchNumber: _batch.text.trim().isEmpty ? null : _batch.text.trim(),
+          batchLabel: _batch.text.trim().isEmpty ? null : _batch.text.trim(),
           isManual: true,
           manualType: _manualType,
           manufactureDate: _mfg,
@@ -2084,7 +2091,7 @@ class _ManualLotSheetState extends ConsumerState<_ManualLotSheet> {
           lotUuid: existing.uuid,
           remainingQuantity: qty,
           effectiveCost: cost,
-          batchNumber: _batch.text.trim().isEmpty ? null : _batch.text.trim(),
+          batchLabel: _batch.text.trim().isEmpty ? null : _batch.text.trim(),
           manualType: _manualType,
           manufactureDate: _mfg,
           expiryDate: _expiry,
@@ -2268,7 +2275,7 @@ class _ManualLotSheetState extends ConsumerState<_ManualLotSheet> {
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
                       tooltip: l10n.selectBatch,
-                      onPressed: _pickBatchNumber,
+                      onPressed: _pickbatchLabel,
                       icon: const Icon(Icons.list_alt_outlined),
                     ),
                   ),

@@ -300,6 +300,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get operatingDefaultsSaved => 'Operating defaults saved';
 
   @override
+  String get exclusiveBatchLabelsTitle => 'Exclusive batch labels';
+
+  @override
+  String get exclusiveBatchLabelsHint =>
+      'Mark labels that must not be used by AUTO FEFO consume or restock. Pick from labels already used on products, or add a custom one.';
+
+  @override
+  String get exclusiveBatchLabelsEmpty =>
+      'No batch labels yet. Add stock with a batch label, or type a custom label below.';
+
+  @override
+  String get exclusiveBatchLabelsNoneSelected =>
+      'No exclusive labels selected yet.';
+
+  @override
+  String get exclusiveBatchLabelsAllSelected =>
+      'All known batch labels are already exclusive.';
+
+  @override
+  String get addExclusiveBatchLabel => 'Add from batch labels';
+
+  @override
+  String get addExclusiveBatchLabelCustom => 'Add custom exclusive label';
+
+  @override
+  String get exclusiveBatchLabel => 'Exclusive';
+
+  @override
+  String get exclusiveBatchLabelPickerHint =>
+      'Exclusive labels are skipped by AUTO consume unless you pick them explicitly.';
+
+  @override
   String get orderReturnItems => 'Return Items';
 
   @override
@@ -1187,7 +1219,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consumeModeBatch => 'Batch';
 
   @override
-  String get selectBatch => 'Select batch';
+  String get selectBatch => 'Select batch label';
 
   @override
   String get costWeight => 'Cost share';
@@ -1231,7 +1263,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get productionDate => 'Production date';
 
   @override
-  String get outputBatchNumber => 'Output batch #';
+  String get outputBatchNumber => 'Output batch label';
 
   @override
   String get atLeastOneInput => 'Add at least one input';
@@ -1312,14 +1344,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manualLotUpdated => 'Lot updated successfully';
 
   @override
-  String get changeLotBatch => 'Change batch';
+  String get changeLotBatch => 'Change batch label';
 
   @override
-  String get lotBatchUpdated => 'Batch updated';
+  String get lotBatchUpdated => 'Batch label updated';
 
   @override
   String get changeLotBatchHint =>
-      'Move this lot to another batch for your own organization (e.g. short-expiry). Stock qty and cost stay the same.';
+      'Move this lot to another batch label for your own organization (e.g. short-expiry). Stock qty and cost stay the same.';
 
   @override
   String get manualLotCostSplitHint =>
@@ -1363,7 +1395,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lotUnitCost => 'Unit cost';
 
   @override
-  String get lotBatchNumber => 'Batch number';
+  String get lotBatchNumber => 'Batch label';
 
   @override
   String get lotDescription => 'Description';

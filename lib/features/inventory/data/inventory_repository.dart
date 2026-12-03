@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/features/catalog/domain/catalog_pricing.dart';
@@ -22,14 +24,14 @@ class BatchAllocation {
 class ReceiveLineInput {
   final String orderItemUuid;
   final double quantity;
-  final String? batchNumber;
+  final String? batchLabel;
   final DateTime? manufactureDate;
   final DateTime? expiryDate;
 
   const ReceiveLineInput({
     required this.orderItemUuid,
     required this.quantity,
-    this.batchNumber,
+    this.batchLabel,
     this.manufactureDate,
     this.expiryDate,
   });
@@ -148,7 +150,7 @@ class InventoryRepository {
           effectiveCost: cost,
           isManual: true,
           manualType: ManualBatchType.opening,
-          batchNumber: 'OPENING',
+          batchLabel: 'OPENING',
         );
       }
       return uuid;
@@ -294,7 +296,7 @@ class InventoryRepository {
   Future<String> createBatch(ProductBatchesCompanion batch) async {
     final uuid = batch.uuid.present ? batch.uuid.value : const Uuid().v4();
 
-    String batchNum = batch.batchNumber.present ? batch.batchNumber.value : '';
+    String batchNum = batch.batchLabel.present ? batch.batchLabel.value : '';
     if (batchNum.trim().isEmpty) {
       if (batch.expiryDate.present && batch.expiryDate.value != null) {
         final exp = batch.expiryDate.value!;
@@ -308,7 +310,7 @@ class InventoryRepository {
     await _db.into(_db.productBatches).insert(
           batch.copyWith(
             uuid: Value(uuid),
-            batchNumber: Value(batchNum),
+            batchLabel: Value(batchNum),
             isNotSynced: const Value(true),
           ),
         );
@@ -326,7 +328,7 @@ class InventoryRepository {
     required String productUuid,
     required double quantity,
     required double effectiveCost,
-    String? batchNumber,
+    String? batchLabel,
     bool isManual = false,
     String? manualType,
     DateTime? manufactureDate,
@@ -356,7 +358,7 @@ class InventoryRepository {
       ProductBatchesCompanion.insert(
         uuid: const Uuid().v4(),
         productUuid: productUuid,
-        batchNumber: batchNumber ?? '',
+        batchLabel: batchLabel ?? '',
         totalQuantity: Value(quantity),
         consumedQuantity: const Value(0.0),
         effectiveCost: Value(effectiveCost),
@@ -384,21 +386,21 @@ class InventoryRepository {
 
   /// Move any lot (purchase or manual) to another virtual batch label.
   /// Batch is organizational only — qty/cost/lineage stay unchanged.
-  /// Empty [batchNumber] clears the label (ungroups the lot).
-  Future<void> updateLotBatchNumber({
+  /// Empty [batchLabel] clears the label (ungroups the lot).
+  Future<void> updateLotBatchLabel({
     required String lotUuid,
-    String? batchNumber,
+    String? batchLabel,
   }) async {
     final lot = await getBatch(lotUuid);
     if (lot == null) throw StateError('Lot not found: $lotUuid');
 
-    final batchNum = (batchNumber ?? '').trim();
-    if (batchNum == lot.batchNumber.trim()) return;
+    final batchNum = (batchLabel ?? '').trim();
+    if (batchNum == lot.batchLabel.trim()) return;
 
     await (_db.update(_db.productBatches)..where((b) => b.uuid.equals(lotUuid)))
         .write(
       ProductBatchesCompanion(
-        batchNumber: Value(batchNum),
+        batchLabel: Value(batchNum),
         isNotSynced: const Value(true),
         updatedAt: Value(DateTime.now()),
       ),
@@ -414,7 +416,7 @@ class InventoryRepository {
     required String lotUuid,
     required double remainingQuantity,
     required double effectiveCost,
-    String? batchNumber,
+    String? batchLabel,
     String? manualType,
     DateTime? manufactureDate,
     DateTime? expiryDate,
@@ -436,13 +438,13 @@ class InventoryRepository {
 
     final newTotal = lot.consumedQuantity + remainingQuantity;
 
-    String batchNum = (batchNumber ?? lot.batchNumber).trim();
+    String batchNum = (batchLabel ?? lot.batchLabel).trim();
     if (batchNum.isEmpty) {
       if (expiryDate != null) {
         batchNum =
             'EXP-${expiryDate.year}-${expiryDate.month.toString().padLeft(2, '0')}-${expiryDate.day.toString().padLeft(2, '0')}';
       } else {
-        batchNum = lot.batchNumber;
+        batchNum = lot.batchLabel;
       }
     }
 
@@ -451,7 +453,7 @@ class InventoryRepository {
         .write(
       ProductBatchesCompanion(
         totalQuantity: Value(newTotal),
-        batchNumber: Value(batchNum),
+        batchLabel: Value(batchNum),
         manualType: Value(manualType ?? lot.manualType),
         manufactureDate: Value(manufactureDate),
         expiryDate: Value(expiryDate),
@@ -523,7 +525,7 @@ class InventoryRepository {
         effectiveCost: newEffectiveCost,
         isManual: true,
         manualType: lot.manualType ?? ManualBatchType.adjustment,
-        batchNumber: lot.batchNumber,
+        batchLabel: lot.batchLabel,
         manufactureDate: lot.manufactureDate,
         expiryDate: lot.expiryDate,
         description: lot.description,
@@ -611,9 +613,9 @@ class InventoryRepository {
   /// Open-lot remaining for a product, optionally scoped to a batch label.
   Future<double> availableQuantity({
     required String productUuid,
-    String? batchNumber,
+    String? batchLabel,
   }) async {
-    final lots = await _openLots(productUuid, batchNumber: batchNumber);
+    final lots = await _openLots(productUuid, batchLabel: batchLabel);
     return lots.fold<double>(0, (s, b) => s + b.remainingQuantity);
   }
 
@@ -645,11 +647,11 @@ class InventoryRepository {
         final perUnit = component.quantity;
         if (perUnit <= 1e-9) continue;
         final batchScope = component.consumeMode == SellingConsumeMode.batch
-            ? component.batchNumber
+            ? component.batchLabel
             : null;
         final avail = await availableQuantity(
           productUuid: component.productUuid,
-          batchNumber: batchScope,
+          batchLabel: batchScope,
         );
         final kits = avail / perUnit;
         final current = minKits;
@@ -670,9 +672,9 @@ class InventoryRepository {
   /// Remaining-qty weighted average unit cost of open lots (batch-scoped optional).
   Future<double> averageUnitCost({
     required String productUuid,
-    String? batchNumber,
+    String? batchLabel,
   }) async {
-    final lots = await _openLots(productUuid, batchNumber: batchNumber);
+    final lots = await _openLots(productUuid, batchLabel: batchLabel);
     var qty = 0.0;
     var value = 0.0;
     for (final lot in lots) {
@@ -686,11 +688,12 @@ class InventoryRepository {
   }
 
   /// Distinct open batch labels for a product (for consume pickers).
-  Future<List<String>> openBatchNumbers(String productUuid) async {
-    final lots = await _openLots(productUuid);
+  /// Includes exclusive labels so users can opt into them explicitly.
+  Future<List<String>> openBatchLabels(String productUuid) async {
+    final lots = await _openLots(productUuid, excludeExclusive: false);
     final set = <String>{};
     for (final lot in lots) {
-      final n = lot.batchNumber.trim();
+      final n = lot.batchLabel.trim();
       if (n.isNotEmpty) set.add(n);
     }
     final list = set.toList()..sort();
@@ -698,23 +701,61 @@ class InventoryRepository {
   }
 
   /// Distinct batch labels for a product (open or closed; for labeling pickers).
-  Future<List<String>> distinctBatchNumbers(String productUuid) async {
+  Future<List<String>> distinctBatchLabels(String productUuid) async {
     final lots = await (_db.select(_db.productBatches)
           ..where((b) =>
               b.productUuid.equals(productUuid) & b.isDeleted.equals(false)))
         .get();
     final set = <String>{};
     for (final lot in lots) {
-      final n = lot.batchNumber.trim();
+      final n = lot.batchLabel.trim();
       if (n.isNotEmpty) set.add(n);
     }
     final list = set.toList()..sort();
     return list;
   }
 
+  /// All distinct batch labels across products (for settings).
+  Future<List<String>> allDistinctBatchLabels() async {
+    final lots = await (_db.select(_db.productBatches)
+          ..where((b) => b.isDeleted.equals(false)))
+        .get();
+    final byLower = <String, String>{};
+    for (final lot in lots) {
+      final n = lot.batchLabel.trim();
+      if (n.isEmpty) continue;
+      byLower.putIfAbsent(n.toLowerCase(), () => n);
+    }
+    final list = byLower.values.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return list;
+  }
+
+  Future<Set<String>> _exclusiveBatchLabelKeys() async {
+    final row = await (_db.select(_db.userPreferences)
+          ..where((p) =>
+              p.key.equals('exclusive_batch_labels') &
+              p.isDeleted.equals(false)))
+        .getSingleOrNull();
+    final raw = row?.value;
+    if (raw == null || raw.trim().isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const {};
+      return {
+        for (final item in decoded)
+          if ((item?.toString().trim() ?? '').isNotEmpty)
+            item.toString().trim().toLowerCase(),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
   Future<List<ProductBatche>> _openLots(
     String productUuid, {
-    String? batchNumber,
+    String? batchLabel,
+    bool excludeExclusive = true,
   }) async {
     final query = _db.select(_db.productBatches)
       ..where((b) =>
@@ -726,19 +767,26 @@ class InventoryRepository {
         (b) => OrderingTerm.asc(b.createdAt),
       ]);
     final lots = await query.get();
-    final scope = batchNumber?.trim();
-    if (scope == null || scope.isEmpty) return lots;
-    return lots.where((l) => l.batchNumber.trim() == scope).toList();
+    final scope = batchLabel?.trim();
+    if (scope != null && scope.isNotEmpty) {
+      return lots.where((l) => l.batchLabel.trim() == scope).toList();
+    }
+    if (!excludeExclusive) return lots;
+    final exclusive = await _exclusiveBatchLabelKeys();
+    if (exclusive.isEmpty) return lots;
+    return lots
+        .where((l) => !exclusive.contains(l.batchLabel.trim().toLowerCase()))
+        .toList();
   }
 
   /// FEFO allocation preview without writing (same order as [consumeFefo]).
   Future<List<BatchAllocation>> peekFefo({
     required String productUuid,
     required double quantity,
-    String? batchNumber,
+    String? batchLabel,
   }) async {
     if (quantity <= 0) return const [];
-    final batches = await _openLots(productUuid, batchNumber: batchNumber);
+    final batches = await _openLots(productUuid, batchLabel: batchLabel);
     var need = quantity;
     final allocations = <BatchAllocation>[];
     for (final batch in batches) {
@@ -758,23 +806,23 @@ class InventoryRepository {
     return allocations;
   }
 
-  /// FEFO consume across lots. Optional [batchNumber] limits to that virtual batch.
+  /// FEFO consume across lots. Optional [batchLabel] limits to that virtual batch.
   Future<List<BatchAllocation>> consumeFefo({
     required String productUuid,
     required double quantity,
-    String? batchNumber,
+    String? batchLabel,
   }) async {
     if (quantity <= 0) return const [];
 
     final batches =
-        await _openLots(productUuid, batchNumber: batchNumber);
+        await _openLots(productUuid, batchLabel: batchLabel);
 
     final available =
         batches.fold<double>(0, (s, b) => s + b.remainingQuantity);
     if (quantity > available + 1e-9) {
-      final scope = (batchNumber == null || batchNumber.trim().isEmpty)
+      final scope = (batchLabel == null || batchLabel.trim().isEmpty)
           ? 'all lots'
-          : 'batch "$batchNumber"';
+          : 'batch "$batchLabel"';
       throw StateError(
         'Insufficient stock for $productUuid ($scope): need $quantity, have $available',
       );
@@ -935,7 +983,7 @@ class InventoryRepository {
                 productUuid: productUuid,
                 quantity: line.quantity,
                 effectiveUnitCost: Value(unitCost),
-                batchNumber: Value(line.batchNumber ?? ''),
+                batchLabel: Value(line.batchLabel ?? ''),
                 manufactureDate: Value(line.manufactureDate),
                 expiryDate: Value(line.expiryDate),
               ),
@@ -946,7 +994,7 @@ class InventoryRepository {
           quantity: line.quantity,
           effectiveCost: unitCost,
           isManual: false,
-          batchNumber: line.batchNumber,
+          batchLabel: line.batchLabel,
           manufactureDate: line.manufactureDate,
           expiryDate: line.expiryDate,
           shipmentLineUuid: lineUuid,

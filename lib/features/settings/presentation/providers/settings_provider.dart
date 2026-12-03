@@ -643,17 +643,29 @@ final homeTabProvider = NotifierProvider<HomeTabNotifier, int>(() {
   return HomeTabNotifier();
 });
 
-/// Operating defaults (sales tax %, etc.) stored in user preferences.
+/// Operating defaults (sales tax %, exclusive batch labels, etc.).
 class OperatingDefaultsState {
   final double defaultSalesTaxRate;
+  final List<String> exclusiveBatchLabels;
 
   const OperatingDefaultsState({
     this.defaultSalesTaxRate = 0,
+    this.exclusiveBatchLabels = const [],
   });
 
-  OperatingDefaultsState copyWith({double? defaultSalesTaxRate}) {
+  Set<String> get exclusiveBatchLabelKeys => {
+        for (final label in exclusiveBatchLabels)
+          if (label.trim().isNotEmpty) label.trim().toLowerCase(),
+      };
+
+  OperatingDefaultsState copyWith({
+    double? defaultSalesTaxRate,
+    List<String>? exclusiveBatchLabels,
+  }) {
     return OperatingDefaultsState(
       defaultSalesTaxRate: defaultSalesTaxRate ?? this.defaultSalesTaxRate,
+      exclusiveBatchLabels:
+          exclusiveBatchLabels ?? this.exclusiveBatchLabels,
     );
   }
 }
@@ -670,12 +682,22 @@ class OperatingDefaultsNotifier extends Notifier<OperatingDefaultsState> {
 
   Future<void> _load() async {
     final rate = await _repository.getDefaultSalesTaxRate();
-    state = OperatingDefaultsState(defaultSalesTaxRate: rate);
+    final exclusive = await _repository.getExclusiveBatchLabels();
+    state = OperatingDefaultsState(
+      defaultSalesTaxRate: rate,
+      exclusiveBatchLabels: exclusive,
+    );
   }
 
   Future<void> setDefaultSalesTaxRate(double rate) async {
     await _repository.setDefaultSalesTaxRate(rate);
     state = state.copyWith(defaultSalesTaxRate: rate < 0 ? 0 : rate);
+  }
+
+  Future<void> setExclusiveBatchLabels(List<String> labels) async {
+    await _repository.setExclusiveBatchLabels(labels);
+    final saved = await _repository.getExclusiveBatchLabels();
+    state = state.copyWith(exclusiveBatchLabels: saved);
   }
 }
 

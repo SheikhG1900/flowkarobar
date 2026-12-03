@@ -523,7 +523,7 @@ class _ComponentLineRow extends ConsumerWidget {
         : categoriesById[product!.categoryUuid];
     final iconColor = parseCategoryColor(category?.color, accent);
     final iconData = categoryIconData(category);
-    final batch = component.batchNumber?.trim();
+    final batch = component.batchLabel?.trim();
     final isBatch = component.consumeMode == SellingConsumeMode.batch;
     final modeLabel = isBatch && batch != null && batch.isNotEmpty
         ? batch

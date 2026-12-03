@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:drift/drift.dart';
 
@@ -26,6 +28,8 @@ class UserPreferencesRepository {
   static const String keyDefaultInvoiceNotes = 'default_invoice_notes';
   /// Default sales tax percent applied on new sale orders (items net only).
   static const String keyDefaultSalesTaxRate = 'default_sales_tax_rate';
+  /// JSON string list of batch labels excluded from AUTO FEFO / auto restock.
+  static const String keyExclusiveBatchLabels = 'exclusive_batch_labels';
   static const String keyFontEn = 'font_en';
   static const String keyFontHi = 'font_hi';
   static const String keyFontUr = 'font_ur';
@@ -259,6 +263,45 @@ class UserPreferencesRepository {
   Future<void> setDefaultSalesTaxRate(double rate) async {
     final clamped = rate < 0 ? 0.0 : rate;
     await setPreference(keyDefaultSalesTaxRate, clamped.toString());
+  }
+
+  /// Batch labels excluded from overall AUTO consume/restock (display casing preserved).
+  Future<List<String>> getExclusiveBatchLabels() async {
+    final raw = await getPreference(keyExclusiveBatchLabels);
+    if (raw == null || raw.trim().isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      final out = <String>[];
+      final seen = <String>{};
+      for (final item in decoded) {
+        final label = item?.toString().trim() ?? '';
+        if (label.isEmpty) continue;
+        final key = label.toLowerCase();
+        if (seen.contains(key)) continue;
+        seen.add(key);
+        out.add(label);
+      }
+      out.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+      return out;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> setExclusiveBatchLabels(List<String> labels) async {
+    final out = <String>[];
+    final seen = <String>{};
+    for (final raw in labels) {
+      final label = raw.trim();
+      if (label.isEmpty) continue;
+      final key = label.toLowerCase();
+      if (seen.contains(key)) continue;
+      seen.add(key);
+      out.add(label);
+    }
+    out.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    await setPreference(keyExclusiveBatchLabels, jsonEncode(out));
   }
 
   // Font Preferences

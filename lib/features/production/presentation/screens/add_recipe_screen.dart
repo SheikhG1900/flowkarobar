@@ -13,6 +13,8 @@ import 'package:flowpaisa/features/production/domain/production_models.dart';
 import 'package:flowpaisa/features/production/presentation/providers/production_provider.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
+import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowpaisa/shared/widgets/batch_label_widgets.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
 
@@ -28,7 +30,7 @@ class _RInput {
   Product product;
   final TextEditingController qty;
   String consumeMode;
-  String? batchNumber;
+  String? batchLabel;
 
   _RInput({
     required this.product,
@@ -148,8 +150,8 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
       line.consumeMode = ProductionConsumeMode.all.contains(i.consumeMode)
           ? i.consumeMode
           : ProductionConsumeMode.auto;
-      final batch = i.batchNumber?.trim();
-      line.batchNumber =
+      final batch = i.batchLabel?.trim();
+      line.batchLabel =
           line.consumeMode == ProductionConsumeMode.batch &&
                   batch != null &&
                   batch.isNotEmpty
@@ -222,31 +224,22 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
     final l10n = AppLocalizations.of(context)!;
     final batches = await ref
         .read(inventoryRepositoryProvider)
-        .openBatchNumbers(line.product.uuid);
+        .openBatchLabels(line.product.uuid);
     if (!mounted) return;
     if (batches.isEmpty) {
       ToastUtils.showErrorToast(context, ref, l10n.noOpenLots);
       return;
     }
-    final picked = await showModalBottomSheet<String>(
+    final exclusive =
+        ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
+    final picked = await showBatchLabelPickerSheet(
       context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(title: Text(l10n.selectBatch)),
-            for (final b in batches)
-              ListTile(
-                title: Text(b),
-                onTap: () => Navigator.pop(context, b),
-              ),
-          ],
-        ),
-      ),
+      labels: batches,
+      exclusiveLabels: exclusive,
     );
     if (picked == null) return;
     setState(() {
-      line.batchNumber = picked;
+      line.batchLabel = picked;
       line.consumeMode = ProductionConsumeMode.batch;
     });
   }
@@ -268,7 +261,7 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
     }
     for (final i in _inputs) {
       if (i.consumeMode == ProductionConsumeMode.batch &&
-          (i.batchNumber == null || i.batchNumber!.trim().isEmpty)) {
+          (i.batchLabel == null || i.batchLabel!.trim().isEmpty)) {
         ToastUtils.showErrorToast(context, ref, l10n.selectBatch);
         return;
       }
@@ -286,9 +279,9 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
               productNameSnapshot: i.product.name,
               quantity: _parse(i.qty),
               consumeMode: drift.Value(i.consumeMode),
-              batchNumber: drift.Value(
+              batchLabel: drift.Value(
                 i.consumeMode == ProductionConsumeMode.batch
-                    ? i.batchNumber
+                    ? i.batchLabel
                     : null,
               ),
               unit: drift.Value(i.product.unit),
@@ -572,14 +565,20 @@ class _AddRecipeScreenState extends ConsumerState<AddRecipeScreen> {
               selected: line.consumeMode == ProductionConsumeMode.auto,
               onSelected: (_) => setState(() {
                 line.consumeMode = ProductionConsumeMode.auto;
-                line.batchNumber = null;
+                line.batchLabel = null;
               }),
             ),
             ChoiceChip(
-              label: Text(
-                line.batchNumber == null || line.batchNumber!.isEmpty
+              label: ExclusiveAwareBatchLabel(
+                text: line.batchLabel == null || line.batchLabel!.isEmpty
                     ? l10n.consumeModeBatch
-                    : '${l10n.consumeModeBatch}: ${line.batchNumber}',
+                    : '${l10n.consumeModeBatch}: ${line.batchLabel}',
+                exclusive: line.consumeMode == ProductionConsumeMode.batch &&
+                    isExclusiveBatchLabel(
+                      line.batchLabel,
+                      ref.watch(operatingDefaultsProvider)
+                          .exclusiveBatchLabelKeys,
+                    ),
               ),
               selected: line.consumeMode == ProductionConsumeMode.batch,
               onSelected: (_) => _pickBatch(line),

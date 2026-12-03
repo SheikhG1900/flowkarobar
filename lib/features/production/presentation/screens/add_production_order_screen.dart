@@ -15,6 +15,7 @@ import 'package:flowpaisa/features/production/presentation/providers/production_
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
+import 'package:flowpaisa/shared/widgets/batch_label_widgets.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
 
@@ -31,7 +32,7 @@ class _InputLine {
   Product product;
   final TextEditingController qty;
   String consumeMode;
-  String? batchNumber;
+  String? batchLabel;
 
   _InputLine({
     required this.product,
@@ -159,7 +160,7 @@ class _AddProductionOrderScreenState
         lineUuid: i.uuid,
       );
       line.consumeMode = i.consumeMode;
-      line.batchNumber = i.batchNumber;
+      line.batchLabel = i.batchLabel;
       _inputs.add(line);
     }
     for (final o in outputs) {
@@ -171,7 +172,7 @@ class _AddProductionOrderScreenState
         costWeight: o.costWeight,
         lineUuid: o.uuid,
       );
-      line.batch.text = o.batchNumber;
+      line.batch.text = o.batchLabel;
       _outputs.add(line);
     }
     for (final c in charges) {
@@ -282,7 +283,7 @@ class _AddProductionOrderScreenState
 
     // Keep user batch picks / line uuids by product when possible.
     final prevInputBatch = <String, String?>{
-      for (final i in _inputs) i.product.uuid: i.batchNumber,
+      for (final i in _inputs) i.product.uuid: i.batchLabel,
     };
     final prevInputUuid = <String, String?>{
       for (final i in _inputs) i.product.uuid: i.lineUuid,
@@ -304,7 +305,7 @@ class _AddProductionOrderScreenState
       final mode = ProductionConsumeMode.all.contains(ri.consumeMode)
           ? ri.consumeMode
           : ProductionConsumeMode.auto;
-      final recipeBatch = ri.batchNumber?.trim();
+      final recipeBatch = ri.batchLabel?.trim();
       final line = _InputLine(
         product: product,
         quantity: ri.quantity * scale,
@@ -313,13 +314,13 @@ class _AddProductionOrderScreenState
       line.consumeMode = mode;
       if (mode == ProductionConsumeMode.batch) {
         final kept = prevInputBatch[product.uuid]?.trim();
-        line.batchNumber = (kept != null && kept.isNotEmpty)
+        line.batchLabel = (kept != null && kept.isNotEmpty)
             ? kept
             : (recipeBatch != null && recipeBatch.isNotEmpty
                 ? recipeBatch
                 : null);
       } else {
-        line.batchNumber = null;
+        line.batchLabel = null;
       }
       newInputs.add(line);
     }
@@ -415,33 +416,24 @@ class _AddProductionOrderScreenState
       ToastUtils.showErrorToast(context, ref, l10n.noOpenLots);
       return null;
     }
-    return showModalBottomSheet<String>(
+    final exclusive =
+        ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
+    return showBatchLabelPickerSheet(
       context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(title: Text(l10n.selectBatch)),
-            for (final b in batches)
-              ListTile(
-                title: Text(b),
-                onTap: () => Navigator.pop(context, b),
-              ),
-          ],
-        ),
-      ),
+      labels: batches,
+      exclusiveLabels: exclusive,
     );
   }
 
   Future<void> _pickBatch(_InputLine line) async {
     final batches = await ref
         .read(inventoryRepositoryProvider)
-        .openBatchNumbers(line.product.uuid);
+        .openBatchLabels(line.product.uuid);
     if (!mounted) return;
     final picked = await _showBatchPicker(batches);
     if (picked == null) return;
     setState(() {
-      line.batchNumber = picked;
+      line.batchLabel = picked;
       line.consumeMode = ProductionConsumeMode.batch;
     });
   }
@@ -449,7 +441,7 @@ class _AddProductionOrderScreenState
   Future<void> _pickOutputBatch(_OutputLine line) async {
     final batches = await ref
         .read(inventoryRepositoryProvider)
-        .distinctBatchNumbers(line.product.uuid);
+        .distinctBatchLabels(line.product.uuid);
     if (!mounted) return;
     final picked = await _showBatchPicker(batches);
     if (picked == null) return;
@@ -469,7 +461,7 @@ class _AddProductionOrderScreenState
     }
     for (final i in _inputs) {
       if (i.consumeMode == ProductionConsumeMode.batch &&
-          (i.batchNumber == null || i.batchNumber!.trim().isEmpty)) {
+          (i.batchLabel == null || i.batchLabel!.trim().isEmpty)) {
         ToastUtils.showErrorToast(context, ref, l10n.selectBatch);
         return;
       }
@@ -487,9 +479,9 @@ class _AddProductionOrderScreenState
               productNameSnapshot: i.product.name,
               plannedQuantity: _parse(i.qty),
               consumeMode: drift.Value(i.consumeMode),
-              batchNumber: drift.Value(
+              batchLabel: drift.Value(
                 i.consumeMode == ProductionConsumeMode.batch
-                    ? i.batchNumber
+                    ? i.batchLabel
                     : null,
               ),
               unit: drift.Value(i.product.unit),
@@ -507,7 +499,7 @@ class _AddProductionOrderScreenState
               costWeight: drift.Value(
                 _parse(o.weight) <= 0 ? 1.0 : _parse(o.weight),
               ),
-              batchNumber: drift.Value(o.batch.text.trim()),
+              batchLabel: drift.Value(o.batch.text.trim()),
               unit: drift.Value(o.product.unit),
             ),
           )
@@ -890,14 +882,20 @@ class _AddProductionOrderScreenState
               selected: line.consumeMode == ProductionConsumeMode.auto,
               onSelected: (_) => setState(() {
                 line.consumeMode = ProductionConsumeMode.auto;
-                line.batchNumber = null;
+                line.batchLabel = null;
               }),
             ),
             ChoiceChip(
-              label: Text(
-                line.batchNumber == null || line.batchNumber!.isEmpty
+              label: ExclusiveAwareBatchLabel(
+                text: line.batchLabel == null || line.batchLabel!.isEmpty
                     ? l10n.consumeModeBatch
-                    : '${l10n.consumeModeBatch}: ${line.batchNumber}',
+                    : '${l10n.consumeModeBatch}: ${line.batchLabel}',
+                exclusive: line.consumeMode == ProductionConsumeMode.batch &&
+                    isExclusiveBatchLabel(
+                      line.batchLabel,
+                      ref.watch(operatingDefaultsProvider)
+                          .exclusiveBatchLabelKeys,
+                    ),
               ),
               selected: line.consumeMode == ProductionConsumeMode.batch,
               onSelected: (_) => _pickBatch(line),

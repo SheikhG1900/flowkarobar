@@ -309,7 +309,7 @@ class CatalogRepository {
   /// Unit cost for a direct product link (service or stock).
   Future<double> unitCostForProduct(
     String productUuid, {
-    String? batchNumber,
+    String? batchLabel,
   }) async {
     final product = await (_db.select(_db.products)
           ..where(
@@ -323,7 +323,7 @@ class CatalogRepository {
 
     final avg = await _inventory.averageUnitCost(
       productUuid: productUuid,
-      batchNumber: batchNumber,
+      batchLabel: batchLabel,
     );
     if (avg > 1e-9) return avg;
     return product.purchasePrice;
@@ -339,11 +339,11 @@ class CatalogRepository {
     var total = 0.0;
     for (final c in components) {
       final batch = c.consumeMode == SellingConsumeMode.batch
-          ? c.batchNumber
+          ? c.batchLabel
           : null;
       final unit = await unitCostForProduct(
         c.productUuid,
-        batchNumber: batch,
+        batchLabel: batch,
       );
       total += unit * c.quantity;
     }

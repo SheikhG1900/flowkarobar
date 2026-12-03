@@ -3,13 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
+import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowpaisa/shared/widgets/batch_label_widgets.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
 import 'package:flowpaisa/shared/widgets/ltr_number_field.dart';
 
-/// Business operating constants (default sales tax, future defaults).
+/// Business operating constants (default sales tax, exclusive batch labels).
 class OperatingDefaultsScreen extends ConsumerStatefulWidget {
   const OperatingDefaultsScreen({super.key});
 
@@ -24,6 +26,13 @@ class _OperatingDefaultsScreenState
   final _taxRateController = TextEditingController();
   bool _hydrated = false;
   bool _saving = false;
+  late Set<String> _exclusiveSelected;
+
+  @override
+  void initState() {
+    super.initState();
+    _exclusiveSelected = {};
+  }
 
   @override
   void dispose() {
@@ -36,7 +45,51 @@ class _OperatingDefaultsScreenState
     _taxRateController.text = defaults.defaultSalesTaxRate <= 0
         ? ''
         : AmountFormatter.formatQuantity(defaults.defaultSalesTaxRate);
+    _exclusiveSelected = {
+      for (final label in defaults.exclusiveBatchLabels) label.trim(),
+    }..removeWhere((e) => e.isEmpty);
     _hydrated = true;
+  }
+
+  void _addExclusive(String label) {
+    final trimmed = label.trim();
+    if (trimmed.isEmpty) return;
+    setState(() {
+      final lower = trimmed.toLowerCase();
+      _exclusiveSelected.removeWhere((e) => e.toLowerCase() == lower);
+      _exclusiveSelected.add(trimmed);
+    });
+  }
+
+  void _removeExclusive(String label) {
+    final lower = label.trim().toLowerCase();
+    if (lower.isEmpty) return;
+    setState(() {
+      _exclusiveSelected.removeWhere((e) => e.toLowerCase() == lower);
+    });
+  }
+
+  Future<void> _pickExclusiveLabel() async {
+    final l10n = AppLocalizations.of(context)!;
+    final known = await ref
+        .read(inventoryRepositoryProvider)
+        .allDistinctBatchLabels();
+    if (!mounted) return;
+    final selectedKeys = normalizeExclusiveBatchLabels(_exclusiveSelected);
+    final available = known
+        .where((label) => !selectedKeys.contains(label.trim().toLowerCase()))
+        .toList();
+    final picked = await showBatchLabelPickerSheet(
+      context: context,
+      labels: available,
+      exclusiveLabels: const [],
+      title: l10n.addExclusiveBatchLabel,
+      allowCustom: true,
+      customLabelHint: l10n.addExclusiveBatchLabelCustom,
+      subtitle: l10n.exclusiveBatchLabelsHint,
+    );
+    if (picked == null) return;
+    _addExclusive(picked);
   }
 
   Future<void> _save() async {
@@ -46,9 +99,9 @@ class _OperatingDefaultsScreenState
     final rate = double.tryParse(_taxRateController.text.trim()) ?? 0;
     setState(() => _saving = true);
     try {
-      await ref
-          .read(operatingDefaultsProvider.notifier)
-          .setDefaultSalesTaxRate(rate);
+      final notifier = ref.read(operatingDefaultsProvider.notifier);
+      await notifier.setDefaultSalesTaxRate(rate);
+      await notifier.setExclusiveBatchLabels(_exclusiveSelected.toList());
       if (!mounted) return;
       ToastUtils.showSuccessToast(context, ref, l10n.operatingDefaultsSaved);
       Navigator.pop(context);
@@ -106,6 +159,50 @@ class _OperatingDefaultsScreenState
                     }
                     return null;
                   },
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            FormSectionCard(
+              title: l10n.exclusiveBatchLabelsTitle,
+              icon: Icons.lock_outline,
+              accentColor: AppColors.warning,
+              children: [
+                Text(
+                  l10n.exclusiveBatchLabelsHint,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (_exclusiveSelected.isEmpty)
+                  Text(
+                    l10n.exclusiveBatchLabelsNoneSelected,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final label in (_exclusiveSelected.toList()
+                        ..sort(
+                          (a, b) =>
+                              a.toLowerCase().compareTo(b.toLowerCase()),
+                        )))
+                        InputChip(
+                          label: Text(label),
+                          onDeleted: () => _removeExclusive(label),
+                        ),
+                    ],
+                  ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _pickExclusiveLabel,
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.addExclusiveBatchLabel),
                 ),
               ],
             ),

@@ -12,7 +12,7 @@ abstract final class ProductionConsumeMode {
   /// FEFO across all open lots of the product.
   static const auto = 'AUTO';
 
-  /// FEFO only within the chosen virtual [batchNumber] group.
+  /// FEFO only within the chosen virtual [batchLabel] group.
   static const batch = 'BATCH';
 
   static const all = [auto, batch];

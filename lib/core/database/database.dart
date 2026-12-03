@@ -83,11 +83,11 @@ class Products extends Table {
 
 /// Inventory lots. Remaining qty = [totalQuantity] - [consumedQuantity].
 /// Purchase: 1 lot ↔ 1 [GoodsReceiptLines] row. Manual: [isManual]=true + [manualType].
-/// [batchNumber] is a label; multiple lots may share it (UI groups them).
+/// [batchLabel] groups lots (UI); multiple lots may share it.
 class ProductBatches extends Table {
   TextColumn get uuid => text()();
   TextColumn get productUuid => text().references(Products, #uuid)();
-  TextColumn get batchNumber => text().withLength(min: 1, max: 100)();
+  TextColumn get batchLabel => text().withLength(min: 1, max: 100)();
 
   /// Qty received into this lot (purchase / opening / production / adjustment).
   RealColumn get totalQuantity => real().withDefault(const Constant(0.0))();
@@ -374,7 +374,7 @@ class GoodsReceiptLines extends Table {
   /// Unit cost stamped onto the lot (discounts + landed share).
   RealColumn get effectiveUnitCost => real().withDefault(const Constant(0.0))();
 
-  TextColumn get batchNumber => text().withDefault(const Constant(''))();
+  TextColumn get batchLabel => text().withDefault(const Constant(''))();
   DateTimeColumn get manufactureDate => dateTime().nullable()();
   DateTimeColumn get expiryDate => dateTime().nullable()();
 
@@ -416,7 +416,7 @@ class RecipeInputs extends Table {
   TextColumn get consumeMode => text().withDefault(const Constant('AUTO'))();
 
   /// Preferred batch label when [consumeMode] is BATCH; copied onto draft POs.
-  TextColumn get batchNumber => text().nullable()();
+  TextColumn get batchLabel => text().nullable()();
 
   TextColumn get unit => text().withDefault(const Constant('Pcs'))();
 
@@ -502,9 +502,9 @@ class ProductionOrderInputs extends Table {
   /// Qty actually consumed on complete (defaults to planned).
   RealColumn get actualQuantity => real().withDefault(const Constant(0.0))();
 
-  /// AUTO = FEFO across all lots; BATCH = FEFO within [batchNumber] only.
+  /// AUTO = FEFO across all lots; BATCH = FEFO within [batchLabel] only.
   TextColumn get consumeMode => text().withDefault(const Constant('AUTO'))();
-  TextColumn get batchNumber => text().nullable()();
+  TextColumn get batchLabel => text().nullable()();
   TextColumn get unit => text().withDefault(const Constant('Pcs'))();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -532,7 +532,7 @@ class ProductionOrderOutputs extends Table {
   /// Frozen unit cost after complete.
   RealColumn get unitCostSnapshot => real().withDefault(const Constant(0.0))();
   TextColumn get outputLotUuid => text().nullable()();
-  TextColumn get batchNumber => text().withDefault(const Constant(''))();
+  TextColumn get batchLabel => text().withDefault(const Constant(''))();
   TextColumn get unit => text().withDefault(const Constant('Pcs'))();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -661,7 +661,7 @@ class SellingProductComponents extends Table {
   TextColumn get consumeMode => text().withDefault(const Constant('AUTO'))();
 
   /// Required when [consumeMode] is BATCH.
-  TextColumn get batchNumber => text().nullable()();
+  TextColumn get batchLabel => text().nullable()();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -956,7 +956,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? openConnection(fileName));
 
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
   // Compatibility getters and helpers for deprecated tables
   $ProductCategoriesTable get categories => productCategories;
@@ -1075,8 +1075,48 @@ class AppDatabase extends _$AppDatabase {
           if (from < 25) {
             await _migrateReturnSeqToV25();
           }
+          if (from < 26) {
+            await _migrateBatchLabelAndClearSalesLotPinsToV26();
+          }
         },
       );
+
+  /// Rename batch_number → batch_label; stop relying on sales order lot pins.
+  Future<void> _migrateBatchLabelAndClearSalesLotPinsToV26() async {
+    const tables = <String>[
+      'product_batches',
+      'goods_receipt_lines',
+      'recipe_inputs',
+      'production_order_inputs',
+      'production_order_outputs',
+      'selling_product_components',
+    ];
+    for (final table in tables) {
+      try {
+        await customStatement(
+          'ALTER TABLE $table RENAME COLUMN batch_number TO batch_label',
+        );
+      } catch (e) {
+        if (kDebugMode) {
+          print('Database migrate v26 $table.batch_label skipped: $e');
+        }
+      }
+    }
+
+    // Sales no longer pin/restock by lot uuid — clear legacy pointers.
+    for (final sql in <String>[
+      'UPDATE order_items SET batch_uuid = NULL WHERE batch_uuid IS NOT NULL',
+      'UPDATE order_return_items SET batch_uuid = NULL WHERE batch_uuid IS NOT NULL',
+    ]) {
+      try {
+        await customStatement(sql);
+      } catch (e) {
+        if (kDebugMode) {
+          print('Database migrate v26 clear batch_uuid skipped: $e');
+        }
+      }
+    }
+  }
 
   Future<void> _migrateReturnSeqToV25() async {
     try {

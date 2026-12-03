@@ -28,7 +28,7 @@ class BundleComponentAllocation {
 
   /// Consume hint copied from BOM (AUTO | BATCH).
   final String consumeMode;
-  final String? batchNumber;
+  final String? batchLabel;
 
   const BundleComponentAllocation({
     required this.productUuid,
@@ -42,7 +42,7 @@ class BundleComponentAllocation {
     required this.discountAmount,
     required this.quantity,
     this.consumeMode = 'AUTO',
-    this.batchNumber,
+    this.batchLabel,
   });
 }
 
@@ -54,7 +54,7 @@ class BundleComponentInput {
   final double bundleComponentQty;
   final double individualUnitCost;
   final String consumeMode;
-  final String? batchNumber;
+  final String? batchLabel;
 
   const BundleComponentInput({
     required this.productUuid,
@@ -64,7 +64,7 @@ class BundleComponentInput {
     required this.bundleComponentQty,
     required this.individualUnitCost,
     this.consumeMode = 'AUTO',
-    this.batchNumber,
+    this.batchLabel,
   });
 }
 
@@ -137,7 +137,7 @@ List<BundleComponentAllocation> allocateBundlePrices({
           discountAmount: 0,
           quantity: 0,
           consumeMode: c.consumeMode,
-          batchNumber: c.batchNumber,
+          batchLabel: c.batchLabel,
         ),
       );
       continue;
@@ -175,7 +175,7 @@ List<BundleComponentAllocation> allocateBundlePrices({
         discountAmount: lineDiscount,
         quantity: physicalQty,
         consumeMode: c.consumeMode,
-        batchNumber: c.batchNumber,
+        batchLabel: c.batchLabel,
       ),
     );
   }

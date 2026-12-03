@@ -45,9 +45,9 @@ class _ProductionOrderDetailScreenState
             if (s.missingBatch) {
               return '${s.productName}: ${l10n.selectBatch}';
             }
-            final scope = s.batchNumber == null || s.batchNumber!.isEmpty
+            final scope = s.batchLabel == null || s.batchLabel!.isEmpty
                 ? ''
-                : ' [${s.batchNumber}]';
+                : ' [${s.batchLabel}]';
             return '${s.productName}$scope: '
                 '${AmountFormatter.formatQuantity(s.available)} / '
                 '${AmountFormatter.formatQuantity(s.required)}';
@@ -345,7 +345,7 @@ class _ProductionOrderDetailScreenState
                                   : input.plannedQuantity;
                               final mode = input.consumeMode ==
                                       ProductionConsumeMode.batch
-                                  ? '${l10n.consumeModeBatch}: ${input.batchNumber ?? '—'}'
+                                  ? '${l10n.consumeModeBatch}: ${input.batchLabel ?? '—'}'
                                   : l10n.consumeModeAuto;
                               final showInputCosts =
                                   impact != null && !impact.missingBatch;
@@ -482,7 +482,7 @@ class _ProductionOrderDetailScreenState
                                       output.actualQuantity > 0
                                   ? output.actualQuantity
                                   : output.plannedQuantity;
-                              final batch = output.batchNumber.trim();
+                              final batch = output.batchLabel.trim();
                               final isCompleted =
                                   order.status == ProductionStatus.completed;
                               final String? costLbl;

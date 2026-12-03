@@ -5,6 +5,7 @@ import 'package:flowpaisa/features/accounts/presentation/screens/accounts_screen
 import 'package:flowpaisa/features/analytics/presentation/screens/analytics_screen.dart';
 import 'package:flowpaisa/features/backup/presentation/screens/backup_screen.dart';
 import 'package:flowpaisa/features/businesses/presentation/screens/businesses_screen.dart';
+import 'package:flowpaisa/features/catalog/presentation/screens/catalogs_list_screen.dart';
 import 'package:flowpaisa/features/categories/presentation/screens/categories_list_screen.dart';
 import 'package:flowpaisa/features/contacts/presentation/screens/contacts_list_screen.dart';
 import 'package:flowpaisa/features/notifications/presentation/screens/notifications_screen.dart';
@@ -55,6 +56,12 @@ class MoreScreen extends ConsumerWidget {
             color: AppColors.expenseColor,
             title: l10n.categories,
             screen: const CategoriesListScreen(),
+          ),
+          _MoreTile(
+            icon: Icons.price_change_outlined,
+            color: AppColors.incomeColor,
+            title: l10n.catalogs,
+            screen: const CatalogsListScreen(),
           ),
           _MoreTile(
             icon: Icons.insights_outlined,

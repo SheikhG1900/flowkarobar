@@ -8,7 +8,7 @@ import 'package:uuid/uuid.dart';
 class ProductionStockShortfall {
   final String productUuid;
   final String productName;
-  final String? batchNumber;
+  final String? batchLabel;
   final double required;
   final double available;
   final bool missingBatch;
@@ -18,7 +18,7 @@ class ProductionStockShortfall {
     required this.productName,
     required this.required,
     required this.available,
-    this.batchNumber,
+    this.batchLabel,
     this.missingBatch = false,
   });
 }
@@ -28,7 +28,7 @@ class ProductionInputImpact {
   final String productUuid;
   final String productName;
   final String unit;
-  final String? batchNumber;
+  final String? batchLabel;
   final bool batchMode;
   final bool missingBatch;
   final double required;
@@ -56,7 +56,7 @@ class ProductionInputImpact {
     required this.currentUnitCost,
     required this.consumeUnitCost,
     required this.unitCostAfter,
-    this.batchNumber,
+    this.batchLabel,
   });
 
   bool get insufficient => missingBatch || required > available + 1e-9;
@@ -74,11 +74,11 @@ class ProductionOutputImpact {
   final double shareCost;
   final double currentStock;
   final double stockAfter;
-  /// Current avg unit cost of open stock (batch-scoped when [batchNumber] set).
+  /// Current avg unit cost of open stock (batch-scoped when [batchLabel] set).
   final double currentUnitCost;
   /// Blended avg unit cost after landing this production qty.
   final double unitCostAfter;
-  final String? batchNumber;
+  final String? batchLabel;
 
   const ProductionOutputImpact({
     required this.outputUuid,
@@ -93,7 +93,7 @@ class ProductionOutputImpact {
     required this.stockAfter,
     required this.currentUnitCost,
     required this.unitCostAfter,
-    this.batchNumber,
+    this.batchLabel,
   });
 }
 
@@ -491,7 +491,7 @@ class ProductionRepository {
               : input.plannedQuantity);
       if (need <= 1e-9) continue;
       final batchScope = input.consumeMode == ProductionConsumeMode.batch
-          ? input.batchNumber
+          ? input.batchLabel
           : null;
       if (input.consumeMode == ProductionConsumeMode.batch &&
           (batchScope == null || batchScope.trim().isEmpty)) {
@@ -499,7 +499,7 @@ class ProductionRepository {
           ProductionStockShortfall(
             productUuid: input.productUuid,
             productName: input.productNameSnapshot,
-            batchNumber: batchScope,
+            batchLabel: batchScope,
             required: need,
             available: 0,
             missingBatch: true,
@@ -509,14 +509,14 @@ class ProductionRepository {
       }
       final available = await _inventory.availableQuantity(
         productUuid: input.productUuid,
-        batchNumber: batchScope,
+        batchLabel: batchScope,
       );
       if (need > available + 1e-9) {
         shortfalls.add(
           ProductionStockShortfall(
             productUuid: input.productUuid,
             productName: input.productNameSnapshot,
-            batchNumber: batchScope,
+            batchLabel: batchScope,
             required: need,
             available: available,
           ),
@@ -545,7 +545,7 @@ class ProductionRepository {
               ? input.actualQuantity
               : input.plannedQuantity);
       final batchMode = input.consumeMode == ProductionConsumeMode.batch;
-      final batchScope = batchMode ? input.batchNumber : null;
+      final batchScope = batchMode ? input.batchLabel : null;
       final missingBatch =
           batchMode && (batchScope == null || batchScope.trim().isEmpty);
 
@@ -555,17 +555,17 @@ class ProductionRepository {
       if (!missingBatch) {
         available = await _inventory.availableQuantity(
           productUuid: input.productUuid,
-          batchNumber: batchScope,
+          batchLabel: batchScope,
         );
         currentUnitCost = await _inventory.averageUnitCost(
           productUuid: input.productUuid,
-          batchNumber: batchScope,
+          batchLabel: batchScope,
         );
         if (need > 1e-9) {
           final peek = await _inventory.peekFefo(
             productUuid: input.productUuid,
             quantity: need <= available ? need : available,
-            batchNumber: batchScope,
+            batchLabel: batchScope,
           );
           estimatedCost =
               peek.fold<double>(0, (s, a) => s + a.quantity * a.effectiveCost);
@@ -594,7 +594,7 @@ class ProductionRepository {
           productUuid: input.productUuid,
           productName: input.productNameSnapshot,
           unit: input.unit,
-          batchNumber: batchScope,
+          batchLabel: batchScope,
           batchMode: batchMode,
           missingBatch: missingBatch,
           required: need,
@@ -629,18 +629,18 @@ class ProductionRepository {
       final weight = item.line.costWeight <= 0 ? 1.0 : item.line.costWeight;
       final share = weightSum <= 1e-9 ? 0.0 : totalCost * (weight / weightSum);
       final unitCost = share / item.qty;
-      final batch = item.line.batchNumber.trim();
+      final batch = item.line.batchLabel.trim();
       final hasBatch = batch.isNotEmpty;
       final batchScope = hasBatch ? batch : null;
       // When an output batch is chosen, mirror inputs: stock math is scoped
       // to that batch label. Otherwise use product-level open stock.
       final currentStock = await _inventory.availableQuantity(
         productUuid: item.line.productUuid,
-        batchNumber: batchScope,
+        batchLabel: batchScope,
       );
       final currentUnitCost = await _inventory.averageUnitCost(
         productUuid: item.line.productUuid,
-        batchNumber: batchScope,
+        batchLabel: batchScope,
       );
       final stockAfter = currentStock + item.qty;
       final unitCostAfter = stockAfter <= 1e-9
@@ -661,7 +661,7 @@ class ProductionRepository {
           stockAfter: stockAfter,
           currentUnitCost: currentUnitCost,
           unitCostAfter: unitCostAfter,
-          batchNumber: batchScope,
+          batchLabel: batchScope,
         ),
       );
     }
@@ -693,9 +693,9 @@ class ProductionRepository {
         await validateStock(orderUuid, actualQtyByInputId: actualInputQty);
     if (shortfalls.isNotEmpty) {
       final first = shortfalls.first;
-      final scope = first.batchNumber == null || first.batchNumber!.isEmpty
+      final scope = first.batchLabel == null || first.batchLabel!.isEmpty
           ? ''
-          : ' (batch ${first.batchNumber})';
+          : ' (batch ${first.batchLabel})';
       throw StateError(
         'Insufficient stock for ${first.productName}$scope: '
         'need ${first.required}, have ${first.available}',
@@ -738,12 +738,12 @@ class ProductionRepository {
         }
 
         final batchScope = input.consumeMode == ProductionConsumeMode.batch
-            ? input.batchNumber
+            ? input.batchLabel
             : null;
         final allocations = await _inventory.consumeFefo(
           productUuid: input.productUuid,
           quantity: qty,
-          batchNumber: batchScope,
+          batchLabel: batchScope,
         );
 
         for (final a in allocations) {
@@ -800,7 +800,7 @@ class ProductionRepository {
         final share = weightSum <= 1e-9 ? 0.0 : totalCost * (weight / weightSum);
         final unitCost = share / item.qty;
 
-        var batchNum = item.line.batchNumber.trim();
+        var batchNum = item.line.batchLabel.trim();
         if (batchNum.isEmpty) {
           batchNum = order.productionNumber;
         }
@@ -809,7 +809,7 @@ class ProductionRepository {
           productUuid: item.line.productUuid,
           quantity: item.qty,
           effectiveCost: unitCost,
-          batchNumber: batchNum,
+          batchLabel: batchNum,
           isManual: true,
           manualType: ManualBatchType.production,
           description: outputLotDescription,
@@ -822,7 +822,7 @@ class ProductionRepository {
             actualQuantity: Value(item.qty),
             unitCostSnapshot: Value(unitCost),
             outputLotUuid: Value(lotUuid),
-            batchNumber: Value(batchNum),
+            batchLabel: Value(batchNum),
             isNotSynced: const Value(true),
             updatedAt: Value(DateTime.now()),
           ),

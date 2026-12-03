@@ -1304,26 +1304,13 @@ class OrdersRepository {
       return item.purchasePriceSnapshot;
     }
 
-    String? batchUuid = item.batchUuid;
-    double shipmentUnitCogs = item.purchasePriceSnapshot;
-
-    if (batchUuid != null && item.deliveredQuantity <= 1e-9) {
-      final batch = await _inventory.getBatch(batchUuid);
-      if (batch == null) {
-        throw StateError('Batch not found: $batchUuid');
-      }
-      await _inventory.consumeFromBatch(
-        batchUuid: batchUuid,
-        quantity: quantity,
-      );
-      shipmentUnitCogs = batch.effectiveCost;
-    } else {
-      final allocations = await _inventory.consumeFefo(
-        productUuid: productUuid,
-        quantity: quantity,
-      );
-      if (allocations.isEmpty) return shipmentUnitCogs;
-      batchUuid = allocations.first.batchUuid;
+    // Always overall FEFO. Do not pin consume/restock to order_items.batchUuid.
+    var shipmentUnitCogs = item.purchasePriceSnapshot;
+    final allocations = await _inventory.consumeFefo(
+      productUuid: productUuid,
+      quantity: quantity,
+    );
+    if (allocations.isNotEmpty) {
       final costSum = allocations.fold<double>(
         0,
         (s, a) => s + a.quantity * a.effectiveCost,
@@ -1341,7 +1328,7 @@ class OrdersRepository {
     await (_db.update(_db.orderItems)..where((oi) => oi.uuid.equals(item.uuid)))
         .write(
       OrderItemsCompanion(
-        batchUuid: Value(batchUuid),
+        batchUuid: const Value(null),
         purchasePriceSnapshot: Value(weighted),
         isNotSynced: const Value(true),
         updatedAt: Value(DateTime.now()),
@@ -1376,12 +1363,12 @@ class OrdersRepository {
       }
 
       final batchScope = component.consumeMode == SellingConsumeMode.batch
-          ? component.batchNumber
+          ? component.batchLabel
           : null;
       final allocations = await _inventory.consumeFefo(
         productUuid: component.productUuid,
         quantity: needQty,
-        batchNumber: batchScope,
+        batchLabel: batchScope,
       );
       for (final a in allocations) {
         costSum += a.quantity * a.effectiveCost;
@@ -1399,7 +1386,7 @@ class OrdersRepository {
     await (_db.update(_db.orderItems)..where((oi) => oi.uuid.equals(item.uuid)))
         .write(
       OrderItemsCompanion(
-        // Multi-lot bundles: leave batchUuid null (lineage backlog 4.6).
+        batchUuid: const Value(null),
         purchasePriceSnapshot: Value(weighted),
         isNotSynced: const Value(true),
         updatedAt: Value(DateTime.now()),
@@ -1478,7 +1465,7 @@ class OrdersRepository {
             // Simple weight for allocation — not authoritative COGS.
             individualUnitCost: product.purchasePrice,
             consumeMode: c.consumeMode,
-            batchNumber: c.batchNumber,
+            batchLabel: c.batchLabel,
           ),
         );
       }
@@ -1687,7 +1674,7 @@ class OrdersRepository {
               productUuid: productUuid,
               quantity: qty,
               refundUnitPrice: item.purchasePriceSnapshot,
-              batchUuid: Value(item.batchUuid),
+              batchUuid: const Value(null),
               packageQty: Value(whole),
             ),
           );
@@ -1734,7 +1721,7 @@ class OrdersRepository {
               productUuid: productUuid,
               quantity: line.quantity,
               refundUnitPrice: item.purchasePriceSnapshot,
-              batchUuid: Value(item.batchUuid),
+              batchUuid: const Value(null),
               packageQty: const Value(null),
             ),
           );
@@ -2062,37 +2049,25 @@ class OrdersRepository {
         final product = await _inventory.getProduct(productUuid);
         if (product == null || product.isService) continue;
 
-        final batchUuid = item.batchUuid.present ? item.batchUuid.value : null;
         final qty = item.quantity.value;
 
         if (isSaleReturn) {
-          if (batchUuid != null) {
-            await _inventory.restoreToBatch(
-              batchUuid: batchUuid,
-              quantity: qty,
-            );
-          } else {
-            await _inventory.receiveIntoBatch(
-              productUuid: productUuid,
-              quantity: qty,
-              effectiveCost: item.refundUnitPrice.value,
-              isManual: true,
-              manualType: ManualBatchType.adjustment,
-              batchNumber: 'RET-${DateTime.now().millisecondsSinceEpoch}',
-            );
-          }
+          // Auto restock into general pool (no lot pin / batch label).
+          await _inventory.receiveIntoBatch(
+            productUuid: productUuid,
+            quantity: qty,
+            effectiveCost: item.refundUnitPrice.value,
+            isManual: true,
+            manualType: ManualBatchType.adjustment,
+            batchLabel: '',
+            description: 'Sale return restock',
+          );
         } else {
-          if (batchUuid != null) {
-            await _inventory.consumeFromBatch(
-              batchUuid: batchUuid,
-              quantity: qty,
-            );
-          } else {
-            await _inventory.consumeFefo(
-              productUuid: productUuid,
-              quantity: qty,
-            );
-          }
+          // Purchase return: consume via overall FEFO (no lot pin).
+          await _inventory.consumeFefo(
+            productUuid: productUuid,
+            quantity: qty,
+          );
         }
       }
 

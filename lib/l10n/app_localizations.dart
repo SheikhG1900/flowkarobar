@@ -628,6 +628,60 @@ abstract class AppLocalizations {
   /// **'Operating defaults saved'**
   String get operatingDefaultsSaved;
 
+  /// No description provided for @exclusiveBatchLabelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclusive batch labels'**
+  String get exclusiveBatchLabelsTitle;
+
+  /// No description provided for @exclusiveBatchLabelsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark labels that must not be used by AUTO FEFO consume or restock. Pick from labels already used on products, or add a custom one.'**
+  String get exclusiveBatchLabelsHint;
+
+  /// No description provided for @exclusiveBatchLabelsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No batch labels yet. Add stock with a batch label, or type a custom label below.'**
+  String get exclusiveBatchLabelsEmpty;
+
+  /// No description provided for @exclusiveBatchLabelsNoneSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'No exclusive labels selected yet.'**
+  String get exclusiveBatchLabelsNoneSelected;
+
+  /// No description provided for @exclusiveBatchLabelsAllSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'All known batch labels are already exclusive.'**
+  String get exclusiveBatchLabelsAllSelected;
+
+  /// No description provided for @addExclusiveBatchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from batch labels'**
+  String get addExclusiveBatchLabel;
+
+  /// No description provided for @addExclusiveBatchLabelCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Add custom exclusive label'**
+  String get addExclusiveBatchLabelCustom;
+
+  /// No description provided for @exclusiveBatchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclusive'**
+  String get exclusiveBatchLabel;
+
+  /// No description provided for @exclusiveBatchLabelPickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclusive labels are skipped by AUTO consume unless you pick them explicitly.'**
+  String get exclusiveBatchLabelPickerHint;
+
   /// No description provided for @orderReturnItems.
   ///
   /// In en, this message translates to:
@@ -2311,7 +2365,7 @@ abstract class AppLocalizations {
   /// No description provided for @selectBatch.
   ///
   /// In en, this message translates to:
-  /// **'Select batch'**
+  /// **'Select batch label'**
   String get selectBatch;
 
   /// No description provided for @costWeight.
@@ -2395,7 +2449,7 @@ abstract class AppLocalizations {
   /// No description provided for @outputBatchNumber.
   ///
   /// In en, this message translates to:
-  /// **'Output batch #'**
+  /// **'Output batch label'**
   String get outputBatchNumber;
 
   /// No description provided for @atLeastOneInput.
@@ -2557,19 +2611,19 @@ abstract class AppLocalizations {
   /// No description provided for @changeLotBatch.
   ///
   /// In en, this message translates to:
-  /// **'Change batch'**
+  /// **'Change batch label'**
   String get changeLotBatch;
 
   /// No description provided for @lotBatchUpdated.
   ///
   /// In en, this message translates to:
-  /// **'Batch updated'**
+  /// **'Batch label updated'**
   String get lotBatchUpdated;
 
   /// No description provided for @changeLotBatchHint.
   ///
   /// In en, this message translates to:
-  /// **'Move this lot to another batch for your own organization (e.g. short-expiry). Stock qty and cost stay the same.'**
+  /// **'Move this lot to another batch label for your own organization (e.g. short-expiry). Stock qty and cost stay the same.'**
   String get changeLotBatchHint;
 
   /// No description provided for @manualLotCostSplitHint.
@@ -2647,7 +2701,7 @@ abstract class AppLocalizations {
   /// No description provided for @lotBatchNumber.
   ///
   /// In en, this message translates to:
-  /// **'Batch number'**
+  /// **'Batch label'**
   String get lotBatchNumber;
 
   /// No description provided for @lotDescription.

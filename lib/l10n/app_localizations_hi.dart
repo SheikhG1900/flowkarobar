@@ -300,6 +300,38 @@ class AppLocalizationsHi extends AppLocalizations {
   String get operatingDefaultsSaved => 'संचालन डिफ़ॉल्ट सहेजे गए';
 
   @override
+  String get exclusiveBatchLabelsTitle => 'विशेष बैच लेबल';
+
+  @override
+  String get exclusiveBatchLabelsHint =>
+      'वे लेबल चिह्नित करें जिन्हें AUTO FEFO खपत या रीस्टॉक में इस्तेमाल नहीं होना चाहिए। उत्पादों पर पहले से इस्तेमाल लेबल चुनें, या कस्टम जोड़ें।';
+
+  @override
+  String get exclusiveBatchLabelsEmpty =>
+      'अभी कोई बैच लेबल नहीं। बैच लेबल वाला स्टॉक जोड़ें, या नीचे कस्टम लेबल लिखें।';
+
+  @override
+  String get exclusiveBatchLabelsNoneSelected =>
+      'अभी कोई विशेष लेबल चयनित नहीं है।';
+
+  @override
+  String get exclusiveBatchLabelsAllSelected =>
+      'सभी ज्ञात बैच लेबल पहले से विशेष हैं।';
+
+  @override
+  String get addExclusiveBatchLabel => 'बैच लेबल से जोड़ें';
+
+  @override
+  String get addExclusiveBatchLabelCustom => 'कस्टम विशेष लेबल जोड़ें';
+
+  @override
+  String get exclusiveBatchLabel => 'विशेष';
+
+  @override
+  String get exclusiveBatchLabelPickerHint =>
+      'विशेष लेबल AUTO खपत में नहीं आते जब तक आप उन्हें स्पष्ट रूप से न चुनें।';
+
+  @override
   String get orderReturnItems => 'वापसी आइटम';
 
   @override
@@ -1185,7 +1217,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get consumeModeBatch => 'बैच';
 
   @override
-  String get selectBatch => 'बैच चुनें';
+  String get selectBatch => 'बैच लेबल चुनें';
 
   @override
   String get costWeight => 'लागत हिस्सा';
@@ -1229,7 +1261,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get productionDate => 'उत्पादन तिथि';
 
   @override
-  String get outputBatchNumber => 'आउटपुट बैच #';
+  String get outputBatchNumber => 'आउटपुट बैच लेबल';
 
   @override
   String get atLeastOneInput => 'कम से कम एक इनपुट जोड़ें';
@@ -1310,14 +1342,14 @@ class AppLocalizationsHi extends AppLocalizations {
   String get manualLotUpdated => 'लॉट सफलतापूर्वक अपडेट हुआ';
 
   @override
-  String get changeLotBatch => 'बैच बदलें';
+  String get changeLotBatch => 'बैच लेबल बदलें';
 
   @override
-  String get lotBatchUpdated => 'बैच अपडेट हुआ';
+  String get lotBatchUpdated => 'बैच लेबल अपडेट हुआ';
 
   @override
   String get changeLotBatchHint =>
-      'इस लॉट को अपने संगठन के लिए दूसरे बैच में ले जाएँ (जैसे short-expiry)। स्टॉक मात्रा और लागत वही रहेंगी।';
+      'इस लॉट को अपने संगठन के लिए दूसरे बैच लेबल में ले जाएँ (जैसे short-expiry)। स्टॉक मात्रा और लागत वही रहेंगी।';
 
   @override
   String get manualLotCostSplitHint =>
@@ -1361,7 +1393,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get lotUnitCost => 'यूनिट लागत';
 
   @override
-  String get lotBatchNumber => 'बैच नंबर';
+  String get lotBatchNumber => 'बैच लेबल';
 
   @override
   String get lotDescription => 'विवरण';
