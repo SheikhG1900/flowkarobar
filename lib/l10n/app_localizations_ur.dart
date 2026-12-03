@@ -955,6 +955,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get paymentNow => 'ابھی ادائیگی';
 
   @override
+  String get payFullAmount => 'مکمل ادائیگی';
+
+  @override
   String get balanceDue => 'واجب الادا رقم';
 
   @override

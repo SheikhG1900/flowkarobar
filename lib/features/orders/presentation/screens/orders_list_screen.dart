@@ -307,6 +307,7 @@ class _ReturnsTab extends ConsumerWidget {
     final theme = Theme.of(context);
     final dateFormat = ref.watch(userProfileProvider).dateFormat;
     final returnsAsync = ref.watch(allReturnsStreamProvider);
+    final ordersAsync = ref.watch(allOrdersStreamProvider);
 
     return returnsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -319,6 +320,10 @@ class _ReturnsTab extends ConsumerWidget {
             color: theme.colorScheme.primary,
           );
         }
+        final orderNumbers = {
+          for (final o in ordersAsync.asData?.value ?? const <Order>[])
+            o.uuid: o.orderNumber,
+        };
         return ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: returns.length,
@@ -335,6 +340,13 @@ class _ReturnsTab extends ConsumerWidget {
             final dispositionIcon =
                 isClaimed ? Icons.paid_outlined : Icons.replay_outlined;
             final showCredit = isClaimed && item.totalRefundAmount > 1e-9;
+            final seqLabel = item.returnSeq > 0
+                ? l10n.deliverySequence(item.returnSeq)
+                : item.returnNumber;
+            final orderNo = orderNumbers[item.orderUuid]?.trim() ?? '';
+            final returnTitle = orderNo.isEmpty
+                ? seqLabel
+                : '$orderNo · $seqLabel';
             return Container(
               decoration: AppColors.transactionListItemDecoration(
                 theme,
@@ -348,9 +360,7 @@ class _ReturnsTab extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          item.returnSeq > 0
-                              ? l10n.deliverySequence(item.returnSeq)
-                              : item.returnNumber,
+                          returnTitle,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),

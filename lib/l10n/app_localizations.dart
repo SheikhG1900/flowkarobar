@@ -1864,6 +1864,12 @@ abstract class AppLocalizations {
   /// **'Payment Now'**
   String get paymentNow;
 
+  /// No description provided for @payFullAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay full'**
+  String get payFullAmount;
+
   /// No description provided for @balanceDue.
   ///
   /// In en, this message translates to:

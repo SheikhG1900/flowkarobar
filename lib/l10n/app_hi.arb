@@ -364,6 +364,7 @@
   "subtotal": "उप-योग",
   "taxableAmount": "कर योग्य राशि",
   "paymentNow": "अभी भुगतान",
+  "payFullAmount": "पूरा भुगतान",
   "balanceDue": "बकाया राशि",
   "showAllContacts": "सभी संपर्क दिखाएं",
   "addAtLeastOneItem": "कम से कम एक आइटम जोड़ें",

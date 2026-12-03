@@ -2355,6 +2355,7 @@ class _ReturnTile extends StatelessWidget {
     final seqLabel = returnView.returnSeq != null && returnView.returnSeq! > 0
         ? l10n.deliverySequence(returnView.returnSeq!)
         : returnView.returnNumber;
+    final returnLabel = returnView.labeledSequence(seqLabel);
     final notes = returnView.notes?.trim();
     final showCredit =
         returnView.isClaimed && returnView.creditAmount > 1e-9;
@@ -2390,7 +2391,7 @@ class _ReturnTile extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                     child: _EventDetailHeaderCard(
                       accent: dispositionColor,
-                      title: '$dateText · $seqLabel',
+                      title: '$dateText · $returnLabel',
                       heroAmount: showCredit
                           ? formatOrderAmount(ref, returnView.creditAmount)
                           : null,
@@ -2561,9 +2562,12 @@ class _ReturnTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   [
-                    if (returnView.returnSeq != null &&
-                        returnView.returnSeq! > 0)
-                      l10n.deliverySequence(returnView.returnSeq!),
+                    returnView.labeledSequence(
+                      returnView.returnSeq != null &&
+                              returnView.returnSeq! > 0
+                          ? l10n.deliverySequence(returnView.returnSeq!)
+                          : returnView.returnNumber,
+                    ),
                     mix
                         ? l10n.shipmentPackageAndIndividual(
                             returnView.packageLineCount.toString(),

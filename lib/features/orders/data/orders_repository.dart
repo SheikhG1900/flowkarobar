@@ -7,6 +7,7 @@ import 'package:flowpaisa/features/inventory/domain/order_costing.dart';
 import 'package:flowpaisa/features/orders/domain/bundle_pricing.dart';
 import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
+import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
 import 'package:uuid/uuid.dart';
 
 class OrdersRepository {
@@ -136,6 +137,8 @@ class OrdersRepository {
   Stream<List<OrderReturnView>> watchReturnViewsForOrder(String orderUuid) {
     return watchReturnsForOrder(orderUuid).asyncMap((returns) async {
       if (returns.isEmpty) return const <OrderReturnView>[];
+      final order = await getOrder(orderUuid);
+      final orderNumber = order?.orderNumber.trim() ?? '';
       final result = <OrderReturnView>[];
       for (final ret in returns) {
         final lines = await (_db.select(_db.orderReturnItems)
@@ -156,6 +159,8 @@ class OrdersRepository {
           OrderReturnView(
             uuid: ret.uuid,
             returnNumber: ret.returnNumber,
+            orderUuid: ret.orderUuid,
+            orderNumber: orderNumber,
             returnSeq: ret.returnSeq > 0 ? ret.returnSeq : null,
             at: ret.date,
             creditAmount: claimed ? ret.totalRefundAmount : 0,
@@ -528,13 +533,18 @@ class OrdersRepository {
 
   /// Marks sale delivered (FEFO consume) or receives remaining purchase qty.
   /// Prefer [deliverSaleShipment] / qty-based receive for partial flows.
+  ///
+  /// Does **not** skip when status is already DELIVERED: create-as-delivered
+  /// inserts that status first, then relies on this to write delivery lines /
+  /// consume stock for any still-open qty.
   Future<void> markDelivered(
     String orderUuid, {
     double freightAmount = 0,
     double dutyAmount = 0,
   }) async {
     final order = await getOrder(orderUuid);
-    if (order == null || order.deliveryStatus == 'DELIVERED') return;
+    if (order == null) return;
+    if (order.deliveryStatus == 'CANCELLED') return;
 
     if (order.orderType == 'PURCHASE') {
       await _receiveRemainingPurchase(
@@ -1304,11 +1314,15 @@ class OrdersRepository {
       return item.purchasePriceSnapshot;
     }
 
-    // Always overall FEFO. Do not pin consume/restock to order_items.batchUuid.
+    // FEFO within order-line batchLabel when set; otherwise overall FEFO.
+    // Do not pin consume to order_items.batchUuid.
+    final batchScope = item.batchLabel?.trim();
     var shipmentUnitCogs = item.purchasePriceSnapshot;
     final allocations = await _inventory.consumeFefo(
       productUuid: productUuid,
       quantity: quantity,
+      batchLabel:
+          (batchScope != null && batchScope.isNotEmpty) ? batchScope : null,
     );
     if (allocations.isNotEmpty) {
       final costSum = allocations.fold<double>(
@@ -1508,6 +1522,9 @@ class OrdersRepository {
 
       for (final a in allocated) {
         if (a.quantity <= 1e-12) continue;
+        final scopedLabel = a.consumeMode == SellingConsumeMode.batch
+            ? a.batchLabel?.trim()
+            : null;
         out.add(
           OrderItemsCompanion.insert(
             uuid: const Uuid().v4(),
@@ -1523,6 +1540,11 @@ class OrdersRepository {
             discountedUnitPrice: Value(a.discountedUnitPrice),
             discountAmount: Value(a.discountAmount),
             catalogNameSnapshot: Value(catalogName),
+            batchLabel: Value(
+              (scopedLabel != null && scopedLabel.isNotEmpty)
+                  ? scopedLabel
+                  : null,
+            ),
             purchasePriceSnapshot: Value(a.individualUnitCost),
             unit: Value(a.unit),
             createdAt: Value(now),
@@ -1605,6 +1627,7 @@ class OrdersRepository {
       final returnNumber = '#$returnSeq';
 
       final returnItems = <OrderReturnItemsCompanion>[];
+      final saleRestockLabelsByItemUuid = <String, String>{};
       final itemUpdates = <String, ({double delivered, double claimed})>{};
       final groupDeltas = <String, double>{};
       var creditValue = 0.0;
@@ -1667,9 +1690,12 @@ class OrdersRepository {
           final productUuid = item.productUuid;
           if (productUuid == null || productUuid.isEmpty) continue;
 
+          final returnItemUuid = const Uuid().v4();
+          saleRestockLabelsByItemUuid[returnItemUuid] =
+              _saleRestockBatchLabel(item);
           returnItems.add(
             OrderReturnItemsCompanion.insert(
-              uuid: const Uuid().v4(),
+              uuid: returnItemUuid,
               returnUuid: returnUuid,
               productUuid: productUuid,
               quantity: qty,
@@ -1714,9 +1740,12 @@ class OrdersRepository {
             creditValue += saleLineUnitPrice(item) * line.quantity;
           }
 
+          final returnItemUuid = const Uuid().v4();
+          saleRestockLabelsByItemUuid[returnItemUuid] =
+              _saleRestockBatchLabel(item);
           returnItems.add(
             OrderReturnItemsCompanion.insert(
-              uuid: const Uuid().v4(),
+              uuid: returnItemUuid,
               returnUuid: returnUuid,
               productUuid: productUuid,
               quantity: line.quantity,
@@ -1769,6 +1798,7 @@ class OrdersRepository {
         returnItems: returnItems,
         refundAmount: creditValue,
         accountUuid: null,
+        saleRestockLabelsByItemUuid: saleRestockLabelsByItemUuid,
       );
 
       for (final entry in groupDeltas.entries) {
@@ -2013,16 +2043,30 @@ class OrdersRepository {
     );
   }
 
+  /// Batch label for a sale-return restock lot: order-line scope, else RETURNS.
+  String _saleRestockBatchLabel(OrderItem item) {
+    final scoped = item.batchLabel?.trim() ?? '';
+    if (scoped.isNotEmpty) return scoped;
+    return ReturnBatchLabels.returns;
+  }
+
   Future<void> createReturn({
     required OrderReturnsCompanion returnOrder,
     required List<OrderReturnItemsCompanion> returnItems,
     required double refundAmount,
     required String? accountUuid,
+    Map<String, String> saleRestockLabelsByItemUuid = const {},
   }) async {
     await _db.transaction(() async {
       final uuid =
           returnOrder.uuid.present ? returnOrder.uuid.value : const Uuid().v4();
       final isSaleReturn = returnOrder.orderType.value == 'SALE';
+      final returnNumber = returnOrder.returnNumber.value;
+      final linkedOrder = await getOrder(returnOrder.orderUuid.value);
+      final orderNumber = linkedOrder?.orderNumber.trim() ?? '';
+      final returnLabel = orderNumber.isEmpty
+          ? 'Sale return $returnNumber'
+          : 'Sale return $orderNumber $returnNumber';
 
       await _db.into(_db.orderReturns).insert(
             returnOrder.copyWith(
@@ -2037,45 +2081,56 @@ class OrdersRepository {
       for (final item in returnItems) {
         final itemUuid =
             item.uuid.present ? item.uuid.value : const Uuid().v4();
+
+        final productUuid = item.productUuid.value;
+        final product = await _inventory.getProduct(productUuid);
+        final qty = item.quantity.value;
+        String? restockLotUuid =
+            item.batchUuid.present ? item.batchUuid.value : null;
+
+        if (product != null && !product.isService) {
+          if (isSaleReturn) {
+            // Always create a dedicated restock lot; link on return line.
+            if (restockLotUuid == null || restockLotUuid.isEmpty) {
+              final label = saleRestockLabelsByItemUuid[itemUuid] ??
+                  ReturnBatchLabels.returns;
+              restockLotUuid = await _inventory.receiveIntoBatch(
+                productUuid: productUuid,
+                quantity: qty,
+                effectiveCost: item.refundUnitPrice.value,
+                isManual: true,
+                manualType: ManualBatchType.adjustment,
+                batchLabel: label,
+                description: returnLabel,
+              );
+            }
+          } else {
+            // Purchase return: consume via overall FEFO (no lot pin).
+            await _inventory.consumeFefo(
+              productUuid: productUuid,
+              quantity: qty,
+            );
+          }
+        }
+
         await _db.into(_db.orderReturnItems).insert(
               item.copyWith(
                 uuid: Value(itemUuid),
                 returnUuid: Value(uuid),
+                batchUuid: Value(restockLotUuid),
                 isNotSynced: const Value(true),
               ),
             );
-
-        final productUuid = item.productUuid.value;
-        final product = await _inventory.getProduct(productUuid);
-        if (product == null || product.isService) continue;
-
-        final qty = item.quantity.value;
-
-        if (isSaleReturn) {
-          // Auto restock into general pool (no lot pin / batch label).
-          await _inventory.receiveIntoBatch(
-            productUuid: productUuid,
-            quantity: qty,
-            effectiveCost: item.refundUnitPrice.value,
-            isManual: true,
-            manualType: ManualBatchType.adjustment,
-            batchLabel: '',
-            description: 'Sale return restock',
-          );
-        } else {
-          // Purchase return: consume via overall FEFO (no lot pin).
-          await _inventory.consumeFefo(
-            productUuid: productUuid,
-            quantity: qty,
-          );
-        }
       }
 
       if (refundAmount > 0 && accountUuid != null) {
         final txType = isSaleReturn ? 'CASH_OUT' : 'CASH_IN';
+        final refundReturnLabel = orderNumber.isEmpty
+            ? returnNumber
+            : '$orderNumber $returnNumber';
         final txDesc = isSaleReturn
-            ? 'Cash Refund paid to Customer for Return ${returnOrder.returnNumber.value}'
-            : 'Cash Refund received from Supplier for Return ${returnOrder.returnNumber.value}';
+            ? 'Cash Refund paid to Customer for Return $refundReturnLabel'
+            : 'Cash Refund received from Supplier for Return $refundReturnLabel';
 
         await _db.into(_db.transactions).insert(
               TransactionsCompanion.insert(

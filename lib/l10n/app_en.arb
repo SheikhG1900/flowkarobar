@@ -382,6 +382,7 @@
   "subtotal": "Subtotal",
   "taxableAmount": "Taxable amount",
   "paymentNow": "Payment Now",
+  "payFullAmount": "Pay full",
   "balanceDue": "Balance Due",
   "showAllContacts": "Show all contacts",
   "addAtLeastOneItem": "Add at least one item",

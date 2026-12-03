@@ -85,6 +85,8 @@ class OrderReturnLineView {
 class OrderReturnView {
   final String uuid;
   final String returnNumber;
+  final String orderUuid;
+  final String orderNumber;
   final DateTime at;
   final double creditAmount;
   final String disposition;
@@ -98,6 +100,8 @@ class OrderReturnView {
   const OrderReturnView({
     required this.uuid,
     required this.returnNumber,
+    required this.orderUuid,
+    required this.orderNumber,
     required this.at,
     required this.creditAmount,
     required this.disposition,
@@ -106,6 +110,13 @@ class OrderReturnView {
     this.isNotSynced = false,
     this.returnSeq,
   });
+
+  /// e.g. `SO-12 · #1` (order number + per-order return seq).
+  String labeledSequence(String sequenceLabel) {
+    final order = orderNumber.trim();
+    if (order.isEmpty) return sequenceLabel;
+    return '$order · $sequenceLabel';
+  }
 
   bool get isClaimed => disposition == 'CLAIMED';
 

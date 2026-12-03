@@ -955,6 +955,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get paymentNow => 'अभी भुगतान';
 
   @override
+  String get payFullAmount => 'पूरा भुगतान';
+
+  @override
   String get balanceDue => 'बकाया राशि';
 
   @override

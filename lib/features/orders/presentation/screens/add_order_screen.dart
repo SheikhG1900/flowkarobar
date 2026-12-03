@@ -334,6 +334,13 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
     });
   }
 
+  void _fillFullPayment(double total) {
+    if (total <= 0) return;
+    setState(() {
+      _paymentController.text = AmountFormatter.formatQuantity(total);
+    });
+  }
+
   Future<Catalog?> _resolveSelectedSaleCatalog() async {
     final repo = ref.read(catalogRepositoryProvider);
     final active = await repo.listActiveCatalogsForContact(_contactUuid);
@@ -723,18 +730,20 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
         );
       }).toList();
 
-      final chargeRows = _charges
-          .where((c) =>
-              c.description.text.trim().isNotEmpty && c.amountValue > 0)
-          .map(
-            (c) => OrderChargesCompanion.insert(
-              uuid: const Uuid().v4(),
-              orderUuid: orderUuid,
-              description: c.description.text.trim(),
-              amount: drift.Value(c.amountValue),
-            ),
-          )
-          .toList();
+      final chargeRows = _isSale
+          ? <OrderChargesCompanion>[]
+          : _charges
+              .where((c) =>
+                  c.description.text.trim().isNotEmpty && c.amountValue > 0)
+              .map(
+                (c) => OrderChargesCompanion.insert(
+                  uuid: const Uuid().v4(),
+                  orderUuid: orderUuid,
+                  description: c.description.text.trim(),
+                  amount: drift.Value(c.amountValue),
+                ),
+              )
+              .toList();
 
       await repository.createOrder(
         order: order,
@@ -965,89 +974,93 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
                     ),
               ],
             ),
-            FormSectionCard(
-              title: l10n.sectionCharges,
-              icon: Icons.add_card_outlined,
-              accentColor: _color,
-              trailing: TextButton.icon(
-                onPressed: () => _addCharge(),
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(l10n.addCharge),
-              ),
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ActionChip(
-                      label: Text(l10n.deliveryCharge),
-                      avatar: const Icon(Icons.local_shipping_outlined, size: 16),
-                      onPressed: () =>
-                          _addCharge(preset: l10n.deliveryCharge),
-                    ),
-                    ActionChip(
-                      label: Text(l10n.packingCharge),
-                      avatar: const Icon(Icons.inventory_2_outlined, size: 16),
-                      onPressed: () =>
-                          _addCharge(preset: l10n.packingCharge),
-                    ),
-                  ],
+            // Other charges: purchase create only. Sales manage charges on SO detail.
+            if (!_isSale)
+              FormSectionCard(
+                title: l10n.sectionCharges,
+                icon: Icons.add_card_outlined,
+                accentColor: _color,
+                trailing: TextButton.icon(
+                  onPressed: () => _addCharge(),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(l10n.addCharge),
                 ),
-                for (var i = 0; i < _charges.length; i++) ...[
-                  if (i == 0) const SizedBox(height: 4),
-                  const SizedBox(height: 10),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      Expanded(
-                        flex: 3,
-                        child: TextFormField(
-                          controller: _charges[i].description,
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: InputDecoration(
-                            labelText: l10n.chargeDescription,
-                            filled: true,
-                            isDense: true,
-                          ),
-                          onChanged: (_) => setState(() {}),
-                        ),
+                      ActionChip(
+                        label: Text(l10n.deliveryCharge),
+                        avatar:
+                            const Icon(Icons.local_shipping_outlined, size: 16),
+                        onPressed: () =>
+                            _addCharge(preset: l10n.deliveryCharge),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 2,
-                        child: Builder(
-                          builder: (context) {
-                            final isRtl = Directionality.of(context) ==
-                                TextDirection.rtl;
-                            final affix = AmountFormatter.currencyAffix(
-                              ref.watch(currencySymbolProvider),
-                              isRtl: isRtl,
-                            );
-                            return LtrNumberField(
-                              controller: _charges[i].amount,
-                              decoration: InputDecoration(
-                                labelText: l10n.amount,
-                                prefixText: affix.prefixText,
-                                suffixText: affix.suffixText,
-                                filled: true,
-                                isDense: true,
-                              ),
-                              onChanged: (_) => setState(() {}),
-                            );
-                          },
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => setState(
-                          () => _charges.removeAt(i).dispose(),
-                        ),
-                        icon: const Icon(Icons.close),
+                      ActionChip(
+                        label: Text(l10n.packingCharge),
+                        avatar:
+                            const Icon(Icons.inventory_2_outlined, size: 16),
+                        onPressed: () =>
+                            _addCharge(preset: l10n.packingCharge),
                       ),
                     ],
                   ),
+                  for (var i = 0; i < _charges.length; i++) ...[
+                    if (i == 0) const SizedBox(height: 4),
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: TextFormField(
+                            controller: _charges[i].description,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(
+                              labelText: l10n.chargeDescription,
+                              filled: true,
+                              isDense: true,
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 2,
+                          child: Builder(
+                            builder: (context) {
+                              final isRtl = Directionality.of(context) ==
+                                  TextDirection.rtl;
+                              final affix = AmountFormatter.currencyAffix(
+                                ref.watch(currencySymbolProvider),
+                                isRtl: isRtl,
+                              );
+                              return LtrNumberField(
+                                controller: _charges[i].amount,
+                                decoration: InputDecoration(
+                                  labelText: l10n.amount,
+                                  prefixText: affix.prefixText,
+                                  suffixText: affix.suffixText,
+                                  filled: true,
+                                  isDense: true,
+                                ),
+                                onChanged: (_) => setState(() {}),
+                              );
+                            },
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => setState(
+                            () => _charges.removeAt(i).dispose(),
+                          ),
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
-            ),
+              ),
             FormSectionCard(
               title: l10n.sectionSummary,
               icon: Icons.receipt_long_outlined,
@@ -1097,6 +1110,13 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
               accentColor: _isSale
                   ? AppColors.receivableColor
                   : AppColors.payableColor,
+              trailing: TextButton(
+                onPressed: total <= 0 ||
+                        (payment > 0 && (payment - total).abs() <= 1e-9)
+                    ? null
+                    : () => _fillFullPayment(total),
+                child: Text(l10n.payFullAmount),
+              ),
               children: [
                 Builder(
                   builder: (context) {

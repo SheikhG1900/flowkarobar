@@ -216,7 +216,12 @@ class OrderItems extends Table {
   /// Qty permanently closed by claimed returns (not re-deliverable).
   RealColumn get claimedQuantity => real().withDefault(const Constant(0.0))();
 
+  /// Legacy lot pin (unused for sales FEFO). Prefer [batchLabel] for scope.
   TextColumn get batchUuid => text().nullable().references(ProductBatches, #uuid)();
+
+  /// Optional sell/restock scope snapshot (from selling-product BATCH component).
+  TextColumn get batchLabel => text().nullable()();
+
   /// Weight/estimate at save; sales goods COGS authoritative on delivery lines.
   RealColumn get purchasePriceSnapshot => real().withDefault(const Constant(0.0))();
   TextColumn get unit => text().withDefault(const Constant('Pcs'))();
@@ -956,7 +961,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? openConnection(fileName));
 
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 27;
 
   // Compatibility getters and helpers for deprecated tables
   $ProductCategoriesTable get categories => productCategories;
@@ -1078,8 +1083,24 @@ class AppDatabase extends _$AppDatabase {
           if (from < 26) {
             await _migrateBatchLabelAndClearSalesLotPinsToV26();
           }
+          if (from < 27) {
+            await _migrateOrderItemsBatchLabelToV27();
+          }
         },
       );
+
+  /// Snapshot batch scope on sale lines (selling-product BATCH label).
+  Future<void> _migrateOrderItemsBatchLabelToV27() async {
+    try {
+      await customStatement(
+        'ALTER TABLE order_items ADD COLUMN batch_label TEXT',
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Database migrate v27 order_items.batch_label skipped: $e');
+      }
+    }
+  }
 
   /// Rename batch_number → batch_label; stop relying on sales order lot pins.
   Future<void> _migrateBatchLabelAndClearSalesLotPinsToV26() async {

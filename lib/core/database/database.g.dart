@@ -12857,6 +12857,12 @@ class $OrderItemsTable extends OrderItems
       requiredDuringInsert: false,
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'REFERENCES product_batches (uuid)'));
+  static const VerificationMeta _batchLabelMeta =
+      const VerificationMeta('batchLabel');
+  @override
+  late final GeneratedColumn<String> batchLabel = GeneratedColumn<String>(
+      'batch_label', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _purchasePriceSnapshotMeta =
       const VerificationMeta('purchasePriceSnapshot');
   @override
@@ -12928,6 +12934,7 @@ class $OrderItemsTable extends OrderItems
         deliveredQuantity,
         claimedQuantity,
         batchUuid,
+        batchLabel,
         purchasePriceSnapshot,
         unit,
         createdAt,
@@ -13049,6 +13056,12 @@ class $OrderItemsTable extends OrderItems
       context.handle(_batchUuidMeta,
           batchUuid.isAcceptableOrUnknown(data['batch_uuid']!, _batchUuidMeta));
     }
+    if (data.containsKey('batch_label')) {
+      context.handle(
+          _batchLabelMeta,
+          batchLabel.isAcceptableOrUnknown(
+              data['batch_label']!, _batchLabelMeta));
+    }
     if (data.containsKey('purchase_price_snapshot')) {
       context.handle(
           _purchasePriceSnapshotMeta,
@@ -13123,6 +13136,8 @@ class $OrderItemsTable extends OrderItems
           DriftSqlType.double, data['${effectivePrefix}claimed_quantity'])!,
       batchUuid: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}batch_uuid']),
+      batchLabel: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_label']),
       purchasePriceSnapshot: attachedDatabase.typeMapping.read(
           DriftSqlType.double,
           data['${effectivePrefix}purchase_price_snapshot'])!,
@@ -13192,7 +13207,12 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
 
   /// Qty permanently closed by claimed returns (not re-deliverable).
   final double claimedQuantity;
+
+  /// Legacy lot pin (unused for sales FEFO). Prefer [batchLabel] for scope.
   final String? batchUuid;
+
+  /// Optional sell/restock scope snapshot (from selling-product BATCH component).
+  final String? batchLabel;
 
   /// Weight/estimate at save; sales goods COGS authoritative on delivery lines.
   final double purchasePriceSnapshot;
@@ -13220,6 +13240,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
       required this.deliveredQuantity,
       required this.claimedQuantity,
       this.batchUuid,
+      this.batchLabel,
       required this.purchasePriceSnapshot,
       required this.unit,
       required this.createdAt,
@@ -13262,6 +13283,9 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
     map['claimed_quantity'] = Variable<double>(claimedQuantity);
     if (!nullToAbsent || batchUuid != null) {
       map['batch_uuid'] = Variable<String>(batchUuid);
+    }
+    if (!nullToAbsent || batchLabel != null) {
+      map['batch_label'] = Variable<String>(batchLabel);
     }
     map['purchase_price_snapshot'] = Variable<double>(purchasePriceSnapshot);
     map['unit'] = Variable<String>(unit);
@@ -13308,6 +13332,9 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
       batchUuid: batchUuid == null && nullToAbsent
           ? const Value.absent()
           : Value(batchUuid),
+      batchLabel: batchLabel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(batchLabel),
       purchasePriceSnapshot: Value(purchasePriceSnapshot),
       unit: Value(unit),
       createdAt: Value(createdAt),
@@ -13344,6 +13371,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
       deliveredQuantity: serializer.fromJson<double>(json['deliveredQuantity']),
       claimedQuantity: serializer.fromJson<double>(json['claimedQuantity']),
       batchUuid: serializer.fromJson<String?>(json['batchUuid']),
+      batchLabel: serializer.fromJson<String?>(json['batchLabel']),
       purchasePriceSnapshot:
           serializer.fromJson<double>(json['purchasePriceSnapshot']),
       unit: serializer.fromJson<String>(json['unit']),
@@ -13375,6 +13403,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
       'deliveredQuantity': serializer.toJson<double>(deliveredQuantity),
       'claimedQuantity': serializer.toJson<double>(claimedQuantity),
       'batchUuid': serializer.toJson<String?>(batchUuid),
+      'batchLabel': serializer.toJson<String?>(batchLabel),
       'purchasePriceSnapshot': serializer.toJson<double>(purchasePriceSnapshot),
       'unit': serializer.toJson<String>(unit),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -13403,6 +13432,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
           double? deliveredQuantity,
           double? claimedQuantity,
           Value<String?> batchUuid = const Value.absent(),
+          Value<String?> batchLabel = const Value.absent(),
           double? purchasePriceSnapshot,
           String? unit,
           DateTime? createdAt,
@@ -13438,6 +13468,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
         deliveredQuantity: deliveredQuantity ?? this.deliveredQuantity,
         claimedQuantity: claimedQuantity ?? this.claimedQuantity,
         batchUuid: batchUuid.present ? batchUuid.value : this.batchUuid,
+        batchLabel: batchLabel.present ? batchLabel.value : this.batchLabel,
         purchasePriceSnapshot:
             purchasePriceSnapshot ?? this.purchasePriceSnapshot,
         unit: unit ?? this.unit,
@@ -13487,6 +13518,8 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
           ? data.claimedQuantity.value
           : this.claimedQuantity,
       batchUuid: data.batchUuid.present ? data.batchUuid.value : this.batchUuid,
+      batchLabel:
+          data.batchLabel.present ? data.batchLabel.value : this.batchLabel,
       purchasePriceSnapshot: data.purchasePriceSnapshot.present
           ? data.purchasePriceSnapshot.value
           : this.purchasePriceSnapshot,
@@ -13520,6 +13553,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
           ..write('deliveredQuantity: $deliveredQuantity, ')
           ..write('claimedQuantity: $claimedQuantity, ')
           ..write('batchUuid: $batchUuid, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('purchasePriceSnapshot: $purchasePriceSnapshot, ')
           ..write('unit: $unit, ')
           ..write('createdAt: $createdAt, ')
@@ -13550,6 +13584,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
         deliveredQuantity,
         claimedQuantity,
         batchUuid,
+        batchLabel,
         purchasePriceSnapshot,
         unit,
         createdAt,
@@ -13579,6 +13614,7 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
           other.deliveredQuantity == this.deliveredQuantity &&
           other.claimedQuantity == this.claimedQuantity &&
           other.batchUuid == this.batchUuid &&
+          other.batchLabel == this.batchLabel &&
           other.purchasePriceSnapshot == this.purchasePriceSnapshot &&
           other.unit == this.unit &&
           other.createdAt == this.createdAt &&
@@ -13606,6 +13642,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
   final Value<double> deliveredQuantity;
   final Value<double> claimedQuantity;
   final Value<String?> batchUuid;
+  final Value<String?> batchLabel;
   final Value<double> purchasePriceSnapshot;
   final Value<String> unit;
   final Value<DateTime> createdAt;
@@ -13632,6 +13669,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
     this.deliveredQuantity = const Value.absent(),
     this.claimedQuantity = const Value.absent(),
     this.batchUuid = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.purchasePriceSnapshot = const Value.absent(),
     this.unit = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -13659,6 +13697,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
     this.deliveredQuantity = const Value.absent(),
     this.claimedQuantity = const Value.absent(),
     this.batchUuid = const Value.absent(),
+    this.batchLabel = const Value.absent(),
     this.purchasePriceSnapshot = const Value.absent(),
     this.unit = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -13690,6 +13729,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
     Expression<double>? deliveredQuantity,
     Expression<double>? claimedQuantity,
     Expression<String>? batchUuid,
+    Expression<String>? batchLabel,
     Expression<double>? purchasePriceSnapshot,
     Expression<String>? unit,
     Expression<DateTime>? createdAt,
@@ -13722,6 +13762,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
       if (deliveredQuantity != null) 'delivered_quantity': deliveredQuantity,
       if (claimedQuantity != null) 'claimed_quantity': claimedQuantity,
       if (batchUuid != null) 'batch_uuid': batchUuid,
+      if (batchLabel != null) 'batch_label': batchLabel,
       if (purchasePriceSnapshot != null)
         'purchase_price_snapshot': purchasePriceSnapshot,
       if (unit != null) 'unit': unit,
@@ -13752,6 +13793,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
       Value<double>? deliveredQuantity,
       Value<double>? claimedQuantity,
       Value<String?>? batchUuid,
+      Value<String?>? batchLabel,
       Value<double>? purchasePriceSnapshot,
       Value<String>? unit,
       Value<DateTime>? createdAt,
@@ -13778,6 +13820,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
       deliveredQuantity: deliveredQuantity ?? this.deliveredQuantity,
       claimedQuantity: claimedQuantity ?? this.claimedQuantity,
       batchUuid: batchUuid ?? this.batchUuid,
+      batchLabel: batchLabel ?? this.batchLabel,
       purchasePriceSnapshot:
           purchasePriceSnapshot ?? this.purchasePriceSnapshot,
       unit: unit ?? this.unit,
@@ -13849,6 +13892,9 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
     if (batchUuid.present) {
       map['batch_uuid'] = Variable<String>(batchUuid.value);
     }
+    if (batchLabel.present) {
+      map['batch_label'] = Variable<String>(batchLabel.value);
+    }
     if (purchasePriceSnapshot.present) {
       map['purchase_price_snapshot'] =
           Variable<double>(purchasePriceSnapshot.value);
@@ -13895,6 +13941,7 @@ class OrderItemsCompanion extends UpdateCompanion<OrderItem> {
           ..write('deliveredQuantity: $deliveredQuantity, ')
           ..write('claimedQuantity: $claimedQuantity, ')
           ..write('batchUuid: $batchUuid, ')
+          ..write('batchLabel: $batchLabel, ')
           ..write('purchasePriceSnapshot: $purchasePriceSnapshot, ')
           ..write('unit: $unit, ')
           ..write('createdAt: $createdAt, ')
@@ -33976,6 +34023,7 @@ typedef $$OrderItemsTableCreateCompanionBuilder = OrderItemsCompanion Function({
   Value<double> deliveredQuantity,
   Value<double> claimedQuantity,
   Value<String?> batchUuid,
+  Value<String?> batchLabel,
   Value<double> purchasePriceSnapshot,
   Value<String> unit,
   Value<DateTime> createdAt,
@@ -34003,6 +34051,7 @@ typedef $$OrderItemsTableUpdateCompanionBuilder = OrderItemsCompanion Function({
   Value<double> deliveredQuantity,
   Value<double> claimedQuantity,
   Value<String?> batchUuid,
+  Value<String?> batchLabel,
   Value<double> purchasePriceSnapshot,
   Value<String> unit,
   Value<DateTime> createdAt,
@@ -34195,6 +34244,9 @@ class $$OrderItemsTableFilterComposer
   ColumnFilters<double> get claimedQuantity => $composableBuilder(
       column: $table.claimedQuantity,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<double> get purchasePriceSnapshot => $composableBuilder(
       column: $table.purchasePriceSnapshot,
@@ -34431,6 +34483,9 @@ class $$OrderItemsTableOrderingComposer
       column: $table.claimedQuantity,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<double> get purchasePriceSnapshot => $composableBuilder(
       column: $table.purchasePriceSnapshot,
       builder: (column) => ColumnOrderings(column));
@@ -34615,6 +34670,9 @@ class $$OrderItemsTableAnnotationComposer
 
   GeneratedColumn<double> get claimedQuantity => $composableBuilder(
       column: $table.claimedQuantity, builder: (column) => column);
+
+  GeneratedColumn<String> get batchLabel => $composableBuilder(
+      column: $table.batchLabel, builder: (column) => column);
 
   GeneratedColumn<double> get purchasePriceSnapshot => $composableBuilder(
       column: $table.purchasePriceSnapshot, builder: (column) => column);
@@ -34848,6 +34906,7 @@ class $$OrderItemsTableTableManager extends RootTableManager<
             Value<double> deliveredQuantity = const Value.absent(),
             Value<double> claimedQuantity = const Value.absent(),
             Value<String?> batchUuid = const Value.absent(),
+            Value<String?> batchLabel = const Value.absent(),
             Value<double> purchasePriceSnapshot = const Value.absent(),
             Value<String> unit = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
@@ -34875,6 +34934,7 @@ class $$OrderItemsTableTableManager extends RootTableManager<
             deliveredQuantity: deliveredQuantity,
             claimedQuantity: claimedQuantity,
             batchUuid: batchUuid,
+            batchLabel: batchLabel,
             purchasePriceSnapshot: purchasePriceSnapshot,
             unit: unit,
             createdAt: createdAt,
@@ -34902,6 +34962,7 @@ class $$OrderItemsTableTableManager extends RootTableManager<
             Value<double> deliveredQuantity = const Value.absent(),
             Value<double> claimedQuantity = const Value.absent(),
             Value<String?> batchUuid = const Value.absent(),
+            Value<String?> batchLabel = const Value.absent(),
             Value<double> purchasePriceSnapshot = const Value.absent(),
             Value<String> unit = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
@@ -34929,6 +34990,7 @@ class $$OrderItemsTableTableManager extends RootTableManager<
             deliveredQuantity: deliveredQuantity,
             claimedQuantity: claimedQuantity,
             batchUuid: batchUuid,
+            batchLabel: batchLabel,
             purchasePriceSnapshot: purchasePriceSnapshot,
             unit: unit,
             createdAt: createdAt,
