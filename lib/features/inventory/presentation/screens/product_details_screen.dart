@@ -14,12 +14,14 @@ import 'package:flowpaisa/features/orders/presentation/screens/order_detail_scre
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_details_dialog.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/shared/widgets/batch_label_widgets.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
 import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
+import 'package:flowpaisa/shared/widgets/ltr_number_field.dart';
 import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
 
 enum _LotFilter { open, all, consumed }
@@ -141,11 +143,174 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     }
   }
 
+  Future<void> _openDiscardDamagedSheet(
+    Product product,
+    ProductBatche lot,
+  ) async {
+    final discarded = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _DiscardDamagedSheet(
+        product: product,
+        lot: lot,
+      ),
+    );
+    if (discarded == true && mounted) {
+      // Streams refresh via Drift; no extra invalidate required.
+    }
+  }
+
+  Future<void> _openDamagedLossesSheet(ProductBatche lot) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _DamagedLotLossesSheet(lotUuid: lot.uuid),
+    );
+  }
+
+  Widget _outlinedAction({
+    required ThemeData theme,
+    required Color muted,
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    required VoidCallback onPressed,
+    Color? accent,
+  }) {
+    final color = accent ?? theme.colorScheme.onSurface;
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: color,
+        side: BorderSide(
+          color: (accent ?? theme.dividerColor).withValues(alpha: 0.55),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        alignment: Alignment.centerLeft,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: accent ?? muted),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: muted,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _onDamagedLotTap({
+    required Product product,
+    required ProductBatche lot,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: muted.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              Text(
+                l10n.damagedBatchLabel,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (lot.isOpen) ...[
+                _outlinedAction(
+                  theme: theme,
+                  muted: muted,
+                  icon: Icons.delete_forever_outlined,
+                  title: l10n.discardDamagedStock,
+                  subtitle: l10n.discardDamagedStockHint,
+                  accent: AppColors.warning,
+                  onPressed: () => Navigator.pop(context, 'discard'),
+                ),
+                const SizedBox(height: 10),
+              ],
+              _outlinedAction(
+                theme: theme,
+                muted: muted,
+                icon: Icons.receipt_long_outlined,
+                title: l10n.recordedDamagedLosses,
+                onPressed: () => Navigator.pop(context, 'losses'),
+              ),
+              if (lot.isManual) ...[
+                const SizedBox(height: 10),
+                _outlinedAction(
+                  theme: theme,
+                  muted: muted,
+                  icon: Icons.edit_outlined,
+                  title: l10n.edit,
+                  onPressed: () => Navigator.pop(context, 'edit'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'discard') {
+      await _openDiscardDamagedSheet(product, lot);
+    } else if (action == 'losses') {
+      await _openDamagedLossesSheet(lot);
+    } else if (action == 'edit') {
+      await _openManualLotSheet(product, existing: lot);
+    }
+  }
+
   void _handleLotTap({
     required Product product,
     required ProductBatche lot,
     LotPurchaseContext? source,
   }) {
+    if (ReturnBatchLabels.isDamagedLabel(lot.batchLabel)) {
+      _onDamagedLotTap(product: product, lot: lot);
+      return;
+    }
     if (lot.isManual) {
       _openManualLotSheet(product, existing: lot);
     } else {
@@ -1074,6 +1239,8 @@ class _QtyFocusCard extends ConsumerWidget {
   final String? description;
   /// Edit / change-batch affordance next to remaining qty.
   final bool showEditIcon;
+  /// Discard affordance for open DAMAGED lots.
+  final bool showDiscardIcon;
   final bool showPendingSync;
 
   const _QtyFocusCard({
@@ -1099,6 +1266,7 @@ class _QtyFocusCard extends ConsumerWidget {
     this.footerBatchDamaged = false,
     this.description,
     this.showEditIcon = false,
+    this.showDiscardIcon = false,
     this.showPendingSync = false,
   });
 
@@ -1140,6 +1308,7 @@ class _QtyFocusCard extends ConsumerWidget {
           footerBatchDamaged: damaged,
           description: desc == null || desc.isEmpty ? null : desc,
           showEditIcon: !damaged,
+          showDiscardIcon: damaged && lot.isOpen,
           showPendingSync: lot.isNotSynced == true,
         );
       },
@@ -1213,6 +1382,7 @@ class _QtyFocusCard extends ConsumerWidget {
                       lifeColor: lifeColor,
                       dense: dense,
                       showEditIcon: showEditIcon,
+                      showDiscardIcon: showDiscardIcon,
                     ),
                     SizedBox(height: dense ? 10 : 12),
                     _MetricStrip(
@@ -1311,6 +1481,7 @@ class _StatusCluster extends StatelessWidget {
   final Color lifeColor;
   final bool dense;
   final bool showEditIcon;
+  final bool showDiscardIcon;
 
   const _StatusCluster({
     required this.remainingLabel,
@@ -1322,6 +1493,7 @@ class _StatusCluster extends StatelessWidget {
     required this.dense,
     this.trailing,
     this.showEditIcon = false,
+    this.showDiscardIcon = false,
   });
 
   @override
@@ -1369,7 +1541,14 @@ class _StatusCluster extends StatelessWidget {
                           unitColor: remainingColor.withValues(alpha: 0.75),
                         ),
                       ),
-                      if (showEditIcon) ...[
+                      if (showDiscardIcon) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.delete_forever_outlined,
+                          size: dense ? 16 : 18,
+                          color: AppColors.warning,
+                        ),
+                      ] else if (showEditIcon) ...[
                         const SizedBox(width: 6),
                         Icon(
                           Icons.edit_outlined,
@@ -2442,5 +2621,496 @@ class _ManualLotSheetState extends ConsumerState<_ManualLotSheet> {
       default:
         return l10n.lotTypeAdjustment;
     }
+  }
+}
+
+class _DamagedLotLossesSheet extends ConsumerWidget {
+  final String lotUuid;
+
+  const _DamagedLotLossesSheet({required this.lotUuid});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final dateFormat = ref.watch(userProfileProvider).dateFormat;
+    final lossesStream =
+        ref.watch(inventoryRepositoryProvider).watchLossesForLot(lotUuid);
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: muted.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+            Text(
+              l10n.recordedDamagedLosses,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 12),
+            StreamBuilder<List<Transaction>>(
+              stream: lossesStream,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Text(
+                    l10n.errorOccurred(snapshot.error.toString()),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.payableColor,
+                    ),
+                  );
+                }
+                final losses = snapshot.data ?? const <Transaction>[];
+                if (losses.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      l10n.recordedDamagedLossesEmpty,
+                      style:
+                          theme.textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                  );
+                }
+                return ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * 0.45,
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: losses.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final tx = losses[index];
+                      final desc = tx.description?.trim();
+                      return OutlinedButton(
+                        onPressed: () {
+                          Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => TransactionDetailsDialog(
+                                transactionUuid: tx.uuid,
+                              ),
+                            ),
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: theme.colorScheme.onSurface,
+                          side: BorderSide(
+                            color:
+                                theme.dividerColor.withValues(alpha: 0.55),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          alignment: Alignment.centerLeft,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.receipt_long_outlined,
+                              color: AppColors.expenseColor,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    desc == null || desc.isEmpty
+                                        ? l10n.discardDamagedStockTitle
+                                        : desc,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    AppDateFormatter.formatDate(
+                                      tx.date,
+                                      pattern: dateFormat,
+                                    ),
+                                    style:
+                                        theme.textTheme.labelSmall?.copyWith(
+                                      color: muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              formatOrderAmount(ref, tx.amount),
+                              textDirection: TextDirection.ltr,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.expenseColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Consume damaged qty from a specific DAMAGED lot and book inventory loss.
+class _DiscardDamagedSheet extends ConsumerStatefulWidget {
+  final Product product;
+  final ProductBatche lot;
+
+  const _DiscardDamagedSheet({
+    required this.product,
+    required this.lot,
+  });
+
+  @override
+  ConsumerState<_DiscardDamagedSheet> createState() =>
+      _DiscardDamagedSheetState();
+}
+
+class _DiscardDamagedSheetState extends ConsumerState<_DiscardDamagedSheet> {
+  late final TextEditingController _qty;
+  late final TextEditingController _notes;
+  final double _seedQty = 0;
+  bool _saving = false;
+
+  double get _max => widget.lot.remainingQuantity;
+
+  @override
+  void initState() {
+    super.initState();
+    _qty = TextEditingController();
+    _notes = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _qty.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  double _parse() => double.tryParse(_qty.text.trim()) ?? 0;
+
+  bool get _dirty => (_parse() - _seedQty).abs() > 1e-9;
+
+  void _setQty(double next) {
+    final clamped = next.clamp(0, _max).toDouble();
+    _qty.text =
+        clamped <= 0 ? '' : AmountFormatter.formatQuantity(clamped);
+    setState(() {});
+  }
+
+  void _nudge(double delta) => _setQty(_parse() + delta);
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context)!;
+    final qty = _parse();
+    if (qty <= 1e-9) {
+      Navigator.pop(context, false);
+      return;
+    }
+    if (qty > _max + 1e-9) {
+      ToastUtils.showErrorToast(
+        context,
+        ref,
+        l10n.errorOccurred(l10n.discardDamagedQuantity),
+      );
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      await ref.read(inventoryRepositoryProvider).discardDamagedLot(
+            lotUuid: widget.lot.uuid,
+            quantity: qty,
+            notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+          );
+      if (!mounted) return;
+      ToastUtils.showSuccessToast(context, ref, l10n.discardDamagedSuccess);
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, l10n.errorOccurred(e.toString()));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final accent = AppColors.warning;
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final qty = _parse();
+    final available = _max > 1e-9;
+    final lossAmount = qty * widget.lot.effectiveCost;
+    final progress = l10n.discardDamagedQtyProgress(
+      AmountFormatter.formatQuantity(qty),
+      AmountFormatter.formatQuantity(_max),
+    );
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.discardDamagedStockTitle,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                widget.product.name,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: muted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.discardDamagedStockHint,
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: muted.withValues(alpha: 0.35)),
+                ),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        width: 3,
+                        decoration: BoxDecoration(
+                          color: muted.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: ReturnBatchLabels.damaged,
+                                          style: theme.textTheme.titleSmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            color: accent,
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text: '  ${l10n.damagedBatchLabel}',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            color: muted,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    progress,
+                                    textDirection: TextDirection.ltr,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: _dirty ? accent : muted,
+                                      fontWeight: _dirty
+                                          ? FontWeight.w800
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.surface
+                                    .withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: theme.dividerColor
+                                      .withValues(alpha: 0.4),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    onPressed: !available || qty <= 0
+                                        ? null
+                                        : () => _nudge(-1),
+                                    visualDensity: VisualDensity.compact,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 36,
+                                      minHeight: 40,
+                                    ),
+                                    icon: const Icon(Icons.remove, size: 18),
+                                  ),
+                                  SizedBox(
+                                    width: 56,
+                                    child: LtrNumberField(
+                                      controller: _qty,
+                                      enabled: available,
+                                      textAlign: TextAlign.center,
+                                      decoration: const InputDecoration(
+                                        isDense: true,
+                                        border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        filled: false,
+                                        contentPadding: EdgeInsets.symmetric(
+                                          vertical: 8,
+                                        ),
+                                        hintText: '0',
+                                      ),
+                                      onChanged: (_) {
+                                        final parsed = double.tryParse(
+                                          _qty.text.trim(),
+                                        );
+                                        if (parsed != null &&
+                                            parsed > _max + 1e-9) {
+                                          _setQty(_max);
+                                        } else {
+                                          setState(() {});
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                  IconButton(
+                                    onPressed:
+                                        !available || qty + 1e-9 >= _max
+                                            ? null
+                                            : () => _nudge(1),
+                                    visualDensity: VisualDensity.compact,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 36,
+                                      minHeight: 40,
+                                    ),
+                                    icon: const Icon(Icons.add, size: 18),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _notes,
+                maxLines: 2,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: l10n.discardDamagedNotes,
+                  filled: true,
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text(
+                    l10n.discardDamagedLossPreview,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: muted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    formatOrderAmount(ref, lossAmount),
+                    textDirection: TextDirection.ltr,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.expenseColor,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: _saving || !available || qty <= 1e-9 ? null : _save,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.delete_forever_outlined),
+                label: Text(l10n.discardDamagedStock),
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -3082,6 +3082,1795 @@ class OrdersCompanion extends UpdateCompanion<Order> {
   }
 }
 
+class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProductsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+      'uuid', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _categoryUuidMeta =
+      const VerificationMeta('categoryUuid');
+  @override
+  late final GeneratedColumn<String> categoryUuid = GeneratedColumn<String>(
+      'category_uuid', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES product_categories (uuid)'));
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 200),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _skuMeta = const VerificationMeta('sku');
+  @override
+  late final GeneratedColumn<String> sku = GeneratedColumn<String>(
+      'sku', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _descriptionMeta =
+      const VerificationMeta('description');
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+      'description', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+      'unit', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('Pcs'));
+  static const VerificationMeta _purchasePriceMeta =
+      const VerificationMeta('purchasePrice');
+  @override
+  late final GeneratedColumn<double> purchasePrice = GeneratedColumn<double>(
+      'purchase_price', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _retailPriceMeta =
+      const VerificationMeta('retailPrice');
+  @override
+  late final GeneratedColumn<double> retailPrice = GeneratedColumn<double>(
+      'retail_price', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _wholesalePriceMeta =
+      const VerificationMeta('wholesalePrice');
+  @override
+  late final GeneratedColumn<double> wholesalePrice = GeneratedColumn<double>(
+      'wholesale_price', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _stockQuantityMeta =
+      const VerificationMeta('stockQuantity');
+  @override
+  late final GeneratedColumn<double> stockQuantity = GeneratedColumn<double>(
+      'stock_quantity', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _minStockAlertMeta =
+      const VerificationMeta('minStockAlert');
+  @override
+  late final GeneratedColumn<double> minStockAlert = GeneratedColumn<double>(
+      'min_stock_alert', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _isServiceMeta =
+      const VerificationMeta('isService');
+  @override
+  late final GeneratedColumn<bool> isService = GeneratedColumn<bool>(
+      'is_service', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_service" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _isNotSyncedMeta =
+      const VerificationMeta('isNotSynced');
+  @override
+  late final GeneratedColumn<bool> isNotSynced = GeneratedColumn<bool>(
+      'is_not_synced', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("is_not_synced" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  @override
+  List<GeneratedColumn> get $columns => [
+        uuid,
+        categoryUuid,
+        name,
+        sku,
+        description,
+        unit,
+        purchasePrice,
+        retailPrice,
+        wholesalePrice,
+        stockQuantity,
+        minStockAlert,
+        isService,
+        createdAt,
+        updatedAt,
+        isDeleted,
+        isNotSynced
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'products';
+  @override
+  VerificationContext validateIntegrity(Insertable<Product> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+          _uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('category_uuid')) {
+      context.handle(
+          _categoryUuidMeta,
+          categoryUuid.isAcceptableOrUnknown(
+              data['category_uuid']!, _categoryUuidMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('sku')) {
+      context.handle(
+          _skuMeta, sku.isAcceptableOrUnknown(data['sku']!, _skuMeta));
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+          _descriptionMeta,
+          description.isAcceptableOrUnknown(
+              data['description']!, _descriptionMeta));
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+          _unitMeta, unit.isAcceptableOrUnknown(data['unit']!, _unitMeta));
+    }
+    if (data.containsKey('purchase_price')) {
+      context.handle(
+          _purchasePriceMeta,
+          purchasePrice.isAcceptableOrUnknown(
+              data['purchase_price']!, _purchasePriceMeta));
+    }
+    if (data.containsKey('retail_price')) {
+      context.handle(
+          _retailPriceMeta,
+          retailPrice.isAcceptableOrUnknown(
+              data['retail_price']!, _retailPriceMeta));
+    }
+    if (data.containsKey('wholesale_price')) {
+      context.handle(
+          _wholesalePriceMeta,
+          wholesalePrice.isAcceptableOrUnknown(
+              data['wholesale_price']!, _wholesalePriceMeta));
+    }
+    if (data.containsKey('stock_quantity')) {
+      context.handle(
+          _stockQuantityMeta,
+          stockQuantity.isAcceptableOrUnknown(
+              data['stock_quantity']!, _stockQuantityMeta));
+    }
+    if (data.containsKey('min_stock_alert')) {
+      context.handle(
+          _minStockAlertMeta,
+          minStockAlert.isAcceptableOrUnknown(
+              data['min_stock_alert']!, _minStockAlertMeta));
+    }
+    if (data.containsKey('is_service')) {
+      context.handle(_isServiceMeta,
+          isService.isAcceptableOrUnknown(data['is_service']!, _isServiceMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
+    if (data.containsKey('is_not_synced')) {
+      context.handle(
+          _isNotSyncedMeta,
+          isNotSynced.isAcceptableOrUnknown(
+              data['is_not_synced']!, _isNotSyncedMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uuid};
+  @override
+  Product map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Product(
+      uuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
+      categoryUuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}category_uuid']),
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      sku: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}sku']),
+      description: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}description']),
+      unit: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}unit'])!,
+      purchasePrice: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}purchase_price'])!,
+      retailPrice: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}retail_price'])!,
+      wholesalePrice: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}wholesale_price'])!,
+      stockQuantity: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}stock_quantity'])!,
+      minStockAlert: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}min_stock_alert']),
+      isService: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_service'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
+      isNotSynced: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_not_synced'])!,
+    );
+  }
+
+  @override
+  $ProductsTable createAlias(String alias) {
+    return $ProductsTable(attachedDatabase, alias);
+  }
+}
+
+class Product extends DataClass implements Insertable<Product> {
+  final String uuid;
+  final String? categoryUuid;
+  final String name;
+  final String? sku;
+  final String? description;
+  final String unit;
+  final double purchasePrice;
+  final double retailPrice;
+  final double wholesalePrice;
+  final double stockQuantity;
+  final double? minStockAlert;
+  final bool isService;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final bool isDeleted;
+  final bool isNotSynced;
+  const Product(
+      {required this.uuid,
+      this.categoryUuid,
+      required this.name,
+      this.sku,
+      this.description,
+      required this.unit,
+      required this.purchasePrice,
+      required this.retailPrice,
+      required this.wholesalePrice,
+      required this.stockQuantity,
+      this.minStockAlert,
+      required this.isService,
+      required this.createdAt,
+      required this.updatedAt,
+      required this.isDeleted,
+      required this.isNotSynced});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uuid'] = Variable<String>(uuid);
+    if (!nullToAbsent || categoryUuid != null) {
+      map['category_uuid'] = Variable<String>(categoryUuid);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || sku != null) {
+      map['sku'] = Variable<String>(sku);
+    }
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    map['unit'] = Variable<String>(unit);
+    map['purchase_price'] = Variable<double>(purchasePrice);
+    map['retail_price'] = Variable<double>(retailPrice);
+    map['wholesale_price'] = Variable<double>(wholesalePrice);
+    map['stock_quantity'] = Variable<double>(stockQuantity);
+    if (!nullToAbsent || minStockAlert != null) {
+      map['min_stock_alert'] = Variable<double>(minStockAlert);
+    }
+    map['is_service'] = Variable<bool>(isService);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['is_deleted'] = Variable<bool>(isDeleted);
+    map['is_not_synced'] = Variable<bool>(isNotSynced);
+    return map;
+  }
+
+  ProductsCompanion toCompanion(bool nullToAbsent) {
+    return ProductsCompanion(
+      uuid: Value(uuid),
+      categoryUuid: categoryUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryUuid),
+      name: Value(name),
+      sku: sku == null && nullToAbsent ? const Value.absent() : Value(sku),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      unit: Value(unit),
+      purchasePrice: Value(purchasePrice),
+      retailPrice: Value(retailPrice),
+      wholesalePrice: Value(wholesalePrice),
+      stockQuantity: Value(stockQuantity),
+      minStockAlert: minStockAlert == null && nullToAbsent
+          ? const Value.absent()
+          : Value(minStockAlert),
+      isService: Value(isService),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      isDeleted: Value(isDeleted),
+      isNotSynced: Value(isNotSynced),
+    );
+  }
+
+  factory Product.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Product(
+      uuid: serializer.fromJson<String>(json['uuid']),
+      categoryUuid: serializer.fromJson<String?>(json['categoryUuid']),
+      name: serializer.fromJson<String>(json['name']),
+      sku: serializer.fromJson<String?>(json['sku']),
+      description: serializer.fromJson<String?>(json['description']),
+      unit: serializer.fromJson<String>(json['unit']),
+      purchasePrice: serializer.fromJson<double>(json['purchasePrice']),
+      retailPrice: serializer.fromJson<double>(json['retailPrice']),
+      wholesalePrice: serializer.fromJson<double>(json['wholesalePrice']),
+      stockQuantity: serializer.fromJson<double>(json['stockQuantity']),
+      minStockAlert: serializer.fromJson<double?>(json['minStockAlert']),
+      isService: serializer.fromJson<bool>(json['isService']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
+      isNotSynced: serializer.fromJson<bool>(json['isNotSynced']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uuid': serializer.toJson<String>(uuid),
+      'categoryUuid': serializer.toJson<String?>(categoryUuid),
+      'name': serializer.toJson<String>(name),
+      'sku': serializer.toJson<String?>(sku),
+      'description': serializer.toJson<String?>(description),
+      'unit': serializer.toJson<String>(unit),
+      'purchasePrice': serializer.toJson<double>(purchasePrice),
+      'retailPrice': serializer.toJson<double>(retailPrice),
+      'wholesalePrice': serializer.toJson<double>(wholesalePrice),
+      'stockQuantity': serializer.toJson<double>(stockQuantity),
+      'minStockAlert': serializer.toJson<double?>(minStockAlert),
+      'isService': serializer.toJson<bool>(isService),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
+      'isNotSynced': serializer.toJson<bool>(isNotSynced),
+    };
+  }
+
+  Product copyWith(
+          {String? uuid,
+          Value<String?> categoryUuid = const Value.absent(),
+          String? name,
+          Value<String?> sku = const Value.absent(),
+          Value<String?> description = const Value.absent(),
+          String? unit,
+          double? purchasePrice,
+          double? retailPrice,
+          double? wholesalePrice,
+          double? stockQuantity,
+          Value<double?> minStockAlert = const Value.absent(),
+          bool? isService,
+          DateTime? createdAt,
+          DateTime? updatedAt,
+          bool? isDeleted,
+          bool? isNotSynced}) =>
+      Product(
+        uuid: uuid ?? this.uuid,
+        categoryUuid:
+            categoryUuid.present ? categoryUuid.value : this.categoryUuid,
+        name: name ?? this.name,
+        sku: sku.present ? sku.value : this.sku,
+        description: description.present ? description.value : this.description,
+        unit: unit ?? this.unit,
+        purchasePrice: purchasePrice ?? this.purchasePrice,
+        retailPrice: retailPrice ?? this.retailPrice,
+        wholesalePrice: wholesalePrice ?? this.wholesalePrice,
+        stockQuantity: stockQuantity ?? this.stockQuantity,
+        minStockAlert:
+            minStockAlert.present ? minStockAlert.value : this.minStockAlert,
+        isService: isService ?? this.isService,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        isDeleted: isDeleted ?? this.isDeleted,
+        isNotSynced: isNotSynced ?? this.isNotSynced,
+      );
+  Product copyWithCompanion(ProductsCompanion data) {
+    return Product(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      categoryUuid: data.categoryUuid.present
+          ? data.categoryUuid.value
+          : this.categoryUuid,
+      name: data.name.present ? data.name.value : this.name,
+      sku: data.sku.present ? data.sku.value : this.sku,
+      description:
+          data.description.present ? data.description.value : this.description,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      purchasePrice: data.purchasePrice.present
+          ? data.purchasePrice.value
+          : this.purchasePrice,
+      retailPrice:
+          data.retailPrice.present ? data.retailPrice.value : this.retailPrice,
+      wholesalePrice: data.wholesalePrice.present
+          ? data.wholesalePrice.value
+          : this.wholesalePrice,
+      stockQuantity: data.stockQuantity.present
+          ? data.stockQuantity.value
+          : this.stockQuantity,
+      minStockAlert: data.minStockAlert.present
+          ? data.minStockAlert.value
+          : this.minStockAlert,
+      isService: data.isService.present ? data.isService.value : this.isService,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
+      isNotSynced:
+          data.isNotSynced.present ? data.isNotSynced.value : this.isNotSynced,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Product(')
+          ..write('uuid: $uuid, ')
+          ..write('categoryUuid: $categoryUuid, ')
+          ..write('name: $name, ')
+          ..write('sku: $sku, ')
+          ..write('description: $description, ')
+          ..write('unit: $unit, ')
+          ..write('purchasePrice: $purchasePrice, ')
+          ..write('retailPrice: $retailPrice, ')
+          ..write('wholesalePrice: $wholesalePrice, ')
+          ..write('stockQuantity: $stockQuantity, ')
+          ..write('minStockAlert: $minStockAlert, ')
+          ..write('isService: $isService, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('isNotSynced: $isNotSynced')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      uuid,
+      categoryUuid,
+      name,
+      sku,
+      description,
+      unit,
+      purchasePrice,
+      retailPrice,
+      wholesalePrice,
+      stockQuantity,
+      minStockAlert,
+      isService,
+      createdAt,
+      updatedAt,
+      isDeleted,
+      isNotSynced);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Product &&
+          other.uuid == this.uuid &&
+          other.categoryUuid == this.categoryUuid &&
+          other.name == this.name &&
+          other.sku == this.sku &&
+          other.description == this.description &&
+          other.unit == this.unit &&
+          other.purchasePrice == this.purchasePrice &&
+          other.retailPrice == this.retailPrice &&
+          other.wholesalePrice == this.wholesalePrice &&
+          other.stockQuantity == this.stockQuantity &&
+          other.minStockAlert == this.minStockAlert &&
+          other.isService == this.isService &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.isDeleted == this.isDeleted &&
+          other.isNotSynced == this.isNotSynced);
+}
+
+class ProductsCompanion extends UpdateCompanion<Product> {
+  final Value<String> uuid;
+  final Value<String?> categoryUuid;
+  final Value<String> name;
+  final Value<String?> sku;
+  final Value<String?> description;
+  final Value<String> unit;
+  final Value<double> purchasePrice;
+  final Value<double> retailPrice;
+  final Value<double> wholesalePrice;
+  final Value<double> stockQuantity;
+  final Value<double?> minStockAlert;
+  final Value<bool> isService;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<bool> isDeleted;
+  final Value<bool> isNotSynced;
+  final Value<int> rowid;
+  const ProductsCompanion({
+    this.uuid = const Value.absent(),
+    this.categoryUuid = const Value.absent(),
+    this.name = const Value.absent(),
+    this.sku = const Value.absent(),
+    this.description = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.purchasePrice = const Value.absent(),
+    this.retailPrice = const Value.absent(),
+    this.wholesalePrice = const Value.absent(),
+    this.stockQuantity = const Value.absent(),
+    this.minStockAlert = const Value.absent(),
+    this.isService = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.isNotSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProductsCompanion.insert({
+    required String uuid,
+    this.categoryUuid = const Value.absent(),
+    required String name,
+    this.sku = const Value.absent(),
+    this.description = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.purchasePrice = const Value.absent(),
+    this.retailPrice = const Value.absent(),
+    this.wholesalePrice = const Value.absent(),
+    this.stockQuantity = const Value.absent(),
+    this.minStockAlert = const Value.absent(),
+    this.isService = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.isNotSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : uuid = Value(uuid),
+        name = Value(name);
+  static Insertable<Product> custom({
+    Expression<String>? uuid,
+    Expression<String>? categoryUuid,
+    Expression<String>? name,
+    Expression<String>? sku,
+    Expression<String>? description,
+    Expression<String>? unit,
+    Expression<double>? purchasePrice,
+    Expression<double>? retailPrice,
+    Expression<double>? wholesalePrice,
+    Expression<double>? stockQuantity,
+    Expression<double>? minStockAlert,
+    Expression<bool>? isService,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<bool>? isDeleted,
+    Expression<bool>? isNotSynced,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (categoryUuid != null) 'category_uuid': categoryUuid,
+      if (name != null) 'name': name,
+      if (sku != null) 'sku': sku,
+      if (description != null) 'description': description,
+      if (unit != null) 'unit': unit,
+      if (purchasePrice != null) 'purchase_price': purchasePrice,
+      if (retailPrice != null) 'retail_price': retailPrice,
+      if (wholesalePrice != null) 'wholesale_price': wholesalePrice,
+      if (stockQuantity != null) 'stock_quantity': stockQuantity,
+      if (minStockAlert != null) 'min_stock_alert': minStockAlert,
+      if (isService != null) 'is_service': isService,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (isDeleted != null) 'is_deleted': isDeleted,
+      if (isNotSynced != null) 'is_not_synced': isNotSynced,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProductsCompanion copyWith(
+      {Value<String>? uuid,
+      Value<String?>? categoryUuid,
+      Value<String>? name,
+      Value<String?>? sku,
+      Value<String?>? description,
+      Value<String>? unit,
+      Value<double>? purchasePrice,
+      Value<double>? retailPrice,
+      Value<double>? wholesalePrice,
+      Value<double>? stockQuantity,
+      Value<double?>? minStockAlert,
+      Value<bool>? isService,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<bool>? isDeleted,
+      Value<bool>? isNotSynced,
+      Value<int>? rowid}) {
+    return ProductsCompanion(
+      uuid: uuid ?? this.uuid,
+      categoryUuid: categoryUuid ?? this.categoryUuid,
+      name: name ?? this.name,
+      sku: sku ?? this.sku,
+      description: description ?? this.description,
+      unit: unit ?? this.unit,
+      purchasePrice: purchasePrice ?? this.purchasePrice,
+      retailPrice: retailPrice ?? this.retailPrice,
+      wholesalePrice: wholesalePrice ?? this.wholesalePrice,
+      stockQuantity: stockQuantity ?? this.stockQuantity,
+      minStockAlert: minStockAlert ?? this.minStockAlert,
+      isService: isService ?? this.isService,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      isDeleted: isDeleted ?? this.isDeleted,
+      isNotSynced: isNotSynced ?? this.isNotSynced,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (categoryUuid.present) {
+      map['category_uuid'] = Variable<String>(categoryUuid.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (sku.present) {
+      map['sku'] = Variable<String>(sku.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (purchasePrice.present) {
+      map['purchase_price'] = Variable<double>(purchasePrice.value);
+    }
+    if (retailPrice.present) {
+      map['retail_price'] = Variable<double>(retailPrice.value);
+    }
+    if (wholesalePrice.present) {
+      map['wholesale_price'] = Variable<double>(wholesalePrice.value);
+    }
+    if (stockQuantity.present) {
+      map['stock_quantity'] = Variable<double>(stockQuantity.value);
+    }
+    if (minStockAlert.present) {
+      map['min_stock_alert'] = Variable<double>(minStockAlert.value);
+    }
+    if (isService.present) {
+      map['is_service'] = Variable<bool>(isService.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
+    if (isNotSynced.present) {
+      map['is_not_synced'] = Variable<bool>(isNotSynced.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductsCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('categoryUuid: $categoryUuid, ')
+          ..write('name: $name, ')
+          ..write('sku: $sku, ')
+          ..write('description: $description, ')
+          ..write('unit: $unit, ')
+          ..write('purchasePrice: $purchasePrice, ')
+          ..write('retailPrice: $retailPrice, ')
+          ..write('wholesalePrice: $wholesalePrice, ')
+          ..write('stockQuantity: $stockQuantity, ')
+          ..write('minStockAlert: $minStockAlert, ')
+          ..write('isService: $isService, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('isNotSynced: $isNotSynced, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProductBatchesTable extends ProductBatches
+    with TableInfo<$ProductBatchesTable, ProductBatche> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProductBatchesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+      'uuid', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _productUuidMeta =
+      const VerificationMeta('productUuid');
+  @override
+  late final GeneratedColumn<String> productUuid = GeneratedColumn<String>(
+      'product_uuid', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES products (uuid)'));
+  static const VerificationMeta _batchLabelMeta =
+      const VerificationMeta('batchLabel');
+  @override
+  late final GeneratedColumn<String> batchLabel = GeneratedColumn<String>(
+      'batch_label', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 100),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _totalQuantityMeta =
+      const VerificationMeta('totalQuantity');
+  @override
+  late final GeneratedColumn<double> totalQuantity = GeneratedColumn<double>(
+      'total_quantity', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _consumedQuantityMeta =
+      const VerificationMeta('consumedQuantity');
+  @override
+  late final GeneratedColumn<double> consumedQuantity = GeneratedColumn<double>(
+      'consumed_quantity', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _effectiveCostMeta =
+      const VerificationMeta('effectiveCost');
+  @override
+  late final GeneratedColumn<double> effectiveCost = GeneratedColumn<double>(
+      'effective_cost', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _isManualMeta =
+      const VerificationMeta('isManual');
+  @override
+  late final GeneratedColumn<bool> isManual = GeneratedColumn<bool>(
+      'is_manual', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_manual" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _manualTypeMeta =
+      const VerificationMeta('manualType');
+  @override
+  late final GeneratedColumn<String> manualType = GeneratedColumn<String>(
+      'manual_type', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _shipmentLineUuidMeta =
+      const VerificationMeta('shipmentLineUuid');
+  @override
+  late final GeneratedColumn<String> shipmentLineUuid = GeneratedColumn<String>(
+      'shipment_line_uuid', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _orderItemUuidMeta =
+      const VerificationMeta('orderItemUuid');
+  @override
+  late final GeneratedColumn<String> orderItemUuid = GeneratedColumn<String>(
+      'order_item_uuid', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _sourceLotUuidMeta =
+      const VerificationMeta('sourceLotUuid');
+  @override
+  late final GeneratedColumn<String> sourceLotUuid = GeneratedColumn<String>(
+      'source_lot_uuid', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _retailPriceOverrideMeta =
+      const VerificationMeta('retailPriceOverride');
+  @override
+  late final GeneratedColumn<double> retailPriceOverride =
+      GeneratedColumn<double>('retail_price_override', aliasedName, true,
+          type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _wholesalePriceOverrideMeta =
+      const VerificationMeta('wholesalePriceOverride');
+  @override
+  late final GeneratedColumn<double> wholesalePriceOverride =
+      GeneratedColumn<double>('wholesale_price_override', aliasedName, true,
+          type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _manufactureDateMeta =
+      const VerificationMeta('manufactureDate');
+  @override
+  late final GeneratedColumn<DateTime> manufactureDate =
+      GeneratedColumn<DateTime>('manufacture_date', aliasedName, true,
+          type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _expiryDateMeta =
+      const VerificationMeta('expiryDate');
+  @override
+  late final GeneratedColumn<DateTime> expiryDate = GeneratedColumn<DateTime>(
+      'expiry_date', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _descriptionMeta =
+      const VerificationMeta('description');
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+      'description', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _isNotSyncedMeta =
+      const VerificationMeta('isNotSynced');
+  @override
+  late final GeneratedColumn<bool> isNotSynced = GeneratedColumn<bool>(
+      'is_not_synced', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("is_not_synced" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  @override
+  List<GeneratedColumn> get $columns => [
+        uuid,
+        productUuid,
+        batchLabel,
+        totalQuantity,
+        consumedQuantity,
+        effectiveCost,
+        isManual,
+        manualType,
+        shipmentLineUuid,
+        orderItemUuid,
+        sourceLotUuid,
+        retailPriceOverride,
+        wholesalePriceOverride,
+        manufactureDate,
+        expiryDate,
+        description,
+        createdAt,
+        updatedAt,
+        isDeleted,
+        isNotSynced
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'product_batches';
+  @override
+  VerificationContext validateIntegrity(Insertable<ProductBatche> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+          _uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('product_uuid')) {
+      context.handle(
+          _productUuidMeta,
+          productUuid.isAcceptableOrUnknown(
+              data['product_uuid']!, _productUuidMeta));
+    } else if (isInserting) {
+      context.missing(_productUuidMeta);
+    }
+    if (data.containsKey('batch_label')) {
+      context.handle(
+          _batchLabelMeta,
+          batchLabel.isAcceptableOrUnknown(
+              data['batch_label']!, _batchLabelMeta));
+    } else if (isInserting) {
+      context.missing(_batchLabelMeta);
+    }
+    if (data.containsKey('total_quantity')) {
+      context.handle(
+          _totalQuantityMeta,
+          totalQuantity.isAcceptableOrUnknown(
+              data['total_quantity']!, _totalQuantityMeta));
+    }
+    if (data.containsKey('consumed_quantity')) {
+      context.handle(
+          _consumedQuantityMeta,
+          consumedQuantity.isAcceptableOrUnknown(
+              data['consumed_quantity']!, _consumedQuantityMeta));
+    }
+    if (data.containsKey('effective_cost')) {
+      context.handle(
+          _effectiveCostMeta,
+          effectiveCost.isAcceptableOrUnknown(
+              data['effective_cost']!, _effectiveCostMeta));
+    }
+    if (data.containsKey('is_manual')) {
+      context.handle(_isManualMeta,
+          isManual.isAcceptableOrUnknown(data['is_manual']!, _isManualMeta));
+    }
+    if (data.containsKey('manual_type')) {
+      context.handle(
+          _manualTypeMeta,
+          manualType.isAcceptableOrUnknown(
+              data['manual_type']!, _manualTypeMeta));
+    }
+    if (data.containsKey('shipment_line_uuid')) {
+      context.handle(
+          _shipmentLineUuidMeta,
+          shipmentLineUuid.isAcceptableOrUnknown(
+              data['shipment_line_uuid']!, _shipmentLineUuidMeta));
+    }
+    if (data.containsKey('order_item_uuid')) {
+      context.handle(
+          _orderItemUuidMeta,
+          orderItemUuid.isAcceptableOrUnknown(
+              data['order_item_uuid']!, _orderItemUuidMeta));
+    }
+    if (data.containsKey('source_lot_uuid')) {
+      context.handle(
+          _sourceLotUuidMeta,
+          sourceLotUuid.isAcceptableOrUnknown(
+              data['source_lot_uuid']!, _sourceLotUuidMeta));
+    }
+    if (data.containsKey('retail_price_override')) {
+      context.handle(
+          _retailPriceOverrideMeta,
+          retailPriceOverride.isAcceptableOrUnknown(
+              data['retail_price_override']!, _retailPriceOverrideMeta));
+    }
+    if (data.containsKey('wholesale_price_override')) {
+      context.handle(
+          _wholesalePriceOverrideMeta,
+          wholesalePriceOverride.isAcceptableOrUnknown(
+              data['wholesale_price_override']!, _wholesalePriceOverrideMeta));
+    }
+    if (data.containsKey('manufacture_date')) {
+      context.handle(
+          _manufactureDateMeta,
+          manufactureDate.isAcceptableOrUnknown(
+              data['manufacture_date']!, _manufactureDateMeta));
+    }
+    if (data.containsKey('expiry_date')) {
+      context.handle(
+          _expiryDateMeta,
+          expiryDate.isAcceptableOrUnknown(
+              data['expiry_date']!, _expiryDateMeta));
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+          _descriptionMeta,
+          description.isAcceptableOrUnknown(
+              data['description']!, _descriptionMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
+    if (data.containsKey('is_not_synced')) {
+      context.handle(
+          _isNotSyncedMeta,
+          isNotSynced.isAcceptableOrUnknown(
+              data['is_not_synced']!, _isNotSyncedMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uuid};
+  @override
+  ProductBatche map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProductBatche(
+      uuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
+      productUuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}product_uuid'])!,
+      batchLabel: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}batch_label'])!,
+      totalQuantity: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}total_quantity'])!,
+      consumedQuantity: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}consumed_quantity'])!,
+      effectiveCost: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}effective_cost'])!,
+      isManual: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_manual'])!,
+      manualType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}manual_type']),
+      shipmentLineUuid: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}shipment_line_uuid']),
+      orderItemUuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}order_item_uuid']),
+      sourceLotUuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}source_lot_uuid']),
+      retailPriceOverride: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}retail_price_override']),
+      wholesalePriceOverride: attachedDatabase.typeMapping.read(
+          DriftSqlType.double,
+          data['${effectivePrefix}wholesale_price_override']),
+      manufactureDate: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}manufacture_date']),
+      expiryDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}expiry_date']),
+      description: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}description']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
+      isNotSynced: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_not_synced'])!,
+    );
+  }
+
+  @override
+  $ProductBatchesTable createAlias(String alias) {
+    return $ProductBatchesTable(attachedDatabase, alias);
+  }
+}
+
+class ProductBatche extends DataClass implements Insertable<ProductBatche> {
+  final String uuid;
+  final String productUuid;
+  final String batchLabel;
+
+  /// Qty received into this lot (purchase / opening / production / adjustment).
+  final double totalQuantity;
+
+  /// Qty consumed from this lot (sales, purchase returns, write-offs).
+  final double consumedQuantity;
+
+  /// Per-unit cost stamped at receive (or manual create); immutable for purchase lots.
+  final double effectiveCost;
+  final bool isManual;
+
+  /// When [isManual]: OPENING | PRODUCTION | ADJUSTMENT. Null for purchase lots.
+  final String? manualType;
+
+  /// Purchase lot → [GoodsReceiptLines.uuid]. Null when [isManual].
+  /// Plain text to avoid circular FK with receipt lines / order items.
+  final String? shipmentLineUuid;
+
+  /// PO line this lot fulfilled (purchase). Null for manual.
+  final String? orderItemUuid;
+
+  /// Set when a manual cost-split creates this lot from another.
+  final String? sourceLotUuid;
+  final double? retailPriceOverride;
+  final double? wholesalePriceOverride;
+  final DateTime? manufactureDate;
+  final DateTime? expiryDate;
+
+  /// Optional free-text note shown on lot cards when set.
+  final String? description;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final bool isDeleted;
+  final bool isNotSynced;
+  const ProductBatche(
+      {required this.uuid,
+      required this.productUuid,
+      required this.batchLabel,
+      required this.totalQuantity,
+      required this.consumedQuantity,
+      required this.effectiveCost,
+      required this.isManual,
+      this.manualType,
+      this.shipmentLineUuid,
+      this.orderItemUuid,
+      this.sourceLotUuid,
+      this.retailPriceOverride,
+      this.wholesalePriceOverride,
+      this.manufactureDate,
+      this.expiryDate,
+      this.description,
+      required this.createdAt,
+      required this.updatedAt,
+      required this.isDeleted,
+      required this.isNotSynced});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uuid'] = Variable<String>(uuid);
+    map['product_uuid'] = Variable<String>(productUuid);
+    map['batch_label'] = Variable<String>(batchLabel);
+    map['total_quantity'] = Variable<double>(totalQuantity);
+    map['consumed_quantity'] = Variable<double>(consumedQuantity);
+    map['effective_cost'] = Variable<double>(effectiveCost);
+    map['is_manual'] = Variable<bool>(isManual);
+    if (!nullToAbsent || manualType != null) {
+      map['manual_type'] = Variable<String>(manualType);
+    }
+    if (!nullToAbsent || shipmentLineUuid != null) {
+      map['shipment_line_uuid'] = Variable<String>(shipmentLineUuid);
+    }
+    if (!nullToAbsent || orderItemUuid != null) {
+      map['order_item_uuid'] = Variable<String>(orderItemUuid);
+    }
+    if (!nullToAbsent || sourceLotUuid != null) {
+      map['source_lot_uuid'] = Variable<String>(sourceLotUuid);
+    }
+    if (!nullToAbsent || retailPriceOverride != null) {
+      map['retail_price_override'] = Variable<double>(retailPriceOverride);
+    }
+    if (!nullToAbsent || wholesalePriceOverride != null) {
+      map['wholesale_price_override'] =
+          Variable<double>(wholesalePriceOverride);
+    }
+    if (!nullToAbsent || manufactureDate != null) {
+      map['manufacture_date'] = Variable<DateTime>(manufactureDate);
+    }
+    if (!nullToAbsent || expiryDate != null) {
+      map['expiry_date'] = Variable<DateTime>(expiryDate);
+    }
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['is_deleted'] = Variable<bool>(isDeleted);
+    map['is_not_synced'] = Variable<bool>(isNotSynced);
+    return map;
+  }
+
+  ProductBatchesCompanion toCompanion(bool nullToAbsent) {
+    return ProductBatchesCompanion(
+      uuid: Value(uuid),
+      productUuid: Value(productUuid),
+      batchLabel: Value(batchLabel),
+      totalQuantity: Value(totalQuantity),
+      consumedQuantity: Value(consumedQuantity),
+      effectiveCost: Value(effectiveCost),
+      isManual: Value(isManual),
+      manualType: manualType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(manualType),
+      shipmentLineUuid: shipmentLineUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shipmentLineUuid),
+      orderItemUuid: orderItemUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(orderItemUuid),
+      sourceLotUuid: sourceLotUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceLotUuid),
+      retailPriceOverride: retailPriceOverride == null && nullToAbsent
+          ? const Value.absent()
+          : Value(retailPriceOverride),
+      wholesalePriceOverride: wholesalePriceOverride == null && nullToAbsent
+          ? const Value.absent()
+          : Value(wholesalePriceOverride),
+      manufactureDate: manufactureDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(manufactureDate),
+      expiryDate: expiryDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiryDate),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      isDeleted: Value(isDeleted),
+      isNotSynced: Value(isNotSynced),
+    );
+  }
+
+  factory ProductBatche.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProductBatche(
+      uuid: serializer.fromJson<String>(json['uuid']),
+      productUuid: serializer.fromJson<String>(json['productUuid']),
+      batchLabel: serializer.fromJson<String>(json['batchLabel']),
+      totalQuantity: serializer.fromJson<double>(json['totalQuantity']),
+      consumedQuantity: serializer.fromJson<double>(json['consumedQuantity']),
+      effectiveCost: serializer.fromJson<double>(json['effectiveCost']),
+      isManual: serializer.fromJson<bool>(json['isManual']),
+      manualType: serializer.fromJson<String?>(json['manualType']),
+      shipmentLineUuid: serializer.fromJson<String?>(json['shipmentLineUuid']),
+      orderItemUuid: serializer.fromJson<String?>(json['orderItemUuid']),
+      sourceLotUuid: serializer.fromJson<String?>(json['sourceLotUuid']),
+      retailPriceOverride:
+          serializer.fromJson<double?>(json['retailPriceOverride']),
+      wholesalePriceOverride:
+          serializer.fromJson<double?>(json['wholesalePriceOverride']),
+      manufactureDate: serializer.fromJson<DateTime?>(json['manufactureDate']),
+      expiryDate: serializer.fromJson<DateTime?>(json['expiryDate']),
+      description: serializer.fromJson<String?>(json['description']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
+      isNotSynced: serializer.fromJson<bool>(json['isNotSynced']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uuid': serializer.toJson<String>(uuid),
+      'productUuid': serializer.toJson<String>(productUuid),
+      'batchLabel': serializer.toJson<String>(batchLabel),
+      'totalQuantity': serializer.toJson<double>(totalQuantity),
+      'consumedQuantity': serializer.toJson<double>(consumedQuantity),
+      'effectiveCost': serializer.toJson<double>(effectiveCost),
+      'isManual': serializer.toJson<bool>(isManual),
+      'manualType': serializer.toJson<String?>(manualType),
+      'shipmentLineUuid': serializer.toJson<String?>(shipmentLineUuid),
+      'orderItemUuid': serializer.toJson<String?>(orderItemUuid),
+      'sourceLotUuid': serializer.toJson<String?>(sourceLotUuid),
+      'retailPriceOverride': serializer.toJson<double?>(retailPriceOverride),
+      'wholesalePriceOverride':
+          serializer.toJson<double?>(wholesalePriceOverride),
+      'manufactureDate': serializer.toJson<DateTime?>(manufactureDate),
+      'expiryDate': serializer.toJson<DateTime?>(expiryDate),
+      'description': serializer.toJson<String?>(description),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
+      'isNotSynced': serializer.toJson<bool>(isNotSynced),
+    };
+  }
+
+  ProductBatche copyWith(
+          {String? uuid,
+          String? productUuid,
+          String? batchLabel,
+          double? totalQuantity,
+          double? consumedQuantity,
+          double? effectiveCost,
+          bool? isManual,
+          Value<String?> manualType = const Value.absent(),
+          Value<String?> shipmentLineUuid = const Value.absent(),
+          Value<String?> orderItemUuid = const Value.absent(),
+          Value<String?> sourceLotUuid = const Value.absent(),
+          Value<double?> retailPriceOverride = const Value.absent(),
+          Value<double?> wholesalePriceOverride = const Value.absent(),
+          Value<DateTime?> manufactureDate = const Value.absent(),
+          Value<DateTime?> expiryDate = const Value.absent(),
+          Value<String?> description = const Value.absent(),
+          DateTime? createdAt,
+          DateTime? updatedAt,
+          bool? isDeleted,
+          bool? isNotSynced}) =>
+      ProductBatche(
+        uuid: uuid ?? this.uuid,
+        productUuid: productUuid ?? this.productUuid,
+        batchLabel: batchLabel ?? this.batchLabel,
+        totalQuantity: totalQuantity ?? this.totalQuantity,
+        consumedQuantity: consumedQuantity ?? this.consumedQuantity,
+        effectiveCost: effectiveCost ?? this.effectiveCost,
+        isManual: isManual ?? this.isManual,
+        manualType: manualType.present ? manualType.value : this.manualType,
+        shipmentLineUuid: shipmentLineUuid.present
+            ? shipmentLineUuid.value
+            : this.shipmentLineUuid,
+        orderItemUuid:
+            orderItemUuid.present ? orderItemUuid.value : this.orderItemUuid,
+        sourceLotUuid:
+            sourceLotUuid.present ? sourceLotUuid.value : this.sourceLotUuid,
+        retailPriceOverride: retailPriceOverride.present
+            ? retailPriceOverride.value
+            : this.retailPriceOverride,
+        wholesalePriceOverride: wholesalePriceOverride.present
+            ? wholesalePriceOverride.value
+            : this.wholesalePriceOverride,
+        manufactureDate: manufactureDate.present
+            ? manufactureDate.value
+            : this.manufactureDate,
+        expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
+        description: description.present ? description.value : this.description,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        isDeleted: isDeleted ?? this.isDeleted,
+        isNotSynced: isNotSynced ?? this.isNotSynced,
+      );
+  ProductBatche copyWithCompanion(ProductBatchesCompanion data) {
+    return ProductBatche(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      productUuid:
+          data.productUuid.present ? data.productUuid.value : this.productUuid,
+      batchLabel:
+          data.batchLabel.present ? data.batchLabel.value : this.batchLabel,
+      totalQuantity: data.totalQuantity.present
+          ? data.totalQuantity.value
+          : this.totalQuantity,
+      consumedQuantity: data.consumedQuantity.present
+          ? data.consumedQuantity.value
+          : this.consumedQuantity,
+      effectiveCost: data.effectiveCost.present
+          ? data.effectiveCost.value
+          : this.effectiveCost,
+      isManual: data.isManual.present ? data.isManual.value : this.isManual,
+      manualType:
+          data.manualType.present ? data.manualType.value : this.manualType,
+      shipmentLineUuid: data.shipmentLineUuid.present
+          ? data.shipmentLineUuid.value
+          : this.shipmentLineUuid,
+      orderItemUuid: data.orderItemUuid.present
+          ? data.orderItemUuid.value
+          : this.orderItemUuid,
+      sourceLotUuid: data.sourceLotUuid.present
+          ? data.sourceLotUuid.value
+          : this.sourceLotUuid,
+      retailPriceOverride: data.retailPriceOverride.present
+          ? data.retailPriceOverride.value
+          : this.retailPriceOverride,
+      wholesalePriceOverride: data.wholesalePriceOverride.present
+          ? data.wholesalePriceOverride.value
+          : this.wholesalePriceOverride,
+      manufactureDate: data.manufactureDate.present
+          ? data.manufactureDate.value
+          : this.manufactureDate,
+      expiryDate:
+          data.expiryDate.present ? data.expiryDate.value : this.expiryDate,
+      description:
+          data.description.present ? data.description.value : this.description,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
+      isNotSynced:
+          data.isNotSynced.present ? data.isNotSynced.value : this.isNotSynced,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductBatche(')
+          ..write('uuid: $uuid, ')
+          ..write('productUuid: $productUuid, ')
+          ..write('batchLabel: $batchLabel, ')
+          ..write('totalQuantity: $totalQuantity, ')
+          ..write('consumedQuantity: $consumedQuantity, ')
+          ..write('effectiveCost: $effectiveCost, ')
+          ..write('isManual: $isManual, ')
+          ..write('manualType: $manualType, ')
+          ..write('shipmentLineUuid: $shipmentLineUuid, ')
+          ..write('orderItemUuid: $orderItemUuid, ')
+          ..write('sourceLotUuid: $sourceLotUuid, ')
+          ..write('retailPriceOverride: $retailPriceOverride, ')
+          ..write('wholesalePriceOverride: $wholesalePriceOverride, ')
+          ..write('manufactureDate: $manufactureDate, ')
+          ..write('expiryDate: $expiryDate, ')
+          ..write('description: $description, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('isNotSynced: $isNotSynced')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      uuid,
+      productUuid,
+      batchLabel,
+      totalQuantity,
+      consumedQuantity,
+      effectiveCost,
+      isManual,
+      manualType,
+      shipmentLineUuid,
+      orderItemUuid,
+      sourceLotUuid,
+      retailPriceOverride,
+      wholesalePriceOverride,
+      manufactureDate,
+      expiryDate,
+      description,
+      createdAt,
+      updatedAt,
+      isDeleted,
+      isNotSynced);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProductBatche &&
+          other.uuid == this.uuid &&
+          other.productUuid == this.productUuid &&
+          other.batchLabel == this.batchLabel &&
+          other.totalQuantity == this.totalQuantity &&
+          other.consumedQuantity == this.consumedQuantity &&
+          other.effectiveCost == this.effectiveCost &&
+          other.isManual == this.isManual &&
+          other.manualType == this.manualType &&
+          other.shipmentLineUuid == this.shipmentLineUuid &&
+          other.orderItemUuid == this.orderItemUuid &&
+          other.sourceLotUuid == this.sourceLotUuid &&
+          other.retailPriceOverride == this.retailPriceOverride &&
+          other.wholesalePriceOverride == this.wholesalePriceOverride &&
+          other.manufactureDate == this.manufactureDate &&
+          other.expiryDate == this.expiryDate &&
+          other.description == this.description &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.isDeleted == this.isDeleted &&
+          other.isNotSynced == this.isNotSynced);
+}
+
+class ProductBatchesCompanion extends UpdateCompanion<ProductBatche> {
+  final Value<String> uuid;
+  final Value<String> productUuid;
+  final Value<String> batchLabel;
+  final Value<double> totalQuantity;
+  final Value<double> consumedQuantity;
+  final Value<double> effectiveCost;
+  final Value<bool> isManual;
+  final Value<String?> manualType;
+  final Value<String?> shipmentLineUuid;
+  final Value<String?> orderItemUuid;
+  final Value<String?> sourceLotUuid;
+  final Value<double?> retailPriceOverride;
+  final Value<double?> wholesalePriceOverride;
+  final Value<DateTime?> manufactureDate;
+  final Value<DateTime?> expiryDate;
+  final Value<String?> description;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<bool> isDeleted;
+  final Value<bool> isNotSynced;
+  final Value<int> rowid;
+  const ProductBatchesCompanion({
+    this.uuid = const Value.absent(),
+    this.productUuid = const Value.absent(),
+    this.batchLabel = const Value.absent(),
+    this.totalQuantity = const Value.absent(),
+    this.consumedQuantity = const Value.absent(),
+    this.effectiveCost = const Value.absent(),
+    this.isManual = const Value.absent(),
+    this.manualType = const Value.absent(),
+    this.shipmentLineUuid = const Value.absent(),
+    this.orderItemUuid = const Value.absent(),
+    this.sourceLotUuid = const Value.absent(),
+    this.retailPriceOverride = const Value.absent(),
+    this.wholesalePriceOverride = const Value.absent(),
+    this.manufactureDate = const Value.absent(),
+    this.expiryDate = const Value.absent(),
+    this.description = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.isNotSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProductBatchesCompanion.insert({
+    required String uuid,
+    required String productUuid,
+    required String batchLabel,
+    this.totalQuantity = const Value.absent(),
+    this.consumedQuantity = const Value.absent(),
+    this.effectiveCost = const Value.absent(),
+    this.isManual = const Value.absent(),
+    this.manualType = const Value.absent(),
+    this.shipmentLineUuid = const Value.absent(),
+    this.orderItemUuid = const Value.absent(),
+    this.sourceLotUuid = const Value.absent(),
+    this.retailPriceOverride = const Value.absent(),
+    this.wholesalePriceOverride = const Value.absent(),
+    this.manufactureDate = const Value.absent(),
+    this.expiryDate = const Value.absent(),
+    this.description = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.isNotSynced = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : uuid = Value(uuid),
+        productUuid = Value(productUuid),
+        batchLabel = Value(batchLabel);
+  static Insertable<ProductBatche> custom({
+    Expression<String>? uuid,
+    Expression<String>? productUuid,
+    Expression<String>? batchLabel,
+    Expression<double>? totalQuantity,
+    Expression<double>? consumedQuantity,
+    Expression<double>? effectiveCost,
+    Expression<bool>? isManual,
+    Expression<String>? manualType,
+    Expression<String>? shipmentLineUuid,
+    Expression<String>? orderItemUuid,
+    Expression<String>? sourceLotUuid,
+    Expression<double>? retailPriceOverride,
+    Expression<double>? wholesalePriceOverride,
+    Expression<DateTime>? manufactureDate,
+    Expression<DateTime>? expiryDate,
+    Expression<String>? description,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<bool>? isDeleted,
+    Expression<bool>? isNotSynced,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (productUuid != null) 'product_uuid': productUuid,
+      if (batchLabel != null) 'batch_label': batchLabel,
+      if (totalQuantity != null) 'total_quantity': totalQuantity,
+      if (consumedQuantity != null) 'consumed_quantity': consumedQuantity,
+      if (effectiveCost != null) 'effective_cost': effectiveCost,
+      if (isManual != null) 'is_manual': isManual,
+      if (manualType != null) 'manual_type': manualType,
+      if (shipmentLineUuid != null) 'shipment_line_uuid': shipmentLineUuid,
+      if (orderItemUuid != null) 'order_item_uuid': orderItemUuid,
+      if (sourceLotUuid != null) 'source_lot_uuid': sourceLotUuid,
+      if (retailPriceOverride != null)
+        'retail_price_override': retailPriceOverride,
+      if (wholesalePriceOverride != null)
+        'wholesale_price_override': wholesalePriceOverride,
+      if (manufactureDate != null) 'manufacture_date': manufactureDate,
+      if (expiryDate != null) 'expiry_date': expiryDate,
+      if (description != null) 'description': description,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (isDeleted != null) 'is_deleted': isDeleted,
+      if (isNotSynced != null) 'is_not_synced': isNotSynced,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProductBatchesCompanion copyWith(
+      {Value<String>? uuid,
+      Value<String>? productUuid,
+      Value<String>? batchLabel,
+      Value<double>? totalQuantity,
+      Value<double>? consumedQuantity,
+      Value<double>? effectiveCost,
+      Value<bool>? isManual,
+      Value<String?>? manualType,
+      Value<String?>? shipmentLineUuid,
+      Value<String?>? orderItemUuid,
+      Value<String?>? sourceLotUuid,
+      Value<double?>? retailPriceOverride,
+      Value<double?>? wholesalePriceOverride,
+      Value<DateTime?>? manufactureDate,
+      Value<DateTime?>? expiryDate,
+      Value<String?>? description,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<bool>? isDeleted,
+      Value<bool>? isNotSynced,
+      Value<int>? rowid}) {
+    return ProductBatchesCompanion(
+      uuid: uuid ?? this.uuid,
+      productUuid: productUuid ?? this.productUuid,
+      batchLabel: batchLabel ?? this.batchLabel,
+      totalQuantity: totalQuantity ?? this.totalQuantity,
+      consumedQuantity: consumedQuantity ?? this.consumedQuantity,
+      effectiveCost: effectiveCost ?? this.effectiveCost,
+      isManual: isManual ?? this.isManual,
+      manualType: manualType ?? this.manualType,
+      shipmentLineUuid: shipmentLineUuid ?? this.shipmentLineUuid,
+      orderItemUuid: orderItemUuid ?? this.orderItemUuid,
+      sourceLotUuid: sourceLotUuid ?? this.sourceLotUuid,
+      retailPriceOverride: retailPriceOverride ?? this.retailPriceOverride,
+      wholesalePriceOverride:
+          wholesalePriceOverride ?? this.wholesalePriceOverride,
+      manufactureDate: manufactureDate ?? this.manufactureDate,
+      expiryDate: expiryDate ?? this.expiryDate,
+      description: description ?? this.description,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      isDeleted: isDeleted ?? this.isDeleted,
+      isNotSynced: isNotSynced ?? this.isNotSynced,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (productUuid.present) {
+      map['product_uuid'] = Variable<String>(productUuid.value);
+    }
+    if (batchLabel.present) {
+      map['batch_label'] = Variable<String>(batchLabel.value);
+    }
+    if (totalQuantity.present) {
+      map['total_quantity'] = Variable<double>(totalQuantity.value);
+    }
+    if (consumedQuantity.present) {
+      map['consumed_quantity'] = Variable<double>(consumedQuantity.value);
+    }
+    if (effectiveCost.present) {
+      map['effective_cost'] = Variable<double>(effectiveCost.value);
+    }
+    if (isManual.present) {
+      map['is_manual'] = Variable<bool>(isManual.value);
+    }
+    if (manualType.present) {
+      map['manual_type'] = Variable<String>(manualType.value);
+    }
+    if (shipmentLineUuid.present) {
+      map['shipment_line_uuid'] = Variable<String>(shipmentLineUuid.value);
+    }
+    if (orderItemUuid.present) {
+      map['order_item_uuid'] = Variable<String>(orderItemUuid.value);
+    }
+    if (sourceLotUuid.present) {
+      map['source_lot_uuid'] = Variable<String>(sourceLotUuid.value);
+    }
+    if (retailPriceOverride.present) {
+      map['retail_price_override'] =
+          Variable<double>(retailPriceOverride.value);
+    }
+    if (wholesalePriceOverride.present) {
+      map['wholesale_price_override'] =
+          Variable<double>(wholesalePriceOverride.value);
+    }
+    if (manufactureDate.present) {
+      map['manufacture_date'] = Variable<DateTime>(manufactureDate.value);
+    }
+    if (expiryDate.present) {
+      map['expiry_date'] = Variable<DateTime>(expiryDate.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
+    if (isNotSynced.present) {
+      map['is_not_synced'] = Variable<bool>(isNotSynced.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductBatchesCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('productUuid: $productUuid, ')
+          ..write('batchLabel: $batchLabel, ')
+          ..write('totalQuantity: $totalQuantity, ')
+          ..write('consumedQuantity: $consumedQuantity, ')
+          ..write('effectiveCost: $effectiveCost, ')
+          ..write('isManual: $isManual, ')
+          ..write('manualType: $manualType, ')
+          ..write('shipmentLineUuid: $shipmentLineUuid, ')
+          ..write('orderItemUuid: $orderItemUuid, ')
+          ..write('sourceLotUuid: $sourceLotUuid, ')
+          ..write('retailPriceOverride: $retailPriceOverride, ')
+          ..write('wholesalePriceOverride: $wholesalePriceOverride, ')
+          ..write('manufactureDate: $manufactureDate, ')
+          ..write('expiryDate: $expiryDate, ')
+          ..write('description: $description, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('isNotSynced: $isNotSynced, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TransactionsTable extends Transactions
     with TableInfo<$TransactionsTable, Transaction> {
   @override
@@ -3209,6 +4998,15 @@ class $TransactionsTable extends Transactions
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'CHECK ("is_order_cost" IN (0, 1))'),
       defaultValue: const Constant(false));
+  static const VerificationMeta _lotUuidMeta =
+      const VerificationMeta('lotUuid');
+  @override
+  late final GeneratedColumn<String> lotUuid = GeneratedColumn<String>(
+      'lot_uuid', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES product_batches (uuid)'));
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -3264,6 +5062,7 @@ class $TransactionsTable extends Transactions
         isAutoGenerated,
         isScheduled,
         isOrderCost,
+        lotUuid,
         createdAt,
         updatedAt,
         isDeleted,
@@ -3379,6 +5178,10 @@ class $TransactionsTable extends Transactions
           isOrderCost.isAcceptableOrUnknown(
               data['is_order_cost']!, _isOrderCostMeta));
     }
+    if (data.containsKey('lot_uuid')) {
+      context.handle(_lotUuidMeta,
+          lotUuid.isAcceptableOrUnknown(data['lot_uuid']!, _lotUuidMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -3441,6 +5244,8 @@ class $TransactionsTable extends Transactions
           .read(DriftSqlType.bool, data['${effectivePrefix}is_scheduled'])!,
       isOrderCost: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_order_cost'])!,
+      lotUuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}lot_uuid']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -3478,6 +5283,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
 
   /// True when this is an order-linked operating cost (not a customer/supplier payment).
   final bool isOrderCost;
+
+  /// Inventory lot this expense consumed (e.g. damaged discard write-off).
+  final String? lotUuid;
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isDeleted;
@@ -3500,6 +5308,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       required this.isAutoGenerated,
       required this.isScheduled,
       required this.isOrderCost,
+      this.lotUuid,
       required this.createdAt,
       required this.updatedAt,
       required this.isDeleted,
@@ -3542,6 +5351,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     map['is_auto_generated'] = Variable<bool>(isAutoGenerated);
     map['is_scheduled'] = Variable<bool>(isScheduled);
     map['is_order_cost'] = Variable<bool>(isOrderCost);
+    if (!nullToAbsent || lotUuid != null) {
+      map['lot_uuid'] = Variable<String>(lotUuid);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     map['is_deleted'] = Variable<bool>(isDeleted);
@@ -3586,6 +5398,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       isAutoGenerated: Value(isAutoGenerated),
       isScheduled: Value(isScheduled),
       isOrderCost: Value(isOrderCost),
+      lotUuid: lotUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lotUuid),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       isDeleted: Value(isDeleted),
@@ -3616,6 +5431,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       isAutoGenerated: serializer.fromJson<bool>(json['isAutoGenerated']),
       isScheduled: serializer.fromJson<bool>(json['isScheduled']),
       isOrderCost: serializer.fromJson<bool>(json['isOrderCost']),
+      lotUuid: serializer.fromJson<String?>(json['lotUuid']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
@@ -3643,6 +5459,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'isAutoGenerated': serializer.toJson<bool>(isAutoGenerated),
       'isScheduled': serializer.toJson<bool>(isScheduled),
       'isOrderCost': serializer.toJson<bool>(isOrderCost),
+      'lotUuid': serializer.toJson<String?>(lotUuid),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'isDeleted': serializer.toJson<bool>(isDeleted),
@@ -3668,6 +5485,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           bool? isAutoGenerated,
           bool? isScheduled,
           bool? isOrderCost,
+          Value<String?> lotUuid = const Value.absent(),
           DateTime? createdAt,
           DateTime? updatedAt,
           bool? isDeleted,
@@ -3698,6 +5516,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
         isAutoGenerated: isAutoGenerated ?? this.isAutoGenerated,
         isScheduled: isScheduled ?? this.isScheduled,
         isOrderCost: isOrderCost ?? this.isOrderCost,
+        lotUuid: lotUuid.present ? lotUuid.value : this.lotUuid,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         isDeleted: isDeleted ?? this.isDeleted,
@@ -3741,6 +5560,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           data.isScheduled.present ? data.isScheduled.value : this.isScheduled,
       isOrderCost:
           data.isOrderCost.present ? data.isOrderCost.value : this.isOrderCost,
+      lotUuid: data.lotUuid.present ? data.lotUuid.value : this.lotUuid,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
@@ -3769,6 +5589,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('isAutoGenerated: $isAutoGenerated, ')
           ..write('isScheduled: $isScheduled, ')
           ..write('isOrderCost: $isOrderCost, ')
+          ..write('lotUuid: $lotUuid, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDeleted: $isDeleted, ')
@@ -3796,6 +5617,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
         isAutoGenerated,
         isScheduled,
         isOrderCost,
+        lotUuid,
         createdAt,
         updatedAt,
         isDeleted,
@@ -3822,6 +5644,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.isAutoGenerated == this.isAutoGenerated &&
           other.isScheduled == this.isScheduled &&
           other.isOrderCost == this.isOrderCost &&
+          other.lotUuid == this.lotUuid &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.isDeleted == this.isDeleted &&
@@ -3846,6 +5669,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<bool> isAutoGenerated;
   final Value<bool> isScheduled;
   final Value<bool> isOrderCost;
+  final Value<String?> lotUuid;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<bool> isDeleted;
@@ -3869,6 +5693,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.isAutoGenerated = const Value.absent(),
     this.isScheduled = const Value.absent(),
     this.isOrderCost = const Value.absent(),
+    this.lotUuid = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDeleted = const Value.absent(),
@@ -3893,6 +5718,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.isAutoGenerated = const Value.absent(),
     this.isScheduled = const Value.absent(),
     this.isOrderCost = const Value.absent(),
+    this.lotUuid = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDeleted = const Value.absent(),
@@ -3920,6 +5746,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<bool>? isAutoGenerated,
     Expression<bool>? isScheduled,
     Expression<bool>? isOrderCost,
+    Expression<String>? lotUuid,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<bool>? isDeleted,
@@ -3945,6 +5772,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (isAutoGenerated != null) 'is_auto_generated': isAutoGenerated,
       if (isScheduled != null) 'is_scheduled': isScheduled,
       if (isOrderCost != null) 'is_order_cost': isOrderCost,
+      if (lotUuid != null) 'lot_uuid': lotUuid,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (isDeleted != null) 'is_deleted': isDeleted,
@@ -3971,6 +5799,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       Value<bool>? isAutoGenerated,
       Value<bool>? isScheduled,
       Value<bool>? isOrderCost,
+      Value<String?>? lotUuid,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
       Value<bool>? isDeleted,
@@ -3994,6 +5823,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       isAutoGenerated: isAutoGenerated ?? this.isAutoGenerated,
       isScheduled: isScheduled ?? this.isScheduled,
       isOrderCost: isOrderCost ?? this.isOrderCost,
+      lotUuid: lotUuid ?? this.lotUuid,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isDeleted: isDeleted ?? this.isDeleted,
@@ -4057,6 +5887,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (isOrderCost.present) {
       map['is_order_cost'] = Variable<bool>(isOrderCost.value);
     }
+    if (lotUuid.present) {
+      map['lot_uuid'] = Variable<String>(lotUuid.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -4095,6 +5928,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('isAutoGenerated: $isAutoGenerated, ')
           ..write('isScheduled: $isScheduled, ')
           ..write('isOrderCost: $isOrderCost, ')
+          ..write('lotUuid: $lotUuid, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDeleted: $isDeleted, ')
@@ -6285,1795 +8119,6 @@ class SyncMetadataCompanion extends UpdateCompanion<SyncMetadataData> {
           ..write('lastSyncAt: $lastSyncAt, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('syncStartedAt: $syncStartedAt, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $ProductsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
-  @override
-  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
-      'uuid', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _categoryUuidMeta =
-      const VerificationMeta('categoryUuid');
-  @override
-  late final GeneratedColumn<String> categoryUuid = GeneratedColumn<String>(
-      'category_uuid', aliasedName, true,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'REFERENCES product_categories (uuid)'));
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
-  @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
-      additionalChecks:
-          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 200),
-      type: DriftSqlType.string,
-      requiredDuringInsert: true);
-  static const VerificationMeta _skuMeta = const VerificationMeta('sku');
-  @override
-  late final GeneratedColumn<String> sku = GeneratedColumn<String>(
-      'sku', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _descriptionMeta =
-      const VerificationMeta('description');
-  @override
-  late final GeneratedColumn<String> description = GeneratedColumn<String>(
-      'description', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
-  @override
-  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
-      'unit', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant('Pcs'));
-  static const VerificationMeta _purchasePriceMeta =
-      const VerificationMeta('purchasePrice');
-  @override
-  late final GeneratedColumn<double> purchasePrice = GeneratedColumn<double>(
-      'purchase_price', aliasedName, false,
-      type: DriftSqlType.double,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0.0));
-  static const VerificationMeta _retailPriceMeta =
-      const VerificationMeta('retailPrice');
-  @override
-  late final GeneratedColumn<double> retailPrice = GeneratedColumn<double>(
-      'retail_price', aliasedName, false,
-      type: DriftSqlType.double,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0.0));
-  static const VerificationMeta _wholesalePriceMeta =
-      const VerificationMeta('wholesalePrice');
-  @override
-  late final GeneratedColumn<double> wholesalePrice = GeneratedColumn<double>(
-      'wholesale_price', aliasedName, false,
-      type: DriftSqlType.double,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0.0));
-  static const VerificationMeta _stockQuantityMeta =
-      const VerificationMeta('stockQuantity');
-  @override
-  late final GeneratedColumn<double> stockQuantity = GeneratedColumn<double>(
-      'stock_quantity', aliasedName, false,
-      type: DriftSqlType.double,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0.0));
-  static const VerificationMeta _minStockAlertMeta =
-      const VerificationMeta('minStockAlert');
-  @override
-  late final GeneratedColumn<double> minStockAlert = GeneratedColumn<double>(
-      'min_stock_alert', aliasedName, true,
-      type: DriftSqlType.double, requiredDuringInsert: false);
-  static const VerificationMeta _isServiceMeta =
-      const VerificationMeta('isService');
-  @override
-  late final GeneratedColumn<bool> isService = GeneratedColumn<bool>(
-      'is_service', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_service" IN (0, 1))'),
-      defaultValue: const Constant(false));
-  static const VerificationMeta _createdAtMeta =
-      const VerificationMeta('createdAt');
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-      'created_at', aliasedName, false,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      defaultValue: currentDateAndTime);
-  static const VerificationMeta _updatedAtMeta =
-      const VerificationMeta('updatedAt');
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-      'updated_at', aliasedName, false,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      defaultValue: currentDateAndTime);
-  static const VerificationMeta _isDeletedMeta =
-      const VerificationMeta('isDeleted');
-  @override
-  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
-      'is_deleted', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
-      defaultValue: const Constant(false));
-  static const VerificationMeta _isNotSyncedMeta =
-      const VerificationMeta('isNotSynced');
-  @override
-  late final GeneratedColumn<bool> isNotSynced = GeneratedColumn<bool>(
-      'is_not_synced', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("is_not_synced" IN (0, 1))'),
-      defaultValue: const Constant(true));
-  @override
-  List<GeneratedColumn> get $columns => [
-        uuid,
-        categoryUuid,
-        name,
-        sku,
-        description,
-        unit,
-        purchasePrice,
-        retailPrice,
-        wholesalePrice,
-        stockQuantity,
-        minStockAlert,
-        isService,
-        createdAt,
-        updatedAt,
-        isDeleted,
-        isNotSynced
-      ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'products';
-  @override
-  VerificationContext validateIntegrity(Insertable<Product> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('uuid')) {
-      context.handle(
-          _uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
-    } else if (isInserting) {
-      context.missing(_uuidMeta);
-    }
-    if (data.containsKey('category_uuid')) {
-      context.handle(
-          _categoryUuidMeta,
-          categoryUuid.isAcceptableOrUnknown(
-              data['category_uuid']!, _categoryUuidMeta));
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    if (data.containsKey('sku')) {
-      context.handle(
-          _skuMeta, sku.isAcceptableOrUnknown(data['sku']!, _skuMeta));
-    }
-    if (data.containsKey('description')) {
-      context.handle(
-          _descriptionMeta,
-          description.isAcceptableOrUnknown(
-              data['description']!, _descriptionMeta));
-    }
-    if (data.containsKey('unit')) {
-      context.handle(
-          _unitMeta, unit.isAcceptableOrUnknown(data['unit']!, _unitMeta));
-    }
-    if (data.containsKey('purchase_price')) {
-      context.handle(
-          _purchasePriceMeta,
-          purchasePrice.isAcceptableOrUnknown(
-              data['purchase_price']!, _purchasePriceMeta));
-    }
-    if (data.containsKey('retail_price')) {
-      context.handle(
-          _retailPriceMeta,
-          retailPrice.isAcceptableOrUnknown(
-              data['retail_price']!, _retailPriceMeta));
-    }
-    if (data.containsKey('wholesale_price')) {
-      context.handle(
-          _wholesalePriceMeta,
-          wholesalePrice.isAcceptableOrUnknown(
-              data['wholesale_price']!, _wholesalePriceMeta));
-    }
-    if (data.containsKey('stock_quantity')) {
-      context.handle(
-          _stockQuantityMeta,
-          stockQuantity.isAcceptableOrUnknown(
-              data['stock_quantity']!, _stockQuantityMeta));
-    }
-    if (data.containsKey('min_stock_alert')) {
-      context.handle(
-          _minStockAlertMeta,
-          minStockAlert.isAcceptableOrUnknown(
-              data['min_stock_alert']!, _minStockAlertMeta));
-    }
-    if (data.containsKey('is_service')) {
-      context.handle(_isServiceMeta,
-          isService.isAcceptableOrUnknown(data['is_service']!, _isServiceMeta));
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(_createdAtMeta,
-          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(_updatedAtMeta,
-          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
-    }
-    if (data.containsKey('is_deleted')) {
-      context.handle(_isDeletedMeta,
-          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
-    }
-    if (data.containsKey('is_not_synced')) {
-      context.handle(
-          _isNotSyncedMeta,
-          isNotSynced.isAcceptableOrUnknown(
-              data['is_not_synced']!, _isNotSyncedMeta));
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {uuid};
-  @override
-  Product map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Product(
-      uuid: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
-      categoryUuid: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}category_uuid']),
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
-      sku: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}sku']),
-      description: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}description']),
-      unit: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}unit'])!,
-      purchasePrice: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}purchase_price'])!,
-      retailPrice: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}retail_price'])!,
-      wholesalePrice: attachedDatabase.typeMapping.read(
-          DriftSqlType.double, data['${effectivePrefix}wholesale_price'])!,
-      stockQuantity: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}stock_quantity'])!,
-      minStockAlert: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}min_stock_alert']),
-      isService: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_service'])!,
-      createdAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
-      updatedAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
-      isDeleted: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
-      isNotSynced: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_not_synced'])!,
-    );
-  }
-
-  @override
-  $ProductsTable createAlias(String alias) {
-    return $ProductsTable(attachedDatabase, alias);
-  }
-}
-
-class Product extends DataClass implements Insertable<Product> {
-  final String uuid;
-  final String? categoryUuid;
-  final String name;
-  final String? sku;
-  final String? description;
-  final String unit;
-  final double purchasePrice;
-  final double retailPrice;
-  final double wholesalePrice;
-  final double stockQuantity;
-  final double? minStockAlert;
-  final bool isService;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final bool isDeleted;
-  final bool isNotSynced;
-  const Product(
-      {required this.uuid,
-      this.categoryUuid,
-      required this.name,
-      this.sku,
-      this.description,
-      required this.unit,
-      required this.purchasePrice,
-      required this.retailPrice,
-      required this.wholesalePrice,
-      required this.stockQuantity,
-      this.minStockAlert,
-      required this.isService,
-      required this.createdAt,
-      required this.updatedAt,
-      required this.isDeleted,
-      required this.isNotSynced});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['uuid'] = Variable<String>(uuid);
-    if (!nullToAbsent || categoryUuid != null) {
-      map['category_uuid'] = Variable<String>(categoryUuid);
-    }
-    map['name'] = Variable<String>(name);
-    if (!nullToAbsent || sku != null) {
-      map['sku'] = Variable<String>(sku);
-    }
-    if (!nullToAbsent || description != null) {
-      map['description'] = Variable<String>(description);
-    }
-    map['unit'] = Variable<String>(unit);
-    map['purchase_price'] = Variable<double>(purchasePrice);
-    map['retail_price'] = Variable<double>(retailPrice);
-    map['wholesale_price'] = Variable<double>(wholesalePrice);
-    map['stock_quantity'] = Variable<double>(stockQuantity);
-    if (!nullToAbsent || minStockAlert != null) {
-      map['min_stock_alert'] = Variable<double>(minStockAlert);
-    }
-    map['is_service'] = Variable<bool>(isService);
-    map['created_at'] = Variable<DateTime>(createdAt);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    map['is_deleted'] = Variable<bool>(isDeleted);
-    map['is_not_synced'] = Variable<bool>(isNotSynced);
-    return map;
-  }
-
-  ProductsCompanion toCompanion(bool nullToAbsent) {
-    return ProductsCompanion(
-      uuid: Value(uuid),
-      categoryUuid: categoryUuid == null && nullToAbsent
-          ? const Value.absent()
-          : Value(categoryUuid),
-      name: Value(name),
-      sku: sku == null && nullToAbsent ? const Value.absent() : Value(sku),
-      description: description == null && nullToAbsent
-          ? const Value.absent()
-          : Value(description),
-      unit: Value(unit),
-      purchasePrice: Value(purchasePrice),
-      retailPrice: Value(retailPrice),
-      wholesalePrice: Value(wholesalePrice),
-      stockQuantity: Value(stockQuantity),
-      minStockAlert: minStockAlert == null && nullToAbsent
-          ? const Value.absent()
-          : Value(minStockAlert),
-      isService: Value(isService),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
-      isDeleted: Value(isDeleted),
-      isNotSynced: Value(isNotSynced),
-    );
-  }
-
-  factory Product.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Product(
-      uuid: serializer.fromJson<String>(json['uuid']),
-      categoryUuid: serializer.fromJson<String?>(json['categoryUuid']),
-      name: serializer.fromJson<String>(json['name']),
-      sku: serializer.fromJson<String?>(json['sku']),
-      description: serializer.fromJson<String?>(json['description']),
-      unit: serializer.fromJson<String>(json['unit']),
-      purchasePrice: serializer.fromJson<double>(json['purchasePrice']),
-      retailPrice: serializer.fromJson<double>(json['retailPrice']),
-      wholesalePrice: serializer.fromJson<double>(json['wholesalePrice']),
-      stockQuantity: serializer.fromJson<double>(json['stockQuantity']),
-      minStockAlert: serializer.fromJson<double?>(json['minStockAlert']),
-      isService: serializer.fromJson<bool>(json['isService']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
-      isNotSynced: serializer.fromJson<bool>(json['isNotSynced']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'uuid': serializer.toJson<String>(uuid),
-      'categoryUuid': serializer.toJson<String?>(categoryUuid),
-      'name': serializer.toJson<String>(name),
-      'sku': serializer.toJson<String?>(sku),
-      'description': serializer.toJson<String?>(description),
-      'unit': serializer.toJson<String>(unit),
-      'purchasePrice': serializer.toJson<double>(purchasePrice),
-      'retailPrice': serializer.toJson<double>(retailPrice),
-      'wholesalePrice': serializer.toJson<double>(wholesalePrice),
-      'stockQuantity': serializer.toJson<double>(stockQuantity),
-      'minStockAlert': serializer.toJson<double?>(minStockAlert),
-      'isService': serializer.toJson<bool>(isService),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-      'isDeleted': serializer.toJson<bool>(isDeleted),
-      'isNotSynced': serializer.toJson<bool>(isNotSynced),
-    };
-  }
-
-  Product copyWith(
-          {String? uuid,
-          Value<String?> categoryUuid = const Value.absent(),
-          String? name,
-          Value<String?> sku = const Value.absent(),
-          Value<String?> description = const Value.absent(),
-          String? unit,
-          double? purchasePrice,
-          double? retailPrice,
-          double? wholesalePrice,
-          double? stockQuantity,
-          Value<double?> minStockAlert = const Value.absent(),
-          bool? isService,
-          DateTime? createdAt,
-          DateTime? updatedAt,
-          bool? isDeleted,
-          bool? isNotSynced}) =>
-      Product(
-        uuid: uuid ?? this.uuid,
-        categoryUuid:
-            categoryUuid.present ? categoryUuid.value : this.categoryUuid,
-        name: name ?? this.name,
-        sku: sku.present ? sku.value : this.sku,
-        description: description.present ? description.value : this.description,
-        unit: unit ?? this.unit,
-        purchasePrice: purchasePrice ?? this.purchasePrice,
-        retailPrice: retailPrice ?? this.retailPrice,
-        wholesalePrice: wholesalePrice ?? this.wholesalePrice,
-        stockQuantity: stockQuantity ?? this.stockQuantity,
-        minStockAlert:
-            minStockAlert.present ? minStockAlert.value : this.minStockAlert,
-        isService: isService ?? this.isService,
-        createdAt: createdAt ?? this.createdAt,
-        updatedAt: updatedAt ?? this.updatedAt,
-        isDeleted: isDeleted ?? this.isDeleted,
-        isNotSynced: isNotSynced ?? this.isNotSynced,
-      );
-  Product copyWithCompanion(ProductsCompanion data) {
-    return Product(
-      uuid: data.uuid.present ? data.uuid.value : this.uuid,
-      categoryUuid: data.categoryUuid.present
-          ? data.categoryUuid.value
-          : this.categoryUuid,
-      name: data.name.present ? data.name.value : this.name,
-      sku: data.sku.present ? data.sku.value : this.sku,
-      description:
-          data.description.present ? data.description.value : this.description,
-      unit: data.unit.present ? data.unit.value : this.unit,
-      purchasePrice: data.purchasePrice.present
-          ? data.purchasePrice.value
-          : this.purchasePrice,
-      retailPrice:
-          data.retailPrice.present ? data.retailPrice.value : this.retailPrice,
-      wholesalePrice: data.wholesalePrice.present
-          ? data.wholesalePrice.value
-          : this.wholesalePrice,
-      stockQuantity: data.stockQuantity.present
-          ? data.stockQuantity.value
-          : this.stockQuantity,
-      minStockAlert: data.minStockAlert.present
-          ? data.minStockAlert.value
-          : this.minStockAlert,
-      isService: data.isService.present ? data.isService.value : this.isService,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
-      isNotSynced:
-          data.isNotSynced.present ? data.isNotSynced.value : this.isNotSynced,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('Product(')
-          ..write('uuid: $uuid, ')
-          ..write('categoryUuid: $categoryUuid, ')
-          ..write('name: $name, ')
-          ..write('sku: $sku, ')
-          ..write('description: $description, ')
-          ..write('unit: $unit, ')
-          ..write('purchasePrice: $purchasePrice, ')
-          ..write('retailPrice: $retailPrice, ')
-          ..write('wholesalePrice: $wholesalePrice, ')
-          ..write('stockQuantity: $stockQuantity, ')
-          ..write('minStockAlert: $minStockAlert, ')
-          ..write('isService: $isService, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('isDeleted: $isDeleted, ')
-          ..write('isNotSynced: $isNotSynced')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-      uuid,
-      categoryUuid,
-      name,
-      sku,
-      description,
-      unit,
-      purchasePrice,
-      retailPrice,
-      wholesalePrice,
-      stockQuantity,
-      minStockAlert,
-      isService,
-      createdAt,
-      updatedAt,
-      isDeleted,
-      isNotSynced);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is Product &&
-          other.uuid == this.uuid &&
-          other.categoryUuid == this.categoryUuid &&
-          other.name == this.name &&
-          other.sku == this.sku &&
-          other.description == this.description &&
-          other.unit == this.unit &&
-          other.purchasePrice == this.purchasePrice &&
-          other.retailPrice == this.retailPrice &&
-          other.wholesalePrice == this.wholesalePrice &&
-          other.stockQuantity == this.stockQuantity &&
-          other.minStockAlert == this.minStockAlert &&
-          other.isService == this.isService &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
-          other.isDeleted == this.isDeleted &&
-          other.isNotSynced == this.isNotSynced);
-}
-
-class ProductsCompanion extends UpdateCompanion<Product> {
-  final Value<String> uuid;
-  final Value<String?> categoryUuid;
-  final Value<String> name;
-  final Value<String?> sku;
-  final Value<String?> description;
-  final Value<String> unit;
-  final Value<double> purchasePrice;
-  final Value<double> retailPrice;
-  final Value<double> wholesalePrice;
-  final Value<double> stockQuantity;
-  final Value<double?> minStockAlert;
-  final Value<bool> isService;
-  final Value<DateTime> createdAt;
-  final Value<DateTime> updatedAt;
-  final Value<bool> isDeleted;
-  final Value<bool> isNotSynced;
-  final Value<int> rowid;
-  const ProductsCompanion({
-    this.uuid = const Value.absent(),
-    this.categoryUuid = const Value.absent(),
-    this.name = const Value.absent(),
-    this.sku = const Value.absent(),
-    this.description = const Value.absent(),
-    this.unit = const Value.absent(),
-    this.purchasePrice = const Value.absent(),
-    this.retailPrice = const Value.absent(),
-    this.wholesalePrice = const Value.absent(),
-    this.stockQuantity = const Value.absent(),
-    this.minStockAlert = const Value.absent(),
-    this.isService = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.isDeleted = const Value.absent(),
-    this.isNotSynced = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  ProductsCompanion.insert({
-    required String uuid,
-    this.categoryUuid = const Value.absent(),
-    required String name,
-    this.sku = const Value.absent(),
-    this.description = const Value.absent(),
-    this.unit = const Value.absent(),
-    this.purchasePrice = const Value.absent(),
-    this.retailPrice = const Value.absent(),
-    this.wholesalePrice = const Value.absent(),
-    this.stockQuantity = const Value.absent(),
-    this.minStockAlert = const Value.absent(),
-    this.isService = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.isDeleted = const Value.absent(),
-    this.isNotSynced = const Value.absent(),
-    this.rowid = const Value.absent(),
-  })  : uuid = Value(uuid),
-        name = Value(name);
-  static Insertable<Product> custom({
-    Expression<String>? uuid,
-    Expression<String>? categoryUuid,
-    Expression<String>? name,
-    Expression<String>? sku,
-    Expression<String>? description,
-    Expression<String>? unit,
-    Expression<double>? purchasePrice,
-    Expression<double>? retailPrice,
-    Expression<double>? wholesalePrice,
-    Expression<double>? stockQuantity,
-    Expression<double>? minStockAlert,
-    Expression<bool>? isService,
-    Expression<DateTime>? createdAt,
-    Expression<DateTime>? updatedAt,
-    Expression<bool>? isDeleted,
-    Expression<bool>? isNotSynced,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (uuid != null) 'uuid': uuid,
-      if (categoryUuid != null) 'category_uuid': categoryUuid,
-      if (name != null) 'name': name,
-      if (sku != null) 'sku': sku,
-      if (description != null) 'description': description,
-      if (unit != null) 'unit': unit,
-      if (purchasePrice != null) 'purchase_price': purchasePrice,
-      if (retailPrice != null) 'retail_price': retailPrice,
-      if (wholesalePrice != null) 'wholesale_price': wholesalePrice,
-      if (stockQuantity != null) 'stock_quantity': stockQuantity,
-      if (minStockAlert != null) 'min_stock_alert': minStockAlert,
-      if (isService != null) 'is_service': isService,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (isDeleted != null) 'is_deleted': isDeleted,
-      if (isNotSynced != null) 'is_not_synced': isNotSynced,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  ProductsCompanion copyWith(
-      {Value<String>? uuid,
-      Value<String?>? categoryUuid,
-      Value<String>? name,
-      Value<String?>? sku,
-      Value<String?>? description,
-      Value<String>? unit,
-      Value<double>? purchasePrice,
-      Value<double>? retailPrice,
-      Value<double>? wholesalePrice,
-      Value<double>? stockQuantity,
-      Value<double?>? minStockAlert,
-      Value<bool>? isService,
-      Value<DateTime>? createdAt,
-      Value<DateTime>? updatedAt,
-      Value<bool>? isDeleted,
-      Value<bool>? isNotSynced,
-      Value<int>? rowid}) {
-    return ProductsCompanion(
-      uuid: uuid ?? this.uuid,
-      categoryUuid: categoryUuid ?? this.categoryUuid,
-      name: name ?? this.name,
-      sku: sku ?? this.sku,
-      description: description ?? this.description,
-      unit: unit ?? this.unit,
-      purchasePrice: purchasePrice ?? this.purchasePrice,
-      retailPrice: retailPrice ?? this.retailPrice,
-      wholesalePrice: wholesalePrice ?? this.wholesalePrice,
-      stockQuantity: stockQuantity ?? this.stockQuantity,
-      minStockAlert: minStockAlert ?? this.minStockAlert,
-      isService: isService ?? this.isService,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      isDeleted: isDeleted ?? this.isDeleted,
-      isNotSynced: isNotSynced ?? this.isNotSynced,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (uuid.present) {
-      map['uuid'] = Variable<String>(uuid.value);
-    }
-    if (categoryUuid.present) {
-      map['category_uuid'] = Variable<String>(categoryUuid.value);
-    }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    if (sku.present) {
-      map['sku'] = Variable<String>(sku.value);
-    }
-    if (description.present) {
-      map['description'] = Variable<String>(description.value);
-    }
-    if (unit.present) {
-      map['unit'] = Variable<String>(unit.value);
-    }
-    if (purchasePrice.present) {
-      map['purchase_price'] = Variable<double>(purchasePrice.value);
-    }
-    if (retailPrice.present) {
-      map['retail_price'] = Variable<double>(retailPrice.value);
-    }
-    if (wholesalePrice.present) {
-      map['wholesale_price'] = Variable<double>(wholesalePrice.value);
-    }
-    if (stockQuantity.present) {
-      map['stock_quantity'] = Variable<double>(stockQuantity.value);
-    }
-    if (minStockAlert.present) {
-      map['min_stock_alert'] = Variable<double>(minStockAlert.value);
-    }
-    if (isService.present) {
-      map['is_service'] = Variable<bool>(isService.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (isDeleted.present) {
-      map['is_deleted'] = Variable<bool>(isDeleted.value);
-    }
-    if (isNotSynced.present) {
-      map['is_not_synced'] = Variable<bool>(isNotSynced.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ProductsCompanion(')
-          ..write('uuid: $uuid, ')
-          ..write('categoryUuid: $categoryUuid, ')
-          ..write('name: $name, ')
-          ..write('sku: $sku, ')
-          ..write('description: $description, ')
-          ..write('unit: $unit, ')
-          ..write('purchasePrice: $purchasePrice, ')
-          ..write('retailPrice: $retailPrice, ')
-          ..write('wholesalePrice: $wholesalePrice, ')
-          ..write('stockQuantity: $stockQuantity, ')
-          ..write('minStockAlert: $minStockAlert, ')
-          ..write('isService: $isService, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('isDeleted: $isDeleted, ')
-          ..write('isNotSynced: $isNotSynced, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $ProductBatchesTable extends ProductBatches
-    with TableInfo<$ProductBatchesTable, ProductBatche> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $ProductBatchesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
-  @override
-  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
-      'uuid', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _productUuidMeta =
-      const VerificationMeta('productUuid');
-  @override
-  late final GeneratedColumn<String> productUuid = GeneratedColumn<String>(
-      'product_uuid', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: true,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES products (uuid)'));
-  static const VerificationMeta _batchLabelMeta =
-      const VerificationMeta('batchLabel');
-  @override
-  late final GeneratedColumn<String> batchLabel = GeneratedColumn<String>(
-      'batch_label', aliasedName, false,
-      additionalChecks:
-          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 100),
-      type: DriftSqlType.string,
-      requiredDuringInsert: true);
-  static const VerificationMeta _totalQuantityMeta =
-      const VerificationMeta('totalQuantity');
-  @override
-  late final GeneratedColumn<double> totalQuantity = GeneratedColumn<double>(
-      'total_quantity', aliasedName, false,
-      type: DriftSqlType.double,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0.0));
-  static const VerificationMeta _consumedQuantityMeta =
-      const VerificationMeta('consumedQuantity');
-  @override
-  late final GeneratedColumn<double> consumedQuantity = GeneratedColumn<double>(
-      'consumed_quantity', aliasedName, false,
-      type: DriftSqlType.double,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0.0));
-  static const VerificationMeta _effectiveCostMeta =
-      const VerificationMeta('effectiveCost');
-  @override
-  late final GeneratedColumn<double> effectiveCost = GeneratedColumn<double>(
-      'effective_cost', aliasedName, false,
-      type: DriftSqlType.double,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0.0));
-  static const VerificationMeta _isManualMeta =
-      const VerificationMeta('isManual');
-  @override
-  late final GeneratedColumn<bool> isManual = GeneratedColumn<bool>(
-      'is_manual', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_manual" IN (0, 1))'),
-      defaultValue: const Constant(false));
-  static const VerificationMeta _manualTypeMeta =
-      const VerificationMeta('manualType');
-  @override
-  late final GeneratedColumn<String> manualType = GeneratedColumn<String>(
-      'manual_type', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _shipmentLineUuidMeta =
-      const VerificationMeta('shipmentLineUuid');
-  @override
-  late final GeneratedColumn<String> shipmentLineUuid = GeneratedColumn<String>(
-      'shipment_line_uuid', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _orderItemUuidMeta =
-      const VerificationMeta('orderItemUuid');
-  @override
-  late final GeneratedColumn<String> orderItemUuid = GeneratedColumn<String>(
-      'order_item_uuid', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _sourceLotUuidMeta =
-      const VerificationMeta('sourceLotUuid');
-  @override
-  late final GeneratedColumn<String> sourceLotUuid = GeneratedColumn<String>(
-      'source_lot_uuid', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _retailPriceOverrideMeta =
-      const VerificationMeta('retailPriceOverride');
-  @override
-  late final GeneratedColumn<double> retailPriceOverride =
-      GeneratedColumn<double>('retail_price_override', aliasedName, true,
-          type: DriftSqlType.double, requiredDuringInsert: false);
-  static const VerificationMeta _wholesalePriceOverrideMeta =
-      const VerificationMeta('wholesalePriceOverride');
-  @override
-  late final GeneratedColumn<double> wholesalePriceOverride =
-      GeneratedColumn<double>('wholesale_price_override', aliasedName, true,
-          type: DriftSqlType.double, requiredDuringInsert: false);
-  static const VerificationMeta _manufactureDateMeta =
-      const VerificationMeta('manufactureDate');
-  @override
-  late final GeneratedColumn<DateTime> manufactureDate =
-      GeneratedColumn<DateTime>('manufacture_date', aliasedName, true,
-          type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  static const VerificationMeta _expiryDateMeta =
-      const VerificationMeta('expiryDate');
-  @override
-  late final GeneratedColumn<DateTime> expiryDate = GeneratedColumn<DateTime>(
-      'expiry_date', aliasedName, true,
-      type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  static const VerificationMeta _descriptionMeta =
-      const VerificationMeta('description');
-  @override
-  late final GeneratedColumn<String> description = GeneratedColumn<String>(
-      'description', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _createdAtMeta =
-      const VerificationMeta('createdAt');
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-      'created_at', aliasedName, false,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      defaultValue: currentDateAndTime);
-  static const VerificationMeta _updatedAtMeta =
-      const VerificationMeta('updatedAt');
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-      'updated_at', aliasedName, false,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      defaultValue: currentDateAndTime);
-  static const VerificationMeta _isDeletedMeta =
-      const VerificationMeta('isDeleted');
-  @override
-  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
-      'is_deleted', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
-      defaultValue: const Constant(false));
-  static const VerificationMeta _isNotSyncedMeta =
-      const VerificationMeta('isNotSynced');
-  @override
-  late final GeneratedColumn<bool> isNotSynced = GeneratedColumn<bool>(
-      'is_not_synced', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("is_not_synced" IN (0, 1))'),
-      defaultValue: const Constant(true));
-  @override
-  List<GeneratedColumn> get $columns => [
-        uuid,
-        productUuid,
-        batchLabel,
-        totalQuantity,
-        consumedQuantity,
-        effectiveCost,
-        isManual,
-        manualType,
-        shipmentLineUuid,
-        orderItemUuid,
-        sourceLotUuid,
-        retailPriceOverride,
-        wholesalePriceOverride,
-        manufactureDate,
-        expiryDate,
-        description,
-        createdAt,
-        updatedAt,
-        isDeleted,
-        isNotSynced
-      ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'product_batches';
-  @override
-  VerificationContext validateIntegrity(Insertable<ProductBatche> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('uuid')) {
-      context.handle(
-          _uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
-    } else if (isInserting) {
-      context.missing(_uuidMeta);
-    }
-    if (data.containsKey('product_uuid')) {
-      context.handle(
-          _productUuidMeta,
-          productUuid.isAcceptableOrUnknown(
-              data['product_uuid']!, _productUuidMeta));
-    } else if (isInserting) {
-      context.missing(_productUuidMeta);
-    }
-    if (data.containsKey('batch_label')) {
-      context.handle(
-          _batchLabelMeta,
-          batchLabel.isAcceptableOrUnknown(
-              data['batch_label']!, _batchLabelMeta));
-    } else if (isInserting) {
-      context.missing(_batchLabelMeta);
-    }
-    if (data.containsKey('total_quantity')) {
-      context.handle(
-          _totalQuantityMeta,
-          totalQuantity.isAcceptableOrUnknown(
-              data['total_quantity']!, _totalQuantityMeta));
-    }
-    if (data.containsKey('consumed_quantity')) {
-      context.handle(
-          _consumedQuantityMeta,
-          consumedQuantity.isAcceptableOrUnknown(
-              data['consumed_quantity']!, _consumedQuantityMeta));
-    }
-    if (data.containsKey('effective_cost')) {
-      context.handle(
-          _effectiveCostMeta,
-          effectiveCost.isAcceptableOrUnknown(
-              data['effective_cost']!, _effectiveCostMeta));
-    }
-    if (data.containsKey('is_manual')) {
-      context.handle(_isManualMeta,
-          isManual.isAcceptableOrUnknown(data['is_manual']!, _isManualMeta));
-    }
-    if (data.containsKey('manual_type')) {
-      context.handle(
-          _manualTypeMeta,
-          manualType.isAcceptableOrUnknown(
-              data['manual_type']!, _manualTypeMeta));
-    }
-    if (data.containsKey('shipment_line_uuid')) {
-      context.handle(
-          _shipmentLineUuidMeta,
-          shipmentLineUuid.isAcceptableOrUnknown(
-              data['shipment_line_uuid']!, _shipmentLineUuidMeta));
-    }
-    if (data.containsKey('order_item_uuid')) {
-      context.handle(
-          _orderItemUuidMeta,
-          orderItemUuid.isAcceptableOrUnknown(
-              data['order_item_uuid']!, _orderItemUuidMeta));
-    }
-    if (data.containsKey('source_lot_uuid')) {
-      context.handle(
-          _sourceLotUuidMeta,
-          sourceLotUuid.isAcceptableOrUnknown(
-              data['source_lot_uuid']!, _sourceLotUuidMeta));
-    }
-    if (data.containsKey('retail_price_override')) {
-      context.handle(
-          _retailPriceOverrideMeta,
-          retailPriceOverride.isAcceptableOrUnknown(
-              data['retail_price_override']!, _retailPriceOverrideMeta));
-    }
-    if (data.containsKey('wholesale_price_override')) {
-      context.handle(
-          _wholesalePriceOverrideMeta,
-          wholesalePriceOverride.isAcceptableOrUnknown(
-              data['wholesale_price_override']!, _wholesalePriceOverrideMeta));
-    }
-    if (data.containsKey('manufacture_date')) {
-      context.handle(
-          _manufactureDateMeta,
-          manufactureDate.isAcceptableOrUnknown(
-              data['manufacture_date']!, _manufactureDateMeta));
-    }
-    if (data.containsKey('expiry_date')) {
-      context.handle(
-          _expiryDateMeta,
-          expiryDate.isAcceptableOrUnknown(
-              data['expiry_date']!, _expiryDateMeta));
-    }
-    if (data.containsKey('description')) {
-      context.handle(
-          _descriptionMeta,
-          description.isAcceptableOrUnknown(
-              data['description']!, _descriptionMeta));
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(_createdAtMeta,
-          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(_updatedAtMeta,
-          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
-    }
-    if (data.containsKey('is_deleted')) {
-      context.handle(_isDeletedMeta,
-          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
-    }
-    if (data.containsKey('is_not_synced')) {
-      context.handle(
-          _isNotSyncedMeta,
-          isNotSynced.isAcceptableOrUnknown(
-              data['is_not_synced']!, _isNotSyncedMeta));
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {uuid};
-  @override
-  ProductBatche map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return ProductBatche(
-      uuid: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
-      productUuid: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}product_uuid'])!,
-      batchLabel: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}batch_label'])!,
-      totalQuantity: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}total_quantity'])!,
-      consumedQuantity: attachedDatabase.typeMapping.read(
-          DriftSqlType.double, data['${effectivePrefix}consumed_quantity'])!,
-      effectiveCost: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}effective_cost'])!,
-      isManual: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_manual'])!,
-      manualType: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}manual_type']),
-      shipmentLineUuid: attachedDatabase.typeMapping.read(
-          DriftSqlType.string, data['${effectivePrefix}shipment_line_uuid']),
-      orderItemUuid: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}order_item_uuid']),
-      sourceLotUuid: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}source_lot_uuid']),
-      retailPriceOverride: attachedDatabase.typeMapping.read(
-          DriftSqlType.double, data['${effectivePrefix}retail_price_override']),
-      wholesalePriceOverride: attachedDatabase.typeMapping.read(
-          DriftSqlType.double,
-          data['${effectivePrefix}wholesale_price_override']),
-      manufactureDate: attachedDatabase.typeMapping.read(
-          DriftSqlType.dateTime, data['${effectivePrefix}manufacture_date']),
-      expiryDate: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}expiry_date']),
-      description: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}description']),
-      createdAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
-      updatedAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
-      isDeleted: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
-      isNotSynced: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_not_synced'])!,
-    );
-  }
-
-  @override
-  $ProductBatchesTable createAlias(String alias) {
-    return $ProductBatchesTable(attachedDatabase, alias);
-  }
-}
-
-class ProductBatche extends DataClass implements Insertable<ProductBatche> {
-  final String uuid;
-  final String productUuid;
-  final String batchLabel;
-
-  /// Qty received into this lot (purchase / opening / production / adjustment).
-  final double totalQuantity;
-
-  /// Qty consumed from this lot (sales, purchase returns, write-offs).
-  final double consumedQuantity;
-
-  /// Per-unit cost stamped at receive (or manual create); immutable for purchase lots.
-  final double effectiveCost;
-  final bool isManual;
-
-  /// When [isManual]: OPENING | PRODUCTION | ADJUSTMENT. Null for purchase lots.
-  final String? manualType;
-
-  /// Purchase lot → [GoodsReceiptLines.uuid]. Null when [isManual].
-  /// Plain text to avoid circular FK with receipt lines / order items.
-  final String? shipmentLineUuid;
-
-  /// PO line this lot fulfilled (purchase). Null for manual.
-  final String? orderItemUuid;
-
-  /// Set when a manual cost-split creates this lot from another.
-  final String? sourceLotUuid;
-  final double? retailPriceOverride;
-  final double? wholesalePriceOverride;
-  final DateTime? manufactureDate;
-  final DateTime? expiryDate;
-
-  /// Optional free-text note shown on lot cards when set.
-  final String? description;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final bool isDeleted;
-  final bool isNotSynced;
-  const ProductBatche(
-      {required this.uuid,
-      required this.productUuid,
-      required this.batchLabel,
-      required this.totalQuantity,
-      required this.consumedQuantity,
-      required this.effectiveCost,
-      required this.isManual,
-      this.manualType,
-      this.shipmentLineUuid,
-      this.orderItemUuid,
-      this.sourceLotUuid,
-      this.retailPriceOverride,
-      this.wholesalePriceOverride,
-      this.manufactureDate,
-      this.expiryDate,
-      this.description,
-      required this.createdAt,
-      required this.updatedAt,
-      required this.isDeleted,
-      required this.isNotSynced});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['uuid'] = Variable<String>(uuid);
-    map['product_uuid'] = Variable<String>(productUuid);
-    map['batch_label'] = Variable<String>(batchLabel);
-    map['total_quantity'] = Variable<double>(totalQuantity);
-    map['consumed_quantity'] = Variable<double>(consumedQuantity);
-    map['effective_cost'] = Variable<double>(effectiveCost);
-    map['is_manual'] = Variable<bool>(isManual);
-    if (!nullToAbsent || manualType != null) {
-      map['manual_type'] = Variable<String>(manualType);
-    }
-    if (!nullToAbsent || shipmentLineUuid != null) {
-      map['shipment_line_uuid'] = Variable<String>(shipmentLineUuid);
-    }
-    if (!nullToAbsent || orderItemUuid != null) {
-      map['order_item_uuid'] = Variable<String>(orderItemUuid);
-    }
-    if (!nullToAbsent || sourceLotUuid != null) {
-      map['source_lot_uuid'] = Variable<String>(sourceLotUuid);
-    }
-    if (!nullToAbsent || retailPriceOverride != null) {
-      map['retail_price_override'] = Variable<double>(retailPriceOverride);
-    }
-    if (!nullToAbsent || wholesalePriceOverride != null) {
-      map['wholesale_price_override'] =
-          Variable<double>(wholesalePriceOverride);
-    }
-    if (!nullToAbsent || manufactureDate != null) {
-      map['manufacture_date'] = Variable<DateTime>(manufactureDate);
-    }
-    if (!nullToAbsent || expiryDate != null) {
-      map['expiry_date'] = Variable<DateTime>(expiryDate);
-    }
-    if (!nullToAbsent || description != null) {
-      map['description'] = Variable<String>(description);
-    }
-    map['created_at'] = Variable<DateTime>(createdAt);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    map['is_deleted'] = Variable<bool>(isDeleted);
-    map['is_not_synced'] = Variable<bool>(isNotSynced);
-    return map;
-  }
-
-  ProductBatchesCompanion toCompanion(bool nullToAbsent) {
-    return ProductBatchesCompanion(
-      uuid: Value(uuid),
-      productUuid: Value(productUuid),
-      batchLabel: Value(batchLabel),
-      totalQuantity: Value(totalQuantity),
-      consumedQuantity: Value(consumedQuantity),
-      effectiveCost: Value(effectiveCost),
-      isManual: Value(isManual),
-      manualType: manualType == null && nullToAbsent
-          ? const Value.absent()
-          : Value(manualType),
-      shipmentLineUuid: shipmentLineUuid == null && nullToAbsent
-          ? const Value.absent()
-          : Value(shipmentLineUuid),
-      orderItemUuid: orderItemUuid == null && nullToAbsent
-          ? const Value.absent()
-          : Value(orderItemUuid),
-      sourceLotUuid: sourceLotUuid == null && nullToAbsent
-          ? const Value.absent()
-          : Value(sourceLotUuid),
-      retailPriceOverride: retailPriceOverride == null && nullToAbsent
-          ? const Value.absent()
-          : Value(retailPriceOverride),
-      wholesalePriceOverride: wholesalePriceOverride == null && nullToAbsent
-          ? const Value.absent()
-          : Value(wholesalePriceOverride),
-      manufactureDate: manufactureDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(manufactureDate),
-      expiryDate: expiryDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(expiryDate),
-      description: description == null && nullToAbsent
-          ? const Value.absent()
-          : Value(description),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
-      isDeleted: Value(isDeleted),
-      isNotSynced: Value(isNotSynced),
-    );
-  }
-
-  factory ProductBatche.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return ProductBatche(
-      uuid: serializer.fromJson<String>(json['uuid']),
-      productUuid: serializer.fromJson<String>(json['productUuid']),
-      batchLabel: serializer.fromJson<String>(json['batchLabel']),
-      totalQuantity: serializer.fromJson<double>(json['totalQuantity']),
-      consumedQuantity: serializer.fromJson<double>(json['consumedQuantity']),
-      effectiveCost: serializer.fromJson<double>(json['effectiveCost']),
-      isManual: serializer.fromJson<bool>(json['isManual']),
-      manualType: serializer.fromJson<String?>(json['manualType']),
-      shipmentLineUuid: serializer.fromJson<String?>(json['shipmentLineUuid']),
-      orderItemUuid: serializer.fromJson<String?>(json['orderItemUuid']),
-      sourceLotUuid: serializer.fromJson<String?>(json['sourceLotUuid']),
-      retailPriceOverride:
-          serializer.fromJson<double?>(json['retailPriceOverride']),
-      wholesalePriceOverride:
-          serializer.fromJson<double?>(json['wholesalePriceOverride']),
-      manufactureDate: serializer.fromJson<DateTime?>(json['manufactureDate']),
-      expiryDate: serializer.fromJson<DateTime?>(json['expiryDate']),
-      description: serializer.fromJson<String?>(json['description']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
-      isNotSynced: serializer.fromJson<bool>(json['isNotSynced']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'uuid': serializer.toJson<String>(uuid),
-      'productUuid': serializer.toJson<String>(productUuid),
-      'batchLabel': serializer.toJson<String>(batchLabel),
-      'totalQuantity': serializer.toJson<double>(totalQuantity),
-      'consumedQuantity': serializer.toJson<double>(consumedQuantity),
-      'effectiveCost': serializer.toJson<double>(effectiveCost),
-      'isManual': serializer.toJson<bool>(isManual),
-      'manualType': serializer.toJson<String?>(manualType),
-      'shipmentLineUuid': serializer.toJson<String?>(shipmentLineUuid),
-      'orderItemUuid': serializer.toJson<String?>(orderItemUuid),
-      'sourceLotUuid': serializer.toJson<String?>(sourceLotUuid),
-      'retailPriceOverride': serializer.toJson<double?>(retailPriceOverride),
-      'wholesalePriceOverride':
-          serializer.toJson<double?>(wholesalePriceOverride),
-      'manufactureDate': serializer.toJson<DateTime?>(manufactureDate),
-      'expiryDate': serializer.toJson<DateTime?>(expiryDate),
-      'description': serializer.toJson<String?>(description),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-      'isDeleted': serializer.toJson<bool>(isDeleted),
-      'isNotSynced': serializer.toJson<bool>(isNotSynced),
-    };
-  }
-
-  ProductBatche copyWith(
-          {String? uuid,
-          String? productUuid,
-          String? batchLabel,
-          double? totalQuantity,
-          double? consumedQuantity,
-          double? effectiveCost,
-          bool? isManual,
-          Value<String?> manualType = const Value.absent(),
-          Value<String?> shipmentLineUuid = const Value.absent(),
-          Value<String?> orderItemUuid = const Value.absent(),
-          Value<String?> sourceLotUuid = const Value.absent(),
-          Value<double?> retailPriceOverride = const Value.absent(),
-          Value<double?> wholesalePriceOverride = const Value.absent(),
-          Value<DateTime?> manufactureDate = const Value.absent(),
-          Value<DateTime?> expiryDate = const Value.absent(),
-          Value<String?> description = const Value.absent(),
-          DateTime? createdAt,
-          DateTime? updatedAt,
-          bool? isDeleted,
-          bool? isNotSynced}) =>
-      ProductBatche(
-        uuid: uuid ?? this.uuid,
-        productUuid: productUuid ?? this.productUuid,
-        batchLabel: batchLabel ?? this.batchLabel,
-        totalQuantity: totalQuantity ?? this.totalQuantity,
-        consumedQuantity: consumedQuantity ?? this.consumedQuantity,
-        effectiveCost: effectiveCost ?? this.effectiveCost,
-        isManual: isManual ?? this.isManual,
-        manualType: manualType.present ? manualType.value : this.manualType,
-        shipmentLineUuid: shipmentLineUuid.present
-            ? shipmentLineUuid.value
-            : this.shipmentLineUuid,
-        orderItemUuid:
-            orderItemUuid.present ? orderItemUuid.value : this.orderItemUuid,
-        sourceLotUuid:
-            sourceLotUuid.present ? sourceLotUuid.value : this.sourceLotUuid,
-        retailPriceOverride: retailPriceOverride.present
-            ? retailPriceOverride.value
-            : this.retailPriceOverride,
-        wholesalePriceOverride: wholesalePriceOverride.present
-            ? wholesalePriceOverride.value
-            : this.wholesalePriceOverride,
-        manufactureDate: manufactureDate.present
-            ? manufactureDate.value
-            : this.manufactureDate,
-        expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
-        description: description.present ? description.value : this.description,
-        createdAt: createdAt ?? this.createdAt,
-        updatedAt: updatedAt ?? this.updatedAt,
-        isDeleted: isDeleted ?? this.isDeleted,
-        isNotSynced: isNotSynced ?? this.isNotSynced,
-      );
-  ProductBatche copyWithCompanion(ProductBatchesCompanion data) {
-    return ProductBatche(
-      uuid: data.uuid.present ? data.uuid.value : this.uuid,
-      productUuid:
-          data.productUuid.present ? data.productUuid.value : this.productUuid,
-      batchLabel:
-          data.batchLabel.present ? data.batchLabel.value : this.batchLabel,
-      totalQuantity: data.totalQuantity.present
-          ? data.totalQuantity.value
-          : this.totalQuantity,
-      consumedQuantity: data.consumedQuantity.present
-          ? data.consumedQuantity.value
-          : this.consumedQuantity,
-      effectiveCost: data.effectiveCost.present
-          ? data.effectiveCost.value
-          : this.effectiveCost,
-      isManual: data.isManual.present ? data.isManual.value : this.isManual,
-      manualType:
-          data.manualType.present ? data.manualType.value : this.manualType,
-      shipmentLineUuid: data.shipmentLineUuid.present
-          ? data.shipmentLineUuid.value
-          : this.shipmentLineUuid,
-      orderItemUuid: data.orderItemUuid.present
-          ? data.orderItemUuid.value
-          : this.orderItemUuid,
-      sourceLotUuid: data.sourceLotUuid.present
-          ? data.sourceLotUuid.value
-          : this.sourceLotUuid,
-      retailPriceOverride: data.retailPriceOverride.present
-          ? data.retailPriceOverride.value
-          : this.retailPriceOverride,
-      wholesalePriceOverride: data.wholesalePriceOverride.present
-          ? data.wholesalePriceOverride.value
-          : this.wholesalePriceOverride,
-      manufactureDate: data.manufactureDate.present
-          ? data.manufactureDate.value
-          : this.manufactureDate,
-      expiryDate:
-          data.expiryDate.present ? data.expiryDate.value : this.expiryDate,
-      description:
-          data.description.present ? data.description.value : this.description,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
-      isNotSynced:
-          data.isNotSynced.present ? data.isNotSynced.value : this.isNotSynced,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ProductBatche(')
-          ..write('uuid: $uuid, ')
-          ..write('productUuid: $productUuid, ')
-          ..write('batchLabel: $batchLabel, ')
-          ..write('totalQuantity: $totalQuantity, ')
-          ..write('consumedQuantity: $consumedQuantity, ')
-          ..write('effectiveCost: $effectiveCost, ')
-          ..write('isManual: $isManual, ')
-          ..write('manualType: $manualType, ')
-          ..write('shipmentLineUuid: $shipmentLineUuid, ')
-          ..write('orderItemUuid: $orderItemUuid, ')
-          ..write('sourceLotUuid: $sourceLotUuid, ')
-          ..write('retailPriceOverride: $retailPriceOverride, ')
-          ..write('wholesalePriceOverride: $wholesalePriceOverride, ')
-          ..write('manufactureDate: $manufactureDate, ')
-          ..write('expiryDate: $expiryDate, ')
-          ..write('description: $description, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('isDeleted: $isDeleted, ')
-          ..write('isNotSynced: $isNotSynced')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-      uuid,
-      productUuid,
-      batchLabel,
-      totalQuantity,
-      consumedQuantity,
-      effectiveCost,
-      isManual,
-      manualType,
-      shipmentLineUuid,
-      orderItemUuid,
-      sourceLotUuid,
-      retailPriceOverride,
-      wholesalePriceOverride,
-      manufactureDate,
-      expiryDate,
-      description,
-      createdAt,
-      updatedAt,
-      isDeleted,
-      isNotSynced);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is ProductBatche &&
-          other.uuid == this.uuid &&
-          other.productUuid == this.productUuid &&
-          other.batchLabel == this.batchLabel &&
-          other.totalQuantity == this.totalQuantity &&
-          other.consumedQuantity == this.consumedQuantity &&
-          other.effectiveCost == this.effectiveCost &&
-          other.isManual == this.isManual &&
-          other.manualType == this.manualType &&
-          other.shipmentLineUuid == this.shipmentLineUuid &&
-          other.orderItemUuid == this.orderItemUuid &&
-          other.sourceLotUuid == this.sourceLotUuid &&
-          other.retailPriceOverride == this.retailPriceOverride &&
-          other.wholesalePriceOverride == this.wholesalePriceOverride &&
-          other.manufactureDate == this.manufactureDate &&
-          other.expiryDate == this.expiryDate &&
-          other.description == this.description &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
-          other.isDeleted == this.isDeleted &&
-          other.isNotSynced == this.isNotSynced);
-}
-
-class ProductBatchesCompanion extends UpdateCompanion<ProductBatche> {
-  final Value<String> uuid;
-  final Value<String> productUuid;
-  final Value<String> batchLabel;
-  final Value<double> totalQuantity;
-  final Value<double> consumedQuantity;
-  final Value<double> effectiveCost;
-  final Value<bool> isManual;
-  final Value<String?> manualType;
-  final Value<String?> shipmentLineUuid;
-  final Value<String?> orderItemUuid;
-  final Value<String?> sourceLotUuid;
-  final Value<double?> retailPriceOverride;
-  final Value<double?> wholesalePriceOverride;
-  final Value<DateTime?> manufactureDate;
-  final Value<DateTime?> expiryDate;
-  final Value<String?> description;
-  final Value<DateTime> createdAt;
-  final Value<DateTime> updatedAt;
-  final Value<bool> isDeleted;
-  final Value<bool> isNotSynced;
-  final Value<int> rowid;
-  const ProductBatchesCompanion({
-    this.uuid = const Value.absent(),
-    this.productUuid = const Value.absent(),
-    this.batchLabel = const Value.absent(),
-    this.totalQuantity = const Value.absent(),
-    this.consumedQuantity = const Value.absent(),
-    this.effectiveCost = const Value.absent(),
-    this.isManual = const Value.absent(),
-    this.manualType = const Value.absent(),
-    this.shipmentLineUuid = const Value.absent(),
-    this.orderItemUuid = const Value.absent(),
-    this.sourceLotUuid = const Value.absent(),
-    this.retailPriceOverride = const Value.absent(),
-    this.wholesalePriceOverride = const Value.absent(),
-    this.manufactureDate = const Value.absent(),
-    this.expiryDate = const Value.absent(),
-    this.description = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.isDeleted = const Value.absent(),
-    this.isNotSynced = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  ProductBatchesCompanion.insert({
-    required String uuid,
-    required String productUuid,
-    required String batchLabel,
-    this.totalQuantity = const Value.absent(),
-    this.consumedQuantity = const Value.absent(),
-    this.effectiveCost = const Value.absent(),
-    this.isManual = const Value.absent(),
-    this.manualType = const Value.absent(),
-    this.shipmentLineUuid = const Value.absent(),
-    this.orderItemUuid = const Value.absent(),
-    this.sourceLotUuid = const Value.absent(),
-    this.retailPriceOverride = const Value.absent(),
-    this.wholesalePriceOverride = const Value.absent(),
-    this.manufactureDate = const Value.absent(),
-    this.expiryDate = const Value.absent(),
-    this.description = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.isDeleted = const Value.absent(),
-    this.isNotSynced = const Value.absent(),
-    this.rowid = const Value.absent(),
-  })  : uuid = Value(uuid),
-        productUuid = Value(productUuid),
-        batchLabel = Value(batchLabel);
-  static Insertable<ProductBatche> custom({
-    Expression<String>? uuid,
-    Expression<String>? productUuid,
-    Expression<String>? batchLabel,
-    Expression<double>? totalQuantity,
-    Expression<double>? consumedQuantity,
-    Expression<double>? effectiveCost,
-    Expression<bool>? isManual,
-    Expression<String>? manualType,
-    Expression<String>? shipmentLineUuid,
-    Expression<String>? orderItemUuid,
-    Expression<String>? sourceLotUuid,
-    Expression<double>? retailPriceOverride,
-    Expression<double>? wholesalePriceOverride,
-    Expression<DateTime>? manufactureDate,
-    Expression<DateTime>? expiryDate,
-    Expression<String>? description,
-    Expression<DateTime>? createdAt,
-    Expression<DateTime>? updatedAt,
-    Expression<bool>? isDeleted,
-    Expression<bool>? isNotSynced,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (uuid != null) 'uuid': uuid,
-      if (productUuid != null) 'product_uuid': productUuid,
-      if (batchLabel != null) 'batch_label': batchLabel,
-      if (totalQuantity != null) 'total_quantity': totalQuantity,
-      if (consumedQuantity != null) 'consumed_quantity': consumedQuantity,
-      if (effectiveCost != null) 'effective_cost': effectiveCost,
-      if (isManual != null) 'is_manual': isManual,
-      if (manualType != null) 'manual_type': manualType,
-      if (shipmentLineUuid != null) 'shipment_line_uuid': shipmentLineUuid,
-      if (orderItemUuid != null) 'order_item_uuid': orderItemUuid,
-      if (sourceLotUuid != null) 'source_lot_uuid': sourceLotUuid,
-      if (retailPriceOverride != null)
-        'retail_price_override': retailPriceOverride,
-      if (wholesalePriceOverride != null)
-        'wholesale_price_override': wholesalePriceOverride,
-      if (manufactureDate != null) 'manufacture_date': manufactureDate,
-      if (expiryDate != null) 'expiry_date': expiryDate,
-      if (description != null) 'description': description,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (isDeleted != null) 'is_deleted': isDeleted,
-      if (isNotSynced != null) 'is_not_synced': isNotSynced,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  ProductBatchesCompanion copyWith(
-      {Value<String>? uuid,
-      Value<String>? productUuid,
-      Value<String>? batchLabel,
-      Value<double>? totalQuantity,
-      Value<double>? consumedQuantity,
-      Value<double>? effectiveCost,
-      Value<bool>? isManual,
-      Value<String?>? manualType,
-      Value<String?>? shipmentLineUuid,
-      Value<String?>? orderItemUuid,
-      Value<String?>? sourceLotUuid,
-      Value<double?>? retailPriceOverride,
-      Value<double?>? wholesalePriceOverride,
-      Value<DateTime?>? manufactureDate,
-      Value<DateTime?>? expiryDate,
-      Value<String?>? description,
-      Value<DateTime>? createdAt,
-      Value<DateTime>? updatedAt,
-      Value<bool>? isDeleted,
-      Value<bool>? isNotSynced,
-      Value<int>? rowid}) {
-    return ProductBatchesCompanion(
-      uuid: uuid ?? this.uuid,
-      productUuid: productUuid ?? this.productUuid,
-      batchLabel: batchLabel ?? this.batchLabel,
-      totalQuantity: totalQuantity ?? this.totalQuantity,
-      consumedQuantity: consumedQuantity ?? this.consumedQuantity,
-      effectiveCost: effectiveCost ?? this.effectiveCost,
-      isManual: isManual ?? this.isManual,
-      manualType: manualType ?? this.manualType,
-      shipmentLineUuid: shipmentLineUuid ?? this.shipmentLineUuid,
-      orderItemUuid: orderItemUuid ?? this.orderItemUuid,
-      sourceLotUuid: sourceLotUuid ?? this.sourceLotUuid,
-      retailPriceOverride: retailPriceOverride ?? this.retailPriceOverride,
-      wholesalePriceOverride:
-          wholesalePriceOverride ?? this.wholesalePriceOverride,
-      manufactureDate: manufactureDate ?? this.manufactureDate,
-      expiryDate: expiryDate ?? this.expiryDate,
-      description: description ?? this.description,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      isDeleted: isDeleted ?? this.isDeleted,
-      isNotSynced: isNotSynced ?? this.isNotSynced,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (uuid.present) {
-      map['uuid'] = Variable<String>(uuid.value);
-    }
-    if (productUuid.present) {
-      map['product_uuid'] = Variable<String>(productUuid.value);
-    }
-    if (batchLabel.present) {
-      map['batch_label'] = Variable<String>(batchLabel.value);
-    }
-    if (totalQuantity.present) {
-      map['total_quantity'] = Variable<double>(totalQuantity.value);
-    }
-    if (consumedQuantity.present) {
-      map['consumed_quantity'] = Variable<double>(consumedQuantity.value);
-    }
-    if (effectiveCost.present) {
-      map['effective_cost'] = Variable<double>(effectiveCost.value);
-    }
-    if (isManual.present) {
-      map['is_manual'] = Variable<bool>(isManual.value);
-    }
-    if (manualType.present) {
-      map['manual_type'] = Variable<String>(manualType.value);
-    }
-    if (shipmentLineUuid.present) {
-      map['shipment_line_uuid'] = Variable<String>(shipmentLineUuid.value);
-    }
-    if (orderItemUuid.present) {
-      map['order_item_uuid'] = Variable<String>(orderItemUuid.value);
-    }
-    if (sourceLotUuid.present) {
-      map['source_lot_uuid'] = Variable<String>(sourceLotUuid.value);
-    }
-    if (retailPriceOverride.present) {
-      map['retail_price_override'] =
-          Variable<double>(retailPriceOverride.value);
-    }
-    if (wholesalePriceOverride.present) {
-      map['wholesale_price_override'] =
-          Variable<double>(wholesalePriceOverride.value);
-    }
-    if (manufactureDate.present) {
-      map['manufacture_date'] = Variable<DateTime>(manufactureDate.value);
-    }
-    if (expiryDate.present) {
-      map['expiry_date'] = Variable<DateTime>(expiryDate.value);
-    }
-    if (description.present) {
-      map['description'] = Variable<String>(description.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (isDeleted.present) {
-      map['is_deleted'] = Variable<bool>(isDeleted.value);
-    }
-    if (isNotSynced.present) {
-      map['is_not_synced'] = Variable<bool>(isNotSynced.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ProductBatchesCompanion(')
-          ..write('uuid: $uuid, ')
-          ..write('productUuid: $productUuid, ')
-          ..write('batchLabel: $batchLabel, ')
-          ..write('totalQuantity: $totalQuantity, ')
-          ..write('consumedQuantity: $consumedQuantity, ')
-          ..write('effectiveCost: $effectiveCost, ')
-          ..write('isManual: $isManual, ')
-          ..write('manualType: $manualType, ')
-          ..write('shipmentLineUuid: $shipmentLineUuid, ')
-          ..write('orderItemUuid: $orderItemUuid, ')
-          ..write('sourceLotUuid: $sourceLotUuid, ')
-          ..write('retailPriceOverride: $retailPriceOverride, ')
-          ..write('wholesalePriceOverride: $wholesalePriceOverride, ')
-          ..write('manufactureDate: $manufactureDate, ')
-          ..write('expiryDate: $expiryDate, ')
-          ..write('description: $description, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('isDeleted: $isDeleted, ')
-          ..write('isNotSynced: $isNotSynced, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -23214,6 +23259,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ContactsTable contacts = $ContactsTable(this);
   late final $AccountsTable accounts = $AccountsTable(this);
   late final $OrdersTable orders = $OrdersTable(this);
+  late final $ProductsTable products = $ProductsTable(this);
+  late final $ProductBatchesTable productBatches = $ProductBatchesTable(this);
   late final $TransactionsTable transactions = $TransactionsTable(this);
   late final $AccountTransfersTable accountTransfers =
       $AccountTransfersTable(this);
@@ -23222,8 +23269,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncLogTable syncLog = $SyncLogTable(this);
   late final $AppCurrenciesTable appCurrencies = $AppCurrenciesTable(this);
   late final $SyncMetadataTable syncMetadata = $SyncMetadataTable(this);
-  late final $ProductsTable products = $ProductsTable(this);
-  late final $ProductBatchesTable productBatches = $ProductBatchesTable(this);
   late final $SellingProductsTable sellingProducts =
       $SellingProductsTable(this);
   late final $SellingProductComponentsTable sellingProductComponents =
@@ -23271,14 +23316,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         contacts,
         accounts,
         orders,
+        products,
+        productBatches,
         transactions,
         accountTransfers,
         userPreferences,
         syncLog,
         appCurrencies,
         syncMetadata,
-        products,
-        productBatches,
         sellingProducts,
         sellingProductComponents,
         catalogs,
@@ -25994,1957 +26039,6 @@ typedef $$OrdersTableProcessedTableManager = ProcessedTableManager<
         bool goodsDeliveriesRefs,
         bool goodsReceiptsRefs,
         bool orderReturnsRefs})>;
-typedef $$TransactionsTableCreateCompanionBuilder = TransactionsCompanion
-    Function({
-  required String uuid,
-  required double amount,
-  required String type,
-  Value<String?> contactUuid,
-  Value<String?> orderUuid,
-  Value<String?> categoryUuid,
-  Value<String?> description,
-  required DateTime date,
-  Value<String?> accountUuid,
-  Value<DateTime?> processedDate,
-  Value<String> paymentMethod,
-  Value<String?> linkedReceivableUuid,
-  Value<String?> linkedPayableUuid,
-  Value<String?> paidRelationship,
-  Value<bool> isAutoGenerated,
-  Value<bool> isScheduled,
-  Value<bool> isOrderCost,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
-  Value<bool> isDeleted,
-  Value<bool> isNotSynced,
-  Value<int> rowid,
-});
-typedef $$TransactionsTableUpdateCompanionBuilder = TransactionsCompanion
-    Function({
-  Value<String> uuid,
-  Value<double> amount,
-  Value<String> type,
-  Value<String?> contactUuid,
-  Value<String?> orderUuid,
-  Value<String?> categoryUuid,
-  Value<String?> description,
-  Value<DateTime> date,
-  Value<String?> accountUuid,
-  Value<DateTime?> processedDate,
-  Value<String> paymentMethod,
-  Value<String?> linkedReceivableUuid,
-  Value<String?> linkedPayableUuid,
-  Value<String?> paidRelationship,
-  Value<bool> isAutoGenerated,
-  Value<bool> isScheduled,
-  Value<bool> isOrderCost,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
-  Value<bool> isDeleted,
-  Value<bool> isNotSynced,
-  Value<int> rowid,
-});
-
-final class $$TransactionsTableReferences
-    extends BaseReferences<_$AppDatabase, $TransactionsTable, Transaction> {
-  $$TransactionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $ContactsTable _contactUuidTable(_$AppDatabase db) =>
-      db.contacts.createAlias('transactions__contact_uuid__contacts__uuid');
-
-  $$ContactsTableProcessedTableManager? get contactUuid {
-    final $_column = $_itemColumn<String>('contact_uuid');
-    if ($_column == null) return null;
-    final manager = $$ContactsTableTableManager($_db, $_db.contacts)
-        .filter((f) => f.uuid.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_contactUuidTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-
-  static $OrdersTable _orderUuidTable(_$AppDatabase db) =>
-      db.orders.createAlias('transactions__order_uuid__orders__uuid');
-
-  $$OrdersTableProcessedTableManager? get orderUuid {
-    final $_column = $_itemColumn<String>('order_uuid');
-    if ($_column == null) return null;
-    final manager = $$OrdersTableTableManager($_db, $_db.orders)
-        .filter((f) => f.uuid.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_orderUuidTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-
-  static $AccountsTable _accountUuidTable(_$AppDatabase db) =>
-      db.accounts.createAlias('transactions__account_uuid__accounts__uuid');
-
-  $$AccountsTableProcessedTableManager? get accountUuid {
-    final $_column = $_itemColumn<String>('account_uuid');
-    if ($_column == null) return null;
-    final manager = $$AccountsTableTableManager($_db, $_db.accounts)
-        .filter((f) => f.uuid.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_accountUuidTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-}
-
-class $$TransactionsTableFilterComposer
-    extends Composer<_$AppDatabase, $TransactionsTable> {
-  $$TransactionsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get uuid => $composableBuilder(
-      column: $table.uuid, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<double> get amount => $composableBuilder(
-      column: $table.amount, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get type => $composableBuilder(
-      column: $table.type, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get categoryUuid => $composableBuilder(
-      column: $table.categoryUuid, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get description => $composableBuilder(
-      column: $table.description, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get date => $composableBuilder(
-      column: $table.date, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get processedDate => $composableBuilder(
-      column: $table.processedDate, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get paymentMethod => $composableBuilder(
-      column: $table.paymentMethod, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get linkedReceivableUuid => $composableBuilder(
-      column: $table.linkedReceivableUuid,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get linkedPayableUuid => $composableBuilder(
-      column: $table.linkedPayableUuid,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get paidRelationship => $composableBuilder(
-      column: $table.paidRelationship,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isAutoGenerated => $composableBuilder(
-      column: $table.isAutoGenerated,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isScheduled => $composableBuilder(
-      column: $table.isScheduled, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isOrderCost => $composableBuilder(
-      column: $table.isOrderCost, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-      column: $table.createdAt, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isDeleted => $composableBuilder(
-      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isNotSynced => $composableBuilder(
-      column: $table.isNotSynced, builder: (column) => ColumnFilters(column));
-
-  $$ContactsTableFilterComposer get contactUuid {
-    final $$ContactsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.contactUuid,
-        referencedTable: $db.contacts,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ContactsTableFilterComposer(
-              $db: $db,
-              $table: $db.contacts,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$OrdersTableFilterComposer get orderUuid {
-    final $$OrdersTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.orderUuid,
-        referencedTable: $db.orders,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$OrdersTableFilterComposer(
-              $db: $db,
-              $table: $db.orders,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$AccountsTableFilterComposer get accountUuid {
-    final $$AccountsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.accountUuid,
-        referencedTable: $db.accounts,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AccountsTableFilterComposer(
-              $db: $db,
-              $table: $db.accounts,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$TransactionsTableOrderingComposer
-    extends Composer<_$AppDatabase, $TransactionsTable> {
-  $$TransactionsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get uuid => $composableBuilder(
-      column: $table.uuid, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<double> get amount => $composableBuilder(
-      column: $table.amount, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get type => $composableBuilder(
-      column: $table.type, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get categoryUuid => $composableBuilder(
-      column: $table.categoryUuid,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get description => $composableBuilder(
-      column: $table.description, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get date => $composableBuilder(
-      column: $table.date, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get processedDate => $composableBuilder(
-      column: $table.processedDate,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get paymentMethod => $composableBuilder(
-      column: $table.paymentMethod,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get linkedReceivableUuid => $composableBuilder(
-      column: $table.linkedReceivableUuid,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get linkedPayableUuid => $composableBuilder(
-      column: $table.linkedPayableUuid,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get paidRelationship => $composableBuilder(
-      column: $table.paidRelationship,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isAutoGenerated => $composableBuilder(
-      column: $table.isAutoGenerated,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isScheduled => $composableBuilder(
-      column: $table.isScheduled, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isOrderCost => $composableBuilder(
-      column: $table.isOrderCost, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isDeleted => $composableBuilder(
-      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isNotSynced => $composableBuilder(
-      column: $table.isNotSynced, builder: (column) => ColumnOrderings(column));
-
-  $$ContactsTableOrderingComposer get contactUuid {
-    final $$ContactsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.contactUuid,
-        referencedTable: $db.contacts,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ContactsTableOrderingComposer(
-              $db: $db,
-              $table: $db.contacts,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$OrdersTableOrderingComposer get orderUuid {
-    final $$OrdersTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.orderUuid,
-        referencedTable: $db.orders,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$OrdersTableOrderingComposer(
-              $db: $db,
-              $table: $db.orders,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$AccountsTableOrderingComposer get accountUuid {
-    final $$AccountsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.accountUuid,
-        referencedTable: $db.accounts,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AccountsTableOrderingComposer(
-              $db: $db,
-              $table: $db.accounts,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$TransactionsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $TransactionsTable> {
-  $$TransactionsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get uuid =>
-      $composableBuilder(column: $table.uuid, builder: (column) => column);
-
-  GeneratedColumn<double> get amount =>
-      $composableBuilder(column: $table.amount, builder: (column) => column);
-
-  GeneratedColumn<String> get type =>
-      $composableBuilder(column: $table.type, builder: (column) => column);
-
-  GeneratedColumn<String> get categoryUuid => $composableBuilder(
-      column: $table.categoryUuid, builder: (column) => column);
-
-  GeneratedColumn<String> get description => $composableBuilder(
-      column: $table.description, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get date =>
-      $composableBuilder(column: $table.date, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get processedDate => $composableBuilder(
-      column: $table.processedDate, builder: (column) => column);
-
-  GeneratedColumn<String> get paymentMethod => $composableBuilder(
-      column: $table.paymentMethod, builder: (column) => column);
-
-  GeneratedColumn<String> get linkedReceivableUuid => $composableBuilder(
-      column: $table.linkedReceivableUuid, builder: (column) => column);
-
-  GeneratedColumn<String> get linkedPayableUuid => $composableBuilder(
-      column: $table.linkedPayableUuid, builder: (column) => column);
-
-  GeneratedColumn<String> get paidRelationship => $composableBuilder(
-      column: $table.paidRelationship, builder: (column) => column);
-
-  GeneratedColumn<bool> get isAutoGenerated => $composableBuilder(
-      column: $table.isAutoGenerated, builder: (column) => column);
-
-  GeneratedColumn<bool> get isScheduled => $composableBuilder(
-      column: $table.isScheduled, builder: (column) => column);
-
-  GeneratedColumn<bool> get isOrderCost => $composableBuilder(
-      column: $table.isOrderCost, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<bool> get isDeleted =>
-      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
-
-  GeneratedColumn<bool> get isNotSynced => $composableBuilder(
-      column: $table.isNotSynced, builder: (column) => column);
-
-  $$ContactsTableAnnotationComposer get contactUuid {
-    final $$ContactsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.contactUuid,
-        referencedTable: $db.contacts,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ContactsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.contacts,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$OrdersTableAnnotationComposer get orderUuid {
-    final $$OrdersTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.orderUuid,
-        referencedTable: $db.orders,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$OrdersTableAnnotationComposer(
-              $db: $db,
-              $table: $db.orders,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$AccountsTableAnnotationComposer get accountUuid {
-    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.accountUuid,
-        referencedTable: $db.accounts,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AccountsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.accounts,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$TransactionsTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $TransactionsTable,
-    Transaction,
-    $$TransactionsTableFilterComposer,
-    $$TransactionsTableOrderingComposer,
-    $$TransactionsTableAnnotationComposer,
-    $$TransactionsTableCreateCompanionBuilder,
-    $$TransactionsTableUpdateCompanionBuilder,
-    (Transaction, $$TransactionsTableReferences),
-    Transaction,
-    PrefetchHooks Function(
-        {bool contactUuid, bool orderUuid, bool accountUuid})> {
-  $$TransactionsTableTableManager(_$AppDatabase db, $TransactionsTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$TransactionsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$TransactionsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$TransactionsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> uuid = const Value.absent(),
-            Value<double> amount = const Value.absent(),
-            Value<String> type = const Value.absent(),
-            Value<String?> contactUuid = const Value.absent(),
-            Value<String?> orderUuid = const Value.absent(),
-            Value<String?> categoryUuid = const Value.absent(),
-            Value<String?> description = const Value.absent(),
-            Value<DateTime> date = const Value.absent(),
-            Value<String?> accountUuid = const Value.absent(),
-            Value<DateTime?> processedDate = const Value.absent(),
-            Value<String> paymentMethod = const Value.absent(),
-            Value<String?> linkedReceivableUuid = const Value.absent(),
-            Value<String?> linkedPayableUuid = const Value.absent(),
-            Value<String?> paidRelationship = const Value.absent(),
-            Value<bool> isAutoGenerated = const Value.absent(),
-            Value<bool> isScheduled = const Value.absent(),
-            Value<bool> isOrderCost = const Value.absent(),
-            Value<DateTime> createdAt = const Value.absent(),
-            Value<DateTime> updatedAt = const Value.absent(),
-            Value<bool> isDeleted = const Value.absent(),
-            Value<bool> isNotSynced = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              TransactionsCompanion(
-            uuid: uuid,
-            amount: amount,
-            type: type,
-            contactUuid: contactUuid,
-            orderUuid: orderUuid,
-            categoryUuid: categoryUuid,
-            description: description,
-            date: date,
-            accountUuid: accountUuid,
-            processedDate: processedDate,
-            paymentMethod: paymentMethod,
-            linkedReceivableUuid: linkedReceivableUuid,
-            linkedPayableUuid: linkedPayableUuid,
-            paidRelationship: paidRelationship,
-            isAutoGenerated: isAutoGenerated,
-            isScheduled: isScheduled,
-            isOrderCost: isOrderCost,
-            createdAt: createdAt,
-            updatedAt: updatedAt,
-            isDeleted: isDeleted,
-            isNotSynced: isNotSynced,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String uuid,
-            required double amount,
-            required String type,
-            Value<String?> contactUuid = const Value.absent(),
-            Value<String?> orderUuid = const Value.absent(),
-            Value<String?> categoryUuid = const Value.absent(),
-            Value<String?> description = const Value.absent(),
-            required DateTime date,
-            Value<String?> accountUuid = const Value.absent(),
-            Value<DateTime?> processedDate = const Value.absent(),
-            Value<String> paymentMethod = const Value.absent(),
-            Value<String?> linkedReceivableUuid = const Value.absent(),
-            Value<String?> linkedPayableUuid = const Value.absent(),
-            Value<String?> paidRelationship = const Value.absent(),
-            Value<bool> isAutoGenerated = const Value.absent(),
-            Value<bool> isScheduled = const Value.absent(),
-            Value<bool> isOrderCost = const Value.absent(),
-            Value<DateTime> createdAt = const Value.absent(),
-            Value<DateTime> updatedAt = const Value.absent(),
-            Value<bool> isDeleted = const Value.absent(),
-            Value<bool> isNotSynced = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              TransactionsCompanion.insert(
-            uuid: uuid,
-            amount: amount,
-            type: type,
-            contactUuid: contactUuid,
-            orderUuid: orderUuid,
-            categoryUuid: categoryUuid,
-            description: description,
-            date: date,
-            accountUuid: accountUuid,
-            processedDate: processedDate,
-            paymentMethod: paymentMethod,
-            linkedReceivableUuid: linkedReceivableUuid,
-            linkedPayableUuid: linkedPayableUuid,
-            paidRelationship: paidRelationship,
-            isAutoGenerated: isAutoGenerated,
-            isScheduled: isScheduled,
-            isOrderCost: isOrderCost,
-            createdAt: createdAt,
-            updatedAt: updatedAt,
-            isDeleted: isDeleted,
-            isNotSynced: isNotSynced,
-            rowid: rowid,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable<$TransactionsTable, Transaction>(table),
-                    $$TransactionsTableReferences(db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: (
-              {contactUuid = false, orderUuid = false, accountUuid = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic>>(state) {
-                if (contactUuid) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.contactUuid,
-                    referencedTable:
-                        $$TransactionsTableReferences._contactUuidTable(db),
-                    referencedColumn: $$TransactionsTableReferences
-                        ._contactUuidTable(db)
-                        .uuid,
-                  ) as T;
-                }
-                if (orderUuid) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.orderUuid,
-                    referencedTable:
-                        $$TransactionsTableReferences._orderUuidTable(db),
-                    referencedColumn:
-                        $$TransactionsTableReferences._orderUuidTable(db).uuid,
-                  ) as T;
-                }
-                if (accountUuid) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.accountUuid,
-                    referencedTable:
-                        $$TransactionsTableReferences._accountUuidTable(db),
-                    referencedColumn: $$TransactionsTableReferences
-                        ._accountUuidTable(db)
-                        .uuid,
-                  ) as T;
-                }
-
-                return state;
-              },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ));
-}
-
-typedef $$TransactionsTableProcessedTableManager = ProcessedTableManager<
-    _$AppDatabase,
-    $TransactionsTable,
-    Transaction,
-    $$TransactionsTableFilterComposer,
-    $$TransactionsTableOrderingComposer,
-    $$TransactionsTableAnnotationComposer,
-    $$TransactionsTableCreateCompanionBuilder,
-    $$TransactionsTableUpdateCompanionBuilder,
-    (Transaction, $$TransactionsTableReferences),
-    Transaction,
-    PrefetchHooks Function(
-        {bool contactUuid, bool orderUuid, bool accountUuid})>;
-typedef $$AccountTransfersTableCreateCompanionBuilder
-    = AccountTransfersCompanion Function({
-  required String uuid,
-  required String fromAccountUuid,
-  required String toAccountUuid,
-  required double amount,
-  required DateTime date,
-  Value<String?> description,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
-  Value<bool> isDeleted,
-  Value<bool> isNotSynced,
-  Value<int> rowid,
-});
-typedef $$AccountTransfersTableUpdateCompanionBuilder
-    = AccountTransfersCompanion Function({
-  Value<String> uuid,
-  Value<String> fromAccountUuid,
-  Value<String> toAccountUuid,
-  Value<double> amount,
-  Value<DateTime> date,
-  Value<String?> description,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
-  Value<bool> isDeleted,
-  Value<bool> isNotSynced,
-  Value<int> rowid,
-});
-
-final class $$AccountTransfersTableReferences extends BaseReferences<
-    _$AppDatabase, $AccountTransfersTable, AccountTransfer> {
-  $$AccountTransfersTableReferences(
-      super.$_db, super.$_table, super.$_typedResult);
-
-  static $AccountsTable _fromAccountUuidTable(_$AppDatabase db) => db.accounts
-      .createAlias('account_transfers__from_account_uuid__accounts__uuid');
-
-  $$AccountsTableProcessedTableManager get fromAccountUuid {
-    final $_column = $_itemColumn<String>('from_account_uuid')!;
-
-    final manager = $$AccountsTableTableManager($_db, $_db.accounts)
-        .filter((f) => f.uuid.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_fromAccountUuidTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-
-  static $AccountsTable _toAccountUuidTable(_$AppDatabase db) => db.accounts
-      .createAlias('account_transfers__to_account_uuid__accounts__uuid');
-
-  $$AccountsTableProcessedTableManager get toAccountUuid {
-    final $_column = $_itemColumn<String>('to_account_uuid')!;
-
-    final manager = $$AccountsTableTableManager($_db, $_db.accounts)
-        .filter((f) => f.uuid.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_toAccountUuidTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-}
-
-class $$AccountTransfersTableFilterComposer
-    extends Composer<_$AppDatabase, $AccountTransfersTable> {
-  $$AccountTransfersTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get uuid => $composableBuilder(
-      column: $table.uuid, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<double> get amount => $composableBuilder(
-      column: $table.amount, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get date => $composableBuilder(
-      column: $table.date, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get description => $composableBuilder(
-      column: $table.description, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-      column: $table.createdAt, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isDeleted => $composableBuilder(
-      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isNotSynced => $composableBuilder(
-      column: $table.isNotSynced, builder: (column) => ColumnFilters(column));
-
-  $$AccountsTableFilterComposer get fromAccountUuid {
-    final $$AccountsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.fromAccountUuid,
-        referencedTable: $db.accounts,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AccountsTableFilterComposer(
-              $db: $db,
-              $table: $db.accounts,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$AccountsTableFilterComposer get toAccountUuid {
-    final $$AccountsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.toAccountUuid,
-        referencedTable: $db.accounts,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AccountsTableFilterComposer(
-              $db: $db,
-              $table: $db.accounts,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$AccountTransfersTableOrderingComposer
-    extends Composer<_$AppDatabase, $AccountTransfersTable> {
-  $$AccountTransfersTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get uuid => $composableBuilder(
-      column: $table.uuid, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<double> get amount => $composableBuilder(
-      column: $table.amount, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get date => $composableBuilder(
-      column: $table.date, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get description => $composableBuilder(
-      column: $table.description, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isDeleted => $composableBuilder(
-      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isNotSynced => $composableBuilder(
-      column: $table.isNotSynced, builder: (column) => ColumnOrderings(column));
-
-  $$AccountsTableOrderingComposer get fromAccountUuid {
-    final $$AccountsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.fromAccountUuid,
-        referencedTable: $db.accounts,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AccountsTableOrderingComposer(
-              $db: $db,
-              $table: $db.accounts,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$AccountsTableOrderingComposer get toAccountUuid {
-    final $$AccountsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.toAccountUuid,
-        referencedTable: $db.accounts,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AccountsTableOrderingComposer(
-              $db: $db,
-              $table: $db.accounts,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$AccountTransfersTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AccountTransfersTable> {
-  $$AccountTransfersTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get uuid =>
-      $composableBuilder(column: $table.uuid, builder: (column) => column);
-
-  GeneratedColumn<double> get amount =>
-      $composableBuilder(column: $table.amount, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get date =>
-      $composableBuilder(column: $table.date, builder: (column) => column);
-
-  GeneratedColumn<String> get description => $composableBuilder(
-      column: $table.description, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<bool> get isDeleted =>
-      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
-
-  GeneratedColumn<bool> get isNotSynced => $composableBuilder(
-      column: $table.isNotSynced, builder: (column) => column);
-
-  $$AccountsTableAnnotationComposer get fromAccountUuid {
-    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.fromAccountUuid,
-        referencedTable: $db.accounts,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AccountsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.accounts,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$AccountsTableAnnotationComposer get toAccountUuid {
-    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.toAccountUuid,
-        referencedTable: $db.accounts,
-        getReferencedColumn: (t) => t.uuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$AccountsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.accounts,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$AccountTransfersTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $AccountTransfersTable,
-    AccountTransfer,
-    $$AccountTransfersTableFilterComposer,
-    $$AccountTransfersTableOrderingComposer,
-    $$AccountTransfersTableAnnotationComposer,
-    $$AccountTransfersTableCreateCompanionBuilder,
-    $$AccountTransfersTableUpdateCompanionBuilder,
-    (AccountTransfer, $$AccountTransfersTableReferences),
-    AccountTransfer,
-    PrefetchHooks Function({bool fromAccountUuid, bool toAccountUuid})> {
-  $$AccountTransfersTableTableManager(
-      _$AppDatabase db, $AccountTransfersTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$AccountTransfersTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$AccountTransfersTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$AccountTransfersTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> uuid = const Value.absent(),
-            Value<String> fromAccountUuid = const Value.absent(),
-            Value<String> toAccountUuid = const Value.absent(),
-            Value<double> amount = const Value.absent(),
-            Value<DateTime> date = const Value.absent(),
-            Value<String?> description = const Value.absent(),
-            Value<DateTime> createdAt = const Value.absent(),
-            Value<DateTime> updatedAt = const Value.absent(),
-            Value<bool> isDeleted = const Value.absent(),
-            Value<bool> isNotSynced = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              AccountTransfersCompanion(
-            uuid: uuid,
-            fromAccountUuid: fromAccountUuid,
-            toAccountUuid: toAccountUuid,
-            amount: amount,
-            date: date,
-            description: description,
-            createdAt: createdAt,
-            updatedAt: updatedAt,
-            isDeleted: isDeleted,
-            isNotSynced: isNotSynced,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String uuid,
-            required String fromAccountUuid,
-            required String toAccountUuid,
-            required double amount,
-            required DateTime date,
-            Value<String?> description = const Value.absent(),
-            Value<DateTime> createdAt = const Value.absent(),
-            Value<DateTime> updatedAt = const Value.absent(),
-            Value<bool> isDeleted = const Value.absent(),
-            Value<bool> isNotSynced = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              AccountTransfersCompanion.insert(
-            uuid: uuid,
-            fromAccountUuid: fromAccountUuid,
-            toAccountUuid: toAccountUuid,
-            amount: amount,
-            date: date,
-            description: description,
-            createdAt: createdAt,
-            updatedAt: updatedAt,
-            isDeleted: isDeleted,
-            isNotSynced: isNotSynced,
-            rowid: rowid,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable<$AccountTransfersTable, AccountTransfer>(table),
-                    $$AccountTransfersTableReferences(db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: (
-              {fromAccountUuid = false, toAccountUuid = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic>>(state) {
-                if (fromAccountUuid) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.fromAccountUuid,
-                    referencedTable: $$AccountTransfersTableReferences
-                        ._fromAccountUuidTable(db),
-                    referencedColumn: $$AccountTransfersTableReferences
-                        ._fromAccountUuidTable(db)
-                        .uuid,
-                  ) as T;
-                }
-                if (toAccountUuid) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.toAccountUuid,
-                    referencedTable: $$AccountTransfersTableReferences
-                        ._toAccountUuidTable(db),
-                    referencedColumn: $$AccountTransfersTableReferences
-                        ._toAccountUuidTable(db)
-                        .uuid,
-                  ) as T;
-                }
-
-                return state;
-              },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ));
-}
-
-typedef $$AccountTransfersTableProcessedTableManager = ProcessedTableManager<
-    _$AppDatabase,
-    $AccountTransfersTable,
-    AccountTransfer,
-    $$AccountTransfersTableFilterComposer,
-    $$AccountTransfersTableOrderingComposer,
-    $$AccountTransfersTableAnnotationComposer,
-    $$AccountTransfersTableCreateCompanionBuilder,
-    $$AccountTransfersTableUpdateCompanionBuilder,
-    (AccountTransfer, $$AccountTransfersTableReferences),
-    AccountTransfer,
-    PrefetchHooks Function({bool fromAccountUuid, bool toAccountUuid})>;
-typedef $$UserPreferencesTableCreateCompanionBuilder = UserPreferencesCompanion
-    Function({
-  Value<int> id,
-  required String key,
-  required String value,
-  Value<DateTime> updatedAt,
-  Value<bool> isDeleted,
-  Value<bool> isNotSynced,
-});
-typedef $$UserPreferencesTableUpdateCompanionBuilder = UserPreferencesCompanion
-    Function({
-  Value<int> id,
-  Value<String> key,
-  Value<String> value,
-  Value<DateTime> updatedAt,
-  Value<bool> isDeleted,
-  Value<bool> isNotSynced,
-});
-
-class $$UserPreferencesTableFilterComposer
-    extends Composer<_$AppDatabase, $UserPreferencesTable> {
-  $$UserPreferencesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get key => $composableBuilder(
-      column: $table.key, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get value => $composableBuilder(
-      column: $table.value, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isDeleted => $composableBuilder(
-      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isNotSynced => $composableBuilder(
-      column: $table.isNotSynced, builder: (column) => ColumnFilters(column));
-}
-
-class $$UserPreferencesTableOrderingComposer
-    extends Composer<_$AppDatabase, $UserPreferencesTable> {
-  $$UserPreferencesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get key => $composableBuilder(
-      column: $table.key, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get value => $composableBuilder(
-      column: $table.value, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isDeleted => $composableBuilder(
-      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isNotSynced => $composableBuilder(
-      column: $table.isNotSynced, builder: (column) => ColumnOrderings(column));
-}
-
-class $$UserPreferencesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $UserPreferencesTable> {
-  $$UserPreferencesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get key =>
-      $composableBuilder(column: $table.key, builder: (column) => column);
-
-  GeneratedColumn<String> get value =>
-      $composableBuilder(column: $table.value, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<bool> get isDeleted =>
-      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
-
-  GeneratedColumn<bool> get isNotSynced => $composableBuilder(
-      column: $table.isNotSynced, builder: (column) => column);
-}
-
-class $$UserPreferencesTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $UserPreferencesTable,
-    UserPreference,
-    $$UserPreferencesTableFilterComposer,
-    $$UserPreferencesTableOrderingComposer,
-    $$UserPreferencesTableAnnotationComposer,
-    $$UserPreferencesTableCreateCompanionBuilder,
-    $$UserPreferencesTableUpdateCompanionBuilder,
-    (
-      UserPreference,
-      BaseReferences<_$AppDatabase, $UserPreferencesTable, UserPreference>
-    ),
-    UserPreference,
-    PrefetchHooks Function()> {
-  $$UserPreferencesTableTableManager(
-      _$AppDatabase db, $UserPreferencesTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$UserPreferencesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$UserPreferencesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$UserPreferencesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> key = const Value.absent(),
-            Value<String> value = const Value.absent(),
-            Value<DateTime> updatedAt = const Value.absent(),
-            Value<bool> isDeleted = const Value.absent(),
-            Value<bool> isNotSynced = const Value.absent(),
-          }) =>
-              UserPreferencesCompanion(
-            id: id,
-            key: key,
-            value: value,
-            updatedAt: updatedAt,
-            isDeleted: isDeleted,
-            isNotSynced: isNotSynced,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String key,
-            required String value,
-            Value<DateTime> updatedAt = const Value.absent(),
-            Value<bool> isDeleted = const Value.absent(),
-            Value<bool> isNotSynced = const Value.absent(),
-          }) =>
-              UserPreferencesCompanion.insert(
-            id: id,
-            key: key,
-            value: value,
-            updatedAt: updatedAt,
-            isDeleted: isDeleted,
-            isNotSynced: isNotSynced,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable<$UserPreferencesTable, UserPreference>(table),
-                    BaseReferences<_$AppDatabase, $UserPreferencesTable,
-                        UserPreference>(db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: null,
-        ));
-}
-
-typedef $$UserPreferencesTableProcessedTableManager = ProcessedTableManager<
-    _$AppDatabase,
-    $UserPreferencesTable,
-    UserPreference,
-    $$UserPreferencesTableFilterComposer,
-    $$UserPreferencesTableOrderingComposer,
-    $$UserPreferencesTableAnnotationComposer,
-    $$UserPreferencesTableCreateCompanionBuilder,
-    $$UserPreferencesTableUpdateCompanionBuilder,
-    (
-      UserPreference,
-      BaseReferences<_$AppDatabase, $UserPreferencesTable, UserPreference>
-    ),
-    UserPreference,
-    PrefetchHooks Function()>;
-typedef $$SyncLogTableCreateCompanionBuilder = SyncLogCompanion Function({
-  Value<int> id,
-  Value<DateTime?> lastBackup,
-  Value<DateTime?> lastRestore,
-  Value<String?> driveFileId,
-  Value<String?> status,
-  Value<DateTime> createdAt,
-});
-typedef $$SyncLogTableUpdateCompanionBuilder = SyncLogCompanion Function({
-  Value<int> id,
-  Value<DateTime?> lastBackup,
-  Value<DateTime?> lastRestore,
-  Value<String?> driveFileId,
-  Value<String?> status,
-  Value<DateTime> createdAt,
-});
-
-class $$SyncLogTableFilterComposer
-    extends Composer<_$AppDatabase, $SyncLogTable> {
-  $$SyncLogTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get lastBackup => $composableBuilder(
-      column: $table.lastBackup, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get lastRestore => $composableBuilder(
-      column: $table.lastRestore, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get driveFileId => $composableBuilder(
-      column: $table.driveFileId, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get status => $composableBuilder(
-      column: $table.status, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-      column: $table.createdAt, builder: (column) => ColumnFilters(column));
-}
-
-class $$SyncLogTableOrderingComposer
-    extends Composer<_$AppDatabase, $SyncLogTable> {
-  $$SyncLogTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get lastBackup => $composableBuilder(
-      column: $table.lastBackup, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get lastRestore => $composableBuilder(
-      column: $table.lastRestore, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get driveFileId => $composableBuilder(
-      column: $table.driveFileId, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get status => $composableBuilder(
-      column: $table.status, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
-}
-
-class $$SyncLogTableAnnotationComposer
-    extends Composer<_$AppDatabase, $SyncLogTable> {
-  $$SyncLogTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get lastBackup => $composableBuilder(
-      column: $table.lastBackup, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get lastRestore => $composableBuilder(
-      column: $table.lastRestore, builder: (column) => column);
-
-  GeneratedColumn<String> get driveFileId => $composableBuilder(
-      column: $table.driveFileId, builder: (column) => column);
-
-  GeneratedColumn<String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-}
-
-class $$SyncLogTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $SyncLogTable,
-    SyncLogData,
-    $$SyncLogTableFilterComposer,
-    $$SyncLogTableOrderingComposer,
-    $$SyncLogTableAnnotationComposer,
-    $$SyncLogTableCreateCompanionBuilder,
-    $$SyncLogTableUpdateCompanionBuilder,
-    (SyncLogData, BaseReferences<_$AppDatabase, $SyncLogTable, SyncLogData>),
-    SyncLogData,
-    PrefetchHooks Function()> {
-  $$SyncLogTableTableManager(_$AppDatabase db, $SyncLogTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$SyncLogTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$SyncLogTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$SyncLogTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<DateTime?> lastBackup = const Value.absent(),
-            Value<DateTime?> lastRestore = const Value.absent(),
-            Value<String?> driveFileId = const Value.absent(),
-            Value<String?> status = const Value.absent(),
-            Value<DateTime> createdAt = const Value.absent(),
-          }) =>
-              SyncLogCompanion(
-            id: id,
-            lastBackup: lastBackup,
-            lastRestore: lastRestore,
-            driveFileId: driveFileId,
-            status: status,
-            createdAt: createdAt,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<DateTime?> lastBackup = const Value.absent(),
-            Value<DateTime?> lastRestore = const Value.absent(),
-            Value<String?> driveFileId = const Value.absent(),
-            Value<String?> status = const Value.absent(),
-            Value<DateTime> createdAt = const Value.absent(),
-          }) =>
-              SyncLogCompanion.insert(
-            id: id,
-            lastBackup: lastBackup,
-            lastRestore: lastRestore,
-            driveFileId: driveFileId,
-            status: status,
-            createdAt: createdAt,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable<$SyncLogTable, SyncLogData>(table),
-                    BaseReferences<_$AppDatabase, $SyncLogTable, SyncLogData>(
-                        db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: null,
-        ));
-}
-
-typedef $$SyncLogTableProcessedTableManager = ProcessedTableManager<
-    _$AppDatabase,
-    $SyncLogTable,
-    SyncLogData,
-    $$SyncLogTableFilterComposer,
-    $$SyncLogTableOrderingComposer,
-    $$SyncLogTableAnnotationComposer,
-    $$SyncLogTableCreateCompanionBuilder,
-    $$SyncLogTableUpdateCompanionBuilder,
-    (SyncLogData, BaseReferences<_$AppDatabase, $SyncLogTable, SyncLogData>),
-    SyncLogData,
-    PrefetchHooks Function()>;
-typedef $$AppCurrenciesTableCreateCompanionBuilder = AppCurrenciesCompanion
-    Function({
-  required String uuid,
-  required String name,
-  required String symbol,
-  required String code,
-  Value<int> decimalPlaces,
-  Value<double> scaleFactor,
-  Value<bool> isDefault,
-  Value<bool> isActive,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
-  Value<bool> isDeleted,
-  Value<bool> isNotSynced,
-  Value<int> rowid,
-});
-typedef $$AppCurrenciesTableUpdateCompanionBuilder = AppCurrenciesCompanion
-    Function({
-  Value<String> uuid,
-  Value<String> name,
-  Value<String> symbol,
-  Value<String> code,
-  Value<int> decimalPlaces,
-  Value<double> scaleFactor,
-  Value<bool> isDefault,
-  Value<bool> isActive,
-  Value<DateTime> createdAt,
-  Value<DateTime> updatedAt,
-  Value<bool> isDeleted,
-  Value<bool> isNotSynced,
-  Value<int> rowid,
-});
-
-class $$AppCurrenciesTableFilterComposer
-    extends Composer<_$AppDatabase, $AppCurrenciesTable> {
-  $$AppCurrenciesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get uuid => $composableBuilder(
-      column: $table.uuid, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get symbol => $composableBuilder(
-      column: $table.symbol, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get code => $composableBuilder(
-      column: $table.code, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get decimalPlaces => $composableBuilder(
-      column: $table.decimalPlaces, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<double> get scaleFactor => $composableBuilder(
-      column: $table.scaleFactor, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isDefault => $composableBuilder(
-      column: $table.isDefault, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isActive => $composableBuilder(
-      column: $table.isActive, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-      column: $table.createdAt, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isDeleted => $composableBuilder(
-      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get isNotSynced => $composableBuilder(
-      column: $table.isNotSynced, builder: (column) => ColumnFilters(column));
-}
-
-class $$AppCurrenciesTableOrderingComposer
-    extends Composer<_$AppDatabase, $AppCurrenciesTable> {
-  $$AppCurrenciesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get uuid => $composableBuilder(
-      column: $table.uuid, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get symbol => $composableBuilder(
-      column: $table.symbol, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get code => $composableBuilder(
-      column: $table.code, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get decimalPlaces => $composableBuilder(
-      column: $table.decimalPlaces,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<double> get scaleFactor => $composableBuilder(
-      column: $table.scaleFactor, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isDefault => $composableBuilder(
-      column: $table.isDefault, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isActive => $composableBuilder(
-      column: $table.isActive, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isDeleted => $composableBuilder(
-      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get isNotSynced => $composableBuilder(
-      column: $table.isNotSynced, builder: (column) => ColumnOrderings(column));
-}
-
-class $$AppCurrenciesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AppCurrenciesTable> {
-  $$AppCurrenciesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get uuid =>
-      $composableBuilder(column: $table.uuid, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get symbol =>
-      $composableBuilder(column: $table.symbol, builder: (column) => column);
-
-  GeneratedColumn<String> get code =>
-      $composableBuilder(column: $table.code, builder: (column) => column);
-
-  GeneratedColumn<int> get decimalPlaces => $composableBuilder(
-      column: $table.decimalPlaces, builder: (column) => column);
-
-  GeneratedColumn<double> get scaleFactor => $composableBuilder(
-      column: $table.scaleFactor, builder: (column) => column);
-
-  GeneratedColumn<bool> get isDefault =>
-      $composableBuilder(column: $table.isDefault, builder: (column) => column);
-
-  GeneratedColumn<bool> get isActive =>
-      $composableBuilder(column: $table.isActive, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<bool> get isDeleted =>
-      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
-
-  GeneratedColumn<bool> get isNotSynced => $composableBuilder(
-      column: $table.isNotSynced, builder: (column) => column);
-}
-
-class $$AppCurrenciesTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $AppCurrenciesTable,
-    AppCurrency,
-    $$AppCurrenciesTableFilterComposer,
-    $$AppCurrenciesTableOrderingComposer,
-    $$AppCurrenciesTableAnnotationComposer,
-    $$AppCurrenciesTableCreateCompanionBuilder,
-    $$AppCurrenciesTableUpdateCompanionBuilder,
-    (
-      AppCurrency,
-      BaseReferences<_$AppDatabase, $AppCurrenciesTable, AppCurrency>
-    ),
-    AppCurrency,
-    PrefetchHooks Function()> {
-  $$AppCurrenciesTableTableManager(_$AppDatabase db, $AppCurrenciesTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$AppCurrenciesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$AppCurrenciesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$AppCurrenciesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> uuid = const Value.absent(),
-            Value<String> name = const Value.absent(),
-            Value<String> symbol = const Value.absent(),
-            Value<String> code = const Value.absent(),
-            Value<int> decimalPlaces = const Value.absent(),
-            Value<double> scaleFactor = const Value.absent(),
-            Value<bool> isDefault = const Value.absent(),
-            Value<bool> isActive = const Value.absent(),
-            Value<DateTime> createdAt = const Value.absent(),
-            Value<DateTime> updatedAt = const Value.absent(),
-            Value<bool> isDeleted = const Value.absent(),
-            Value<bool> isNotSynced = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              AppCurrenciesCompanion(
-            uuid: uuid,
-            name: name,
-            symbol: symbol,
-            code: code,
-            decimalPlaces: decimalPlaces,
-            scaleFactor: scaleFactor,
-            isDefault: isDefault,
-            isActive: isActive,
-            createdAt: createdAt,
-            updatedAt: updatedAt,
-            isDeleted: isDeleted,
-            isNotSynced: isNotSynced,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String uuid,
-            required String name,
-            required String symbol,
-            required String code,
-            Value<int> decimalPlaces = const Value.absent(),
-            Value<double> scaleFactor = const Value.absent(),
-            Value<bool> isDefault = const Value.absent(),
-            Value<bool> isActive = const Value.absent(),
-            Value<DateTime> createdAt = const Value.absent(),
-            Value<DateTime> updatedAt = const Value.absent(),
-            Value<bool> isDeleted = const Value.absent(),
-            Value<bool> isNotSynced = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              AppCurrenciesCompanion.insert(
-            uuid: uuid,
-            name: name,
-            symbol: symbol,
-            code: code,
-            decimalPlaces: decimalPlaces,
-            scaleFactor: scaleFactor,
-            isDefault: isDefault,
-            isActive: isActive,
-            createdAt: createdAt,
-            updatedAt: updatedAt,
-            isDeleted: isDeleted,
-            isNotSynced: isNotSynced,
-            rowid: rowid,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable<$AppCurrenciesTable, AppCurrency>(table),
-                    BaseReferences<_$AppDatabase, $AppCurrenciesTable,
-                        AppCurrency>(db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: null,
-        ));
-}
-
-typedef $$AppCurrenciesTableProcessedTableManager = ProcessedTableManager<
-    _$AppDatabase,
-    $AppCurrenciesTable,
-    AppCurrency,
-    $$AppCurrenciesTableFilterComposer,
-    $$AppCurrenciesTableOrderingComposer,
-    $$AppCurrenciesTableAnnotationComposer,
-    $$AppCurrenciesTableCreateCompanionBuilder,
-    $$AppCurrenciesTableUpdateCompanionBuilder,
-    (
-      AppCurrency,
-      BaseReferences<_$AppDatabase, $AppCurrenciesTable, AppCurrency>
-    ),
-    AppCurrency,
-    PrefetchHooks Function()>;
-typedef $$SyncMetadataTableCreateCompanionBuilder = SyncMetadataCompanion
-    Function({
-  required String deviceId,
-  Value<int> version,
-  Value<int> cloudVersion,
-  Value<DateTime?> lastSyncAt,
-  Value<String> syncStatus,
-  Value<DateTime?> syncStartedAt,
-  Value<int> rowid,
-});
-typedef $$SyncMetadataTableUpdateCompanionBuilder = SyncMetadataCompanion
-    Function({
-  Value<String> deviceId,
-  Value<int> version,
-  Value<int> cloudVersion,
-  Value<DateTime?> lastSyncAt,
-  Value<String> syncStatus,
-  Value<DateTime?> syncStartedAt,
-  Value<int> rowid,
-});
-
-class $$SyncMetadataTableFilterComposer
-    extends Composer<_$AppDatabase, $SyncMetadataTable> {
-  $$SyncMetadataTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get deviceId => $composableBuilder(
-      column: $table.deviceId, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get version => $composableBuilder(
-      column: $table.version, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get cloudVersion => $composableBuilder(
-      column: $table.cloudVersion, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get lastSyncAt => $composableBuilder(
-      column: $table.lastSyncAt, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get syncStatus => $composableBuilder(
-      column: $table.syncStatus, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get syncStartedAt => $composableBuilder(
-      column: $table.syncStartedAt, builder: (column) => ColumnFilters(column));
-}
-
-class $$SyncMetadataTableOrderingComposer
-    extends Composer<_$AppDatabase, $SyncMetadataTable> {
-  $$SyncMetadataTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get deviceId => $composableBuilder(
-      column: $table.deviceId, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get version => $composableBuilder(
-      column: $table.version, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get cloudVersion => $composableBuilder(
-      column: $table.cloudVersion,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get lastSyncAt => $composableBuilder(
-      column: $table.lastSyncAt, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get syncStatus => $composableBuilder(
-      column: $table.syncStatus, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get syncStartedAt => $composableBuilder(
-      column: $table.syncStartedAt,
-      builder: (column) => ColumnOrderings(column));
-}
-
-class $$SyncMetadataTableAnnotationComposer
-    extends Composer<_$AppDatabase, $SyncMetadataTable> {
-  $$SyncMetadataTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get deviceId =>
-      $composableBuilder(column: $table.deviceId, builder: (column) => column);
-
-  GeneratedColumn<int> get version =>
-      $composableBuilder(column: $table.version, builder: (column) => column);
-
-  GeneratedColumn<int> get cloudVersion => $composableBuilder(
-      column: $table.cloudVersion, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get lastSyncAt => $composableBuilder(
-      column: $table.lastSyncAt, builder: (column) => column);
-
-  GeneratedColumn<String> get syncStatus => $composableBuilder(
-      column: $table.syncStatus, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get syncStartedAt => $composableBuilder(
-      column: $table.syncStartedAt, builder: (column) => column);
-}
-
-class $$SyncMetadataTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $SyncMetadataTable,
-    SyncMetadataData,
-    $$SyncMetadataTableFilterComposer,
-    $$SyncMetadataTableOrderingComposer,
-    $$SyncMetadataTableAnnotationComposer,
-    $$SyncMetadataTableCreateCompanionBuilder,
-    $$SyncMetadataTableUpdateCompanionBuilder,
-    (
-      SyncMetadataData,
-      BaseReferences<_$AppDatabase, $SyncMetadataTable, SyncMetadataData>
-    ),
-    SyncMetadataData,
-    PrefetchHooks Function()> {
-  $$SyncMetadataTableTableManager(_$AppDatabase db, $SyncMetadataTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$SyncMetadataTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$SyncMetadataTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$SyncMetadataTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> deviceId = const Value.absent(),
-            Value<int> version = const Value.absent(),
-            Value<int> cloudVersion = const Value.absent(),
-            Value<DateTime?> lastSyncAt = const Value.absent(),
-            Value<String> syncStatus = const Value.absent(),
-            Value<DateTime?> syncStartedAt = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              SyncMetadataCompanion(
-            deviceId: deviceId,
-            version: version,
-            cloudVersion: cloudVersion,
-            lastSyncAt: lastSyncAt,
-            syncStatus: syncStatus,
-            syncStartedAt: syncStartedAt,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String deviceId,
-            Value<int> version = const Value.absent(),
-            Value<int> cloudVersion = const Value.absent(),
-            Value<DateTime?> lastSyncAt = const Value.absent(),
-            Value<String> syncStatus = const Value.absent(),
-            Value<DateTime?> syncStartedAt = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              SyncMetadataCompanion.insert(
-            deviceId: deviceId,
-            version: version,
-            cloudVersion: cloudVersion,
-            lastSyncAt: lastSyncAt,
-            syncStatus: syncStatus,
-            syncStartedAt: syncStartedAt,
-            rowid: rowid,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable<$SyncMetadataTable, SyncMetadataData>(table),
-                    BaseReferences<_$AppDatabase, $SyncMetadataTable,
-                        SyncMetadataData>(db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: null,
-        ));
-}
-
-typedef $$SyncMetadataTableProcessedTableManager = ProcessedTableManager<
-    _$AppDatabase,
-    $SyncMetadataTable,
-    SyncMetadataData,
-    $$SyncMetadataTableFilterComposer,
-    $$SyncMetadataTableOrderingComposer,
-    $$SyncMetadataTableAnnotationComposer,
-    $$SyncMetadataTableCreateCompanionBuilder,
-    $$SyncMetadataTableUpdateCompanionBuilder,
-    (
-      SyncMetadataData,
-      BaseReferences<_$AppDatabase, $SyncMetadataTable, SyncMetadataData>
-    ),
-    SyncMetadataData,
-    PrefetchHooks Function()>;
 typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
   required String uuid,
   Value<String?> categoryUuid,
@@ -29304,6 +27398,20 @@ final class $$ProductBatchesTableReferences
         manager.$state.copyWith(prefetchedData: [item]));
   }
 
+  static MultiTypedResultKey<$TransactionsTable, List<Transaction>>
+      _transactionsRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.transactions,
+              aliasName: 'product_batches__uuid__transactions__lot_uuid');
+
+  $$TransactionsTableProcessedTableManager get transactionsRefs {
+    final manager = $$TransactionsTableTableManager($_db, $_db.transactions)
+        .filter((f) => f.lotUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!));
+
+    final cache = $_typedResult.readTableOrNull(_transactionsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
   static MultiTypedResultKey<$CatalogItemsTable, List<CatalogItem>>
       _catalogItemsRefsTable(_$AppDatabase db) =>
           MultiTypedResultKey.fromTable(db.catalogItems,
@@ -29442,6 +27550,27 @@ class $$ProductBatchesTableFilterComposer
                   $removeJoinBuilderFromRootComposer,
             ));
     return composer;
+  }
+
+  Expression<bool> transactionsRefs(
+      Expression<bool> Function($$TransactionsTableFilterComposer f) f) {
+    final $$TransactionsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.uuid,
+        referencedTable: $db.transactions,
+        getReferencedColumn: (t) => t.lotUuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$TransactionsTableFilterComposer(
+              $db: $db,
+              $table: $db.transactions,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
   }
 
   Expression<bool> catalogItemsRefs(
@@ -29692,6 +27821,27 @@ class $$ProductBatchesTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> transactionsRefs<T extends Object>(
+      Expression<T> Function($$TransactionsTableAnnotationComposer a) f) {
+    final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.uuid,
+        referencedTable: $db.transactions,
+        getReferencedColumn: (t) => t.lotUuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$TransactionsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.transactions,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
   Expression<T> catalogItemsRefs<T extends Object>(
       Expression<T> Function($$CatalogItemsTableAnnotationComposer a) f) {
     final $$CatalogItemsTableAnnotationComposer composer = $composerBuilder(
@@ -29771,6 +27921,7 @@ class $$ProductBatchesTableTableManager extends RootTableManager<
     ProductBatche,
     PrefetchHooks Function(
         {bool productUuid,
+        bool transactionsRefs,
         bool catalogItemsRefs,
         bool orderItemsRefs,
         bool productionConsumptionsRefs})> {
@@ -29885,12 +28036,14 @@ class $$ProductBatchesTableTableManager extends RootTableManager<
               .toList(),
           prefetchHooksCallback: (
               {productUuid = false,
+              transactionsRefs = false,
               catalogItemsRefs = false,
               orderItemsRefs = false,
               productionConsumptionsRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
+                if (transactionsRefs) db.transactions,
                 if (catalogItemsRefs) db.catalogItems,
                 if (orderItemsRefs) db.orderItems,
                 if (productionConsumptionsRefs) db.productionConsumptions
@@ -29924,6 +28077,21 @@ class $$ProductBatchesTableTableManager extends RootTableManager<
               },
               getPrefetchedDataCallback: (items) async {
                 return [
+                  if (transactionsRefs)
+                    await $_getPrefetchedDataByColumns<
+                            ProductBatche,
+                            $ProductBatchesTable,
+                            Transaction,
+                            $TransactionsTable>(
+                        currentTable: table,
+                        referencedTable: $$ProductBatchesTableReferences
+                            ._transactionsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$ProductBatchesTableReferences(db, table, p0)
+                                .transactionsRefs,
+                        currentColumn: 'uuid',
+                        referencedColumn: 'lot_uuid',
+                        typedResults: items),
                   if (catalogItemsRefs)
                     await $_getPrefetchedDataByColumns<
                             ProductBatche,
@@ -29986,9 +28154,2055 @@ typedef $$ProductBatchesTableProcessedTableManager = ProcessedTableManager<
     ProductBatche,
     PrefetchHooks Function(
         {bool productUuid,
+        bool transactionsRefs,
         bool catalogItemsRefs,
         bool orderItemsRefs,
         bool productionConsumptionsRefs})>;
+typedef $$TransactionsTableCreateCompanionBuilder = TransactionsCompanion
+    Function({
+  required String uuid,
+  required double amount,
+  required String type,
+  Value<String?> contactUuid,
+  Value<String?> orderUuid,
+  Value<String?> categoryUuid,
+  Value<String?> description,
+  required DateTime date,
+  Value<String?> accountUuid,
+  Value<DateTime?> processedDate,
+  Value<String> paymentMethod,
+  Value<String?> linkedReceivableUuid,
+  Value<String?> linkedPayableUuid,
+  Value<String?> paidRelationship,
+  Value<bool> isAutoGenerated,
+  Value<bool> isScheduled,
+  Value<bool> isOrderCost,
+  Value<String?> lotUuid,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<bool> isDeleted,
+  Value<bool> isNotSynced,
+  Value<int> rowid,
+});
+typedef $$TransactionsTableUpdateCompanionBuilder = TransactionsCompanion
+    Function({
+  Value<String> uuid,
+  Value<double> amount,
+  Value<String> type,
+  Value<String?> contactUuid,
+  Value<String?> orderUuid,
+  Value<String?> categoryUuid,
+  Value<String?> description,
+  Value<DateTime> date,
+  Value<String?> accountUuid,
+  Value<DateTime?> processedDate,
+  Value<String> paymentMethod,
+  Value<String?> linkedReceivableUuid,
+  Value<String?> linkedPayableUuid,
+  Value<String?> paidRelationship,
+  Value<bool> isAutoGenerated,
+  Value<bool> isScheduled,
+  Value<bool> isOrderCost,
+  Value<String?> lotUuid,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<bool> isDeleted,
+  Value<bool> isNotSynced,
+  Value<int> rowid,
+});
+
+final class $$TransactionsTableReferences
+    extends BaseReferences<_$AppDatabase, $TransactionsTable, Transaction> {
+  $$TransactionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ContactsTable _contactUuidTable(_$AppDatabase db) =>
+      db.contacts.createAlias('transactions__contact_uuid__contacts__uuid');
+
+  $$ContactsTableProcessedTableManager? get contactUuid {
+    final $_column = $_itemColumn<String>('contact_uuid');
+    if ($_column == null) return null;
+    final manager = $$ContactsTableTableManager($_db, $_db.contacts)
+        .filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contactUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $OrdersTable _orderUuidTable(_$AppDatabase db) =>
+      db.orders.createAlias('transactions__order_uuid__orders__uuid');
+
+  $$OrdersTableProcessedTableManager? get orderUuid {
+    final $_column = $_itemColumn<String>('order_uuid');
+    if ($_column == null) return null;
+    final manager = $$OrdersTableTableManager($_db, $_db.orders)
+        .filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_orderUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $AccountsTable _accountUuidTable(_$AppDatabase db) =>
+      db.accounts.createAlias('transactions__account_uuid__accounts__uuid');
+
+  $$AccountsTableProcessedTableManager? get accountUuid {
+    final $_column = $_itemColumn<String>('account_uuid');
+    if ($_column == null) return null;
+    final manager = $$AccountsTableTableManager($_db, $_db.accounts)
+        .filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $ProductBatchesTable _lotUuidTable(_$AppDatabase db) =>
+      db.productBatches
+          .createAlias('transactions__lot_uuid__product_batches__uuid');
+
+  $$ProductBatchesTableProcessedTableManager? get lotUuid {
+    final $_column = $_itemColumn<String>('lot_uuid');
+    if ($_column == null) return null;
+    final manager = $$ProductBatchesTableTableManager($_db, $_db.productBatches)
+        .filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_lotUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$TransactionsTableFilterComposer
+    extends Composer<_$AppDatabase, $TransactionsTable> {
+  $$TransactionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get amount => $composableBuilder(
+      column: $table.amount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get type => $composableBuilder(
+      column: $table.type, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get categoryUuid => $composableBuilder(
+      column: $table.categoryUuid, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get description => $composableBuilder(
+      column: $table.description, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+      column: $table.date, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get processedDate => $composableBuilder(
+      column: $table.processedDate, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get paymentMethod => $composableBuilder(
+      column: $table.paymentMethod, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get linkedReceivableUuid => $composableBuilder(
+      column: $table.linkedReceivableUuid,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get linkedPayableUuid => $composableBuilder(
+      column: $table.linkedPayableUuid,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get paidRelationship => $composableBuilder(
+      column: $table.paidRelationship,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isAutoGenerated => $composableBuilder(
+      column: $table.isAutoGenerated,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isScheduled => $composableBuilder(
+      column: $table.isScheduled, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isOrderCost => $composableBuilder(
+      column: $table.isOrderCost, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isNotSynced => $composableBuilder(
+      column: $table.isNotSynced, builder: (column) => ColumnFilters(column));
+
+  $$ContactsTableFilterComposer get contactUuid {
+    final $$ContactsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.contactUuid,
+        referencedTable: $db.contacts,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ContactsTableFilterComposer(
+              $db: $db,
+              $table: $db.contacts,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$OrdersTableFilterComposer get orderUuid {
+    final $$OrdersTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.orderUuid,
+        referencedTable: $db.orders,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$OrdersTableFilterComposer(
+              $db: $db,
+              $table: $db.orders,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$AccountsTableFilterComposer get accountUuid {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.accountUuid,
+        referencedTable: $db.accounts,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$AccountsTableFilterComposer(
+              $db: $db,
+              $table: $db.accounts,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$ProductBatchesTableFilterComposer get lotUuid {
+    final $$ProductBatchesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.lotUuid,
+        referencedTable: $db.productBatches,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductBatchesTableFilterComposer(
+              $db: $db,
+              $table: $db.productBatches,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$TransactionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TransactionsTable> {
+  $$TransactionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+      column: $table.amount, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get type => $composableBuilder(
+      column: $table.type, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get categoryUuid => $composableBuilder(
+      column: $table.categoryUuid,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get description => $composableBuilder(
+      column: $table.description, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+      column: $table.date, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get processedDate => $composableBuilder(
+      column: $table.processedDate,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get paymentMethod => $composableBuilder(
+      column: $table.paymentMethod,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get linkedReceivableUuid => $composableBuilder(
+      column: $table.linkedReceivableUuid,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get linkedPayableUuid => $composableBuilder(
+      column: $table.linkedPayableUuid,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get paidRelationship => $composableBuilder(
+      column: $table.paidRelationship,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isAutoGenerated => $composableBuilder(
+      column: $table.isAutoGenerated,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isScheduled => $composableBuilder(
+      column: $table.isScheduled, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isOrderCost => $composableBuilder(
+      column: $table.isOrderCost, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isNotSynced => $composableBuilder(
+      column: $table.isNotSynced, builder: (column) => ColumnOrderings(column));
+
+  $$ContactsTableOrderingComposer get contactUuid {
+    final $$ContactsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.contactUuid,
+        referencedTable: $db.contacts,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ContactsTableOrderingComposer(
+              $db: $db,
+              $table: $db.contacts,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$OrdersTableOrderingComposer get orderUuid {
+    final $$OrdersTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.orderUuid,
+        referencedTable: $db.orders,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$OrdersTableOrderingComposer(
+              $db: $db,
+              $table: $db.orders,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$AccountsTableOrderingComposer get accountUuid {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.accountUuid,
+        referencedTable: $db.accounts,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$AccountsTableOrderingComposer(
+              $db: $db,
+              $table: $db.accounts,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$ProductBatchesTableOrderingComposer get lotUuid {
+    final $$ProductBatchesTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.lotUuid,
+        referencedTable: $db.productBatches,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductBatchesTableOrderingComposer(
+              $db: $db,
+              $table: $db.productBatches,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$TransactionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TransactionsTable> {
+  $$TransactionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryUuid => $composableBuilder(
+      column: $table.categoryUuid, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+      column: $table.description, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get processedDate => $composableBuilder(
+      column: $table.processedDate, builder: (column) => column);
+
+  GeneratedColumn<String> get paymentMethod => $composableBuilder(
+      column: $table.paymentMethod, builder: (column) => column);
+
+  GeneratedColumn<String> get linkedReceivableUuid => $composableBuilder(
+      column: $table.linkedReceivableUuid, builder: (column) => column);
+
+  GeneratedColumn<String> get linkedPayableUuid => $composableBuilder(
+      column: $table.linkedPayableUuid, builder: (column) => column);
+
+  GeneratedColumn<String> get paidRelationship => $composableBuilder(
+      column: $table.paidRelationship, builder: (column) => column);
+
+  GeneratedColumn<bool> get isAutoGenerated => $composableBuilder(
+      column: $table.isAutoGenerated, builder: (column) => column);
+
+  GeneratedColumn<bool> get isScheduled => $composableBuilder(
+      column: $table.isScheduled, builder: (column) => column);
+
+  GeneratedColumn<bool> get isOrderCost => $composableBuilder(
+      column: $table.isOrderCost, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDeleted =>
+      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get isNotSynced => $composableBuilder(
+      column: $table.isNotSynced, builder: (column) => column);
+
+  $$ContactsTableAnnotationComposer get contactUuid {
+    final $$ContactsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.contactUuid,
+        referencedTable: $db.contacts,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ContactsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.contacts,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$OrdersTableAnnotationComposer get orderUuid {
+    final $$OrdersTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.orderUuid,
+        referencedTable: $db.orders,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$OrdersTableAnnotationComposer(
+              $db: $db,
+              $table: $db.orders,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$AccountsTableAnnotationComposer get accountUuid {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.accountUuid,
+        referencedTable: $db.accounts,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$AccountsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.accounts,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$ProductBatchesTableAnnotationComposer get lotUuid {
+    final $$ProductBatchesTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.lotUuid,
+        referencedTable: $db.productBatches,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductBatchesTableAnnotationComposer(
+              $db: $db,
+              $table: $db.productBatches,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$TransactionsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $TransactionsTable,
+    Transaction,
+    $$TransactionsTableFilterComposer,
+    $$TransactionsTableOrderingComposer,
+    $$TransactionsTableAnnotationComposer,
+    $$TransactionsTableCreateCompanionBuilder,
+    $$TransactionsTableUpdateCompanionBuilder,
+    (Transaction, $$TransactionsTableReferences),
+    Transaction,
+    PrefetchHooks Function(
+        {bool contactUuid, bool orderUuid, bool accountUuid, bool lotUuid})> {
+  $$TransactionsTableTableManager(_$AppDatabase db, $TransactionsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TransactionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TransactionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TransactionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> uuid = const Value.absent(),
+            Value<double> amount = const Value.absent(),
+            Value<String> type = const Value.absent(),
+            Value<String?> contactUuid = const Value.absent(),
+            Value<String?> orderUuid = const Value.absent(),
+            Value<String?> categoryUuid = const Value.absent(),
+            Value<String?> description = const Value.absent(),
+            Value<DateTime> date = const Value.absent(),
+            Value<String?> accountUuid = const Value.absent(),
+            Value<DateTime?> processedDate = const Value.absent(),
+            Value<String> paymentMethod = const Value.absent(),
+            Value<String?> linkedReceivableUuid = const Value.absent(),
+            Value<String?> linkedPayableUuid = const Value.absent(),
+            Value<String?> paidRelationship = const Value.absent(),
+            Value<bool> isAutoGenerated = const Value.absent(),
+            Value<bool> isScheduled = const Value.absent(),
+            Value<bool> isOrderCost = const Value.absent(),
+            Value<String?> lotUuid = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<bool> isNotSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              TransactionsCompanion(
+            uuid: uuid,
+            amount: amount,
+            type: type,
+            contactUuid: contactUuid,
+            orderUuid: orderUuid,
+            categoryUuid: categoryUuid,
+            description: description,
+            date: date,
+            accountUuid: accountUuid,
+            processedDate: processedDate,
+            paymentMethod: paymentMethod,
+            linkedReceivableUuid: linkedReceivableUuid,
+            linkedPayableUuid: linkedPayableUuid,
+            paidRelationship: paidRelationship,
+            isAutoGenerated: isAutoGenerated,
+            isScheduled: isScheduled,
+            isOrderCost: isOrderCost,
+            lotUuid: lotUuid,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            isDeleted: isDeleted,
+            isNotSynced: isNotSynced,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String uuid,
+            required double amount,
+            required String type,
+            Value<String?> contactUuid = const Value.absent(),
+            Value<String?> orderUuid = const Value.absent(),
+            Value<String?> categoryUuid = const Value.absent(),
+            Value<String?> description = const Value.absent(),
+            required DateTime date,
+            Value<String?> accountUuid = const Value.absent(),
+            Value<DateTime?> processedDate = const Value.absent(),
+            Value<String> paymentMethod = const Value.absent(),
+            Value<String?> linkedReceivableUuid = const Value.absent(),
+            Value<String?> linkedPayableUuid = const Value.absent(),
+            Value<String?> paidRelationship = const Value.absent(),
+            Value<bool> isAutoGenerated = const Value.absent(),
+            Value<bool> isScheduled = const Value.absent(),
+            Value<bool> isOrderCost = const Value.absent(),
+            Value<String?> lotUuid = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<bool> isNotSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              TransactionsCompanion.insert(
+            uuid: uuid,
+            amount: amount,
+            type: type,
+            contactUuid: contactUuid,
+            orderUuid: orderUuid,
+            categoryUuid: categoryUuid,
+            description: description,
+            date: date,
+            accountUuid: accountUuid,
+            processedDate: processedDate,
+            paymentMethod: paymentMethod,
+            linkedReceivableUuid: linkedReceivableUuid,
+            linkedPayableUuid: linkedPayableUuid,
+            paidRelationship: paidRelationship,
+            isAutoGenerated: isAutoGenerated,
+            isScheduled: isScheduled,
+            isOrderCost: isOrderCost,
+            lotUuid: lotUuid,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            isDeleted: isDeleted,
+            isNotSynced: isNotSynced,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$TransactionsTable, Transaction>(table),
+                    $$TransactionsTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: (
+              {contactUuid = false,
+              orderUuid = false,
+              accountUuid = false,
+              lotUuid = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (contactUuid) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.contactUuid,
+                    referencedTable:
+                        $$TransactionsTableReferences._contactUuidTable(db),
+                    referencedColumn: $$TransactionsTableReferences
+                        ._contactUuidTable(db)
+                        .uuid,
+                  ) as T;
+                }
+                if (orderUuid) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.orderUuid,
+                    referencedTable:
+                        $$TransactionsTableReferences._orderUuidTable(db),
+                    referencedColumn:
+                        $$TransactionsTableReferences._orderUuidTable(db).uuid,
+                  ) as T;
+                }
+                if (accountUuid) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.accountUuid,
+                    referencedTable:
+                        $$TransactionsTableReferences._accountUuidTable(db),
+                    referencedColumn: $$TransactionsTableReferences
+                        ._accountUuidTable(db)
+                        .uuid,
+                  ) as T;
+                }
+                if (lotUuid) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.lotUuid,
+                    referencedTable:
+                        $$TransactionsTableReferences._lotUuidTable(db),
+                    referencedColumn:
+                        $$TransactionsTableReferences._lotUuidTable(db).uuid,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$TransactionsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $TransactionsTable,
+    Transaction,
+    $$TransactionsTableFilterComposer,
+    $$TransactionsTableOrderingComposer,
+    $$TransactionsTableAnnotationComposer,
+    $$TransactionsTableCreateCompanionBuilder,
+    $$TransactionsTableUpdateCompanionBuilder,
+    (Transaction, $$TransactionsTableReferences),
+    Transaction,
+    PrefetchHooks Function(
+        {bool contactUuid, bool orderUuid, bool accountUuid, bool lotUuid})>;
+typedef $$AccountTransfersTableCreateCompanionBuilder
+    = AccountTransfersCompanion Function({
+  required String uuid,
+  required String fromAccountUuid,
+  required String toAccountUuid,
+  required double amount,
+  required DateTime date,
+  Value<String?> description,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<bool> isDeleted,
+  Value<bool> isNotSynced,
+  Value<int> rowid,
+});
+typedef $$AccountTransfersTableUpdateCompanionBuilder
+    = AccountTransfersCompanion Function({
+  Value<String> uuid,
+  Value<String> fromAccountUuid,
+  Value<String> toAccountUuid,
+  Value<double> amount,
+  Value<DateTime> date,
+  Value<String?> description,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<bool> isDeleted,
+  Value<bool> isNotSynced,
+  Value<int> rowid,
+});
+
+final class $$AccountTransfersTableReferences extends BaseReferences<
+    _$AppDatabase, $AccountTransfersTable, AccountTransfer> {
+  $$AccountTransfersTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static $AccountsTable _fromAccountUuidTable(_$AppDatabase db) => db.accounts
+      .createAlias('account_transfers__from_account_uuid__accounts__uuid');
+
+  $$AccountsTableProcessedTableManager get fromAccountUuid {
+    final $_column = $_itemColumn<String>('from_account_uuid')!;
+
+    final manager = $$AccountsTableTableManager($_db, $_db.accounts)
+        .filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_fromAccountUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $AccountsTable _toAccountUuidTable(_$AppDatabase db) => db.accounts
+      .createAlias('account_transfers__to_account_uuid__accounts__uuid');
+
+  $$AccountsTableProcessedTableManager get toAccountUuid {
+    final $_column = $_itemColumn<String>('to_account_uuid')!;
+
+    final manager = $$AccountsTableTableManager($_db, $_db.accounts)
+        .filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_toAccountUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$AccountTransfersTableFilterComposer
+    extends Composer<_$AppDatabase, $AccountTransfersTable> {
+  $$AccountTransfersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get amount => $composableBuilder(
+      column: $table.amount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+      column: $table.date, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get description => $composableBuilder(
+      column: $table.description, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isNotSynced => $composableBuilder(
+      column: $table.isNotSynced, builder: (column) => ColumnFilters(column));
+
+  $$AccountsTableFilterComposer get fromAccountUuid {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.fromAccountUuid,
+        referencedTable: $db.accounts,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$AccountsTableFilterComposer(
+              $db: $db,
+              $table: $db.accounts,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$AccountsTableFilterComposer get toAccountUuid {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.toAccountUuid,
+        referencedTable: $db.accounts,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$AccountsTableFilterComposer(
+              $db: $db,
+              $table: $db.accounts,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$AccountTransfersTableOrderingComposer
+    extends Composer<_$AppDatabase, $AccountTransfersTable> {
+  $$AccountTransfersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+      column: $table.amount, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+      column: $table.date, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get description => $composableBuilder(
+      column: $table.description, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isNotSynced => $composableBuilder(
+      column: $table.isNotSynced, builder: (column) => ColumnOrderings(column));
+
+  $$AccountsTableOrderingComposer get fromAccountUuid {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.fromAccountUuid,
+        referencedTable: $db.accounts,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$AccountsTableOrderingComposer(
+              $db: $db,
+              $table: $db.accounts,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$AccountsTableOrderingComposer get toAccountUuid {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.toAccountUuid,
+        referencedTable: $db.accounts,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$AccountsTableOrderingComposer(
+              $db: $db,
+              $table: $db.accounts,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$AccountTransfersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AccountTransfersTable> {
+  $$AccountTransfersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+      column: $table.description, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDeleted =>
+      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get isNotSynced => $composableBuilder(
+      column: $table.isNotSynced, builder: (column) => column);
+
+  $$AccountsTableAnnotationComposer get fromAccountUuid {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.fromAccountUuid,
+        referencedTable: $db.accounts,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$AccountsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.accounts,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$AccountsTableAnnotationComposer get toAccountUuid {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.toAccountUuid,
+        referencedTable: $db.accounts,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$AccountsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.accounts,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$AccountTransfersTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $AccountTransfersTable,
+    AccountTransfer,
+    $$AccountTransfersTableFilterComposer,
+    $$AccountTransfersTableOrderingComposer,
+    $$AccountTransfersTableAnnotationComposer,
+    $$AccountTransfersTableCreateCompanionBuilder,
+    $$AccountTransfersTableUpdateCompanionBuilder,
+    (AccountTransfer, $$AccountTransfersTableReferences),
+    AccountTransfer,
+    PrefetchHooks Function({bool fromAccountUuid, bool toAccountUuid})> {
+  $$AccountTransfersTableTableManager(
+      _$AppDatabase db, $AccountTransfersTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AccountTransfersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AccountTransfersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AccountTransfersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> uuid = const Value.absent(),
+            Value<String> fromAccountUuid = const Value.absent(),
+            Value<String> toAccountUuid = const Value.absent(),
+            Value<double> amount = const Value.absent(),
+            Value<DateTime> date = const Value.absent(),
+            Value<String?> description = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<bool> isNotSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              AccountTransfersCompanion(
+            uuid: uuid,
+            fromAccountUuid: fromAccountUuid,
+            toAccountUuid: toAccountUuid,
+            amount: amount,
+            date: date,
+            description: description,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            isDeleted: isDeleted,
+            isNotSynced: isNotSynced,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String uuid,
+            required String fromAccountUuid,
+            required String toAccountUuid,
+            required double amount,
+            required DateTime date,
+            Value<String?> description = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<bool> isNotSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              AccountTransfersCompanion.insert(
+            uuid: uuid,
+            fromAccountUuid: fromAccountUuid,
+            toAccountUuid: toAccountUuid,
+            amount: amount,
+            date: date,
+            description: description,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            isDeleted: isDeleted,
+            isNotSynced: isNotSynced,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$AccountTransfersTable, AccountTransfer>(table),
+                    $$AccountTransfersTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: (
+              {fromAccountUuid = false, toAccountUuid = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (fromAccountUuid) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.fromAccountUuid,
+                    referencedTable: $$AccountTransfersTableReferences
+                        ._fromAccountUuidTable(db),
+                    referencedColumn: $$AccountTransfersTableReferences
+                        ._fromAccountUuidTable(db)
+                        .uuid,
+                  ) as T;
+                }
+                if (toAccountUuid) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.toAccountUuid,
+                    referencedTable: $$AccountTransfersTableReferences
+                        ._toAccountUuidTable(db),
+                    referencedColumn: $$AccountTransfersTableReferences
+                        ._toAccountUuidTable(db)
+                        .uuid,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$AccountTransfersTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $AccountTransfersTable,
+    AccountTransfer,
+    $$AccountTransfersTableFilterComposer,
+    $$AccountTransfersTableOrderingComposer,
+    $$AccountTransfersTableAnnotationComposer,
+    $$AccountTransfersTableCreateCompanionBuilder,
+    $$AccountTransfersTableUpdateCompanionBuilder,
+    (AccountTransfer, $$AccountTransfersTableReferences),
+    AccountTransfer,
+    PrefetchHooks Function({bool fromAccountUuid, bool toAccountUuid})>;
+typedef $$UserPreferencesTableCreateCompanionBuilder = UserPreferencesCompanion
+    Function({
+  Value<int> id,
+  required String key,
+  required String value,
+  Value<DateTime> updatedAt,
+  Value<bool> isDeleted,
+  Value<bool> isNotSynced,
+});
+typedef $$UserPreferencesTableUpdateCompanionBuilder = UserPreferencesCompanion
+    Function({
+  Value<int> id,
+  Value<String> key,
+  Value<String> value,
+  Value<DateTime> updatedAt,
+  Value<bool> isDeleted,
+  Value<bool> isNotSynced,
+});
+
+class $$UserPreferencesTableFilterComposer
+    extends Composer<_$AppDatabase, $UserPreferencesTable> {
+  $$UserPreferencesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get key => $composableBuilder(
+      column: $table.key, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get value => $composableBuilder(
+      column: $table.value, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isNotSynced => $composableBuilder(
+      column: $table.isNotSynced, builder: (column) => ColumnFilters(column));
+}
+
+class $$UserPreferencesTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserPreferencesTable> {
+  $$UserPreferencesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get key => $composableBuilder(
+      column: $table.key, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get value => $composableBuilder(
+      column: $table.value, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isNotSynced => $composableBuilder(
+      column: $table.isNotSynced, builder: (column) => ColumnOrderings(column));
+}
+
+class $$UserPreferencesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserPreferencesTable> {
+  $$UserPreferencesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDeleted =>
+      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get isNotSynced => $composableBuilder(
+      column: $table.isNotSynced, builder: (column) => column);
+}
+
+class $$UserPreferencesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $UserPreferencesTable,
+    UserPreference,
+    $$UserPreferencesTableFilterComposer,
+    $$UserPreferencesTableOrderingComposer,
+    $$UserPreferencesTableAnnotationComposer,
+    $$UserPreferencesTableCreateCompanionBuilder,
+    $$UserPreferencesTableUpdateCompanionBuilder,
+    (
+      UserPreference,
+      BaseReferences<_$AppDatabase, $UserPreferencesTable, UserPreference>
+    ),
+    UserPreference,
+    PrefetchHooks Function()> {
+  $$UserPreferencesTableTableManager(
+      _$AppDatabase db, $UserPreferencesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserPreferencesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserPreferencesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UserPreferencesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> key = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<bool> isNotSynced = const Value.absent(),
+          }) =>
+              UserPreferencesCompanion(
+            id: id,
+            key: key,
+            value: value,
+            updatedAt: updatedAt,
+            isDeleted: isDeleted,
+            isNotSynced: isNotSynced,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String key,
+            required String value,
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<bool> isNotSynced = const Value.absent(),
+          }) =>
+              UserPreferencesCompanion.insert(
+            id: id,
+            key: key,
+            value: value,
+            updatedAt: updatedAt,
+            isDeleted: isDeleted,
+            isNotSynced: isNotSynced,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$UserPreferencesTable, UserPreference>(table),
+                    BaseReferences<_$AppDatabase, $UserPreferencesTable,
+                        UserPreference>(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$UserPreferencesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $UserPreferencesTable,
+    UserPreference,
+    $$UserPreferencesTableFilterComposer,
+    $$UserPreferencesTableOrderingComposer,
+    $$UserPreferencesTableAnnotationComposer,
+    $$UserPreferencesTableCreateCompanionBuilder,
+    $$UserPreferencesTableUpdateCompanionBuilder,
+    (
+      UserPreference,
+      BaseReferences<_$AppDatabase, $UserPreferencesTable, UserPreference>
+    ),
+    UserPreference,
+    PrefetchHooks Function()>;
+typedef $$SyncLogTableCreateCompanionBuilder = SyncLogCompanion Function({
+  Value<int> id,
+  Value<DateTime?> lastBackup,
+  Value<DateTime?> lastRestore,
+  Value<String?> driveFileId,
+  Value<String?> status,
+  Value<DateTime> createdAt,
+});
+typedef $$SyncLogTableUpdateCompanionBuilder = SyncLogCompanion Function({
+  Value<int> id,
+  Value<DateTime?> lastBackup,
+  Value<DateTime?> lastRestore,
+  Value<String?> driveFileId,
+  Value<String?> status,
+  Value<DateTime> createdAt,
+});
+
+class $$SyncLogTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncLogTable> {
+  $$SyncLogTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get lastBackup => $composableBuilder(
+      column: $table.lastBackup, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get lastRestore => $composableBuilder(
+      column: $table.lastRestore, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get driveFileId => $composableBuilder(
+      column: $table.driveFileId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$SyncLogTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncLogTable> {
+  $$SyncLogTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get lastBackup => $composableBuilder(
+      column: $table.lastBackup, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get lastRestore => $composableBuilder(
+      column: $table.lastRestore, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get driveFileId => $composableBuilder(
+      column: $table.driveFileId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$SyncLogTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncLogTable> {
+  $$SyncLogTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastBackup => $composableBuilder(
+      column: $table.lastBackup, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastRestore => $composableBuilder(
+      column: $table.lastRestore, builder: (column) => column);
+
+  GeneratedColumn<String> get driveFileId => $composableBuilder(
+      column: $table.driveFileId, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$SyncLogTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $SyncLogTable,
+    SyncLogData,
+    $$SyncLogTableFilterComposer,
+    $$SyncLogTableOrderingComposer,
+    $$SyncLogTableAnnotationComposer,
+    $$SyncLogTableCreateCompanionBuilder,
+    $$SyncLogTableUpdateCompanionBuilder,
+    (SyncLogData, BaseReferences<_$AppDatabase, $SyncLogTable, SyncLogData>),
+    SyncLogData,
+    PrefetchHooks Function()> {
+  $$SyncLogTableTableManager(_$AppDatabase db, $SyncLogTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncLogTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncLogTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncLogTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<DateTime?> lastBackup = const Value.absent(),
+            Value<DateTime?> lastRestore = const Value.absent(),
+            Value<String?> driveFileId = const Value.absent(),
+            Value<String?> status = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+          }) =>
+              SyncLogCompanion(
+            id: id,
+            lastBackup: lastBackup,
+            lastRestore: lastRestore,
+            driveFileId: driveFileId,
+            status: status,
+            createdAt: createdAt,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<DateTime?> lastBackup = const Value.absent(),
+            Value<DateTime?> lastRestore = const Value.absent(),
+            Value<String?> driveFileId = const Value.absent(),
+            Value<String?> status = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+          }) =>
+              SyncLogCompanion.insert(
+            id: id,
+            lastBackup: lastBackup,
+            lastRestore: lastRestore,
+            driveFileId: driveFileId,
+            status: status,
+            createdAt: createdAt,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$SyncLogTable, SyncLogData>(table),
+                    BaseReferences<_$AppDatabase, $SyncLogTable, SyncLogData>(
+                        db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$SyncLogTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $SyncLogTable,
+    SyncLogData,
+    $$SyncLogTableFilterComposer,
+    $$SyncLogTableOrderingComposer,
+    $$SyncLogTableAnnotationComposer,
+    $$SyncLogTableCreateCompanionBuilder,
+    $$SyncLogTableUpdateCompanionBuilder,
+    (SyncLogData, BaseReferences<_$AppDatabase, $SyncLogTable, SyncLogData>),
+    SyncLogData,
+    PrefetchHooks Function()>;
+typedef $$AppCurrenciesTableCreateCompanionBuilder = AppCurrenciesCompanion
+    Function({
+  required String uuid,
+  required String name,
+  required String symbol,
+  required String code,
+  Value<int> decimalPlaces,
+  Value<double> scaleFactor,
+  Value<bool> isDefault,
+  Value<bool> isActive,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<bool> isDeleted,
+  Value<bool> isNotSynced,
+  Value<int> rowid,
+});
+typedef $$AppCurrenciesTableUpdateCompanionBuilder = AppCurrenciesCompanion
+    Function({
+  Value<String> uuid,
+  Value<String> name,
+  Value<String> symbol,
+  Value<String> code,
+  Value<int> decimalPlaces,
+  Value<double> scaleFactor,
+  Value<bool> isDefault,
+  Value<bool> isActive,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<bool> isDeleted,
+  Value<bool> isNotSynced,
+  Value<int> rowid,
+});
+
+class $$AppCurrenciesTableFilterComposer
+    extends Composer<_$AppDatabase, $AppCurrenciesTable> {
+  $$AppCurrenciesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get symbol => $composableBuilder(
+      column: $table.symbol, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get code => $composableBuilder(
+      column: $table.code, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get decimalPlaces => $composableBuilder(
+      column: $table.decimalPlaces, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get scaleFactor => $composableBuilder(
+      column: $table.scaleFactor, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDefault => $composableBuilder(
+      column: $table.isDefault, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+      column: $table.isActive, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isNotSynced => $composableBuilder(
+      column: $table.isNotSynced, builder: (column) => ColumnFilters(column));
+}
+
+class $$AppCurrenciesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AppCurrenciesTable> {
+  $$AppCurrenciesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get symbol => $composableBuilder(
+      column: $table.symbol, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get code => $composableBuilder(
+      column: $table.code, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get decimalPlaces => $composableBuilder(
+      column: $table.decimalPlaces,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get scaleFactor => $composableBuilder(
+      column: $table.scaleFactor, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isDefault => $composableBuilder(
+      column: $table.isDefault, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+      column: $table.isActive, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isDeleted => $composableBuilder(
+      column: $table.isDeleted, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isNotSynced => $composableBuilder(
+      column: $table.isNotSynced, builder: (column) => ColumnOrderings(column));
+}
+
+class $$AppCurrenciesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AppCurrenciesTable> {
+  $$AppCurrenciesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get symbol =>
+      $composableBuilder(column: $table.symbol, builder: (column) => column);
+
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<int> get decimalPlaces => $composableBuilder(
+      column: $table.decimalPlaces, builder: (column) => column);
+
+  GeneratedColumn<double> get scaleFactor => $composableBuilder(
+      column: $table.scaleFactor, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDefault =>
+      $composableBuilder(column: $table.isDefault, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDeleted =>
+      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get isNotSynced => $composableBuilder(
+      column: $table.isNotSynced, builder: (column) => column);
+}
+
+class $$AppCurrenciesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $AppCurrenciesTable,
+    AppCurrency,
+    $$AppCurrenciesTableFilterComposer,
+    $$AppCurrenciesTableOrderingComposer,
+    $$AppCurrenciesTableAnnotationComposer,
+    $$AppCurrenciesTableCreateCompanionBuilder,
+    $$AppCurrenciesTableUpdateCompanionBuilder,
+    (
+      AppCurrency,
+      BaseReferences<_$AppDatabase, $AppCurrenciesTable, AppCurrency>
+    ),
+    AppCurrency,
+    PrefetchHooks Function()> {
+  $$AppCurrenciesTableTableManager(_$AppDatabase db, $AppCurrenciesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AppCurrenciesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AppCurrenciesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AppCurrenciesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> uuid = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<String> symbol = const Value.absent(),
+            Value<String> code = const Value.absent(),
+            Value<int> decimalPlaces = const Value.absent(),
+            Value<double> scaleFactor = const Value.absent(),
+            Value<bool> isDefault = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<bool> isNotSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              AppCurrenciesCompanion(
+            uuid: uuid,
+            name: name,
+            symbol: symbol,
+            code: code,
+            decimalPlaces: decimalPlaces,
+            scaleFactor: scaleFactor,
+            isDefault: isDefault,
+            isActive: isActive,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            isDeleted: isDeleted,
+            isNotSynced: isNotSynced,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String uuid,
+            required String name,
+            required String symbol,
+            required String code,
+            Value<int> decimalPlaces = const Value.absent(),
+            Value<double> scaleFactor = const Value.absent(),
+            Value<bool> isDefault = const Value.absent(),
+            Value<bool> isActive = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<bool> isDeleted = const Value.absent(),
+            Value<bool> isNotSynced = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              AppCurrenciesCompanion.insert(
+            uuid: uuid,
+            name: name,
+            symbol: symbol,
+            code: code,
+            decimalPlaces: decimalPlaces,
+            scaleFactor: scaleFactor,
+            isDefault: isDefault,
+            isActive: isActive,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            isDeleted: isDeleted,
+            isNotSynced: isNotSynced,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$AppCurrenciesTable, AppCurrency>(table),
+                    BaseReferences<_$AppDatabase, $AppCurrenciesTable,
+                        AppCurrency>(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$AppCurrenciesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $AppCurrenciesTable,
+    AppCurrency,
+    $$AppCurrenciesTableFilterComposer,
+    $$AppCurrenciesTableOrderingComposer,
+    $$AppCurrenciesTableAnnotationComposer,
+    $$AppCurrenciesTableCreateCompanionBuilder,
+    $$AppCurrenciesTableUpdateCompanionBuilder,
+    (
+      AppCurrency,
+      BaseReferences<_$AppDatabase, $AppCurrenciesTable, AppCurrency>
+    ),
+    AppCurrency,
+    PrefetchHooks Function()>;
+typedef $$SyncMetadataTableCreateCompanionBuilder = SyncMetadataCompanion
+    Function({
+  required String deviceId,
+  Value<int> version,
+  Value<int> cloudVersion,
+  Value<DateTime?> lastSyncAt,
+  Value<String> syncStatus,
+  Value<DateTime?> syncStartedAt,
+  Value<int> rowid,
+});
+typedef $$SyncMetadataTableUpdateCompanionBuilder = SyncMetadataCompanion
+    Function({
+  Value<String> deviceId,
+  Value<int> version,
+  Value<int> cloudVersion,
+  Value<DateTime?> lastSyncAt,
+  Value<String> syncStatus,
+  Value<DateTime?> syncStartedAt,
+  Value<int> rowid,
+});
+
+class $$SyncMetadataTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncMetadataTable> {
+  $$SyncMetadataTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get deviceId => $composableBuilder(
+      column: $table.deviceId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get version => $composableBuilder(
+      column: $table.version, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get cloudVersion => $composableBuilder(
+      column: $table.cloudVersion, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get lastSyncAt => $composableBuilder(
+      column: $table.lastSyncAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get syncStatus => $composableBuilder(
+      column: $table.syncStatus, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get syncStartedAt => $composableBuilder(
+      column: $table.syncStartedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$SyncMetadataTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncMetadataTable> {
+  $$SyncMetadataTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get deviceId => $composableBuilder(
+      column: $table.deviceId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get version => $composableBuilder(
+      column: $table.version, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get cloudVersion => $composableBuilder(
+      column: $table.cloudVersion,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get lastSyncAt => $composableBuilder(
+      column: $table.lastSyncAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get syncStatus => $composableBuilder(
+      column: $table.syncStatus, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get syncStartedAt => $composableBuilder(
+      column: $table.syncStartedAt,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $$SyncMetadataTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncMetadataTable> {
+  $$SyncMetadataTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get deviceId =>
+      $composableBuilder(column: $table.deviceId, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<int> get cloudVersion => $composableBuilder(
+      column: $table.cloudVersion, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastSyncAt => $composableBuilder(
+      column: $table.lastSyncAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncStatus => $composableBuilder(
+      column: $table.syncStatus, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get syncStartedAt => $composableBuilder(
+      column: $table.syncStartedAt, builder: (column) => column);
+}
+
+class $$SyncMetadataTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $SyncMetadataTable,
+    SyncMetadataData,
+    $$SyncMetadataTableFilterComposer,
+    $$SyncMetadataTableOrderingComposer,
+    $$SyncMetadataTableAnnotationComposer,
+    $$SyncMetadataTableCreateCompanionBuilder,
+    $$SyncMetadataTableUpdateCompanionBuilder,
+    (
+      SyncMetadataData,
+      BaseReferences<_$AppDatabase, $SyncMetadataTable, SyncMetadataData>
+    ),
+    SyncMetadataData,
+    PrefetchHooks Function()> {
+  $$SyncMetadataTableTableManager(_$AppDatabase db, $SyncMetadataTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncMetadataTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncMetadataTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncMetadataTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> deviceId = const Value.absent(),
+            Value<int> version = const Value.absent(),
+            Value<int> cloudVersion = const Value.absent(),
+            Value<DateTime?> lastSyncAt = const Value.absent(),
+            Value<String> syncStatus = const Value.absent(),
+            Value<DateTime?> syncStartedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SyncMetadataCompanion(
+            deviceId: deviceId,
+            version: version,
+            cloudVersion: cloudVersion,
+            lastSyncAt: lastSyncAt,
+            syncStatus: syncStatus,
+            syncStartedAt: syncStartedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String deviceId,
+            Value<int> version = const Value.absent(),
+            Value<int> cloudVersion = const Value.absent(),
+            Value<DateTime?> lastSyncAt = const Value.absent(),
+            Value<String> syncStatus = const Value.absent(),
+            Value<DateTime?> syncStartedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              SyncMetadataCompanion.insert(
+            deviceId: deviceId,
+            version: version,
+            cloudVersion: cloudVersion,
+            lastSyncAt: lastSyncAt,
+            syncStatus: syncStatus,
+            syncStartedAt: syncStartedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$SyncMetadataTable, SyncMetadataData>(table),
+                    BaseReferences<_$AppDatabase, $SyncMetadataTable,
+                        SyncMetadataData>(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$SyncMetadataTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $SyncMetadataTable,
+    SyncMetadataData,
+    $$SyncMetadataTableFilterComposer,
+    $$SyncMetadataTableOrderingComposer,
+    $$SyncMetadataTableAnnotationComposer,
+    $$SyncMetadataTableCreateCompanionBuilder,
+    $$SyncMetadataTableUpdateCompanionBuilder,
+    (
+      SyncMetadataData,
+      BaseReferences<_$AppDatabase, $SyncMetadataTable, SyncMetadataData>
+    ),
+    SyncMetadataData,
+    PrefetchHooks Function()>;
 typedef $$SellingProductsTableCreateCompanionBuilder = SellingProductsCompanion
     Function({
   required String uuid,
@@ -43105,6 +43319,10 @@ class $AppDatabaseManager {
       $$AccountsTableTableManager(_db, _db.accounts);
   $$OrdersTableTableManager get orders =>
       $$OrdersTableTableManager(_db, _db.orders);
+  $$ProductsTableTableManager get products =>
+      $$ProductsTableTableManager(_db, _db.products);
+  $$ProductBatchesTableTableManager get productBatches =>
+      $$ProductBatchesTableTableManager(_db, _db.productBatches);
   $$TransactionsTableTableManager get transactions =>
       $$TransactionsTableTableManager(_db, _db.transactions);
   $$AccountTransfersTableTableManager get accountTransfers =>
@@ -43117,10 +43335,6 @@ class $AppDatabaseManager {
       $$AppCurrenciesTableTableManager(_db, _db.appCurrencies);
   $$SyncMetadataTableTableManager get syncMetadata =>
       $$SyncMetadataTableTableManager(_db, _db.syncMetadata);
-  $$ProductsTableTableManager get products =>
-      $$ProductsTableTableManager(_db, _db.products);
-  $$ProductBatchesTableTableManager get productBatches =>
-      $$ProductBatchesTableTableManager(_db, _db.productBatches);
   $$SellingProductsTableTableManager get sellingProducts =>
       $$SellingProductsTableTableManager(_db, _db.sellingProducts);
   $$SellingProductComponentsTableTableManager get sellingProductComponents =>

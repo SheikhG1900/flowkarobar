@@ -71,6 +71,22 @@
   "damagedBatchLabel": "خراب",
   "damagedBatchLabelSystemHint": "DAMAGED ہمیشہ خصوصی رہتا ہے اور ہٹایا نہیں جا سکتا — AUTO FEFO اسے ہمیشہ چھوڑتا ہے۔",
   "damagedBatchLabelLocked": "خراب پول لاٹس پر DAMAGED لیبل رہتا ہے۔ مقدار دوبارہ قابلِ فروخت بنانے کے لیے واپسی پر خراب کم کریں استعمال کریں۔",
+  "discardDamagedStock": "مسترد کریں",
+  "discardDamagedStockTitle": "خراب مسترد کریں",
+  "discardDamagedStockHint": "خراب مقدار کو انوینٹری نقصان (لاٹ لاگت پر خرچ) کے طور پر استعمال کریں۔ تاریخ کے لیے لاٹ رہتا ہے۔",
+  "discardDamagedQuantity": "مسترد کرنے کی مقدار",
+  "discardDamagedLossPreview": "نقصان کی رقم",
+  "discardDamagedSuccess": "خراب اسٹاک مسترد ہو گیا",
+  "discardDamagedNotes": "وجہ (اختیاری)",
+  "recordedDamagedLosses": "درج شدہ نقصانات",
+  "recordedDamagedLossesEmpty": "اس لاٹ کے لیے ابھی کوئی نقصان درج نہیں۔",
+  "discardDamagedQtyProgress": "{qty} / {remaining} مسترد",
+  "@discardDamagedQtyProgress": {
+    "placeholders": {
+      "qty": { "type": "String" },
+      "remaining": { "type": "String" }
+    }
+  },
   "sellableReturnQuantity": "قابلِ فروخت",
   "damagedStockUpdated": "خراب اسٹاک اپ ڈیٹ ہو گیا",
   "damagedStockLocked": "اس لائن کے لیے خراب اسٹاک ایڈجسٹمنٹ مقفل ہے (لاٹ دستیاب نہیں)۔",

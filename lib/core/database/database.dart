@@ -870,6 +870,9 @@ class Transactions extends Table {
   /// True when this is an order-linked operating cost (not a customer/supplier payment).
   BoolColumn get isOrderCost => boolean().withDefault(const Constant(false))();
 
+  /// Inventory lot this expense consumed (e.g. damaged discard write-off).
+  TextColumn get lotUuid => text().nullable().references(ProductBatches, #uuid)();
+
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
   BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
@@ -973,7 +976,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? openConnection(fileName));
 
   @override
-  int get schemaVersion => 28;
+  int get schemaVersion => 29;
 
   // Compatibility getters and helpers for deprecated tables
   $ProductCategoriesTable get categories => productCategories;
@@ -1101,8 +1104,25 @@ class AppDatabase extends _$AppDatabase {
           if (from < 28) {
             await _migrateReturnItemDamagedToV28();
           }
+          if (from < 29) {
+            await _migrateTransactionLotUuidToV29();
+          }
         },
       );
+
+  /// Link inventory write-off expenses to the consumed lot.
+  Future<void> _migrateTransactionLotUuidToV29() async {
+    try {
+      await customStatement(
+        'ALTER TABLE transactions ADD COLUMN lot_uuid TEXT '
+        'REFERENCES product_batches(uuid)',
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Database migrate v29 transactions.lot_uuid skipped: $e');
+      }
+    }
+  }
 
   /// Damaged pool tracking on sale-return lines.
   Future<void> _migrateReturnItemDamagedToV28() async {

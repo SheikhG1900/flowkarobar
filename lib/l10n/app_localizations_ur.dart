@@ -159,6 +159,40 @@ class AppLocalizationsUr extends AppLocalizations {
       'خراب پول لاٹس پر DAMAGED لیبل رہتا ہے۔ مقدار دوبارہ قابلِ فروخت بنانے کے لیے واپسی پر خراب کم کریں استعمال کریں۔';
 
   @override
+  String get discardDamagedStock => 'مسترد کریں';
+
+  @override
+  String get discardDamagedStockTitle => 'خراب مسترد کریں';
+
+  @override
+  String get discardDamagedStockHint =>
+      'خراب مقدار کو انوینٹری نقصان (لاٹ لاگت پر خرچ) کے طور پر استعمال کریں۔ تاریخ کے لیے لاٹ رہتا ہے۔';
+
+  @override
+  String get discardDamagedQuantity => 'مسترد کرنے کی مقدار';
+
+  @override
+  String get discardDamagedLossPreview => 'نقصان کی رقم';
+
+  @override
+  String get discardDamagedSuccess => 'خراب اسٹاک مسترد ہو گیا';
+
+  @override
+  String get discardDamagedNotes => 'وجہ (اختیاری)';
+
+  @override
+  String get recordedDamagedLosses => 'درج شدہ نقصانات';
+
+  @override
+  String get recordedDamagedLossesEmpty =>
+      'اس لاٹ کے لیے ابھی کوئی نقصان درج نہیں۔';
+
+  @override
+  String discardDamagedQtyProgress(String qty, String remaining) {
+    return '$qty / $remaining مسترد';
+  }
+
+  @override
   String get sellableReturnQuantity => 'قابلِ فروخت';
 
   @override

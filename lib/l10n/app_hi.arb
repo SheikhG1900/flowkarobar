@@ -71,6 +71,22 @@
   "damagedBatchLabel": "क्षतिग्रस्त",
   "damagedBatchLabelSystemHint": "DAMAGED हमेशा विशेष रहता है और हटाया नहीं जा सकता — AUTO FEFO इसे हमेशा छोड़ता है।",
   "damagedBatchLabelLocked": "क्षतिग्रस्त पूल लॉट पर DAMAGED लेबल रहता है। मात्रा फिर बिक्री योग्य बनाने के लिए वापसी पर क्षति घटाएँ का उपयोग करें।",
+  "discardDamagedStock": "रद्द करें",
+  "discardDamagedStockTitle": "क्षतिग्रस्त रद्द करें",
+  "discardDamagedStockHint": "क्षतिग्रस्त मात्रा को इन्वेंटरी हानि (लॉट लागत पर खर्च) के रूप में उपभोग करें। इतिहास के लिए लॉट बना रहता है।",
+  "discardDamagedQuantity": "रद्द करने की मात्रा",
+  "discardDamagedLossPreview": "हानि राशि",
+  "discardDamagedSuccess": "क्षतिग्रस्त स्टॉक रद्द हुआ",
+  "discardDamagedNotes": "कारण (वैकल्पिक)",
+  "recordedDamagedLosses": "दर्ज हानियाँ",
+  "recordedDamagedLossesEmpty": "इस लॉट के लिए अभी कोई हानि दर्ज नहीं है।",
+  "discardDamagedQtyProgress": "{qty} / {remaining} रद्द",
+  "@discardDamagedQtyProgress": {
+    "placeholders": {
+      "qty": { "type": "String" },
+      "remaining": { "type": "String" }
+    }
+  },
   "sellableReturnQuantity": "बिक्री योग्य",
   "damagedStockUpdated": "क्षतिग्रस्त स्टॉक अपडेट हुआ",
   "damagedStockLocked": "इस पंक्ति के लिए क्षति समायोजन लॉक है (लॉट उपलब्ध नहीं)।",

@@ -159,6 +159,40 @@ class AppLocalizationsHi extends AppLocalizations {
       'क्षतिग्रस्त पूल लॉट पर DAMAGED लेबल रहता है। मात्रा फिर बिक्री योग्य बनाने के लिए वापसी पर क्षति घटाएँ का उपयोग करें।';
 
   @override
+  String get discardDamagedStock => 'रद्द करें';
+
+  @override
+  String get discardDamagedStockTitle => 'क्षतिग्रस्त रद्द करें';
+
+  @override
+  String get discardDamagedStockHint =>
+      'क्षतिग्रस्त मात्रा को इन्वेंटरी हानि (लॉट लागत पर खर्च) के रूप में उपभोग करें। इतिहास के लिए लॉट बना रहता है।';
+
+  @override
+  String get discardDamagedQuantity => 'रद्द करने की मात्रा';
+
+  @override
+  String get discardDamagedLossPreview => 'हानि राशि';
+
+  @override
+  String get discardDamagedSuccess => 'क्षतिग्रस्त स्टॉक रद्द हुआ';
+
+  @override
+  String get discardDamagedNotes => 'कारण (वैकल्पिक)';
+
+  @override
+  String get recordedDamagedLosses => 'दर्ज हानियाँ';
+
+  @override
+  String get recordedDamagedLossesEmpty =>
+      'इस लॉट के लिए अभी कोई हानि दर्ज नहीं है।';
+
+  @override
+  String discardDamagedQtyProgress(String qty, String remaining) {
+    return '$qty / $remaining रद्द';
+  }
+
+  @override
   String get sellableReturnQuantity => 'बिक्री योग्य';
 
   @override

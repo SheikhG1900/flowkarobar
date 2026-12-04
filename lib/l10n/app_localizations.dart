@@ -364,6 +364,66 @@ abstract class AppLocalizations {
   /// **'Damaged pool lots keep the DAMAGED label. Use Reduce damaged on the return to make qty sellable again.'**
   String get damagedBatchLabelLocked;
 
+  /// No description provided for @discardDamagedStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardDamagedStock;
+
+  /// No description provided for @discardDamagedStockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard damaged'**
+  String get discardDamagedStockTitle;
+
+  /// No description provided for @discardDamagedStockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Consume damaged qty as inventory loss (expense at lot cost). The lot stays for history.'**
+  String get discardDamagedStockHint;
+
+  /// No description provided for @discardDamagedQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity to discard'**
+  String get discardDamagedQuantity;
+
+  /// No description provided for @discardDamagedLossPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss amount'**
+  String get discardDamagedLossPreview;
+
+  /// No description provided for @discardDamagedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged stock discarded'**
+  String get discardDamagedSuccess;
+
+  /// No description provided for @discardDamagedNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get discardDamagedNotes;
+
+  /// No description provided for @recordedDamagedLosses.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded losses'**
+  String get recordedDamagedLosses;
+
+  /// No description provided for @recordedDamagedLossesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No losses recorded for this lot yet.'**
+  String get recordedDamagedLossesEmpty;
+
+  /// No description provided for @discardDamagedQtyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} / {remaining} discard'**
+  String discardDamagedQtyProgress(String qty, String remaining);
+
   /// No description provided for @sellableReturnQuantity.
   ///
   /// In en, this message translates to:

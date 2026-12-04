@@ -71,6 +71,22 @@
   "damagedBatchLabel": "Damaged",
   "damagedBatchLabelSystemHint": "DAMAGED is always exclusive and cannot be removed — AUTO FEFO always skips it.",
   "damagedBatchLabelLocked": "Damaged pool lots keep the DAMAGED label. Use Reduce damaged on the return to make qty sellable again.",
+  "discardDamagedStock": "Discard",
+  "discardDamagedStockTitle": "Discard damaged",
+  "discardDamagedStockHint": "Consume damaged qty as inventory loss (expense at lot cost). The lot stays for history.",
+  "discardDamagedQuantity": "Quantity to discard",
+  "discardDamagedLossPreview": "Loss amount",
+  "discardDamagedSuccess": "Damaged stock discarded",
+  "discardDamagedNotes": "Reason (optional)",
+  "recordedDamagedLosses": "Recorded losses",
+  "recordedDamagedLossesEmpty": "No losses recorded for this lot yet.",
+  "discardDamagedQtyProgress": "{qty} / {remaining} discard",
+  "@discardDamagedQtyProgress": {
+    "placeholders": {
+      "qty": { "type": "String" },
+      "remaining": { "type": "String" }
+    }
+  },
   "sellableReturnQuantity": "Sellable",
   "damagedStockUpdated": "Damaged stock updated",
   "damagedStockLocked": "Damaged adjustments are locked for this line (lot missing).",

@@ -159,6 +159,40 @@ class AppLocalizationsEn extends AppLocalizations {
       'Damaged pool lots keep the DAMAGED label. Use Reduce damaged on the return to make qty sellable again.';
 
   @override
+  String get discardDamagedStock => 'Discard';
+
+  @override
+  String get discardDamagedStockTitle => 'Discard damaged';
+
+  @override
+  String get discardDamagedStockHint =>
+      'Consume damaged qty as inventory loss (expense at lot cost). The lot stays for history.';
+
+  @override
+  String get discardDamagedQuantity => 'Quantity to discard';
+
+  @override
+  String get discardDamagedLossPreview => 'Loss amount';
+
+  @override
+  String get discardDamagedSuccess => 'Damaged stock discarded';
+
+  @override
+  String get discardDamagedNotes => 'Reason (optional)';
+
+  @override
+  String get recordedDamagedLosses => 'Recorded losses';
+
+  @override
+  String get recordedDamagedLossesEmpty =>
+      'No losses recorded for this lot yet.';
+
+  @override
+  String discardDamagedQtyProgress(String qty, String remaining) {
+    return '$qty / $remaining discard';
+  }
+
+  @override
   String get sellableReturnQuantity => 'Sellable';
 
   @override
