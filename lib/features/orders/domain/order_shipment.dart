@@ -56,22 +56,42 @@ class OrderShipmentView {
 
 /// One line shown in an order return history tile.
 class OrderReturnLineView {
+  final String uuid;
   final String productName;
   final double quantity;
   final String unit;
+
+  /// Sellable restock lot (or sole lot when fully damaged without split).
+  final String? batchUuid;
+
+  /// Separate damaged lot when split; null if unsplit / no damage.
+  final String? damagedBatchUuid;
+
+  /// Qty moved into the damaged pool from this return line.
+  final double damagedQuantity;
 
   /// Set when this line came from a whole-package return.
   final double? packageQty;
 
   const OrderReturnLineView({
+    required this.uuid,
     required this.productName,
     required this.quantity,
     required this.unit,
+    this.batchUuid,
+    this.damagedBatchUuid,
+    this.damagedQuantity = 0,
     this.packageQty,
   });
 
   bool get isFromPackage =>
       packageQty != null && packageQty! > 1e-9;
+
+  bool get hasDamaged => damagedQuantity > 1e-9;
+
+  /// Sellable remainder still attributed to this return line.
+  double get sellableQuantity =>
+      (quantity - damagedQuantity).clamp(0, double.infinity).toDouble();
 
   OrderShipmentLineView toShipmentLine() => OrderShipmentLineView(
         productName: productName,
@@ -110,13 +130,6 @@ class OrderReturnView {
     this.isNotSynced = false,
     this.returnSeq,
   });
-
-  /// e.g. `SO-12 · #1` (order number + per-order return seq).
-  String labeledSequence(String sequenceLabel) {
-    final order = orderNumber.trim();
-    if (order.isEmpty) return sequenceLabel;
-    return '$order · $sequenceLabel';
-  }
 
   bool get isClaimed => disposition == 'CLAIMED';
 

@@ -7,6 +7,7 @@ import 'package:flowpaisa/features/settings/data/user_preferences_repository.dar
 import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
 
 import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
+import 'package:flowpaisa/shared/widgets/batch_label_widgets.dart';
 
 // User Preferences Repository Provider
 final userPreferencesRepositoryProvider =
@@ -653,10 +654,9 @@ class OperatingDefaultsState {
     this.exclusiveBatchLabels = const [],
   });
 
-  Set<String> get exclusiveBatchLabelKeys => {
-        for (final label in exclusiveBatchLabels)
-          if (label.trim().isNotEmpty) label.trim().toLowerCase(),
-      };
+  Set<String> get exclusiveBatchLabelKeys => normalizeExclusiveBatchLabels(
+        exclusiveBatchLabels,
+      );
 
   OperatingDefaultsState copyWith({
     double? defaultSalesTaxRate,

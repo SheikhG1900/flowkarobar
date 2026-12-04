@@ -8,6 +8,7 @@ import 'package:flowpaisa/features/orders/domain/bundle_pricing.dart';
 import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
 import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
+import 'package:flowpaisa/features/orders/domain/return_damaged_exception.dart';
 import 'package:uuid/uuid.dart';
 
 class OrdersRepository {
@@ -172,9 +173,13 @@ class OrdersRepository {
             lines: [
               for (final line in lines)
                 OrderReturnLineView(
+                  uuid: line.uuid,
                   productName: nameById[line.productUuid] ?? line.productUuid,
                   quantity: line.quantity,
                   unit: unitById[line.productUuid] ?? '',
+                  batchUuid: line.batchUuid,
+                  damagedBatchUuid: line.damagedBatchUuid,
+                  damagedQuantity: line.damagedQuantity,
                   packageQty: line.packageQty,
                 ),
             ],
@@ -2176,5 +2181,230 @@ class OrdersRepository {
             isNotSynced: const Value(true),
           ),
         );
+  }
+
+  /// Mark [quantity] of a sale-return line as damaged (exclusive DAMAGED pool).
+  ///
+  /// - Full remaining sellable + no split yet → relabel [batchUuid] to DAMAGED.
+  /// - Partial / further → split or add into existing [damagedBatchUuid] lot.
+  /// Never reassigns lot UUIDs after they are set.
+  Future<void> markReturnLineDamaged({
+    required String returnItemUuid,
+    required double quantity,
+  }) async {
+    if (quantity <= 1e-9) {
+      throw ArgumentError('damaged quantity must be > 0');
+    }
+
+    await _db.transaction(() async {
+      final line = await (_db.select(_db.orderReturnItems)
+            ..where((l) =>
+                l.uuid.equals(returnItemUuid) & l.isDeleted.equals(false)))
+          .getSingleOrNull();
+      if (line == null) {
+        throw StateError('Return line not found: $returnItemUuid');
+      }
+
+      final sellableLeft =
+          (line.quantity - line.damagedQuantity).clamp(0.0, double.infinity);
+      if (quantity > sellableLeft + 1e-9) {
+        throw StateError(
+          'Damaged qty $quantity exceeds sellable $sellableLeft on return line',
+        );
+      }
+
+      final sellableLotUuid = line.batchUuid?.trim() ?? '';
+      if (sellableLotUuid.isEmpty) {
+        throw const ReturnDamagedLockedException(
+          'Return line has no restock lot to mark damaged',
+        );
+      }
+
+      final sellableLot = await _inventory.getBatchAny(sellableLotUuid);
+      if (sellableLot == null) {
+        throw const ReturnDamagedLockedException(
+          'Restock lot missing; damaged adjustments are locked for this line',
+        );
+      }
+      if (sellableLot.isDeleted) {
+        await _inventory.reviveLot(sellableLotUuid);
+      }
+      final liveSellable = await _inventory.getBatch(sellableLotUuid);
+      if (liveSellable == null) {
+        throw const ReturnDamagedLockedException(
+          'Restock lot missing; damaged adjustments are locked for this line',
+        );
+      }
+      if (quantity > liveSellable.remainingQuantity + 1e-9) {
+        throw StateError(
+          'Damaged qty $quantity exceeds lot remaining ${liveSellable.remainingQuantity}',
+        );
+      }
+
+      await _inventory.ensureExclusiveBatchLabel(ReturnBatchLabels.damaged);
+
+      final damagedRef = line.damagedBatchUuid?.trim();
+      final alreadySplit = damagedRef != null && damagedRef.isNotEmpty;
+      final markingAllRemaining = quantity + 1e-9 >= sellableLeft;
+
+      String? nextDamagedBatchUuid = line.damagedBatchUuid;
+      final nextDamagedQty = line.damagedQuantity + quantity;
+
+      if (!alreadySplit && markingAllRemaining) {
+        // Unsplit full damage: relabel the same restock lot.
+        await _inventory.relabelLotForDamagedPool(
+          lotUuid: sellableLotUuid,
+          batchLabel: ReturnBatchLabels.damaged,
+        );
+        nextDamagedBatchUuid = null;
+      } else if (alreadySplit) {
+        final dest = await _inventory.getBatchAny(damagedRef);
+        if (dest == null) {
+          throw const ReturnDamagedLockedException(
+            'Damaged lot missing; damaged adjustments are locked for this line',
+          );
+        }
+        await _inventory.moveOnHandToLot(
+          sourceLotUuid: sellableLotUuid,
+          quantity: quantity,
+          destLotUuid: damagedRef,
+          destBatchLabel: ReturnBatchLabels.damaged,
+          reviveDestIfDeleted: true,
+        );
+      } else {
+        // First partial damage: split a new damaged lot.
+        final newDamagedUuid = await _inventory.moveOnHandToLot(
+          sourceLotUuid: sellableLotUuid,
+          quantity: quantity,
+          destBatchLabel: ReturnBatchLabels.damaged,
+          destDescription: sellableLot.description,
+        );
+        nextDamagedBatchUuid = newDamagedUuid;
+      }
+
+      await (_db.update(_db.orderReturnItems)
+            ..where((l) => l.uuid.equals(returnItemUuid)))
+          .write(
+        OrderReturnItemsCompanion(
+          damagedBatchUuid: Value(nextDamagedBatchUuid),
+          damagedQuantity: Value(nextDamagedQty),
+          isNotSynced: const Value(true),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+    });
+  }
+
+  /// Move [quantity] from damaged pool back to sellable restock for a return line.
+  Future<void> reduceReturnLineDamaged({
+    required String returnItemUuid,
+    required double quantity,
+  }) async {
+    if (quantity <= 1e-9) {
+      throw ArgumentError('quantity must be > 0');
+    }
+
+    await _db.transaction(() async {
+      final line = await (_db.select(_db.orderReturnItems)
+            ..where((l) =>
+                l.uuid.equals(returnItemUuid) & l.isDeleted.equals(false)))
+          .getSingleOrNull();
+      if (line == null) {
+        throw StateError('Return line not found: $returnItemUuid');
+      }
+      if (quantity > line.damagedQuantity + 1e-9) {
+        throw StateError(
+          'Reduce $quantity exceeds damaged ${line.damagedQuantity}',
+        );
+      }
+
+      final sellableLotUuid = line.batchUuid?.trim() ?? '';
+      if (sellableLotUuid.isEmpty) {
+        throw const ReturnDamagedLockedException(
+          'Return line has no restock lot; undamage is locked',
+        );
+      }
+
+      final damagedRef = line.damagedBatchUuid?.trim();
+      final isSplit = damagedRef != null && damagedRef.isNotEmpty;
+      final nextDamagedQty = line.damagedQuantity - quantity;
+      String? nextDamagedBatchUuid = line.damagedBatchUuid;
+
+      if (!isSplit) {
+        // Unsplit: batchUuid lot is DAMAGED.
+        final lot = await _inventory.getBatchAny(sellableLotUuid);
+        if (lot == null) {
+          throw const ReturnDamagedLockedException(
+            'Damaged restock lot missing; undamage is locked for this line',
+          );
+        }
+        if (lot.isDeleted) await _inventory.reviveLot(sellableLotUuid);
+
+        final reducingAll = nextDamagedQty <= 1e-9;
+        if (reducingAll) {
+          await _inventory.relabelLotForDamagedPool(
+            lotUuid: sellableLotUuid,
+            batchLabel: ReturnBatchLabels.returns,
+          );
+          nextDamagedBatchUuid = null;
+        } else {
+          // Partial undamage from unsplit → create sellable lot, keep damaged on batchUuid.
+          final sellableUuid = await _inventory.moveOnHandToLot(
+            sourceLotUuid: sellableLotUuid,
+            quantity: quantity,
+            destBatchLabel: ReturnBatchLabels.returns,
+            destDescription: lot.description,
+          );
+          // batchUuid becomes sellable; damaged stays on old lot.
+          await (_db.update(_db.orderReturnItems)
+                ..where((l) => l.uuid.equals(returnItemUuid)))
+              .write(
+            OrderReturnItemsCompanion(
+              batchUuid: Value(sellableUuid),
+              damagedBatchUuid: Value(sellableLotUuid),
+              damagedQuantity: Value(nextDamagedQty),
+              isNotSynced: const Value(true),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+          return;
+        }
+      } else {
+        final damagedLot = await _inventory.getBatchAny(damagedRef);
+        if (damagedLot == null) {
+          throw const ReturnDamagedLockedException(
+            'Damaged lot missing; undamage is locked for this line',
+          );
+        }
+        final sellableLot = await _inventory.getBatchAny(sellableLotUuid);
+        if (sellableLot == null) {
+          throw const ReturnDamagedLockedException(
+            'Sellable restock lot missing; undamage is locked for this line',
+          );
+        }
+        await _inventory.moveOnHandToLot(
+          sourceLotUuid: damagedRef,
+          quantity: quantity,
+          destLotUuid: sellableLotUuid,
+          destBatchLabel: sellableLot.batchLabel.trim().isEmpty
+              ? ReturnBatchLabels.returns
+              : sellableLot.batchLabel,
+          reviveDestIfDeleted: true,
+        );
+        // Keep damagedBatchUuid even if damaged remaining is 0.
+        nextDamagedBatchUuid = damagedRef;
+      }
+
+      await (_db.update(_db.orderReturnItems)
+            ..where((l) => l.uuid.equals(returnItemUuid)))
+          .write(
+        OrderReturnItemsCompanion(
+          damagedBatchUuid: Value(nextDamagedBatchUuid),
+          damagedQuantity: Value(nextDamagedQty < 0 ? 0 : nextDamagedQty),
+          isNotSynced: const Value(true),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+    });
   }
 }

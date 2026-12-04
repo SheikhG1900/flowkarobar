@@ -127,6 +127,58 @@ class AppLocalizationsUr extends AppLocalizations {
   String get returnClaimedSuccess => 'واپسی کلیم کے طور پر نشان زد';
 
   @override
+  String get markDamagedStock => 'خراب نشان زد کریں';
+
+  @override
+  String get reduceDamagedStock => 'خراب کم کریں';
+
+  @override
+  String get returnDamagedStockTitle => 'خراب اسٹاک';
+
+  @override
+  String get returnDamagedStockHint =>
+      'واپسی مقدار کو DAMAGED پول میں بھیجیں (AUTO اسے چھوڑتا ہے)، یا خراب مقدار کو دوبارہ قابلِ فروخت بنائیں۔';
+
+  @override
+  String get damagedQuantityLabel => 'خراب مقدار';
+
+  @override
+  String damagedQtyProgress(String damaged, String returned) {
+    return '$damaged / $returned خراب';
+  }
+
+  @override
+  String get damagedBatchLabel => 'خراب';
+
+  @override
+  String get damagedBatchLabelSystemHint =>
+      'DAMAGED ہمیشہ خصوصی رہتا ہے اور ہٹایا نہیں جا سکتا — AUTO FEFO اسے ہمیشہ چھوڑتا ہے۔';
+
+  @override
+  String get damagedBatchLabelLocked =>
+      'خراب پول لاٹس پر DAMAGED لیبل رہتا ہے۔ مقدار دوبارہ قابلِ فروخت بنانے کے لیے واپسی پر خراب کم کریں استعمال کریں۔';
+
+  @override
+  String get sellableReturnQuantity => 'قابلِ فروخت';
+
+  @override
+  String get damagedStockUpdated => 'خراب اسٹاک اپ ڈیٹ ہو گیا';
+
+  @override
+  String get damagedStockLocked =>
+      'اس لائن کے لیے خراب اسٹاک ایڈجسٹمنٹ مقفل ہے (لاٹ دستیاب نہیں)۔';
+
+  @override
+  String get enterDamagedQuantity => 'خراب نشان زد کرنے کی مقدار';
+
+  @override
+  String get enterReduceDamagedQuantity => 'دوبارہ قابلِ فروخت بنانے کی مقدار';
+
+  @override
+  String get noDamagedStockLines =>
+      'اس واپسی پر ایڈجسٹ کرنے کے لیے کوئی ریسٹاک لاٹ نہیں۔';
+
+  @override
   String get returnClaimBlockedPending =>
       'کلیم نہیں ہو سکتا۔ مصنوعات پہلے سے ڈیلیور یا جزوی طور پر ڈیلیور ہیں، اس لیے اس واپسی کے لیے کافی باقی مقدار نہیں بچتی۔';
 

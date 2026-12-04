@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
+import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 
-/// Case-insensitive exclusive-label matching.
+/// Case-insensitive exclusive-label matching (always includes system DAMAGED).
 Set<String> normalizeExclusiveBatchLabels(Iterable<String> labels) {
   return {
     for (final raw in labels)
       if (raw.trim().isNotEmpty) raw.trim().toLowerCase(),
+    ReturnBatchLabels.damaged.toLowerCase(),
   };
 }
 
 bool isExclusiveBatchLabel(String? label, Set<String> exclusiveNormalized) {
+  if (ReturnBatchLabels.isDamagedLabel(label)) return true;
   final n = label?.trim().toLowerCase() ?? '';
   if (n.isEmpty) return false;
   return exclusiveNormalized.contains(n);
@@ -56,7 +59,51 @@ class ExclusiveBatchLabelBadge extends StatelessWidget {
   }
 }
 
-/// Text + optional exclusive badge (chips, pickers, footers).
+/// Compact badge for the system DAMAGED pool (distinct from user exclusive).
+class DamagedBatchLabelBadge extends StatelessWidget {
+  final bool compact;
+
+  const DamagedBatchLabelBadge({super.key, this.compact = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final color = AppColors.warning;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 5 : 7,
+        vertical: compact ? 1 : 2,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.report_gmailerrorred_outlined,
+            size: compact ? 10 : 12,
+            color: color,
+          ),
+          SizedBox(width: compact ? 3 : 4),
+          Text(
+            l10n.damagedBatchLabel,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w800,
+              fontSize: compact ? 9 : 10,
+              height: 1.1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Text + optional damaged / exclusive badge (chips, pickers, footers).
 class ExclusiveAwareBatchLabel extends StatelessWidget {
   final String text;
   final bool exclusive;
@@ -73,6 +120,7 @@ class ExclusiveAwareBatchLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final damaged = ReturnBatchLabels.isDamagedLabel(text);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -82,7 +130,10 @@ class ExclusiveAwareBatchLabel extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: style,
         ),
-        if (exclusive) ...[
+        if (damaged) ...[
+          const SizedBox(width: 6),
+          const DamagedBatchLabelBadge(compact: true),
+        ] else if (exclusive) ...[
           const SizedBox(width: 6),
           const ExclusiveBatchLabelBadge(compact: true),
         ],
@@ -217,9 +268,11 @@ class _BatchLabelPickerSheetState extends State<_BatchLabelPickerSheet> {
             for (final label in widget.labels)
               ListTile(
                 title: Text(label),
-                trailing: isExclusiveBatchLabel(label, exclusive)
-                    ? const ExclusiveBatchLabelBadge(compact: true)
-                    : null,
+                trailing: ReturnBatchLabels.isDamagedLabel(label)
+                    ? const DamagedBatchLabelBadge(compact: true)
+                    : (isExclusiveBatchLabel(label, exclusive)
+                        ? const ExclusiveBatchLabelBadge(compact: true)
+                        : null),
                 onTap: () => Navigator.pop(context, label),
               ),
           ],

@@ -56,6 +56,27 @@
   "markReturnAsClaimed": "کلیم کے طور پر نشان زد کریں",
   "markReturnAsClaimedHint": "اس واپسی کو آرڈر پر سیٹل کریں۔ واپس نہیں ہو سکتا۔",
   "returnClaimedSuccess": "واپسی کلیم کے طور پر نشان زد",
+  "markDamagedStock": "خراب نشان زد کریں",
+  "reduceDamagedStock": "خراب کم کریں",
+  "returnDamagedStockTitle": "خراب اسٹاک",
+  "returnDamagedStockHint": "واپسی مقدار کو DAMAGED پول میں بھیجیں (AUTO اسے چھوڑتا ہے)، یا خراب مقدار کو دوبارہ قابلِ فروخت بنائیں۔",
+  "damagedQuantityLabel": "خراب مقدار",
+  "damagedQtyProgress": "{damaged} / {returned} خراب",
+  "@damagedQtyProgress": {
+    "placeholders": {
+      "damaged": { "type": "String" },
+      "returned": { "type": "String" }
+    }
+  },
+  "damagedBatchLabel": "خراب",
+  "damagedBatchLabelSystemHint": "DAMAGED ہمیشہ خصوصی رہتا ہے اور ہٹایا نہیں جا سکتا — AUTO FEFO اسے ہمیشہ چھوڑتا ہے۔",
+  "damagedBatchLabelLocked": "خراب پول لاٹس پر DAMAGED لیبل رہتا ہے۔ مقدار دوبارہ قابلِ فروخت بنانے کے لیے واپسی پر خراب کم کریں استعمال کریں۔",
+  "sellableReturnQuantity": "قابلِ فروخت",
+  "damagedStockUpdated": "خراب اسٹاک اپ ڈیٹ ہو گیا",
+  "damagedStockLocked": "اس لائن کے لیے خراب اسٹاک ایڈجسٹمنٹ مقفل ہے (لاٹ دستیاب نہیں)۔",
+  "enterDamagedQuantity": "خراب نشان زد کرنے کی مقدار",
+  "enterReduceDamagedQuantity": "دوبارہ قابلِ فروخت بنانے کی مقدار",
+  "noDamagedStockLines": "اس واپسی پر ایڈجسٹ کرنے کے لیے کوئی ریسٹاک لاٹ نہیں۔",
   "returnClaimBlockedPending": "کلیم نہیں ہو سکتا۔ مصنوعات پہلے سے ڈیلیور یا جزوی طور پر ڈیلیور ہیں، اس لیے اس واپسی کے لیے کافی باقی مقدار نہیں بچتی۔",
   "markReturnAsClaimedUnavailable": "کلیم نہیں ہو سکتا",
   "returnCredit": "واپسی کریڈٹ",

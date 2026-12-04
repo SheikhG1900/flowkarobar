@@ -618,7 +618,19 @@ class OrderReturnItems extends Table {
   TextColumn get productUuid => text().references(Products, #uuid)();
   RealColumn get quantity => real()();
   RealColumn get refundUnitPrice => real()();
+
+  /// Sellable restock lot created for this return line (or sole lot if fully
+  /// damaged without split).
   TextColumn get batchUuid => text().nullable().references(ProductBatches, #uuid)();
+
+  /// Separate damaged lot when partially split. Null = no split yet (fully
+  /// damaged uses [batchUuid] relabeled DAMAGED, or no damage).
+  TextColumn get damagedBatchUuid =>
+      text().nullable().references(ProductBatches, #uuid)();
+
+  /// Qty moved into the damaged pool from this return line (cumulative).
+  RealColumn get damagedQuantity =>
+      real().withDefault(const Constant(0.0))();
 
   /// Set when this line came from a whole-package return (same as delivery lines).
   RealColumn get packageQty => real().nullable()();
@@ -961,7 +973,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? openConnection(fileName));
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
 
   // Compatibility getters and helpers for deprecated tables
   $ProductCategoriesTable get categories => productCategories;
@@ -1086,8 +1098,29 @@ class AppDatabase extends _$AppDatabase {
           if (from < 27) {
             await _migrateOrderItemsBatchLabelToV27();
           }
+          if (from < 28) {
+            await _migrateReturnItemDamagedToV28();
+          }
         },
       );
+
+  /// Damaged pool tracking on sale-return lines.
+  Future<void> _migrateReturnItemDamagedToV28() async {
+    for (final sql in <String>[
+      'ALTER TABLE order_return_items ADD COLUMN damaged_batch_uuid TEXT '
+          'REFERENCES product_batches(uuid)',
+      'ALTER TABLE order_return_items ADD COLUMN damaged_quantity '
+          'REAL NOT NULL DEFAULT 0.0',
+    ]) {
+      try {
+        await customStatement(sql);
+      } catch (e) {
+        if (kDebugMode) {
+          print('Database migrate v28 order_return_items damaged skipped: $e');
+        }
+      }
+    }
+  }
 
   /// Snapshot batch scope on sale lines (selling-product BATCH label).
   Future<void> _migrateOrderItemsBatchLabelToV27() async {

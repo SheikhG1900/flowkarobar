@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
 import 'package:drift/drift.dart';
 
 // Repository for user preferences
@@ -266,39 +267,54 @@ class UserPreferencesRepository {
   }
 
   /// Batch labels excluded from overall AUTO consume/restock (display casing preserved).
+  ///
+  /// Always includes system [ReturnBatchLabels.damaged] — it cannot be cleared.
   Future<List<String>> getExclusiveBatchLabels() async {
-    final raw = await getPreference(keyExclusiveBatchLabels);
-    if (raw == null || raw.trim().isEmpty) return const [];
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return const [];
-      final out = <String>[];
-      final seen = <String>{};
-      for (final item in decoded) {
-        final label = item?.toString().trim() ?? '';
-        if (label.isEmpty) continue;
-        final key = label.toLowerCase();
-        if (seen.contains(key)) continue;
-        seen.add(key);
-        out.add(label);
-      }
-      out.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-      return out;
-    } catch (_) {
-      return const [];
+    final out = <String>[];
+    final seen = <String>{};
+    void add(String label) {
+      final trimmed = label.trim();
+      if (trimmed.isEmpty) return;
+      final key = trimmed.toLowerCase();
+      if (seen.contains(key)) return;
+      seen.add(key);
+      out.add(trimmed);
     }
+
+    add(ReturnBatchLabels.damaged);
+
+    final raw = await getPreference(keyExclusiveBatchLabels);
+    if (raw != null && raw.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          for (final item in decoded) {
+            add(item?.toString() ?? '');
+          }
+        }
+      } catch (_) {}
+    }
+
+    out.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return out;
   }
 
   Future<void> setExclusiveBatchLabels(List<String> labels) async {
     final out = <String>[];
     final seen = <String>{};
-    for (final raw in labels) {
-      final label = raw.trim();
-      if (label.isEmpty) continue;
-      final key = label.toLowerCase();
-      if (seen.contains(key)) continue;
+    void add(String label) {
+      final trimmed = label.trim();
+      if (trimmed.isEmpty) return;
+      final key = trimmed.toLowerCase();
+      if (seen.contains(key)) return;
       seen.add(key);
-      out.add(label);
+      out.add(trimmed);
+    }
+
+    // System DAMAGED is always exclusive and cannot be removed by the user.
+    add(ReturnBatchLabels.damaged);
+    for (final raw in labels) {
+      add(raw);
     }
     out.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     await setPreference(keyExclusiveBatchLabels, jsonEncode(out));

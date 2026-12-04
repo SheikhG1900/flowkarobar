@@ -19,6 +19,7 @@ import 'package:flowpaisa/features/inventory/presentation/screens/product_detail
 import 'package:flowpaisa/features/orders/data/orders_repository.dart';
 import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
+import 'package:flowpaisa/features/orders/domain/return_damaged_exception.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
@@ -2281,6 +2282,19 @@ class _ReturnTile extends StatelessWidget {
     });
   }
 
+  bool get _canAdjustDamaged => returnView.lines.any(
+        (l) => l.batchUuid != null && l.batchUuid!.trim().isNotEmpty,
+      );
+
+  Future<void> _openDamagedSheet(BuildContext context) async {
+    final changed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _ReturnDamagedSheet(returnView: returnView),
+    );
+    if (changed == true) onMutated?.call();
+  }
+
   Future<void> _claimReplacement(
     BuildContext context,
     BuildContext sheetContext, {
@@ -2355,7 +2369,6 @@ class _ReturnTile extends StatelessWidget {
     final seqLabel = returnView.returnSeq != null && returnView.returnSeq! > 0
         ? l10n.deliverySequence(returnView.returnSeq!)
         : returnView.returnNumber;
-    final returnLabel = returnView.labeledSequence(seqLabel);
     final notes = returnView.notes?.trim();
     final showCredit =
         returnView.isClaimed && returnView.creditAmount > 1e-9;
@@ -2391,7 +2404,7 @@ class _ReturnTile extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                     child: _EventDetailHeaderCard(
                       accent: dispositionColor,
-                      title: '$dateText · $returnLabel',
+                      title: '$dateText · $seqLabel',
                       heroAmount: showCredit
                           ? formatOrderAmount(ref, returnView.creditAmount)
                           : null,
@@ -2445,6 +2458,23 @@ class _ReturnTile extends StatelessWidget {
                               accent: dispositionColor,
                               showKind: true,
                             ),
+                            if (returnView.lines[i].hasDamaged) ...[
+                              const SizedBox(height: 4),
+                              Padding(
+                                padding:
+                                    const EdgeInsetsDirectional.only(start: 12),
+                                child: Text(
+                                  '${l10n.damagedQuantityLabel}: '
+                                  '${AmountFormatter.formatQuantity(returnView.lines[i].damagedQuantity)}'
+                                  ' · ${l10n.sellableReturnQuantity}: '
+                                  '${AmountFormatter.formatQuantity(returnView.lines[i].sellableQuantity)}',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: AppColors.warning,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         if (!returnView.isClaimed) ...[
                           const SizedBox(height: 12),
@@ -2515,13 +2545,20 @@ class _ReturnTile extends StatelessWidget {
         ? Icons.paid_outlined
         : Icons.replay_outlined;
 
+    final hasDamaged =
+        returnView.lines.any((l) => l.hasDamaged);
+    final damagedTotal = returnView.lines.fold<double>(
+      0,
+      (s, l) => s + l.damagedQuantity,
+    );
+
     return HoverBorderCard(
       accent: dispositionColor,
       borderRadius: 12,
       fillColor: theme.colorScheme.surfaceContainerHighest
           .withValues(alpha: 0.35),
       idleBorderOpacity: theme.brightness == Brightness.dark ? 0.14 : 0.08,
-      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
       onTap: () => _openDetails(context),
       child: Row(
         children: [
@@ -2562,12 +2599,9 @@ class _ReturnTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   [
-                    returnView.labeledSequence(
-                      returnView.returnSeq != null &&
-                              returnView.returnSeq! > 0
-                          ? l10n.deliverySequence(returnView.returnSeq!)
-                          : returnView.returnNumber,
-                    ),
+                    if (returnView.returnSeq != null &&
+                        returnView.returnSeq! > 0)
+                      l10n.deliverySequence(returnView.returnSeq!),
                     mix
                         ? l10n.shipmentPackageAndIndividual(
                             returnView.packageLineCount.toString(),
@@ -2577,9 +2611,12 @@ class _ReturnTile extends StatelessWidget {
                             returnView.lines.length.toString(),
                             qtyText,
                           ),
+                    if (hasDamaged)
+                      '${l10n.damagedQuantityLabel} '
+                      '${AmountFormatter.formatQuantity(damagedTotal)}',
                   ].join(' · '),
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: muted,
+                    color: hasDamaged ? AppColors.warning : muted,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -2594,8 +2631,427 @@ class _ReturnTile extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
+          if (_canAdjustDamaged)
+            IconButton(
+              tooltip: l10n.markDamagedStock,
+              onPressed: () => _openDamagedSheet(context),
+              icon: const Icon(
+                Icons.report_gmailerrorred_outlined,
+                color: AppColors.warning,
+              ),
+              visualDensity: VisualDensity.compact,
+            ),
           Icon(Icons.chevron_right, size: 20, color: muted),
         ],
+      ),
+    );
+  }
+}
+
+class _ReturnDamagedSheet extends ConsumerStatefulWidget {
+  final OrderReturnView returnView;
+
+  const _ReturnDamagedSheet({required this.returnView});
+
+  @override
+  ConsumerState<_ReturnDamagedSheet> createState() =>
+      _ReturnDamagedSheetState();
+}
+
+class _ReturnDamagedSheetState extends ConsumerState<_ReturnDamagedSheet> {
+  final Map<String, TextEditingController> _qtyByLine = {};
+  final Map<String, double> _seedQtyByLine = {};
+  bool _markMode = true;
+  bool _saving = false;
+
+  List<OrderReturnLineView> get _lines => widget.returnView.lines
+      .where((l) => l.batchUuid != null && l.batchUuid!.trim().isNotEmpty)
+      .toList();
+
+  bool get _canMark => _lines.any((l) => l.sellableQuantity > 1e-9);
+  bool get _canReduce => _lines.any((l) => l.damagedQuantity > 1e-9);
+
+  @override
+  void initState() {
+    super.initState();
+    _markMode = _canMark || !_canReduce;
+    for (final line in _lines) {
+      _qtyByLine[line.uuid] = TextEditingController();
+      _seedQtyByLine[line.uuid] = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in _qtyByLine.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  double _maxForLine(OrderReturnLineView line) =>
+      _markMode ? line.sellableQuantity : line.damagedQuantity;
+
+  double _parse(TextEditingController c) =>
+      double.tryParse(c.text.trim()) ?? 0;
+
+  bool _isQtyDirty(String lineUuid) {
+    final qty = _parse(_qtyByLine[lineUuid]!);
+    final seed = _seedQtyByLine[lineUuid] ?? 0;
+    return (qty - seed).abs() > 1e-9;
+  }
+
+  void _setMode(bool mark) {
+    if (_markMode == mark) return;
+    setState(() {
+      _markMode = mark;
+      for (final line in _lines) {
+        _qtyByLine[line.uuid]!.text = '';
+        _seedQtyByLine[line.uuid] = 0;
+      }
+    });
+  }
+
+  void _setQty(String lineUuid, double next, double max) {
+    final clamped = next.clamp(0, max).toDouble();
+    _qtyByLine[lineUuid]!.text =
+        clamped <= 0 ? '' : AmountFormatter.formatQuantity(clamped);
+    setState(() {});
+  }
+
+  void _nudgeQty(String lineUuid, double delta, double max) {
+    final current = _parse(_qtyByLine[lineUuid]!);
+    _setQty(lineUuid, current + delta, max);
+  }
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context)!;
+    final repo = ref.read(ordersRepositoryProvider);
+    final ops = <Future<void> Function()>[];
+
+    for (final line in _lines) {
+      final qty = _parse(_qtyByLine[line.uuid]!);
+      if (qty <= 1e-9) continue;
+      final max = _maxForLine(line);
+      if (qty > max + 1e-9) {
+        ToastUtils.showErrorToast(
+          context,
+          ref,
+          l10n.errorOccurred(
+            '${line.productName}: ${_markMode ? l10n.enterDamagedQuantity : l10n.enterReduceDamagedQuantity}',
+          ),
+        );
+        return;
+      }
+      final id = line.uuid;
+      if (_markMode) {
+        ops.add(() => repo.markReturnLineDamaged(
+              returnItemUuid: id,
+              quantity: qty,
+            ));
+      } else {
+        ops.add(() => repo.reduceReturnLineDamaged(
+              returnItemUuid: id,
+              quantity: qty,
+            ));
+      }
+    }
+
+    if (ops.isEmpty) {
+      Navigator.pop(context, false);
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      for (final op in ops) {
+        await op();
+      }
+      if (!mounted) return;
+      ToastUtils.showSuccessToast(context, ref, l10n.damagedStockUpdated);
+      Navigator.pop(context, true);
+    } on ReturnDamagedLockedException {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, l10n.damagedStockLocked);
+    } catch (e) {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, l10n.errorOccurred(e.toString()));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Widget _buildLineCard({
+    required OrderReturnLineView line,
+    required Color accent,
+    required Color muted,
+    required AppLocalizations l10n,
+    required ThemeData theme,
+  }) {
+    final max = _maxForLine(line);
+    final controller = _qtyByLine[line.uuid]!;
+    final qty = _parse(controller);
+    final available = max > 1e-9;
+    final dirty = _isQtyDirty(line.uuid);
+    final previewDamaged = _markMode
+        ? (line.damagedQuantity + qty)
+            .clamp(0, line.quantity)
+            .toDouble()
+        : (line.damagedQuantity - qty)
+            .clamp(0, line.quantity)
+            .toDouble();
+    final progress = l10n.damagedQtyProgress(
+      AmountFormatter.formatQuantity(previewDamaged),
+      AmountFormatter.formatQuantity(line.quantity),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: muted.withValues(alpha: 0.35)),
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 3,
+                decoration: BoxDecoration(
+                  color: muted.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: line.productName,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: line.isFromPackage
+                                      ? '  ${[
+                                          l10n.deliveryLinePackage,
+                                          if (line.packageQty != null)
+                                            AmountFormatter.formatQuantity(
+                                              line.packageQty!,
+                                            ),
+                                        ].join(' · ')}'
+                                      : '  ${l10n.deliveryLineIndividual}',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: muted,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 11,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            progress,
+                            textDirection: TextDirection.ltr,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: dirty ? accent : muted,
+                              fontWeight:
+                                  dirty ? FontWeight.w800 : FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface
+                            .withValues(alpha: 0.85),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: theme.dividerColor.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            onPressed: !available || qty <= 0
+                                ? null
+                                : () => _nudgeQty(line.uuid, -1, max),
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(
+                              minWidth: 36,
+                              minHeight: 40,
+                            ),
+                            icon: const Icon(Icons.remove, size: 18),
+                          ),
+                          SizedBox(
+                            width: 56,
+                            child: LtrNumberField(
+                              controller: controller,
+                              enabled: available,
+                              textAlign: TextAlign.center,
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                filled: false,
+                                contentPadding:
+                                    EdgeInsets.symmetric(vertical: 8),
+                                hintText: '0',
+                              ),
+                              onChanged: (_) {
+                                final parsed = double.tryParse(
+                                  controller.text.trim(),
+                                );
+                                if (parsed != null &&
+                                    parsed > max + 1e-9) {
+                                  _setQty(line.uuid, max, max);
+                                } else {
+                                  setState(() {});
+                                }
+                              },
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: !available || qty + 1e-9 >= max
+                                ? null
+                                : () => _nudgeQty(line.uuid, 1, max),
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(
+                              minWidth: 36,
+                              minHeight: 40,
+                            ),
+                            icon: const Icon(Icons.add, size: 18),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final accent = AppColors.warning;
+    final lines = _lines;
+    final seqLabel =
+        widget.returnView.returnSeq != null && widget.returnView.returnSeq! > 0
+            ? l10n.deliverySequence(widget.returnView.returnSeq!)
+            : widget.returnView.returnNumber;
+    final showModeToggle = _canMark && _canReduce;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.returnDamagedStockTitle,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                seqLabel,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: muted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.returnDamagedStockHint,
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+              if (showModeToggle) ...[
+                const SizedBox(height: 12),
+                SegmentedButton<bool>(
+                  segments: [
+                    ButtonSegment<bool>(
+                      value: true,
+                      label: Text(l10n.markDamagedStock),
+                      icon: const Icon(Icons.report_gmailerrorred_outlined),
+                    ),
+                    ButtonSegment<bool>(
+                      value: false,
+                      label: Text(l10n.reduceDamagedStock),
+                      icon: const Icon(Icons.undo_rounded),
+                    ),
+                  ],
+                  selected: {_markMode},
+                  onSelectionChanged: (s) => _setMode(s.first),
+                ),
+              ],
+              const SizedBox(height: 12),
+              if (lines.isEmpty)
+                Text(
+                  l10n.noDamagedStockLines,
+                  style: theme.textTheme.bodyMedium,
+                )
+              else
+                for (final line in lines)
+                  _buildLineCard(
+                    line: line,
+                    accent: accent,
+                    muted: muted,
+                    l10n: l10n,
+                    theme: theme,
+                  ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _saving || lines.isEmpty ? null : _save,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.check_rounded),
+                label: Text(l10n.save),
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

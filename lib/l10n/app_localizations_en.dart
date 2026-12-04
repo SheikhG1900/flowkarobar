@@ -127,6 +127,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get returnClaimedSuccess => 'Return marked as claimed';
 
   @override
+  String get markDamagedStock => 'Mark damaged';
+
+  @override
+  String get reduceDamagedStock => 'Reduce damaged';
+
+  @override
+  String get returnDamagedStockTitle => 'Damaged stock';
+
+  @override
+  String get returnDamagedStockHint =>
+      'Move returned qty into a DAMAGED pool (skipped by AUTO), or make damaged qty sellable again.';
+
+  @override
+  String get damagedQuantityLabel => 'Damaged qty';
+
+  @override
+  String damagedQtyProgress(String damaged, String returned) {
+    return '$damaged / $returned damaged';
+  }
+
+  @override
+  String get damagedBatchLabel => 'Damaged';
+
+  @override
+  String get damagedBatchLabelSystemHint =>
+      'DAMAGED is always exclusive and cannot be removed — AUTO FEFO always skips it.';
+
+  @override
+  String get damagedBatchLabelLocked =>
+      'Damaged pool lots keep the DAMAGED label. Use Reduce damaged on the return to make qty sellable again.';
+
+  @override
+  String get sellableReturnQuantity => 'Sellable';
+
+  @override
+  String get damagedStockUpdated => 'Damaged stock updated';
+
+  @override
+  String get damagedStockLocked =>
+      'Damaged adjustments are locked for this line (lot missing).';
+
+  @override
+  String get enterDamagedQuantity => 'Quantity to mark damaged';
+
+  @override
+  String get enterReduceDamagedQuantity => 'Quantity to make sellable again';
+
+  @override
+  String get noDamagedStockLines => 'No restock lots on this return to adjust.';
+
+  @override
   String get returnClaimBlockedPending =>
       'Cannot be claimed. Products are already delivered or partially delivered, so there is not enough pending quantity left for this return.';
 

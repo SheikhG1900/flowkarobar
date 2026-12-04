@@ -56,6 +56,27 @@
   "markReturnAsClaimed": "क्लेम के रूप में चिह्नित करें",
   "markReturnAsClaimedHint": "इस वापसी को ऑर्डर पर सेटल करें। पूर्ववत नहीं हो सकता।",
   "returnClaimedSuccess": "वापसी क्लेम के रूप में चिह्नित",
+  "markDamagedStock": "क्षतिग्रस्त चिह्नित करें",
+  "reduceDamagedStock": "क्षति घटाएँ",
+  "returnDamagedStockTitle": "क्षतिग्रस्त स्टॉक",
+  "returnDamagedStockHint": "वापसी मात्रा को DAMAGED पूल में भेजें (AUTO इसे छोड़ता है), या क्षतिग्रस्त मात्रा को फिर बिक्री योग्य बनाएँ।",
+  "damagedQuantityLabel": "क्षतिग्रस्त मात्रा",
+  "damagedQtyProgress": "{damaged} / {returned} क्षतिग्रस्त",
+  "@damagedQtyProgress": {
+    "placeholders": {
+      "damaged": { "type": "String" },
+      "returned": { "type": "String" }
+    }
+  },
+  "damagedBatchLabel": "क्षतिग्रस्त",
+  "damagedBatchLabelSystemHint": "DAMAGED हमेशा विशेष रहता है और हटाया नहीं जा सकता — AUTO FEFO इसे हमेशा छोड़ता है।",
+  "damagedBatchLabelLocked": "क्षतिग्रस्त पूल लॉट पर DAMAGED लेबल रहता है। मात्रा फिर बिक्री योग्य बनाने के लिए वापसी पर क्षति घटाएँ का उपयोग करें।",
+  "sellableReturnQuantity": "बिक्री योग्य",
+  "damagedStockUpdated": "क्षतिग्रस्त स्टॉक अपडेट हुआ",
+  "damagedStockLocked": "इस पंक्ति के लिए क्षति समायोजन लॉक है (लॉट उपलब्ध नहीं)।",
+  "enterDamagedQuantity": "क्षतिग्रस्त चिह्नित करने की मात्रा",
+  "enterReduceDamagedQuantity": "फिर से बिक्री योग्य बनाने की मात्रा",
+  "noDamagedStockLines": "इस वापसी पर समायोजित करने के लिए कोई रीस्टॉक लॉट नहीं।",
   "returnClaimBlockedPending": "क्लेम नहीं हो सकता। उत्पाद पहले से डिलीवर या आंशिक रूप से डिलीवर हैं, इसलिए इस वापसी के लिए पर्याप्त शेष मात्रा नहीं बची है।",
   "markReturnAsClaimedUnavailable": "क्लेम नहीं हो सकता",
   "returnCredit": "वापसी क्रेडिट",

@@ -127,6 +127,59 @@ class AppLocalizationsHi extends AppLocalizations {
   String get returnClaimedSuccess => 'वापसी क्लेम के रूप में चिह्नित';
 
   @override
+  String get markDamagedStock => 'क्षतिग्रस्त चिह्नित करें';
+
+  @override
+  String get reduceDamagedStock => 'क्षति घटाएँ';
+
+  @override
+  String get returnDamagedStockTitle => 'क्षतिग्रस्त स्टॉक';
+
+  @override
+  String get returnDamagedStockHint =>
+      'वापसी मात्रा को DAMAGED पूल में भेजें (AUTO इसे छोड़ता है), या क्षतिग्रस्त मात्रा को फिर बिक्री योग्य बनाएँ।';
+
+  @override
+  String get damagedQuantityLabel => 'क्षतिग्रस्त मात्रा';
+
+  @override
+  String damagedQtyProgress(String damaged, String returned) {
+    return '$damaged / $returned क्षतिग्रस्त';
+  }
+
+  @override
+  String get damagedBatchLabel => 'क्षतिग्रस्त';
+
+  @override
+  String get damagedBatchLabelSystemHint =>
+      'DAMAGED हमेशा विशेष रहता है और हटाया नहीं जा सकता — AUTO FEFO इसे हमेशा छोड़ता है।';
+
+  @override
+  String get damagedBatchLabelLocked =>
+      'क्षतिग्रस्त पूल लॉट पर DAMAGED लेबल रहता है। मात्रा फिर बिक्री योग्य बनाने के लिए वापसी पर क्षति घटाएँ का उपयोग करें।';
+
+  @override
+  String get sellableReturnQuantity => 'बिक्री योग्य';
+
+  @override
+  String get damagedStockUpdated => 'क्षतिग्रस्त स्टॉक अपडेट हुआ';
+
+  @override
+  String get damagedStockLocked =>
+      'इस पंक्ति के लिए क्षति समायोजन लॉक है (लॉट उपलब्ध नहीं)।';
+
+  @override
+  String get enterDamagedQuantity => 'क्षतिग्रस्त चिह्नित करने की मात्रा';
+
+  @override
+  String get enterReduceDamagedQuantity =>
+      'फिर से बिक्री योग्य बनाने की मात्रा';
+
+  @override
+  String get noDamagedStockLines =>
+      'इस वापसी पर समायोजित करने के लिए कोई रीस्टॉक लॉट नहीं।';
+
+  @override
   String get returnClaimBlockedPending =>
       'क्लेम नहीं हो सकता। उत्पाद पहले से डिलीवर या आंशिक रूप से डिलीवर हैं, इसलिए इस वापसी के लिए पर्याप्त शेष मात्रा नहीं बची है।';
 

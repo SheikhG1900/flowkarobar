@@ -4,6 +4,7 @@ import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
+import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/widgets/batch_label_widgets.dart';
@@ -46,6 +47,7 @@ class _OperatingDefaultsScreenState
         ? ''
         : AmountFormatter.formatQuantity(defaults.defaultSalesTaxRate);
     _exclusiveSelected = {
+      ReturnBatchLabels.damaged,
       for (final label in defaults.exclusiveBatchLabels) label.trim(),
     }..removeWhere((e) => e.isEmpty);
     _hydrated = true;
@@ -57,11 +59,16 @@ class _OperatingDefaultsScreenState
     setState(() {
       final lower = trimmed.toLowerCase();
       _exclusiveSelected.removeWhere((e) => e.toLowerCase() == lower);
-      _exclusiveSelected.add(trimmed);
+      _exclusiveSelected.add(
+        ReturnBatchLabels.isDamagedLabel(trimmed)
+            ? ReturnBatchLabels.damaged
+            : trimmed,
+      );
     });
   }
 
   void _removeExclusive(String label) {
+    if (ReturnBatchLabels.isDamagedLabel(label)) return;
     final lower = label.trim().toLowerCase();
     if (lower.isEmpty) return;
     setState(() {
@@ -174,6 +181,14 @@ class _OperatingDefaultsScreenState
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.damagedBatchLabelSystemHint,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.warning,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 if (_exclusiveSelected.isEmpty)
                   Text(
@@ -189,12 +204,32 @@ class _OperatingDefaultsScreenState
                     children: [
                       for (final label in (_exclusiveSelected.toList()
                         ..sort(
-                          (a, b) =>
-                              a.toLowerCase().compareTo(b.toLowerCase()),
+                          (a, b) {
+                            final aDamaged =
+                                ReturnBatchLabels.isDamagedLabel(a);
+                            final bDamaged =
+                                ReturnBatchLabels.isDamagedLabel(b);
+                            if (aDamaged != bDamaged) {
+                              return aDamaged ? -1 : 1;
+                            }
+                            return a.toLowerCase().compareTo(b.toLowerCase());
+                          },
                         )))
                         InputChip(
+                          avatar: ReturnBatchLabels.isDamagedLabel(label)
+                              ? const Icon(
+                                  Icons.report_gmailerrorred_outlined,
+                                  size: 16,
+                                  color: AppColors.warning,
+                                )
+                              : const Icon(Icons.lock_outline, size: 16),
                           label: Text(label),
-                          onDeleted: () => _removeExclusive(label),
+                          onDeleted: ReturnBatchLabels.isDamagedLabel(label)
+                              ? null
+                              : () => _removeExclusive(label),
+                          tooltip: ReturnBatchLabels.isDamagedLabel(label)
+                              ? l10n.damagedBatchLabelSystemHint
+                              : null,
                         ),
                     ],
                   ),

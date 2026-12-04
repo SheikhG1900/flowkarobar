@@ -5,6 +5,7 @@ import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/features/catalog/domain/catalog_pricing.dart';
 import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
 import 'package:flowpaisa/features/inventory/domain/order_costing.dart';
+import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
 import 'package:uuid/uuid.dart';
 
 /// One FEFO allocation slice when consuming across lots.
@@ -205,6 +206,176 @@ class InventoryRepository {
         .getSingleOrNull();
   }
 
+  /// Lot by uuid including soft-deleted (for revive / locked-line checks).
+  Future<ProductBatche?> getBatchAny(String uuid) {
+    return (_db.select(_db.productBatches)..where((b) => b.uuid.equals(uuid)))
+        .getSingleOrNull();
+  }
+
+  /// Clear soft-delete on a lot so it can receive qty again.
+  Future<void> reviveLot(String lotUuid) async {
+    final lot = await getBatchAny(lotUuid);
+    if (lot == null) {
+      throw StateError('Lot not found: $lotUuid');
+    }
+    if (!lot.isDeleted) return;
+    await (_db.update(_db.productBatches)..where((b) => b.uuid.equals(lotUuid)))
+        .write(
+      ProductBatchesCompanion(
+        isDeleted: const Value(false),
+        isNotSynced: const Value(true),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    await refreshProductStockCache(lot.productUuid);
+  }
+
+  /// Ensure [label] is in exclusive batch labels (AUTO FEFO skip).
+  Future<void> ensureExclusiveBatchLabel(String label) async {
+    final trimmed = label.trim();
+    if (trimmed.isEmpty) return;
+    final key = trimmed.toLowerCase();
+    final existing = await _exclusiveBatchLabelKeys();
+    if (existing.contains(key)) return;
+
+    final row = await (_db.select(_db.userPreferences)
+          ..where((p) => p.key.equals('exclusive_batch_labels')))
+        .getSingleOrNull();
+    final list = <String>[];
+    final seen = <String>{};
+    if (row?.value != null && row!.value.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(row.value);
+        if (decoded is List) {
+          for (final item in decoded) {
+            final s = item?.toString().trim() ?? '';
+            if (s.isEmpty) continue;
+            final k = s.toLowerCase();
+            if (seen.contains(k)) continue;
+            seen.add(k);
+            list.add(s);
+          }
+        }
+      } catch (_) {}
+    }
+    if (!seen.contains(key)) {
+      list.add(trimmed);
+    }
+    list.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final encoded = jsonEncode(list);
+    final now = DateTime.now();
+    if (row == null) {
+      await _db.into(_db.userPreferences).insert(
+            UserPreferencesCompanion(
+              key: Value('exclusive_batch_labels'),
+              value: Value(encoded),
+              updatedAt: Value(now),
+              isNotSynced: const Value(true),
+            ),
+          );
+    } else {
+      await (_db.update(_db.userPreferences)
+            ..where((p) => p.key.equals('exclusive_batch_labels')))
+          .write(
+        UserPreferencesCompanion(
+          value: Value(encoded),
+          isDeleted: const Value(false),
+          isNotSynced: const Value(true),
+          updatedAt: Value(now),
+        ),
+      );
+    }
+  }
+
+  /// Move on-hand qty off [sourceLotUuid] into [destLotUuid] or a new lot.
+  ///
+  /// Reduces source [ProductBatche.totalQuantity] (not consumed). Dest gets the
+  /// same [effectiveCost]. Returns destination lot uuid.
+  Future<String> moveOnHandToLot({
+    required String sourceLotUuid,
+    required double quantity,
+    String? destLotUuid,
+    required String destBatchLabel,
+    String? destDescription,
+    bool reviveDestIfDeleted = true,
+  }) async {
+    if (quantity <= 1e-9) {
+      throw ArgumentError('move quantity must be > 0');
+    }
+    final source = await getBatch(sourceLotUuid);
+    if (source == null) {
+      throw StateError('Source lot not found: $sourceLotUuid');
+    }
+    final rem = source.remainingQuantity;
+    if (quantity > rem + 1e-9) {
+      throw StateError(
+        'Insufficient lot qty to move: need $quantity, remaining $rem',
+      );
+    }
+
+    final nextTotal = source.totalQuantity - quantity;
+    if (nextTotal + 1e-9 < source.consumedQuantity) {
+      throw StateError('Move would make total < consumed on $sourceLotUuid');
+    }
+
+    await (_db.update(_db.productBatches)
+          ..where((b) => b.uuid.equals(sourceLotUuid)))
+        .write(
+      ProductBatchesCompanion(
+        totalQuantity: Value(nextTotal),
+        isNotSynced: const Value(true),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+
+    final label = destBatchLabel.trim().isEmpty ? 'DAMAGED' : destBatchLabel.trim();
+    String destUuid;
+    if (destLotUuid != null && destLotUuid.trim().isNotEmpty) {
+      destUuid = destLotUuid.trim();
+      var dest = await getBatchAny(destUuid);
+      if (dest == null) {
+        throw StateError('Destination lot not found: $destUuid');
+      }
+      if (dest.isDeleted) {
+        if (!reviveDestIfDeleted) {
+          throw StateError('Destination lot is deleted: $destUuid');
+        }
+        await reviveLot(destUuid);
+        dest = await getBatchAny(destUuid);
+        if (dest == null) {
+          throw StateError('Destination lot not found after revive: $destUuid');
+        }
+      }
+      final desc = destDescription?.trim();
+      await (_db.update(_db.productBatches)..where((b) => b.uuid.equals(destUuid)))
+          .write(
+        ProductBatchesCompanion(
+          totalQuantity: Value(dest.totalQuantity + quantity),
+          batchLabel: Value(label),
+          description: desc == null || desc.isEmpty
+              ? const Value.absent()
+              : Value(desc),
+          isNotSynced: const Value(true),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+    } else {
+      destUuid = await receiveIntoBatch(
+        productUuid: source.productUuid,
+        quantity: quantity,
+        effectiveCost: source.effectiveCost,
+        isManual: true,
+        manualType: ManualBatchType.adjustment,
+        batchLabel: label,
+        description: destDescription,
+        sourceLotUuid: sourceLotUuid,
+      );
+    }
+
+    await refreshProductStockCache(source.productUuid);
+    return destUuid;
+  }
+
   /// Resolves PO + supplier + receipt date for a purchase lot.
   Future<LotPurchaseContext?> getLotPurchaseContext(ProductBatche lot) async {
     if (lot.isManual) return null;
@@ -387,6 +558,9 @@ class InventoryRepository {
   /// Move any lot (purchase or manual) to another virtual batch label.
   /// Batch is organizational only — qty/cost/lineage stay unchanged.
   /// Empty [batchLabel] clears the label (ungroups the lot).
+  ///
+  /// Blocks user edits involving the system [ReturnBatchLabels.damaged] pool.
+  /// Return damage mark/reduce must use [relabelLotForDamagedPool] instead.
   Future<void> updateLotBatchLabel({
     required String lotUuid,
     String? batchLabel,
@@ -396,7 +570,33 @@ class InventoryRepository {
 
     final batchNum = (batchLabel ?? '').trim();
     if (batchNum == lot.batchLabel.trim()) return;
+    if (ReturnBatchLabels.isDamagedLabel(lot.batchLabel) ||
+        ReturnBatchLabels.isDamagedLabel(batchNum)) {
+      throw StateError(
+        'DAMAGED is a system pool label and cannot be renamed here',
+      );
+    }
 
+    await _writeLotBatchLabel(lotUuid, batchNum);
+  }
+
+  /// System-only relabel for sale-return damage mark/reduce (DAMAGED ↔ sellable).
+  Future<void> relabelLotForDamagedPool({
+    required String lotUuid,
+    required String batchLabel,
+  }) async {
+    final lot = await getBatchAny(lotUuid);
+    if (lot == null) throw StateError('Lot not found: $lotUuid');
+
+    final batchNum = batchLabel.trim();
+    if (batchNum.isEmpty) {
+      throw ArgumentError('batchLabel is required for damaged pool relabel');
+    }
+    if (batchNum == lot.batchLabel.trim()) return;
+    await _writeLotBatchLabel(lotUuid, batchNum);
+  }
+
+  Future<void> _writeLotBatchLabel(String lotUuid, String batchNum) async {
     await (_db.update(_db.productBatches)..where((b) => b.uuid.equals(lotUuid)))
         .write(
       ProductBatchesCompanion(
@@ -439,7 +639,14 @@ class InventoryRepository {
     final newTotal = lot.consumedQuantity + remainingQuantity;
 
     String batchNum = (batchLabel ?? lot.batchLabel).trim();
-    if (batchNum.isEmpty) {
+    if (ReturnBatchLabels.isDamagedLabel(lot.batchLabel)) {
+      // System DAMAGED pool: keep the label; qty/cost edits still allowed.
+      batchNum = ReturnBatchLabels.damaged;
+    } else if (ReturnBatchLabels.isDamagedLabel(batchNum)) {
+      throw StateError(
+        'DAMAGED is a system pool label and cannot be assigned here',
+      );
+    } else if (batchNum.isEmpty) {
       if (expiryDate != null) {
         batchNum =
             'EXP-${expiryDate.year}-${expiryDate.month.toString().padLeft(2, '0')}-${expiryDate.day.toString().padLeft(2, '0')}';
@@ -732,23 +939,24 @@ class InventoryRepository {
   }
 
   Future<Set<String>> _exclusiveBatchLabelKeys() async {
+    final keys = <String>{ReturnBatchLabels.damaged.toLowerCase()};
     final row = await (_db.select(_db.userPreferences)
           ..where((p) =>
               p.key.equals('exclusive_batch_labels') &
               p.isDeleted.equals(false)))
         .getSingleOrNull();
     final raw = row?.value;
-    if (raw == null || raw.trim().isEmpty) return const {};
+    if (raw == null || raw.trim().isEmpty) return keys;
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! List) return const {};
-      return {
-        for (final item in decoded)
-          if ((item?.toString().trim() ?? '').isNotEmpty)
-            item.toString().trim().toLowerCase(),
-      };
+      if (decoded is! List) return keys;
+      for (final item in decoded) {
+        final n = item?.toString().trim().toLowerCase() ?? '';
+        if (n.isNotEmpty) keys.add(n);
+      }
+      return keys;
     } catch (_) {
-      return const {};
+      return keys;
     }
   }
 

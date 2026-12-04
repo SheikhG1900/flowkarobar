@@ -310,6 +310,96 @@ abstract class AppLocalizations {
   /// **'Return marked as claimed'**
   String get returnClaimedSuccess;
 
+  /// No description provided for @markDamagedStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark damaged'**
+  String get markDamagedStock;
+
+  /// No description provided for @reduceDamagedStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce damaged'**
+  String get reduceDamagedStock;
+
+  /// No description provided for @returnDamagedStockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged stock'**
+  String get returnDamagedStockTitle;
+
+  /// No description provided for @returnDamagedStockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move returned qty into a DAMAGED pool (skipped by AUTO), or make damaged qty sellable again.'**
+  String get returnDamagedStockHint;
+
+  /// No description provided for @damagedQuantityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged qty'**
+  String get damagedQuantityLabel;
+
+  /// No description provided for @damagedQtyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{damaged} / {returned} damaged'**
+  String damagedQtyProgress(String damaged, String returned);
+
+  /// No description provided for @damagedBatchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get damagedBatchLabel;
+
+  /// No description provided for @damagedBatchLabelSystemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'DAMAGED is always exclusive and cannot be removed — AUTO FEFO always skips it.'**
+  String get damagedBatchLabelSystemHint;
+
+  /// No description provided for @damagedBatchLabelLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged pool lots keep the DAMAGED label. Use Reduce damaged on the return to make qty sellable again.'**
+  String get damagedBatchLabelLocked;
+
+  /// No description provided for @sellableReturnQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Sellable'**
+  String get sellableReturnQuantity;
+
+  /// No description provided for @damagedStockUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged stock updated'**
+  String get damagedStockUpdated;
+
+  /// No description provided for @damagedStockLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged adjustments are locked for this line (lot missing).'**
+  String get damagedStockLocked;
+
+  /// No description provided for @enterDamagedQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity to mark damaged'**
+  String get enterDamagedQuantity;
+
+  /// No description provided for @enterReduceDamagedQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity to make sellable again'**
+  String get enterReduceDamagedQuantity;
+
+  /// No description provided for @noDamagedStockLines.
+  ///
+  /// In en, this message translates to:
+  /// **'No restock lots on this return to adjust.'**
+  String get noDamagedStockLines;
+
   /// No description provided for @returnClaimBlockedPending.
   ///
   /// In en, this message translates to:

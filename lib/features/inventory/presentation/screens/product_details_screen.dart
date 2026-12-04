@@ -9,6 +9,7 @@ import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
 import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowpaisa/features/inventory/presentation/screens/add_product_screen.dart';
+import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
 import 'package:flowpaisa/features/orders/presentation/screens/order_detail_screen.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
@@ -948,6 +949,9 @@ class _LotFilterChip extends StatelessWidget {
 }
 
 Color _lotAccent(BuildContext context, ProductBatche lot) {
+  if (ReturnBatchLabels.isDamagedLabel(lot.batchLabel)) {
+    return AppColors.warning;
+  }
   if (!lot.isOpen) return Theme.of(context).colorScheme.outline;
   if (lot.expiryDate != null) {
     final days = lot.expiryDate!.difference(DateTime.now()).inDays;
@@ -958,6 +962,9 @@ Color _lotAccent(BuildContext context, ProductBatche lot) {
 }
 
 String _lotTypeLabel(AppLocalizations l10n, ProductBatche lot) {
+  if (ReturnBatchLabels.isDamagedLabel(lot.batchLabel)) {
+    return l10n.damagedBatchLabel;
+  }
   if (!lot.isManual) return l10n.lotTypePurchase;
   switch (lot.manualType) {
     case ManualBatchType.opening:
@@ -970,6 +977,9 @@ String _lotTypeLabel(AppLocalizations l10n, ProductBatche lot) {
 }
 
 IconData _lotTypeIcon(ProductBatche lot) {
+  if (ReturnBatchLabels.isDamagedLabel(lot.batchLabel)) {
+    return Icons.report_gmailerrorred_outlined;
+  }
   if (!lot.isManual) return Icons.local_shipping_outlined;
   switch (lot.manualType) {
     case ManualBatchType.opening:
@@ -1058,6 +1068,8 @@ class _QtyFocusCard extends ConsumerWidget {
   final String? footerBatch;
   /// Whether [footerBatch] is marked exclusive in operating defaults.
   final bool footerBatchExclusive;
+  /// Whether [footerBatch] is the system DAMAGED pool.
+  final bool footerBatchDamaged;
   /// Optional lot note; shown only when non-empty.
   final String? description;
   /// Edit / change-batch affordance next to remaining qty.
@@ -1084,6 +1096,7 @@ class _QtyFocusCard extends ConsumerWidget {
     this.countBadge,
     this.footerBatch,
     this.footerBatchExclusive = false,
+    this.footerBatchDamaged = false,
     this.description,
     this.showEditIcon = false,
     this.showPendingSync = false,
@@ -1104,6 +1117,7 @@ class _QtyFocusCard extends ConsumerWidget {
         final l10n = AppLocalizations.of(context)!;
         final accent = _lotAccent(context, lot);
         final desc = lot.description?.trim();
+        final damaged = ReturnBatchLabels.isDamagedLabel(lot.batchLabel);
         return _QtyFocusCard(
           total: lot.totalQuantity,
           consumed: lot.consumedQuantity,
@@ -1123,8 +1137,9 @@ class _QtyFocusCard extends ConsumerWidget {
               ? lot.batchLabel
               : null,
           footerBatchExclusive: exclusiveBatch,
+          footerBatchDamaged: damaged,
           description: desc == null || desc.isEmpty ? null : desc,
-          showEditIcon: true,
+          showEditIcon: !damaged,
           showPendingSync: lot.isNotSynced == true,
         );
       },
@@ -1143,6 +1158,8 @@ class _QtyFocusCard extends ConsumerWidget {
             : accent;
     final muted = theme.colorScheme.onSurfaceVariant;
     final pad = dense ? 10.0 : 14.0;
+    final damagedPool = footerBatchDamaged ||
+        ReturnBatchLabels.isDamagedLabel(footerBatch);
 
     final expiryWarn = earliestExpiry != null &&
         earliestExpiry!.difference(DateTime.now()).inDays <= 60;
@@ -1153,12 +1170,16 @@ class _QtyFocusCard extends ConsumerWidget {
         earliestExpiry != null ||
         (orderHint != null && orderHint!.isNotEmpty);
 
+    final damagedFill = AppColors.warning.withValues(alpha: 0.07);
     return HoverBorderCard(
       accent: accent,
       borderRadius: dense ? 14 : 20,
-      fillColor: dense
-          ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4)
-          : null,
+      fillColor: damagedPool
+          ? damagedFill
+          : (dense
+              ? theme.colorScheme.surfaceContainerHighest
+                  .withValues(alpha: 0.4)
+              : null),
       clipBehavior: Clip.none,
       onTap: onOpenOrder,
       child: Stack(
@@ -1231,6 +1252,7 @@ class _QtyFocusCard extends ConsumerWidget {
                       _ItemFooter(
                         batch: footerBatch,
                         batchExclusive: footerBatchExclusive,
+                        batchDamaged: damagedPool,
                         expiryText: earliestExpiry == null
                             ? null
                             : AppDateFormatter.formatDate(
@@ -1453,6 +1475,7 @@ class _CornerBadge extends StatelessWidget {
 class _ItemFooter extends StatelessWidget {
   final String? batch;
   final bool batchExclusive;
+  final bool batchDamaged;
   final String? expiryText;
   final bool expiryWarn;
   final String? orderHint;
@@ -1462,6 +1485,7 @@ class _ItemFooter extends StatelessWidget {
   const _ItemFooter({
     this.batch,
     this.batchExclusive = false,
+    this.batchDamaged = false,
     this.expiryText,
     this.expiryWarn = false,
     this.orderHint,
@@ -1477,6 +1501,8 @@ class _ItemFooter extends StatelessWidget {
     final hasExpiry = expiryText != null && expiryText!.isNotEmpty;
     final hasOrder = orderHint != null && orderHint!.isNotEmpty;
     final hasDescription = description != null && description!.trim().isNotEmpty;
+    final damaged =
+        batchDamaged || ReturnBatchLabels.isDamagedLabel(batch);
 
     if (!hasBatch && !hasExpiry && !hasOrder && !hasDescription) {
       return const SizedBox.shrink();
@@ -1532,13 +1558,22 @@ class _ItemFooter extends StatelessWidget {
       );
     }
 
-    Widget field(Widget child, {bool expand = true}) {
+    Widget field(
+      Widget child, {
+      bool expand = true,
+      bool emphasizeDamaged = false,
+    }) {
       final box = Container(
         width: expand ? null : double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.04),
+          color: emphasizeDamaged
+              ? AppColors.warning.withValues(alpha: 0.1)
+              : theme.colorScheme.onSurface.withValues(alpha: 0.04),
           borderRadius: BorderRadius.circular(8),
+          border: emphasizeDamaged
+              ? Border.all(color: AppColors.warning.withValues(alpha: 0.35))
+              : null,
         ),
         child: child,
       );
@@ -1547,14 +1582,20 @@ class _ItemFooter extends StatelessWidget {
 
     final batchCell = hasBatch || hasOrder
         ? cell(
-            icon: Icons.qr_code_2_outlined,
+            icon: damaged
+                ? Icons.report_gmailerrorred_outlined
+                : Icons.qr_code_2_outlined,
             value: hasBatch ? batch! : '—',
-            color: muted,
+            color: damaged ? AppColors.warning : muted,
             secondary: hasOrder ? orderHint : null,
             secondaryColor: theme.colorScheme.primary,
-            trailing: hasBatch && batchExclusive
-                ? const ExclusiveBatchLabelBadge(compact: true)
-                : null,
+            trailing: !hasBatch
+                ? null
+                : (damaged
+                    ? const DamagedBatchLabelBadge(compact: true)
+                    : (batchExclusive
+                        ? const ExclusiveBatchLabelBadge(compact: true)
+                        : null)),
           )
         : null;
     final expiryCell = hasExpiry
@@ -1580,16 +1621,17 @@ class _ItemFooter extends StatelessWidget {
     if (batchCell != null && expiryCell != null) {
       metaRow = Row(
         children: [
-          field(batchCell),
+          field(batchCell, emphasizeDamaged: damaged),
           const SizedBox(width: 6),
           field(expiryCell),
         ],
       );
-    } else {
-      final only = batchCell ?? expiryCell;
-      if (only != null) {
-        metaRow = Row(children: [field(only)]);
-      }
+    } else if (batchCell != null) {
+      metaRow = Row(
+        children: [field(batchCell, emphasizeDamaged: damaged)],
+      );
+    } else if (expiryCell != null) {
+      metaRow = Row(children: [field(expiryCell)]);
     }
 
     if (metaRow != null && descriptionField != null) {
@@ -1733,12 +1775,15 @@ class _BatchLotPanelState extends State<_BatchLotPanel> {
       if (earliest == null || exp.isBefore(earliest)) earliest = exp;
     }
 
-    final accent = remaining <= 1e-9
-        ? theme.colorScheme.outline
-        : (earliest != null &&
-                earliest.difference(DateTime.now()).inDays <= 60
-            ? AppColors.warning
-            : AppColors.incomeColor);
+    final damaged = ReturnBatchLabels.isDamagedLabel(widget.batchLabel);
+    final accent = damaged
+        ? AppColors.warning
+        : (remaining <= 1e-9
+            ? theme.colorScheme.outline
+            : (earliest != null &&
+                    earliest.difference(DateTime.now()).inDays <= 60
+                ? AppColors.warning
+                : AppColors.incomeColor));
 
     return _QtyFocusCard(
       total: total,
@@ -1751,8 +1796,11 @@ class _BatchLotPanelState extends State<_BatchLotPanel> {
       accent: accent,
       unit: widget.product.unit,
       countBadge: lots.length,
+      badgeIcon: damaged ? Icons.report_gmailerrorred_outlined : null,
+      badgeTooltip: damaged ? AppLocalizations.of(context)!.damagedBatchLabel : null,
       footerBatch: widget.batchLabel,
       footerBatchExclusive: widget.exclusiveBatch,
+      footerBatchDamaged: damaged,
       onOpenOrder: () => setState(() => _expanded = !_expanded),
       trailing: Icon(
         _expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
@@ -1835,6 +1883,7 @@ class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
   }
 
   Future<void> _pickbatchLabel() async {
+    if (ReturnBatchLabels.isDamagedLabel(widget.lot.batchLabel)) return;
     final l10n = AppLocalizations.of(context)!;
     final batches = await ref
         .read(inventoryRepositoryProvider)
@@ -1846,9 +1895,12 @@ class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
     }
     final exclusive =
         ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
+    final filtered = batches
+        .where((l) => !ReturnBatchLabels.isDamagedLabel(l))
+        .toList();
     final picked = await showBatchLabelPickerSheet(
       context: context,
-      labels: batches,
+      labels: filtered,
       exclusiveLabels: exclusive,
     );
     if (picked == null) return;
@@ -1857,6 +1909,10 @@ class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context)!;
+    if (ReturnBatchLabels.isDamagedLabel(widget.lot.batchLabel)) {
+      ToastUtils.showErrorToast(context, ref, l10n.damagedBatchLabelLocked);
+      return;
+    }
     setState(() => _saving = true);
     try {
       await ref.read(inventoryRepositoryProvider).updateLotBatchLabel(
@@ -1882,6 +1938,7 @@ class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final locked = ReturnBatchLabels.isDamagedLabel(widget.lot.batchLabel);
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
@@ -1927,24 +1984,33 @@ class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
             ),
             const SizedBox(height: 10),
             Text(
-              l10n.changeLotBatchHint,
+              locked ? l10n.damagedBatchLabelLocked : l10n.changeLotBatchHint,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: locked
+                    ? AppColors.warning
+                    : theme.colorScheme.onSurfaceVariant,
+                fontWeight: locked ? FontWeight.w600 : null,
               ),
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _batch,
+              enabled: !locked,
               textCapitalization: TextCapitalization.characters,
-              autofocus: true,
+              autofocus: !locked,
               decoration: InputDecoration(
                 labelText: l10n.lotBatchNumber,
                 border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  tooltip: l10n.selectBatch,
-                  onPressed: _pickbatchLabel,
-                  icon: const Icon(Icons.list_alt_outlined),
-                ),
+                suffixIcon: locked
+                    ? const Icon(
+                        Icons.report_gmailerrorred_outlined,
+                        color: AppColors.warning,
+                      )
+                    : IconButton(
+                        tooltip: l10n.selectBatch,
+                        onPressed: _pickbatchLabel,
+                        icon: const Icon(Icons.list_alt_outlined),
+                      ),
               ),
             ),
             const SizedBox(height: 18),
@@ -1953,7 +2019,7 @@ class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
               isLoading: _saving,
               width: double.infinity,
               gradient: AppColors.getPrimaryGradient(AppColors.info),
-              onPressed: _saving ? null : _save,
+              onPressed: (_saving || locked) ? null : _save,
             ),
           ],
         ),
@@ -2039,12 +2105,19 @@ class _ManualLotSheetState extends ConsumerState<_ManualLotSheet> {
   }
 
   Future<void> _pickbatchLabel() async {
+    if (_isEditing &&
+        ReturnBatchLabels.isDamagedLabel(widget.existing?.batchLabel)) {
+      return;
+    }
     final l10n = AppLocalizations.of(context)!;
     final batches = await ref
         .read(inventoryRepositoryProvider)
         .distinctBatchLabels(widget.product.uuid);
     if (!mounted) return;
-    if (batches.isEmpty) {
+    final filtered = batches
+        .where((l) => !ReturnBatchLabels.isDamagedLabel(l))
+        .toList();
+    if (filtered.isEmpty) {
       ToastUtils.showErrorToast(context, ref, l10n.noOpenLots);
       return;
     }
@@ -2052,7 +2125,7 @@ class _ManualLotSheetState extends ConsumerState<_ManualLotSheet> {
         ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
     final picked = await showBatchLabelPickerSheet(
       context: context,
-      labels: batches,
+      labels: filtered,
       exclusiveLabels: exclusive,
     );
     if (picked == null) return;
@@ -2267,18 +2340,35 @@ class _ManualLotSheetState extends ConsumerState<_ManualLotSheet> {
                   },
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
-                  controller: _batch,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: InputDecoration(
-                    labelText: l10n.lotBatchNumber,
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      tooltip: l10n.selectBatch,
-                      onPressed: _pickbatchLabel,
-                      icon: const Icon(Icons.list_alt_outlined),
-                    ),
-                  ),
+                Builder(
+                  builder: (context) {
+                    final damagedLocked = _isEditing &&
+                        ReturnBatchLabels.isDamagedLabel(
+                          widget.existing?.batchLabel,
+                        );
+                    return TextFormField(
+                      controller: _batch,
+                      enabled: !damagedLocked,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: InputDecoration(
+                        labelText: l10n.lotBatchNumber,
+                        helperText: damagedLocked
+                            ? l10n.damagedBatchLabelLocked
+                            : null,
+                        border: const OutlineInputBorder(),
+                        suffixIcon: damagedLocked
+                            ? const Icon(
+                                Icons.report_gmailerrorred_outlined,
+                                color: AppColors.warning,
+                              )
+                            : IconButton(
+                                tooltip: l10n.selectBatch,
+                                onPressed: _pickbatchLabel,
+                                icon: const Icon(Icons.list_alt_outlined),
+                              ),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

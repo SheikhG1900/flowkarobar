@@ -22574,6 +22574,23 @@ class $OrderReturnItemsTable extends OrderReturnItems
       requiredDuringInsert: false,
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'REFERENCES product_batches (uuid)'));
+  static const VerificationMeta _damagedBatchUuidMeta =
+      const VerificationMeta('damagedBatchUuid');
+  @override
+  late final GeneratedColumn<String> damagedBatchUuid = GeneratedColumn<String>(
+      'damaged_batch_uuid', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES product_batches (uuid)'));
+  static const VerificationMeta _damagedQuantityMeta =
+      const VerificationMeta('damagedQuantity');
+  @override
+  late final GeneratedColumn<double> damagedQuantity = GeneratedColumn<double>(
+      'damaged_quantity', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
   static const VerificationMeta _packageQtyMeta =
       const VerificationMeta('packageQty');
   @override
@@ -22624,6 +22641,8 @@ class $OrderReturnItemsTable extends OrderReturnItems
         quantity,
         refundUnitPrice,
         batchUuid,
+        damagedBatchUuid,
+        damagedQuantity,
         packageQty,
         createdAt,
         updatedAt,
@@ -22680,6 +22699,18 @@ class $OrderReturnItemsTable extends OrderReturnItems
       context.handle(_batchUuidMeta,
           batchUuid.isAcceptableOrUnknown(data['batch_uuid']!, _batchUuidMeta));
     }
+    if (data.containsKey('damaged_batch_uuid')) {
+      context.handle(
+          _damagedBatchUuidMeta,
+          damagedBatchUuid.isAcceptableOrUnknown(
+              data['damaged_batch_uuid']!, _damagedBatchUuidMeta));
+    }
+    if (data.containsKey('damaged_quantity')) {
+      context.handle(
+          _damagedQuantityMeta,
+          damagedQuantity.isAcceptableOrUnknown(
+              data['damaged_quantity']!, _damagedQuantityMeta));
+    }
     if (data.containsKey('package_qty')) {
       context.handle(
           _packageQtyMeta,
@@ -22725,6 +22756,10 @@ class $OrderReturnItemsTable extends OrderReturnItems
           DriftSqlType.double, data['${effectivePrefix}refund_unit_price'])!,
       batchUuid: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}batch_uuid']),
+      damagedBatchUuid: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}damaged_batch_uuid']),
+      damagedQuantity: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}damaged_quantity'])!,
       packageQty: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}package_qty']),
       createdAt: attachedDatabase.typeMapping
@@ -22750,7 +22785,17 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
   final String productUuid;
   final double quantity;
   final double refundUnitPrice;
+
+  /// Sellable restock lot created for this return line (or sole lot if fully
+  /// damaged without split).
   final String? batchUuid;
+
+  /// Separate damaged lot when partially split. Null = no split yet (fully
+  /// damaged uses [batchUuid] relabeled DAMAGED, or no damage).
+  final String? damagedBatchUuid;
+
+  /// Qty moved into the damaged pool from this return line (cumulative).
+  final double damagedQuantity;
 
   /// Set when this line came from a whole-package return (same as delivery lines).
   final double? packageQty;
@@ -22765,6 +22810,8 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
       required this.quantity,
       required this.refundUnitPrice,
       this.batchUuid,
+      this.damagedBatchUuid,
+      required this.damagedQuantity,
       this.packageQty,
       required this.createdAt,
       required this.updatedAt,
@@ -22781,6 +22828,10 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
     if (!nullToAbsent || batchUuid != null) {
       map['batch_uuid'] = Variable<String>(batchUuid);
     }
+    if (!nullToAbsent || damagedBatchUuid != null) {
+      map['damaged_batch_uuid'] = Variable<String>(damagedBatchUuid);
+    }
+    map['damaged_quantity'] = Variable<double>(damagedQuantity);
     if (!nullToAbsent || packageQty != null) {
       map['package_qty'] = Variable<double>(packageQty);
     }
@@ -22801,6 +22852,10 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
       batchUuid: batchUuid == null && nullToAbsent
           ? const Value.absent()
           : Value(batchUuid),
+      damagedBatchUuid: damagedBatchUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(damagedBatchUuid),
+      damagedQuantity: Value(damagedQuantity),
       packageQty: packageQty == null && nullToAbsent
           ? const Value.absent()
           : Value(packageQty),
@@ -22821,6 +22876,8 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
       quantity: serializer.fromJson<double>(json['quantity']),
       refundUnitPrice: serializer.fromJson<double>(json['refundUnitPrice']),
       batchUuid: serializer.fromJson<String?>(json['batchUuid']),
+      damagedBatchUuid: serializer.fromJson<String?>(json['damagedBatchUuid']),
+      damagedQuantity: serializer.fromJson<double>(json['damagedQuantity']),
       packageQty: serializer.fromJson<double?>(json['packageQty']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -22838,6 +22895,8 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
       'quantity': serializer.toJson<double>(quantity),
       'refundUnitPrice': serializer.toJson<double>(refundUnitPrice),
       'batchUuid': serializer.toJson<String?>(batchUuid),
+      'damagedBatchUuid': serializer.toJson<String?>(damagedBatchUuid),
+      'damagedQuantity': serializer.toJson<double>(damagedQuantity),
       'packageQty': serializer.toJson<double?>(packageQty),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -22853,6 +22912,8 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
           double? quantity,
           double? refundUnitPrice,
           Value<String?> batchUuid = const Value.absent(),
+          Value<String?> damagedBatchUuid = const Value.absent(),
+          double? damagedQuantity,
           Value<double?> packageQty = const Value.absent(),
           DateTime? createdAt,
           DateTime? updatedAt,
@@ -22865,6 +22926,10 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
         quantity: quantity ?? this.quantity,
         refundUnitPrice: refundUnitPrice ?? this.refundUnitPrice,
         batchUuid: batchUuid.present ? batchUuid.value : this.batchUuid,
+        damagedBatchUuid: damagedBatchUuid.present
+            ? damagedBatchUuid.value
+            : this.damagedBatchUuid,
+        damagedQuantity: damagedQuantity ?? this.damagedQuantity,
         packageQty: packageQty.present ? packageQty.value : this.packageQty,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
@@ -22883,6 +22948,12 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
           ? data.refundUnitPrice.value
           : this.refundUnitPrice,
       batchUuid: data.batchUuid.present ? data.batchUuid.value : this.batchUuid,
+      damagedBatchUuid: data.damagedBatchUuid.present
+          ? data.damagedBatchUuid.value
+          : this.damagedBatchUuid,
+      damagedQuantity: data.damagedQuantity.present
+          ? data.damagedQuantity.value
+          : this.damagedQuantity,
       packageQty:
           data.packageQty.present ? data.packageQty.value : this.packageQty,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -22902,6 +22973,8 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
           ..write('quantity: $quantity, ')
           ..write('refundUnitPrice: $refundUnitPrice, ')
           ..write('batchUuid: $batchUuid, ')
+          ..write('damagedBatchUuid: $damagedBatchUuid, ')
+          ..write('damagedQuantity: $damagedQuantity, ')
           ..write('packageQty: $packageQty, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -22919,6 +22992,8 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
       quantity,
       refundUnitPrice,
       batchUuid,
+      damagedBatchUuid,
+      damagedQuantity,
       packageQty,
       createdAt,
       updatedAt,
@@ -22934,6 +23009,8 @@ class OrderReturnItem extends DataClass implements Insertable<OrderReturnItem> {
           other.quantity == this.quantity &&
           other.refundUnitPrice == this.refundUnitPrice &&
           other.batchUuid == this.batchUuid &&
+          other.damagedBatchUuid == this.damagedBatchUuid &&
+          other.damagedQuantity == this.damagedQuantity &&
           other.packageQty == this.packageQty &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -22948,6 +23025,8 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
   final Value<double> quantity;
   final Value<double> refundUnitPrice;
   final Value<String?> batchUuid;
+  final Value<String?> damagedBatchUuid;
+  final Value<double> damagedQuantity;
   final Value<double?> packageQty;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -22961,6 +23040,8 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
     this.quantity = const Value.absent(),
     this.refundUnitPrice = const Value.absent(),
     this.batchUuid = const Value.absent(),
+    this.damagedBatchUuid = const Value.absent(),
+    this.damagedQuantity = const Value.absent(),
     this.packageQty = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -22975,6 +23056,8 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
     required double quantity,
     required double refundUnitPrice,
     this.batchUuid = const Value.absent(),
+    this.damagedBatchUuid = const Value.absent(),
+    this.damagedQuantity = const Value.absent(),
     this.packageQty = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -22993,6 +23076,8 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
     Expression<double>? quantity,
     Expression<double>? refundUnitPrice,
     Expression<String>? batchUuid,
+    Expression<String>? damagedBatchUuid,
+    Expression<double>? damagedQuantity,
     Expression<double>? packageQty,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -23007,6 +23092,8 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
       if (quantity != null) 'quantity': quantity,
       if (refundUnitPrice != null) 'refund_unit_price': refundUnitPrice,
       if (batchUuid != null) 'batch_uuid': batchUuid,
+      if (damagedBatchUuid != null) 'damaged_batch_uuid': damagedBatchUuid,
+      if (damagedQuantity != null) 'damaged_quantity': damagedQuantity,
       if (packageQty != null) 'package_qty': packageQty,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -23023,6 +23110,8 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
       Value<double>? quantity,
       Value<double>? refundUnitPrice,
       Value<String?>? batchUuid,
+      Value<String?>? damagedBatchUuid,
+      Value<double>? damagedQuantity,
       Value<double?>? packageQty,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
@@ -23036,6 +23125,8 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
       quantity: quantity ?? this.quantity,
       refundUnitPrice: refundUnitPrice ?? this.refundUnitPrice,
       batchUuid: batchUuid ?? this.batchUuid,
+      damagedBatchUuid: damagedBatchUuid ?? this.damagedBatchUuid,
+      damagedQuantity: damagedQuantity ?? this.damagedQuantity,
       packageQty: packageQty ?? this.packageQty,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -23065,6 +23156,12 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
     }
     if (batchUuid.present) {
       map['batch_uuid'] = Variable<String>(batchUuid.value);
+    }
+    if (damagedBatchUuid.present) {
+      map['damaged_batch_uuid'] = Variable<String>(damagedBatchUuid.value);
+    }
+    if (damagedQuantity.present) {
+      map['damaged_quantity'] = Variable<double>(damagedQuantity.value);
     }
     if (packageQty.present) {
       map['package_qty'] = Variable<double>(packageQty.value);
@@ -23096,6 +23193,8 @@ class OrderReturnItemsCompanion extends UpdateCompanion<OrderReturnItem> {
           ..write('quantity: $quantity, ')
           ..write('refundUnitPrice: $refundUnitPrice, ')
           ..write('batchUuid: $batchUuid, ')
+          ..write('damagedBatchUuid: $damagedBatchUuid, ')
+          ..write('damagedQuantity: $damagedQuantity, ')
           ..write('packageQty: $packageQty, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -29252,23 +29351,6 @@ final class $$ProductBatchesTableReferences
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
-
-  static MultiTypedResultKey<$OrderReturnItemsTable, List<OrderReturnItem>>
-      _orderReturnItemsRefsTable(_$AppDatabase db) =>
-          MultiTypedResultKey.fromTable(db.orderReturnItems,
-              aliasName:
-                  'product_batches__uuid__order_return_items__batch_uuid');
-
-  $$OrderReturnItemsTableProcessedTableManager get orderReturnItemsRefs {
-    final manager =
-        $$OrderReturnItemsTableTableManager($_db, $_db.orderReturnItems).filter(
-            (f) => f.batchUuid.uuid.sqlEquals($_itemColumn<String>('uuid')!));
-
-    final cache =
-        $_typedResult.readTableOrNull(_orderReturnItemsRefsTable($_db));
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
-  }
 }
 
 class $$ProductBatchesTableFilterComposer
@@ -29424,27 +29506,6 @@ class $$ProductBatchesTableFilterComposer
                   $removeJoinBuilderFromRootComposer:
                       $removeJoinBuilderFromRootComposer,
                 ));
-    return f(composer);
-  }
-
-  Expression<bool> orderReturnItemsRefs(
-      Expression<bool> Function($$OrderReturnItemsTableFilterComposer f) f) {
-    final $$OrderReturnItemsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.uuid,
-        referencedTable: $db.orderReturnItems,
-        getReferencedColumn: (t) => t.batchUuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$OrderReturnItemsTableFilterComposer(
-              $db: $db,
-              $table: $db.orderReturnItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
     return f(composer);
   }
 }
@@ -29695,27 +29756,6 @@ class $$ProductBatchesTableAnnotationComposer
                 ));
     return f(composer);
   }
-
-  Expression<T> orderReturnItemsRefs<T extends Object>(
-      Expression<T> Function($$OrderReturnItemsTableAnnotationComposer a) f) {
-    final $$OrderReturnItemsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.uuid,
-        referencedTable: $db.orderReturnItems,
-        getReferencedColumn: (t) => t.batchUuid,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$OrderReturnItemsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.orderReturnItems,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
 }
 
 class $$ProductBatchesTableTableManager extends RootTableManager<
@@ -29733,8 +29773,7 @@ class $$ProductBatchesTableTableManager extends RootTableManager<
         {bool productUuid,
         bool catalogItemsRefs,
         bool orderItemsRefs,
-        bool productionConsumptionsRefs,
-        bool orderReturnItemsRefs})> {
+        bool productionConsumptionsRefs})> {
   $$ProductBatchesTableTableManager(
       _$AppDatabase db, $ProductBatchesTable table)
       : super(TableManagerState(
@@ -29848,15 +29887,13 @@ class $$ProductBatchesTableTableManager extends RootTableManager<
               {productUuid = false,
               catalogItemsRefs = false,
               orderItemsRefs = false,
-              productionConsumptionsRefs = false,
-              orderReturnItemsRefs = false}) {
+              productionConsumptionsRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
                 if (catalogItemsRefs) db.catalogItems,
                 if (orderItemsRefs) db.orderItems,
-                if (productionConsumptionsRefs) db.productionConsumptions,
-                if (orderReturnItemsRefs) db.orderReturnItems
+                if (productionConsumptionsRefs) db.productionConsumptions
               ],
               addJoins: <
                   T extends TableManagerState<
@@ -29928,21 +29965,6 @@ class $$ProductBatchesTableTableManager extends RootTableManager<
                                 .productionConsumptionsRefs,
                         currentColumn: 'uuid',
                         referencedColumn: 'lot_uuid',
-                        typedResults: items),
-                  if (orderReturnItemsRefs)
-                    await $_getPrefetchedDataByColumns<
-                            ProductBatche,
-                            $ProductBatchesTable,
-                            OrderReturnItem,
-                            $OrderReturnItemsTable>(
-                        currentTable: table,
-                        referencedTable: $$ProductBatchesTableReferences
-                            ._orderReturnItemsRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$ProductBatchesTableReferences(db, table, p0)
-                                .orderReturnItemsRefs,
-                        currentColumn: 'uuid',
-                        referencedColumn: 'batch_uuid',
                         typedResults: items)
                 ];
               },
@@ -29966,8 +29988,7 @@ typedef $$ProductBatchesTableProcessedTableManager = ProcessedTableManager<
         {bool productUuid,
         bool catalogItemsRefs,
         bool orderItemsRefs,
-        bool productionConsumptionsRefs,
-        bool orderReturnItemsRefs})>;
+        bool productionConsumptionsRefs})>;
 typedef $$SellingProductsTableCreateCompanionBuilder = SellingProductsCompanion
     Function({
   required String uuid,
@@ -42436,6 +42457,8 @@ typedef $$OrderReturnItemsTableCreateCompanionBuilder
   required double quantity,
   required double refundUnitPrice,
   Value<String?> batchUuid,
+  Value<String?> damagedBatchUuid,
+  Value<double> damagedQuantity,
   Value<double?> packageQty,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -42451,6 +42474,8 @@ typedef $$OrderReturnItemsTableUpdateCompanionBuilder
   Value<double> quantity,
   Value<double> refundUnitPrice,
   Value<String?> batchUuid,
+  Value<String?> damagedBatchUuid,
+  Value<double> damagedQuantity,
   Value<double?> packageQty,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -42507,6 +42532,21 @@ final class $$OrderReturnItemsTableReferences extends BaseReferences<
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: [item]));
   }
+
+  static $ProductBatchesTable _damagedBatchUuidTable(_$AppDatabase db) =>
+      db.productBatches.createAlias(
+          'order_return_items__damaged_batch_uuid__product_batches__uuid');
+
+  $$ProductBatchesTableProcessedTableManager? get damagedBatchUuid {
+    final $_column = $_itemColumn<String>('damaged_batch_uuid');
+    if ($_column == null) return null;
+    final manager = $$ProductBatchesTableTableManager($_db, $_db.productBatches)
+        .filter((f) => f.uuid.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_damagedBatchUuidTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
 }
 
 class $$OrderReturnItemsTableFilterComposer
@@ -42526,6 +42566,10 @@ class $$OrderReturnItemsTableFilterComposer
 
   ColumnFilters<double> get refundUnitPrice => $composableBuilder(
       column: $table.refundUnitPrice,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get damagedQuantity => $composableBuilder(
+      column: $table.damagedQuantity,
       builder: (column) => ColumnFilters(column));
 
   ColumnFilters<double> get packageQty => $composableBuilder(
@@ -42602,6 +42646,26 @@ class $$OrderReturnItemsTableFilterComposer
             ));
     return composer;
   }
+
+  $$ProductBatchesTableFilterComposer get damagedBatchUuid {
+    final $$ProductBatchesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.damagedBatchUuid,
+        referencedTable: $db.productBatches,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductBatchesTableFilterComposer(
+              $db: $db,
+              $table: $db.productBatches,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
 }
 
 class $$OrderReturnItemsTableOrderingComposer
@@ -42621,6 +42685,10 @@ class $$OrderReturnItemsTableOrderingComposer
 
   ColumnOrderings<double> get refundUnitPrice => $composableBuilder(
       column: $table.refundUnitPrice,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get damagedQuantity => $composableBuilder(
+      column: $table.damagedQuantity,
       builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<double> get packageQty => $composableBuilder(
@@ -42697,6 +42765,26 @@ class $$OrderReturnItemsTableOrderingComposer
             ));
     return composer;
   }
+
+  $$ProductBatchesTableOrderingComposer get damagedBatchUuid {
+    final $$ProductBatchesTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.damagedBatchUuid,
+        referencedTable: $db.productBatches,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductBatchesTableOrderingComposer(
+              $db: $db,
+              $table: $db.productBatches,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
 }
 
 class $$OrderReturnItemsTableAnnotationComposer
@@ -42716,6 +42804,9 @@ class $$OrderReturnItemsTableAnnotationComposer
 
   GeneratedColumn<double> get refundUnitPrice => $composableBuilder(
       column: $table.refundUnitPrice, builder: (column) => column);
+
+  GeneratedColumn<double> get damagedQuantity => $composableBuilder(
+      column: $table.damagedQuantity, builder: (column) => column);
 
   GeneratedColumn<double> get packageQty => $composableBuilder(
       column: $table.packageQty, builder: (column) => column);
@@ -42791,6 +42882,26 @@ class $$OrderReturnItemsTableAnnotationComposer
             ));
     return composer;
   }
+
+  $$ProductBatchesTableAnnotationComposer get damagedBatchUuid {
+    final $$ProductBatchesTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.damagedBatchUuid,
+        referencedTable: $db.productBatches,
+        getReferencedColumn: (t) => t.uuid,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ProductBatchesTableAnnotationComposer(
+              $db: $db,
+              $table: $db.productBatches,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
 }
 
 class $$OrderReturnItemsTableTableManager extends RootTableManager<
@@ -42805,7 +42916,10 @@ class $$OrderReturnItemsTableTableManager extends RootTableManager<
     (OrderReturnItem, $$OrderReturnItemsTableReferences),
     OrderReturnItem,
     PrefetchHooks Function(
-        {bool returnUuid, bool productUuid, bool batchUuid})> {
+        {bool returnUuid,
+        bool productUuid,
+        bool batchUuid,
+        bool damagedBatchUuid})> {
   $$OrderReturnItemsTableTableManager(
       _$AppDatabase db, $OrderReturnItemsTable table)
       : super(TableManagerState(
@@ -42824,6 +42938,8 @@ class $$OrderReturnItemsTableTableManager extends RootTableManager<
             Value<double> quantity = const Value.absent(),
             Value<double> refundUnitPrice = const Value.absent(),
             Value<String?> batchUuid = const Value.absent(),
+            Value<String?> damagedBatchUuid = const Value.absent(),
+            Value<double> damagedQuantity = const Value.absent(),
             Value<double?> packageQty = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -42838,6 +42954,8 @@ class $$OrderReturnItemsTableTableManager extends RootTableManager<
             quantity: quantity,
             refundUnitPrice: refundUnitPrice,
             batchUuid: batchUuid,
+            damagedBatchUuid: damagedBatchUuid,
+            damagedQuantity: damagedQuantity,
             packageQty: packageQty,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -42852,6 +42970,8 @@ class $$OrderReturnItemsTableTableManager extends RootTableManager<
             required double quantity,
             required double refundUnitPrice,
             Value<String?> batchUuid = const Value.absent(),
+            Value<String?> damagedBatchUuid = const Value.absent(),
+            Value<double> damagedQuantity = const Value.absent(),
             Value<double?> packageQty = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -42866,6 +42986,8 @@ class $$OrderReturnItemsTableTableManager extends RootTableManager<
             quantity: quantity,
             refundUnitPrice: refundUnitPrice,
             batchUuid: batchUuid,
+            damagedBatchUuid: damagedBatchUuid,
+            damagedQuantity: damagedQuantity,
             packageQty: packageQty,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -42880,7 +43002,10 @@ class $$OrderReturnItemsTableTableManager extends RootTableManager<
                   ))
               .toList(),
           prefetchHooksCallback: (
-              {returnUuid = false, productUuid = false, batchUuid = false}) {
+              {returnUuid = false,
+              productUuid = false,
+              batchUuid = false,
+              damagedBatchUuid = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -42930,6 +43055,17 @@ class $$OrderReturnItemsTableTableManager extends RootTableManager<
                         .uuid,
                   ) as T;
                 }
+                if (damagedBatchUuid) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.damagedBatchUuid,
+                    referencedTable: $$OrderReturnItemsTableReferences
+                        ._damagedBatchUuidTable(db),
+                    referencedColumn: $$OrderReturnItemsTableReferences
+                        ._damagedBatchUuidTable(db)
+                        .uuid,
+                  ) as T;
+                }
 
                 return state;
               },
@@ -42953,7 +43089,10 @@ typedef $$OrderReturnItemsTableProcessedTableManager = ProcessedTableManager<
     (OrderReturnItem, $$OrderReturnItemsTableReferences),
     OrderReturnItem,
     PrefetchHooks Function(
-        {bool returnUuid, bool productUuid, bool batchUuid})>;
+        {bool returnUuid,
+        bool productUuid,
+        bool batchUuid,
+        bool damagedBatchUuid})>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;

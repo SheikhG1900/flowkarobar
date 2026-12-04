@@ -56,6 +56,27 @@
   "markReturnAsClaimed": "Mark as claimed",
   "markReturnAsClaimedHint": "Settle this return on the order. Cannot be undone.",
   "returnClaimedSuccess": "Return marked as claimed",
+  "markDamagedStock": "Mark damaged",
+  "reduceDamagedStock": "Reduce damaged",
+  "returnDamagedStockTitle": "Damaged stock",
+  "returnDamagedStockHint": "Move returned qty into a DAMAGED pool (skipped by AUTO), or make damaged qty sellable again.",
+  "damagedQuantityLabel": "Damaged qty",
+  "damagedQtyProgress": "{damaged} / {returned} damaged",
+  "@damagedQtyProgress": {
+    "placeholders": {
+      "damaged": { "type": "String" },
+      "returned": { "type": "String" }
+    }
+  },
+  "damagedBatchLabel": "Damaged",
+  "damagedBatchLabelSystemHint": "DAMAGED is always exclusive and cannot be removed — AUTO FEFO always skips it.",
+  "damagedBatchLabelLocked": "Damaged pool lots keep the DAMAGED label. Use Reduce damaged on the return to make qty sellable again.",
+  "sellableReturnQuantity": "Sellable",
+  "damagedStockUpdated": "Damaged stock updated",
+  "damagedStockLocked": "Damaged adjustments are locked for this line (lot missing).",
+  "enterDamagedQuantity": "Quantity to mark damaged",
+  "enterReduceDamagedQuantity": "Quantity to make sellable again",
+  "noDamagedStockLines": "No restock lots on this return to adjust.",
   "returnClaimBlockedPending": "Cannot be claimed. Products are already delivered or partially delivered, so there is not enough pending quantity left for this return.",
   "markReturnAsClaimedUnavailable": "Cannot be claimed",
   "returnCredit": "Return credit",
