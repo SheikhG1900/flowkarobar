@@ -2187,6 +2187,14 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant('PENDING'));
+  static const VerificationMeta _refundStatusMeta =
+      const VerificationMeta('refundStatus');
+  @override
+  late final GeneratedColumn<String> refundStatus = GeneratedColumn<String>(
+      'refund_status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('NONE'));
   static const VerificationMeta _shippingProviderMeta =
       const VerificationMeta('shippingProvider');
   @override
@@ -2261,6 +2269,7 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
         totalAmount,
         paymentStatus,
         deliveryStatus,
+        refundStatus,
         shippingProvider,
         trackingNumber,
         deliveredDate,
@@ -2356,6 +2365,12 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
           deliveryStatus.isAcceptableOrUnknown(
               data['delivery_status']!, _deliveryStatusMeta));
     }
+    if (data.containsKey('refund_status')) {
+      context.handle(
+          _refundStatusMeta,
+          refundStatus.isAcceptableOrUnknown(
+              data['refund_status']!, _refundStatusMeta));
+    }
     if (data.containsKey('shipping_provider')) {
       context.handle(
           _shippingProviderMeta,
@@ -2431,6 +2446,8 @@ class $OrdersTable extends Orders with TableInfo<$OrdersTable, Order> {
           .read(DriftSqlType.string, data['${effectivePrefix}payment_status'])!,
       deliveryStatus: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}delivery_status'])!,
+      refundStatus: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}refund_status'])!,
       shippingProvider: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}shipping_provider']),
       trackingNumber: attachedDatabase.typeMapping
@@ -2474,6 +2491,9 @@ class Order extends DataClass implements Insertable<Order> {
 
   /// PENDING | PARTIALLY_DELIVERED | SHIPPED | DELIVERED | CANCELLED
   final String deliveryStatus;
+
+  /// NONE | DUE | SETTLED — reverse cash after claim/overpay (not invoice collection).
+  final String refundStatus;
   final String? shippingProvider;
   final String? trackingNumber;
   final DateTime? deliveredDate;
@@ -2496,6 +2516,7 @@ class Order extends DataClass implements Insertable<Order> {
       required this.totalAmount,
       required this.paymentStatus,
       required this.deliveryStatus,
+      required this.refundStatus,
       this.shippingProvider,
       this.trackingNumber,
       this.deliveredDate,
@@ -2524,6 +2545,7 @@ class Order extends DataClass implements Insertable<Order> {
     map['total_amount'] = Variable<double>(totalAmount);
     map['payment_status'] = Variable<String>(paymentStatus);
     map['delivery_status'] = Variable<String>(deliveryStatus);
+    map['refund_status'] = Variable<String>(refundStatus);
     if (!nullToAbsent || shippingProvider != null) {
       map['shipping_provider'] = Variable<String>(shippingProvider);
     }
@@ -2562,6 +2584,7 @@ class Order extends DataClass implements Insertable<Order> {
       totalAmount: Value(totalAmount),
       paymentStatus: Value(paymentStatus),
       deliveryStatus: Value(deliveryStatus),
+      refundStatus: Value(refundStatus),
       shippingProvider: shippingProvider == null && nullToAbsent
           ? const Value.absent()
           : Value(shippingProvider),
@@ -2597,6 +2620,7 @@ class Order extends DataClass implements Insertable<Order> {
       totalAmount: serializer.fromJson<double>(json['totalAmount']),
       paymentStatus: serializer.fromJson<String>(json['paymentStatus']),
       deliveryStatus: serializer.fromJson<String>(json['deliveryStatus']),
+      refundStatus: serializer.fromJson<String>(json['refundStatus']),
       shippingProvider: serializer.fromJson<String?>(json['shippingProvider']),
       trackingNumber: serializer.fromJson<String?>(json['trackingNumber']),
       deliveredDate: serializer.fromJson<DateTime?>(json['deliveredDate']),
@@ -2624,6 +2648,7 @@ class Order extends DataClass implements Insertable<Order> {
       'totalAmount': serializer.toJson<double>(totalAmount),
       'paymentStatus': serializer.toJson<String>(paymentStatus),
       'deliveryStatus': serializer.toJson<String>(deliveryStatus),
+      'refundStatus': serializer.toJson<String>(refundStatus),
       'shippingProvider': serializer.toJson<String?>(shippingProvider),
       'trackingNumber': serializer.toJson<String?>(trackingNumber),
       'deliveredDate': serializer.toJson<DateTime?>(deliveredDate),
@@ -2649,6 +2674,7 @@ class Order extends DataClass implements Insertable<Order> {
           double? totalAmount,
           String? paymentStatus,
           String? deliveryStatus,
+          String? refundStatus,
           Value<String?> shippingProvider = const Value.absent(),
           Value<String?> trackingNumber = const Value.absent(),
           Value<DateTime?> deliveredDate = const Value.absent(),
@@ -2671,6 +2697,7 @@ class Order extends DataClass implements Insertable<Order> {
         totalAmount: totalAmount ?? this.totalAmount,
         paymentStatus: paymentStatus ?? this.paymentStatus,
         deliveryStatus: deliveryStatus ?? this.deliveryStatus,
+        refundStatus: refundStatus ?? this.refundStatus,
         shippingProvider: shippingProvider.present
             ? shippingProvider.value
             : this.shippingProvider,
@@ -2708,6 +2735,9 @@ class Order extends DataClass implements Insertable<Order> {
       deliveryStatus: data.deliveryStatus.present
           ? data.deliveryStatus.value
           : this.deliveryStatus,
+      refundStatus: data.refundStatus.present
+          ? data.refundStatus.value
+          : this.refundStatus,
       shippingProvider: data.shippingProvider.present
           ? data.shippingProvider.value
           : this.shippingProvider,
@@ -2742,6 +2772,7 @@ class Order extends DataClass implements Insertable<Order> {
           ..write('totalAmount: $totalAmount, ')
           ..write('paymentStatus: $paymentStatus, ')
           ..write('deliveryStatus: $deliveryStatus, ')
+          ..write('refundStatus: $refundStatus, ')
           ..write('shippingProvider: $shippingProvider, ')
           ..write('trackingNumber: $trackingNumber, ')
           ..write('deliveredDate: $deliveredDate, ')
@@ -2769,6 +2800,7 @@ class Order extends DataClass implements Insertable<Order> {
         totalAmount,
         paymentStatus,
         deliveryStatus,
+        refundStatus,
         shippingProvider,
         trackingNumber,
         deliveredDate,
@@ -2795,6 +2827,7 @@ class Order extends DataClass implements Insertable<Order> {
           other.totalAmount == this.totalAmount &&
           other.paymentStatus == this.paymentStatus &&
           other.deliveryStatus == this.deliveryStatus &&
+          other.refundStatus == this.refundStatus &&
           other.shippingProvider == this.shippingProvider &&
           other.trackingNumber == this.trackingNumber &&
           other.deliveredDate == this.deliveredDate &&
@@ -2819,6 +2852,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
   final Value<double> totalAmount;
   final Value<String> paymentStatus;
   final Value<String> deliveryStatus;
+  final Value<String> refundStatus;
   final Value<String?> shippingProvider;
   final Value<String?> trackingNumber;
   final Value<DateTime?> deliveredDate;
@@ -2842,6 +2876,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     this.totalAmount = const Value.absent(),
     this.paymentStatus = const Value.absent(),
     this.deliveryStatus = const Value.absent(),
+    this.refundStatus = const Value.absent(),
     this.shippingProvider = const Value.absent(),
     this.trackingNumber = const Value.absent(),
     this.deliveredDate = const Value.absent(),
@@ -2866,6 +2901,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     required double totalAmount,
     this.paymentStatus = const Value.absent(),
     this.deliveryStatus = const Value.absent(),
+    this.refundStatus = const Value.absent(),
     this.shippingProvider = const Value.absent(),
     this.trackingNumber = const Value.absent(),
     this.deliveredDate = const Value.absent(),
@@ -2895,6 +2931,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     Expression<double>? totalAmount,
     Expression<String>? paymentStatus,
     Expression<String>? deliveryStatus,
+    Expression<String>? refundStatus,
     Expression<String>? shippingProvider,
     Expression<String>? trackingNumber,
     Expression<DateTime>? deliveredDate,
@@ -2919,6 +2956,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
       if (totalAmount != null) 'total_amount': totalAmount,
       if (paymentStatus != null) 'payment_status': paymentStatus,
       if (deliveryStatus != null) 'delivery_status': deliveryStatus,
+      if (refundStatus != null) 'refund_status': refundStatus,
       if (shippingProvider != null) 'shipping_provider': shippingProvider,
       if (trackingNumber != null) 'tracking_number': trackingNumber,
       if (deliveredDate != null) 'delivered_date': deliveredDate,
@@ -2945,6 +2983,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
       Value<double>? totalAmount,
       Value<String>? paymentStatus,
       Value<String>? deliveryStatus,
+      Value<String>? refundStatus,
       Value<String?>? shippingProvider,
       Value<String?>? trackingNumber,
       Value<DateTime?>? deliveredDate,
@@ -2968,6 +3007,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
       totalAmount: totalAmount ?? this.totalAmount,
       paymentStatus: paymentStatus ?? this.paymentStatus,
       deliveryStatus: deliveryStatus ?? this.deliveryStatus,
+      refundStatus: refundStatus ?? this.refundStatus,
       shippingProvider: shippingProvider ?? this.shippingProvider,
       trackingNumber: trackingNumber ?? this.trackingNumber,
       deliveredDate: deliveredDate ?? this.deliveredDate,
@@ -3022,6 +3062,9 @@ class OrdersCompanion extends UpdateCompanion<Order> {
     if (deliveryStatus.present) {
       map['delivery_status'] = Variable<String>(deliveryStatus.value);
     }
+    if (refundStatus.present) {
+      map['refund_status'] = Variable<String>(refundStatus.value);
+    }
     if (shippingProvider.present) {
       map['shipping_provider'] = Variable<String>(shippingProvider.value);
     }
@@ -3068,6 +3111,7 @@ class OrdersCompanion extends UpdateCompanion<Order> {
           ..write('totalAmount: $totalAmount, ')
           ..write('paymentStatus: $paymentStatus, ')
           ..write('deliveryStatus: $deliveryStatus, ')
+          ..write('refundStatus: $refundStatus, ')
           ..write('shippingProvider: $shippingProvider, ')
           ..write('trackingNumber: $trackingNumber, ')
           ..write('deliveredDate: $deliveredDate, ')
@@ -25110,6 +25154,7 @@ typedef $$OrdersTableCreateCompanionBuilder = OrdersCompanion Function({
   required double totalAmount,
   Value<String> paymentStatus,
   Value<String> deliveryStatus,
+  Value<String> refundStatus,
   Value<String?> shippingProvider,
   Value<String?> trackingNumber,
   Value<DateTime?> deliveredDate,
@@ -25134,6 +25179,7 @@ typedef $$OrdersTableUpdateCompanionBuilder = OrdersCompanion Function({
   Value<double> totalAmount,
   Value<String> paymentStatus,
   Value<String> deliveryStatus,
+  Value<String> refundStatus,
   Value<String?> shippingProvider,
   Value<String?> trackingNumber,
   Value<DateTime?> deliveredDate,
@@ -25316,6 +25362,9 @@ class $$OrdersTableFilterComposer
   ColumnFilters<String> get deliveryStatus => $composableBuilder(
       column: $table.deliveryStatus,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get refundStatus => $composableBuilder(
+      column: $table.refundStatus, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get shippingProvider => $composableBuilder(
       column: $table.shippingProvider,
@@ -25559,6 +25608,10 @@ class $$OrdersTableOrderingComposer
       column: $table.deliveryStatus,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get refundStatus => $composableBuilder(
+      column: $table.refundStatus,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get shippingProvider => $composableBuilder(
       column: $table.shippingProvider,
       builder: (column) => ColumnOrderings(column));
@@ -25651,6 +25704,9 @@ class $$OrdersTableAnnotationComposer
 
   GeneratedColumn<String> get deliveryStatus => $composableBuilder(
       column: $table.deliveryStatus, builder: (column) => column);
+
+  GeneratedColumn<String> get refundStatus => $composableBuilder(
+      column: $table.refundStatus, builder: (column) => column);
 
   GeneratedColumn<String> get shippingProvider => $composableBuilder(
       column: $table.shippingProvider, builder: (column) => column);
@@ -25888,6 +25944,7 @@ class $$OrdersTableTableManager extends RootTableManager<
             Value<double> totalAmount = const Value.absent(),
             Value<String> paymentStatus = const Value.absent(),
             Value<String> deliveryStatus = const Value.absent(),
+            Value<String> refundStatus = const Value.absent(),
             Value<String?> shippingProvider = const Value.absent(),
             Value<String?> trackingNumber = const Value.absent(),
             Value<DateTime?> deliveredDate = const Value.absent(),
@@ -25912,6 +25969,7 @@ class $$OrdersTableTableManager extends RootTableManager<
             totalAmount: totalAmount,
             paymentStatus: paymentStatus,
             deliveryStatus: deliveryStatus,
+            refundStatus: refundStatus,
             shippingProvider: shippingProvider,
             trackingNumber: trackingNumber,
             deliveredDate: deliveredDate,
@@ -25936,6 +25994,7 @@ class $$OrdersTableTableManager extends RootTableManager<
             required double totalAmount,
             Value<String> paymentStatus = const Value.absent(),
             Value<String> deliveryStatus = const Value.absent(),
+            Value<String> refundStatus = const Value.absent(),
             Value<String?> shippingProvider = const Value.absent(),
             Value<String?> trackingNumber = const Value.absent(),
             Value<DateTime?> deliveredDate = const Value.absent(),
@@ -25960,6 +26019,7 @@ class $$OrdersTableTableManager extends RootTableManager<
             totalAmount: totalAmount,
             paymentStatus: paymentStatus,
             deliveryStatus: deliveryStatus,
+            refundStatus: refundStatus,
             shippingProvider: shippingProvider,
             trackingNumber: trackingNumber,
             deliveredDate: deliveredDate,

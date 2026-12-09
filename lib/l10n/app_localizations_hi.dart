@@ -224,6 +224,15 @@ class AppLocalizationsHi extends AppLocalizations {
   String get returnCredit => 'वापसी क्रेडिट';
 
   @override
+  String get openRelatedOrder => 'ऑर्डर खोलें';
+
+  @override
+  String get saleReturn => 'बिक्री वापसी';
+
+  @override
+  String get purchaseReturn => 'खरीद वापसी';
+
+  @override
   String get netOrderTotal => 'नेट ऑर्डर कुल';
 
   @override
@@ -1021,6 +1030,15 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get partiallyPaid => 'आंशिक भुगतान';
+
+  @override
+  String get refundDue => 'रिफंड देय';
+
+  @override
+  String get refundSettled => 'रिफंड निपटारा';
+
+  @override
+  String get refundStatus => 'रिफंड स्थिति';
 
   @override
   String get delivered => 'डिलीवर हो गया';

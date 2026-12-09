@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/features/catalog/domain/catalog_discounts.dart';
+import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
 
@@ -72,6 +73,39 @@ String deliveryStatusLabel(
       return l10n.cancelled;
     default:
       return l10n.deliveryPending;
+  }
+}
+
+Color refundStatusColor(String status) {
+  switch (status) {
+    case OrderRefundStatus.due:
+      return AppColors.payableColor;
+    case OrderRefundStatus.settled:
+      return AppColors.success;
+    default:
+      return AppColors.info;
+  }
+}
+
+String? refundStatusLabel(AppLocalizations l10n, String status) {
+  switch (status) {
+    case OrderRefundStatus.due:
+      return l10n.refundDue;
+    case OrderRefundStatus.settled:
+      return l10n.refundSettled;
+    default:
+      return null;
+  }
+}
+
+IconData? refundStatusIcon(String status) {
+  switch (status) {
+    case OrderRefundStatus.due:
+      return Icons.currency_exchange_outlined;
+    case OrderRefundStatus.settled:
+      return Icons.verified_outlined;
+    default:
+      return null;
   }
 }
 

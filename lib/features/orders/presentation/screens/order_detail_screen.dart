@@ -23,6 +23,7 @@ import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
 import 'package:flowpaisa/features/orders/domain/return_damaged_exception.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
+import 'package:flowpaisa/features/orders/presentation/widgets/order_return_detail_sheet.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
 import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
@@ -61,6 +62,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     ref.invalidate(orderReceiptsStreamProvider(widget.orderUuid));
     ref.invalidate(orderItemFulfillableQtyProvider(widget.orderUuid));
     ref.invalidate(allReturnsStreamProvider);
+    ref.invalidate(allReturnViewsStreamProvider);
     ref.invalidate(orderReturnsStreamProvider(widget.orderUuid));
     ref.invalidate(orderReturnViewsStreamProvider(widget.orderUuid));
     ref.invalidate(orderReturnCreditProvider(widget.orderUuid));
@@ -1017,6 +1019,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             order.deliveryStatus,
             isPurchase: !isSale,
           ),
+          refundLabel: refundStatusLabel(l10n, order.refundStatus),
+          refundIcon: refundStatusIcon(order.refundStatus),
           isSale: isSale,
           showPendingSync: order.isNotSynced == true,
         ),
@@ -1441,6 +1445,8 @@ class _OrderHero extends StatelessWidget {
   final String amountText;
   final String paymentLabel;
   final String deliveryLabel;
+  final String? refundLabel;
+  final IconData? refundIcon;
   final bool isSale;
   final bool showPendingSync;
 
@@ -1451,6 +1457,8 @@ class _OrderHero extends StatelessWidget {
     required this.amountText,
     required this.paymentLabel,
     required this.deliveryLabel,
+    this.refundLabel,
+    this.refundIcon,
     required this.isSale,
     this.showPendingSync = false,
   });
@@ -1540,6 +1548,12 @@ class _OrderHero extends StatelessWidget {
                               icon: Icons.local_shipping_outlined,
                               label: deliveryLabel,
                             ),
+                            if (refundLabel != null)
+                              _HeroPill(
+                                icon: refundIcon ??
+                                    Icons.currency_exchange_outlined,
+                                label: refundLabel!,
+                              ),
                           ],
                         ),
                       ],
@@ -2176,6 +2190,9 @@ class _ShipmentTile extends StatelessWidget {
                               line: shipment.lines[i],
                               accent: accent,
                               showKind: isSale,
+                              exclusiveBatchLabelKeys: ref
+                                  .watch(operatingDefaultsProvider)
+                                  .exclusiveBatchLabelKeys,
                             ),
                           ],
                       ],
@@ -2312,11 +2329,13 @@ class _ShipmentLineRow extends StatelessWidget {
   final OrderShipmentLineView line;
   final Color accent;
   final bool showKind;
+  final Set<String> exclusiveBatchLabelKeys;
 
   const _ShipmentLineRow({
     required this.line,
     required this.accent,
     required this.showKind,
+    this.exclusiveBatchLabelKeys = const {},
   });
 
   @override
@@ -2326,6 +2345,8 @@ class _ShipmentLineRow extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final fromPackage = showKind && line.isFromPackage;
     final kindColor = fromPackage ? accent : muted;
+    final batch = line.batchLabel?.trim() ?? '';
+    final hasBatch = batch.isNotEmpty;
 
     return Container(
       width: double.infinity,
@@ -2361,11 +2382,38 @@ class _ShipmentLineRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  line.productName,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        line.productName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (hasBatch) ...[
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          batch,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: isExclusiveBatchLabel(
+                              batch,
+                              exclusiveBatchLabelKeys,
+                            )
+                                ? AppColors.warning
+                                : muted,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 if (showKind) ...[
                   const SizedBox(height: 2),
@@ -2416,21 +2464,6 @@ class _ReturnTile extends StatelessWidget {
     this.onMutated,
   });
 
-  void _toastAfterSheetClosed(
-    BuildContext context,
-    BuildContext sheetContext,
-    void Function() showToast,
-  ) {
-    // SnackBars bind to the page Scaffold and sit under the modal sheet.
-    if (sheetContext.mounted) {
-      Navigator.pop(sheetContext);
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!context.mounted) return;
-      showToast();
-    });
-  }
-
   bool get _canAdjustDamaged => returnView.lines.any(
         (l) => l.batchUuid != null && l.batchUuid!.trim().isNotEmpty,
       );
@@ -2444,260 +2477,13 @@ class _ReturnTile extends StatelessWidget {
     if (changed == true) onMutated?.call();
   }
 
-  Future<void> _claimReplacement(
-    BuildContext context,
-    BuildContext sheetContext, {
-    required double credit,
-  }) async {
-    final l10n = AppLocalizations.of(context)!;
-    final repo = ref.read(ordersRepositoryProvider);
-    if (!context.mounted) return;
-
-    final accent = returnView.isSale
-        ? AppColors.payableColor
-        : AppColors.receivableColor;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => _ClaimConfirmDialog(
-        credit: credit,
-        amountText: formatOrderAmount(ref, credit),
-        accent: accent,
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-
-    try {
-      if (returnView.isSale) {
-        await repo.claimSaleReturn(returnView.uuid);
-      } else {
-        await repo.claimPurchaseReturn(returnView.uuid);
-      }
-      if (!context.mounted) return;
-      onMutated?.call();
-      _toastAfterSheetClosed(
-        context,
-        sheetContext,
-        () => ToastUtils.showSuccessToast(
-          context,
-          ref,
-          l10n.returnClaimedSuccess,
-        ),
-      );
-    } on ClaimReturnBlockedException {
-      if (!context.mounted) return;
-      _toastAfterSheetClosed(
-        context,
-        sheetContext,
-        () => ToastUtils.showErrorToast(
-          context,
-          ref,
-          l10n.returnClaimBlockedPending,
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-      _toastAfterSheetClosed(
-        context,
-        sheetContext,
-        () => ToastUtils.showErrorToast(
-          context,
-          ref,
-          l10n.errorOccurred(e.toString()),
-        ),
-      );
-    }
-  }
-
   void _openDetails(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    final dateText = AppDateFormatter.formatDate(
-      returnView.at,
-      pattern: dateFormat,
-    );
-    final dispositionColor = returnView.isClaimed
-        ? AppColors.payableColor
-        : AppColors.info;
-    final dispositionLabel = returnView.isClaimed
-        ? l10n.returnDispositionClaimed
-        : l10n.returnDispositionReplacement;
-    final seqLabel = returnView.returnSeq != null && returnView.returnSeq! > 0
-        ? l10n.deliverySequence(returnView.returnSeq!)
-        : returnView.returnNumber;
-    final notes = returnView.notes?.trim();
-    final showCredit =
-        returnView.isClaimed && returnView.creditAmount > 1e-9;
-
-    showModalBottomSheet<void>(
+    showOrderReturnDetailSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        return Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurfaceVariant
-                          .withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                    child: _EventDetailHeaderCard(
-                      accent: dispositionColor,
-                      title: '$dateText · $seqLabel',
-                      heroAmount: showCredit
-                          ? formatOrderAmount(ref, returnView.creditAmount)
-                          : null,
-                      heroAmountLabel: showCredit ? l10n.returnCredit : null,
-                      metaChips: [
-                        _SheetMetaChip(
-                          icon: returnView.isClaimed
-                              ? Icons.paid_outlined
-                              : Icons.replay_outlined,
-                          label: dispositionLabel,
-                        ),
-                        if (returnView.hasPackageLines)
-                          _SheetMetaChip(
-                            icon: Icons.inventory_2_outlined,
-                            label: l10n.deliveryLinePackage,
-                          ),
-                        if (returnView.hasStandaloneLines)
-                          _SheetMetaChip(
-                            icon: Icons.shopping_bag_outlined,
-                            label: l10n.deliveryLineIndividual,
-                          ),
-                      ],
-                      notes: (notes != null && notes.isNotEmpty) ? notes : null,
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          l10n.items,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        if (returnView.lines.isEmpty)
-                          Text(
-                            l10n.noProductsYet,
-                            style: theme.textTheme.bodyMedium
-                                ?.copyWith(color: muted),
-                          )
-                        else
-                          for (var i = 0;
-                              i < returnView.lines.length;
-                              i++) ...[
-                            if (i > 0) const SizedBox(height: 8),
-                            _ShipmentLineRow(
-                              line: returnView.lines[i].toShipmentLine(),
-                              accent: dispositionColor,
-                              showKind: true,
-                            ),
-                            if ((returnView.lines[i].batchLabel ?? '')
-                                .trim()
-                                .isNotEmpty) ...[
-                              const SizedBox(height: 4),
-                              Padding(
-                                padding:
-                                    const EdgeInsetsDirectional.only(start: 12),
-                                child: ExclusiveAwareBatchLabel(
-                                  text: returnView.lines[i].batchLabel!.trim(),
-                                  exclusive: isExclusiveBatchLabel(
-                                    returnView.lines[i].batchLabel,
-                                    ref
-                                        .watch(operatingDefaultsProvider)
-                                        .exclusiveBatchLabelKeys,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            if (returnView.lines[i].hasDamaged) ...[
-                              const SizedBox(height: 4),
-                              Padding(
-                                padding:
-                                    const EdgeInsetsDirectional.only(start: 12),
-                                child: Text(
-                                  '${l10n.damagedQuantityLabel}: '
-                                  '${AmountFormatter.formatQuantity(returnView.lines[i].damagedQuantity)}'
-                                  ' · ${l10n.sellableReturnQuantity}: '
-                                  '${AmountFormatter.formatQuantity(returnView.lines[i].sellableQuantity)}',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: AppColors.warning,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        // Upgrade replacement → claimed when open qty still covers it
-                        // (sale: open to deliver; purchase: open to receive).
-                        if (!returnView.isClaimed) ...[
-                          const SizedBox(height: 12),
-                          FutureBuilder<({bool canClaim, double credit})>(
-                            future: ref
-                                .read(ordersRepositoryProvider)
-                                .previewClaimReturnEligibility(
-                                  returnView.uuid,
-                                ),
-                            builder: (context, snap) {
-                              final canClaim =
-                                  snap.data?.canClaim ?? false;
-                              final credit = snap.data?.credit ?? 0.0;
-                              final loading = snap.connectionState !=
-                                  ConnectionState.done;
-                              return _SheetActionTile(
-                                icon: Icons.paid_outlined,
-                                color: returnView.isSale
-                                    ? AppColors.payableColor
-                                    : AppColors.receivableColor,
-                                title: canClaim
-                                    ? l10n.markReturnAsClaimed
-                                    : l10n.markReturnAsClaimedUnavailable,
-                                subtitle: loading
-                                    ? null
-                                    : (canClaim
-                                        ? l10n.markReturnAsClaimedHint
-                                        : l10n.returnClaimBlockedPending),
-                                enabled: !loading && canClaim,
-                                onTap: () => _claimReplacement(
-                                  context,
-                                  sheetContext,
-                                  credit: credit,
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+      ref: ref,
+      returnView: returnView,
+      dateFormat: dateFormat,
+      onMutated: onMutated,
     );
   }
 

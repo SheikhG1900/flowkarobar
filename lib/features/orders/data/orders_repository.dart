@@ -5,6 +5,7 @@ import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
 import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
 import 'package:flowpaisa/features/inventory/domain/order_costing.dart';
 import 'package:flowpaisa/features/orders/domain/bundle_pricing.dart';
+import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
 import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
 import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
@@ -150,57 +151,99 @@ class OrdersRepository {
     return watchReturnsForOrder(orderUuid).asyncMap((returns) async {
       if (returns.isEmpty) return const <OrderReturnView>[];
       final order = await getOrder(orderUuid);
-      final orderNumber = order?.orderNumber.trim() ?? '';
-      final result = <OrderReturnView>[];
-      for (final ret in returns) {
-        final lines = await (_db.select(_db.orderReturnItems)
+      return _buildReturnViews(returns, {
+        if (order != null) order.uuid: order,
+      });
+    });
+  }
+
+  /// All goods returns (sale + purchase), newest first, with lines + order context.
+  Stream<List<OrderReturnView>> watchAllReturnViews() {
+    return watchAllReturns().asyncMap((returns) async {
+      if (returns.isEmpty) return const <OrderReturnView>[];
+      final orderUuids = returns.map((r) => r.orderUuid).toSet().toList();
+      final orders = orderUuids.isEmpty
+          ? const <Order>[]
+          : await (_db.select(_db.orders)
+                ..where((o) => o.uuid.isIn(orderUuids)))
+              .get();
+      return _buildReturnViews(
+        returns,
+        {for (final o in orders) o.uuid: o},
+      );
+    });
+  }
+
+  Future<List<OrderReturnView>> _buildReturnViews(
+    List<OrderReturn> returns,
+    Map<String, Order> orderById,
+  ) async {
+    final returnUuids = returns.map((r) => r.uuid).toList();
+    final allLines = returnUuids.isEmpty
+        ? const <OrderReturnItem>[]
+        : await (_db.select(_db.orderReturnItems)
               ..where((l) =>
-                  l.returnUuid.equals(ret.uuid) &
+                  l.returnUuid.isIn(returnUuids) &
                   l.isDeleted.equals(false)))
             .get();
-        final productUuids = lines.map((l) => l.productUuid).toSet().toList();
-        final products = productUuids.isEmpty
-            ? const <Product>[]
-            : await (_db.select(_db.products)
-                  ..where((p) => p.uuid.isIn(productUuids)))
-                .get();
-        final nameById = {for (final p in products) p.uuid: p.name};
-        final unitById = {for (final p in products) p.uuid: p.unit};
-        final claimed = OrderReturnDisposition.isClaimed(ret.disposition);
-        result.add(
-          OrderReturnView(
-            uuid: ret.uuid,
-            returnNumber: ret.returnNumber,
-            orderUuid: ret.orderUuid,
-            orderNumber: orderNumber,
-            orderType: ret.orderType,
-            returnSeq: ret.returnSeq > 0 ? ret.returnSeq : null,
-            at: ret.date,
-            creditAmount: claimed ? ret.totalRefundAmount : 0,
-            disposition: claimed
-                ? OrderReturnDisposition.claimed
-                : OrderReturnDisposition.replacement,
-            notes: ret.notes,
-            isNotSynced: ret.isNotSynced,
-            lines: [
-              for (final line in lines)
-                OrderReturnLineView(
-                  uuid: line.uuid,
-                  productName: nameById[line.productUuid] ?? line.productUuid,
-                  quantity: line.quantity,
-                  unit: unitById[line.productUuid] ?? '',
-                  batchUuid: line.batchUuid,
-                  damagedBatchUuid: line.damagedBatchUuid,
-                  damagedQuantity: line.damagedQuantity,
-                  packageQty: line.packageQty,
-                  batchLabel: line.batchLabel,
-                ),
-            ],
-          ),
-        );
-      }
-      return result;
-    });
+    final linesByReturn = <String, List<OrderReturnItem>>{};
+    for (final line in allLines) {
+      (linesByReturn[line.returnUuid] ??= []).add(line);
+    }
+
+    final productUuids =
+        allLines.map((l) => l.productUuid).toSet().toList();
+    final products = productUuids.isEmpty
+        ? const <Product>[]
+        : await (_db.select(_db.products)
+              ..where((p) => p.uuid.isIn(productUuids)))
+            .get();
+    final nameById = {for (final p in products) p.uuid: p.name};
+    final unitById = {for (final p in products) p.uuid: p.unit};
+
+    final result = <OrderReturnView>[];
+    for (final ret in returns) {
+      final order = orderById[ret.orderUuid];
+      final lines = linesByReturn[ret.uuid] ?? const <OrderReturnItem>[];
+      final claimed = OrderReturnDisposition.isClaimed(ret.disposition);
+      result.add(
+        OrderReturnView(
+          uuid: ret.uuid,
+          returnNumber: ret.returnNumber,
+          orderUuid: ret.orderUuid,
+          orderNumber: order?.orderNumber.trim() ?? '',
+          orderType: ret.orderType,
+          returnSeq: ret.returnSeq > 0 ? ret.returnSeq : null,
+          at: ret.date,
+          creditAmount: claimed ? ret.totalRefundAmount : 0,
+          disposition: claimed
+              ? OrderReturnDisposition.claimed
+              : OrderReturnDisposition.replacement,
+          notes: ret.notes,
+          isNotSynced: ret.isNotSynced,
+          contactUuid: ret.contactUuid ?? order?.contactUuid,
+          orderTotalAmount: order?.totalAmount ?? 0,
+          paymentStatus: order?.paymentStatus ?? 'UNPAID',
+          deliveryStatus: order?.deliveryStatus ?? 'PENDING',
+          refundStatus: order?.refundStatus ?? OrderRefundStatus.none,
+          lines: [
+            for (final line in lines)
+              OrderReturnLineView(
+                uuid: line.uuid,
+                productName: nameById[line.productUuid] ?? line.productUuid,
+                quantity: line.quantity,
+                unit: unitById[line.productUuid] ?? '',
+                batchUuid: line.batchUuid,
+                damagedBatchUuid: line.damagedBatchUuid,
+                damagedQuantity: line.damagedQuantity,
+                packageQty: line.packageQty,
+                batchLabel: line.batchLabel,
+              ),
+          ],
+        ),
+      );
+    }
+    return result;
   }
 
   /// Customer/supplier cash linked to this order (payments + refunds; excludes costs).
@@ -309,15 +352,40 @@ class OrdersRepository {
         : paid <= 0
             ? 'UNPAID'
             : 'PARTIALLY_PAID';
+    final refundStatus = await _computeRefundStatus(order);
 
     await (_db.update(_db.orders)..where((o) => o.uuid.equals(orderUuid)))
         .write(
       OrdersCompanion(
         paymentStatus: Value(status),
+        refundStatus: Value(refundStatus),
         isNotSynced: const Value(true),
         updatedAt: Value(DateTime.now()),
       ),
     );
+  }
+
+  /// [OrderRefundStatus]: DUE when reverse cash is open; SETTLED after payouts
+  /// cleared it; otherwise NONE.
+  Future<String> _computeRefundStatus(Order order) async {
+    final due = order.orderType == 'SALE'
+        ? await getPayableToCustomerForOrder(order.uuid)
+        : await getReceivableFromSupplierForOrder(order.uuid);
+    if (due > 0.001) return OrderRefundStatus.due;
+    final refunded = await getCashRefundedForOrder(order.uuid);
+    if (refunded > 0.001) return OrderRefundStatus.settled;
+    return OrderRefundStatus.none;
+  }
+
+  /// Recompute [refundStatus] (and payment status) for every non-deleted order.
+  /// Used after schema introduce / repair.
+  Future<void> backfillRefundStatuses() async {
+    final rows = await (_db.select(_db.orders)
+          ..where((o) => o.isDeleted.equals(false)))
+        .get();
+    for (final order in rows) {
+      await _refreshOrderPaymentStatus(order.uuid);
+    }
   }
 
   /// Remaining amount that can still be allocated to this order (after return credits).
@@ -1156,6 +1224,9 @@ class OrdersRepository {
                       nameByItem[line.orderItemUuid] ?? line.productUuid,
                   quantity: line.quantity,
                   unit: unitByItem[line.orderItemUuid] ?? '',
+                  batchLabel: line.batchLabel.trim().isEmpty
+                      ? null
+                      : line.batchLabel.trim(),
                 ),
             ],
           ),

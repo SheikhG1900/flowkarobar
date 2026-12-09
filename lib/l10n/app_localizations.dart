@@ -478,6 +478,24 @@ abstract class AppLocalizations {
   /// **'Return credit'**
   String get returnCredit;
 
+  /// No description provided for @openRelatedOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open order'**
+  String get openRelatedOrder;
+
+  /// No description provided for @saleReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale return'**
+  String get saleReturn;
+
+  /// No description provided for @purchaseReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase return'**
+  String get purchaseReturn;
+
   /// No description provided for @netOrderTotal.
   ///
   /// In en, this message translates to:
@@ -1971,6 +1989,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Partially Paid'**
   String get partiallyPaid;
+
+  /// No description provided for @refundDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund due'**
+  String get refundDue;
+
+  /// No description provided for @refundSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund settled'**
+  String get refundSettled;
+
+  /// No description provided for @refundStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund Status'**
+  String get refundStatus;
 
   /// No description provided for @delivered.
   ///

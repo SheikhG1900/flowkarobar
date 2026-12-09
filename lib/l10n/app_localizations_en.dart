@@ -222,6 +222,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get returnCredit => 'Return credit';
 
   @override
+  String get openRelatedOrder => 'Open order';
+
+  @override
+  String get saleReturn => 'Sale return';
+
+  @override
+  String get purchaseReturn => 'Purchase return';
+
+  @override
   String get netOrderTotal => 'Net order total';
 
   @override
@@ -1018,6 +1027,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get partiallyPaid => 'Partially Paid';
+
+  @override
+  String get refundDue => 'Refund due';
+
+  @override
+  String get refundSettled => 'Refund settled';
+
+  @override
+  String get refundStatus => 'Refund Status';
 
   @override
   String get delivered => 'Delivered';

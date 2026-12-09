@@ -29,6 +29,11 @@ final allReturnsStreamProvider = StreamProvider<List<OrderReturn>>((ref) {
   return ref.watch(ordersRepositoryProvider).watchAllReturns();
 });
 
+final allReturnViewsStreamProvider =
+    StreamProvider<List<OrderReturnView>>((ref) {
+  return ref.watch(ordersRepositoryProvider).watchAllReturnViews();
+});
+
 final todayOrdersStreamProvider = StreamProvider<List<Order>>((ref) {
   return ref.watch(ordersRepositoryProvider).watchTodayOrders();
 });

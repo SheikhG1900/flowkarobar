@@ -7,11 +7,15 @@ class OrderShipmentLineView {
   /// Set when this line came from a whole-package dispatch.
   final double? packageQty;
 
+  /// Purchase receipt lot pool label (empty/null when unset).
+  final String? batchLabel;
+
   const OrderShipmentLineView({
     required this.productName,
     required this.quantity,
     required this.unit,
     this.packageQty,
+    this.batchLabel,
   });
 
   bool get isFromPackage =>
@@ -102,6 +106,7 @@ class OrderReturnLineView {
         quantity: quantity,
         unit: unit,
         packageQty: packageQty,
+        batchLabel: batchLabel,
       );
 }
 
@@ -122,6 +127,13 @@ class OrderReturnView {
   /// Per-order return sequence (#1, #2, …).
   final int? returnSeq;
 
+  /// Parent-order context for list/detail chrome.
+  final String? contactUuid;
+  final double orderTotalAmount;
+  final String paymentStatus;
+  final String deliveryStatus;
+  final String refundStatus;
+
   const OrderReturnView({
     required this.uuid,
     required this.returnNumber,
@@ -135,6 +147,11 @@ class OrderReturnView {
     this.notes,
     this.isNotSynced = false,
     this.returnSeq,
+    this.contactUuid,
+    this.orderTotalAmount = 0,
+    this.paymentStatus = 'UNPAID',
+    this.deliveryStatus = 'PENDING',
+    this.refundStatus = 'NONE',
   });
 
   bool get isSale => orderType == 'SALE';

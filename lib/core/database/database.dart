@@ -150,6 +150,10 @@ class Orders extends Table {
   TextColumn get paymentStatus => text().withDefault(const Constant('UNPAID'))(); // 'UNPAID', 'PARTIALLY_PAID', 'PAID'
   /// PENDING | PARTIALLY_DELIVERED | SHIPPED | DELIVERED | CANCELLED
   TextColumn get deliveryStatus => text().withDefault(const Constant('PENDING'))();
+
+  /// NONE | DUE | SETTLED — reverse cash after claim/overpay (not invoice collection).
+  TextColumn get refundStatus =>
+      text().withDefault(const Constant('NONE'))();
   
   TextColumn get shippingProvider => text().nullable()();
   TextColumn get trackingNumber => text().nullable()();
@@ -984,7 +988,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? openConnection(fileName));
 
   @override
-  int get schemaVersion => 32;
+  int get schemaVersion => 33;
 
   // Compatibility getters and helpers for deprecated tables
   $ProductCategoriesTable get categories => productCategories;
@@ -1123,8 +1127,90 @@ class AppDatabase extends _$AppDatabase {
           }
           // v32: product_batches.batchLabel may be empty (Dart schema only;
           // SQLite already stored TEXT; createBatch no longer auto-fills).
+          if (from < 33) {
+            await _migrateOrderRefundStatusToV33();
+          }
         },
       );
+
+  /// Order-level reverse-cash status (NONE | DUE | SETTLED).
+  Future<void> _migrateOrderRefundStatusToV33() async {
+    try {
+      await customStatement(
+        "ALTER TABLE orders ADD COLUMN refund_status "
+        "TEXT NOT NULL DEFAULT 'NONE'",
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Database migrate v33 orders.refund_status skipped: $e');
+      }
+    }
+
+    // Best-effort backfill so listings don't stay NONE after upgrade.
+    try {
+      final orders = await customSelect(
+        'SELECT uuid, order_type, total_amount FROM orders '
+        'WHERE is_deleted = 0',
+      ).get();
+      for (final row in orders) {
+        final uuid = row.read<String>('uuid');
+        final orderType = row.read<String>('order_type');
+        final total = row.read<double>('total_amount');
+        final paymentType = orderType == 'SALE' ? 'CASH_IN' : 'CASH_OUT';
+        final refundType = orderType == 'SALE' ? 'CASH_OUT' : 'CASH_IN';
+
+        final credit = await customSelect(
+          'SELECT COALESCE(SUM(total_refund_amount), 0.0) AS c '
+          'FROM order_returns WHERE order_uuid = ? AND is_deleted = 0 '
+          "AND (disposition IS NULL OR disposition = '' "
+          "OR disposition = 'CLAIMED')",
+          variables: [Variable.withString(uuid)],
+          readsFrom: {orderReturns},
+        ).getSingle();
+        final paid = await customSelect(
+          'SELECT COALESCE(SUM(amount), 0.0) AS c FROM transactions '
+          'WHERE order_uuid = ? AND type = ? AND is_order_cost = 0 '
+          'AND is_deleted = 0',
+          variables: [
+            Variable.withString(uuid),
+            Variable.withString(paymentType),
+          ],
+          readsFrom: {transactions},
+        ).getSingle();
+        final refunded = await customSelect(
+          'SELECT COALESCE(SUM(amount), 0.0) AS c FROM transactions '
+          'WHERE order_uuid = ? AND type = ? AND is_order_cost = 0 '
+          'AND is_deleted = 0',
+          variables: [
+            Variable.withString(uuid),
+            Variable.withString(refundType),
+          ],
+          readsFrom: {transactions},
+        ).getSingle();
+
+        final creditAmt = credit.read<double>('c');
+        final paidAmt = paid.read<double>('c');
+        final refundedAmt = refunded.read<double>('c');
+        final effective =
+            (total - creditAmt).clamp(0, double.infinity).toDouble();
+        final due = (paidAmt - refundedAmt - effective)
+            .clamp(0, double.infinity)
+            .toDouble();
+        final status = due > 0.001
+            ? 'DUE'
+            : (refundedAmt > 0.001 ? 'SETTLED' : 'NONE');
+        if (status == 'NONE') continue;
+        await customStatement(
+          'UPDATE orders SET refund_status = ? WHERE uuid = ?',
+          [status, uuid],
+        );
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('Database migrate v33 refund_status backfill skipped: $e');
+      }
+    }
+  }
 
   /// Purchase-return FEFO scope label (optional per return line).
   Future<void> _migrateReturnItemBatchLabelToV31() async {

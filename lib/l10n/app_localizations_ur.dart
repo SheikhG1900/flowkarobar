@@ -223,6 +223,15 @@ class AppLocalizationsUr extends AppLocalizations {
   String get returnCredit => 'واپسی کریڈٹ';
 
   @override
+  String get openRelatedOrder => 'آرڈر کھولیں';
+
+  @override
+  String get saleReturn => 'فروخت کی واپسی';
+
+  @override
+  String get purchaseReturn => 'خرید کی واپسی';
+
+  @override
   String get netOrderTotal => 'خالص آرڈر کل';
 
   @override
@@ -1020,6 +1029,15 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get partiallyPaid => 'جزوی ادا شدہ';
+
+  @override
+  String get refundDue => 'ریفنڈ واجب';
+
+  @override
+  String get refundSettled => 'ریفنڈ طے شدہ';
+
+  @override
+  String get refundStatus => 'ریفنڈ حیثیت';
 
   @override
   String get delivered => 'ڈیلیور ہو گیا';
