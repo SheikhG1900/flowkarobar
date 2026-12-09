@@ -94,6 +94,21 @@ class InventoryRepository {
         .watch();
   }
 
+  /// One-shot list for pickers (avoids StreamProvider.future hangs).
+  Future<List<Product>> getAllProducts() {
+    return (_db.select(_db.products)
+          ..where((p) => p.isDeleted.equals(false))
+          ..orderBy([(p) => OrderingTerm.asc(p.name)]))
+        .get();
+  }
+
+  Future<List<ProductCategory>> getAllCategories() {
+    return (_db.select(_db.productCategories)
+          ..where((c) => c.isDeleted.equals(false))
+          ..orderBy([(c) => OrderingTerm.asc(c.name)]))
+        .get();
+  }
+
   Stream<List<Product>> watchLowStockProducts() {
     return (_db.select(_db.products)
           ..where((p) =>
@@ -467,16 +482,9 @@ class InventoryRepository {
   Future<String> createBatch(ProductBatchesCompanion batch) async {
     final uuid = batch.uuid.present ? batch.uuid.value : const Uuid().v4();
 
-    String batchNum = batch.batchLabel.present ? batch.batchLabel.value : '';
-    if (batchNum.trim().isEmpty) {
-      if (batch.expiryDate.present && batch.expiryDate.value != null) {
-        final exp = batch.expiryDate.value!;
-        batchNum =
-            'EXP-${exp.year}-${exp.month.toString().padLeft(2, '0')}-${exp.day.toString().padLeft(2, '0')}';
-      } else {
-        batchNum = 'LOT-${DateTime.now().millisecondsSinceEpoch}';
-      }
-    }
+    // Keep empty labels empty — do not auto-generate LOT-/EXP- names.
+    final batchNum =
+        (batch.batchLabel.present ? batch.batchLabel.value : '').trim();
 
     await _db.into(_db.productBatches).insert(
           batch.copyWith(
@@ -529,7 +537,7 @@ class InventoryRepository {
       ProductBatchesCompanion.insert(
         uuid: const Uuid().v4(),
         productUuid: productUuid,
-        batchLabel: batchLabel ?? '',
+        batchLabel: Value((batchLabel ?? '').trim()),
         totalQuantity: Value(quantity),
         consumedQuantity: const Value(0.0),
         effectiveCost: Value(effectiveCost),
@@ -555,29 +563,49 @@ class InventoryRepository {
     return ok;
   }
 
-  /// Move any lot (purchase or manual) to another virtual batch label.
-  /// Batch is organizational only — qty/cost/lineage stay unchanged.
-  /// Empty [batchLabel] clears the label (ungroups the lot).
+  /// Move any lot (purchase or manual) to another virtual batch label and/or
+  /// update its remarks. Batch/description are organizational only —
+  /// qty/cost/lineage stay unchanged. Empty [batchLabel] clears the label
+  /// (ungroups the lot). Empty [description] clears remarks.
   ///
   /// Blocks user edits involving the system [ReturnBatchLabels.damaged] pool.
   /// Return damage mark/reduce must use [relabelLotForDamagedPool] instead.
   Future<void> updateLotBatchLabel({
     required String lotUuid,
     String? batchLabel,
+    String? description,
   }) async {
     final lot = await getBatch(lotUuid);
     if (lot == null) throw StateError('Lot not found: $lotUuid');
 
     final batchNum = (batchLabel ?? '').trim();
-    if (batchNum == lot.batchLabel.trim()) return;
-    if (ReturnBatchLabels.isDamagedLabel(lot.batchLabel) ||
-        ReturnBatchLabels.isDamagedLabel(batchNum)) {
+    final desc = description?.trim();
+    final descValue = desc == null || desc.isEmpty ? null : desc;
+    final batchUnchanged = batchNum == lot.batchLabel.trim();
+    final currentDesc = lot.description?.trim();
+    final currentDescValue =
+        currentDesc == null || currentDesc.isEmpty ? null : currentDesc;
+    final descUnchanged = currentDescValue == descValue;
+
+    if (batchUnchanged && descUnchanged) return;
+
+    if (!batchUnchanged &&
+        (ReturnBatchLabels.isDamagedLabel(lot.batchLabel) ||
+            ReturnBatchLabels.isDamagedLabel(batchNum))) {
       throw StateError(
         'DAMAGED is a system pool label and cannot be renamed here',
       );
     }
 
-    await _writeLotBatchLabel(lotUuid, batchNum);
+    await (_db.update(_db.productBatches)..where((b) => b.uuid.equals(lotUuid)))
+        .write(
+      ProductBatchesCompanion(
+        batchLabel: Value(batchNum),
+        description: Value(descValue),
+        isNotSynced: const Value(true),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   /// System-only relabel for sale-return damage mark/reduce (DAMAGED ↔ sellable).
@@ -646,14 +674,8 @@ class InventoryRepository {
       throw StateError(
         'DAMAGED is a system pool label and cannot be assigned here',
       );
-    } else if (batchNum.isEmpty) {
-      if (expiryDate != null) {
-        batchNum =
-            'EXP-${expiryDate.year}-${expiryDate.month.toString().padLeft(2, '0')}-${expiryDate.day.toString().padLeft(2, '0')}';
-      } else {
-        batchNum = lot.batchLabel;
-      }
     }
+    // Empty batchLabel is allowed (unlabeled lot).
 
     final desc = description?.trim();
     await (_db.update(_db.productBatches)..where((b) => b.uuid.equals(lotUuid)))
@@ -1188,7 +1210,10 @@ class InventoryRepository {
 
       final plannedByLine = computePlannedUnitCosts(
         lines: costInputs,
-        orderDiscount: order.discountAmount,
+        orderDiscount: orderHeaderDiscountResidual(
+          orderDiscountAmount: order.discountAmount,
+          lines: costInputs,
+        ),
         freightAmount: 0,
         dutyAmount: 0,
       );
@@ -1207,7 +1232,10 @@ class InventoryRepository {
         if (line.quantity <= 0) {
           throw ArgumentError('receive qty must be > 0');
         }
-        final open = item.quantity - item.receivedQuantity;
+        // openToReceive = max(0, ordered − claimed − received)
+        final open = (item.quantity - item.claimedQuantity - item.receivedQuantity)
+            .clamp(0, double.infinity)
+            .toDouble();
         if (line.quantity > open + 1e-9) {
           throw StateError(
             'Receive ${line.quantity} exceeds open $open for ${item.productNameSnapshot}',
@@ -1232,6 +1260,7 @@ class InventoryRepository {
       );
 
       final receiptUuid = const Uuid().v4();
+      final receiptSeq = await _nextReceiptSeq(orderUuid);
       await _db.into(_db.goodsReceipts).insert(
             GoodsReceiptsCompanion.insert(
               uuid: receiptUuid,
@@ -1240,6 +1269,7 @@ class InventoryRepository {
               freightAmount: Value(freightAmount),
               dutyAmount: Value(dutyAmount),
               notes: Value(notes),
+              receiptSeq: Value(receiptSeq),
             ),
           );
 
@@ -1327,6 +1357,21 @@ class InventoryRepository {
     });
   }
 
+  /// Next per-order receipt number (1-based). Includes soft-deleted so seq is never reused.
+  Future<int> _nextReceiptSeq(String orderUuid) async {
+    final row = await _db.customSelect(
+      'SELECT MAX(receipt_seq) AS max_seq FROM goods_receipts '
+      'WHERE order_uuid = ?',
+      variables: [Variable<String>(orderUuid)],
+    ).getSingle();
+    final maxSeq = row.readNullable<int>('max_seq') ?? 0;
+    return maxSeq + 1;
+  }
+
+  /// Public so purchase returns can recompute open/received status.
+  Future<void> refreshPurchaseDeliveryStatus(String orderUuid) =>
+      _refreshPurchaseDeliveryStatus(orderUuid);
+
   Future<void> _refreshPurchaseDeliveryStatus(String orderUuid) async {
     final items = await (_db.select(_db.orderItems)
           ..where((oi) =>
@@ -1342,7 +1387,10 @@ class InventoryRepository {
       final product = await getProduct(productUuid);
       if (product == null || product.isService) continue;
       if (i.receivedQuantity > 1e-9) anyReceived = true;
-      if (i.receivedQuantity + 1e-9 < i.quantity) allDone = false;
+      // Settled when received + claimed covers ordered (mirrors sale deliver).
+      final obligation =
+          (i.quantity - i.claimedQuantity).clamp(0, double.infinity);
+      if (i.receivedQuantity + 1e-9 < obligation) allDone = false;
     }
 
     final status = allDone

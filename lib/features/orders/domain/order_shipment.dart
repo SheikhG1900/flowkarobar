@@ -28,7 +28,7 @@ class OrderShipmentView {
   final double dutyAmount;
   final bool isNotSynced;
 
-  /// Per-order delivery sequence (#1, #2, …). Null for purchase receipts.
+  /// Per-order shipment sequence (#1, #2, …) for deliveries or receipts.
   final int? deliverySeq;
 
   const OrderShipmentView({
@@ -73,6 +73,9 @@ class OrderReturnLineView {
   /// Set when this line came from a whole-package return.
   final double? packageQty;
 
+  /// Purchase return FEFO pool label (null = any open non-exclusive stock).
+  final String? batchLabel;
+
   const OrderReturnLineView({
     required this.uuid,
     required this.productName,
@@ -82,6 +85,7 @@ class OrderReturnLineView {
     this.damagedBatchUuid,
     this.damagedQuantity = 0,
     this.packageQty,
+    this.batchLabel,
   });
 
   bool get isFromPackage =>
@@ -107,6 +111,7 @@ class OrderReturnView {
   final String returnNumber;
   final String orderUuid;
   final String orderNumber;
+  final String orderType;
   final DateTime at;
   final double creditAmount;
   final String disposition;
@@ -122,6 +127,7 @@ class OrderReturnView {
     required this.returnNumber,
     required this.orderUuid,
     required this.orderNumber,
+    required this.orderType,
     required this.at,
     required this.creditAmount,
     required this.disposition,
@@ -130,6 +136,8 @@ class OrderReturnView {
     this.isNotSynced = false,
     this.returnSeq,
   });
+
+  bool get isSale => orderType == 'SALE';
 
   bool get isClaimed => disposition == 'CLAIMED';
 

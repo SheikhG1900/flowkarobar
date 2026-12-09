@@ -355,32 +355,37 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
 
   Future<void> _pickProduct() async {
     final l10n = AppLocalizations.of(context)!;
-    if (_isSale) {
-      final catalog = await _resolveSelectedSaleCatalog();
-      if (!mounted) return;
-      if (catalog == null) {
-        ToastUtils.showErrorToast(context, ref, l10n.saleNoActiveCatalog);
+    try {
+      if (_isSale) {
+        final catalog = await _resolveSelectedSaleCatalog();
+        if (!mounted) return;
+        if (catalog == null) {
+          ToastUtils.showErrorToast(context, ref, l10n.saleNoActiveCatalog);
+          return;
+        }
+        if (_saleCatalogUuid != catalog.uuid) {
+          setState(() => _saleCatalogUuid = catalog.uuid);
+        }
+        final result = await showOrderCatalogItemPicker(
+          context: context,
+          ref: ref,
+          catalogUuid: catalog.uuid,
+          catalogName: catalog.name,
+        );
+        final pick = result?.value;
+        if (pick == null || !mounted) return;
+        _addOrBumpCatalogLine(pick.withCatalogName(catalog.name));
         return;
       }
-      if (_saleCatalogUuid != catalog.uuid) {
-        setState(() => _saleCatalogUuid = catalog.uuid);
-      }
-      final result = await showOrderCatalogItemPicker(
-        context: context,
-        ref: ref,
-        catalogUuid: catalog.uuid,
-        catalogName: catalog.name,
-      );
-      final pick = result?.value;
-      if (pick == null || !mounted) return;
-      _addOrBumpCatalogLine(pick.withCatalogName(catalog.name));
-      return;
-    }
 
-    final result = await showOrderProductPicker(context: context, ref: ref);
-    final product = result?.value;
-    if (product == null || !mounted) return;
-    _addOrBumpProductLine(product);
+      final result = await showOrderProductPicker(context: context, ref: ref);
+      final product = result?.value;
+      if (product == null || !mounted) return;
+      _addOrBumpProductLine(product);
+    } catch (e) {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, l10n.errorOccurred(e.toString()));
+    }
   }
 
   void _addOrBumpProductLine(Product product) {
@@ -720,7 +725,9 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
           discountedUnitPrice: drift.Value(
             line.applyCatalogDiscounts
                 ? line.discountedUnitPriceValue
-                : line.unitPriceValue,
+                : (line.quantityValue > 1e-9
+                    ? line.lineTotal / line.quantityValue
+                    : line.unitPriceValue),
           ),
           discountAmount: drift.Value(line.discountValue),
           catalogNameSnapshot: drift.Value(line.catalogName),
@@ -958,7 +965,6 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
                       category: _lines[i].categoryUuid == null
                           ? null
                           : categoryById[_lines[i].categoryUuid],
-                      amountLabel: formatOrderAmount(ref, _lines[i].lineTotal),
                       catalogNameFallback: selectedSaleCatalogName,
                       showUnitCost: _isSale && _lines[i].isService,
                       onChanged: () {
@@ -1248,7 +1254,6 @@ class _OrderLineCard extends ConsumerWidget {
   final Color color;
   final bool isSale;
   final ProductCategory? category;
-  final String amountLabel;
   final String? catalogNameFallback;
   final bool showUnitCost;
   final VoidCallback onChanged;
@@ -1261,7 +1266,6 @@ class _OrderLineCard extends ConsumerWidget {
     required this.line,
     required this.color,
     required this.isSale,
-    required this.amountLabel,
     required this.onChanged,
     required this.onEditDiscountedPrice,
     required this.onRemove,
@@ -1328,8 +1332,13 @@ class _OrderLineCard extends ConsumerWidget {
     final metaParts = <String>[
       if (category != null) category!.name,
       if (line.sellingProductUuid != null) l10n.sellingProductOffer,
-      if (!showSalePricing) amountLabel,
     ];
+    // Purchase: net unit after line discount (no discount % chrome).
+    final purchaseQty = line.quantityValue;
+    final purchaseLineTotal = line.lineTotal;
+    final purchaseEffectiveUnit = purchaseQty > 1e-9
+        ? purchaseLineTotal / purchaseQty
+        : line.unitPriceValue;
 
     final available = line.availableQuantity;
     final stockWarning = (stockShort && available != null)
@@ -1527,79 +1536,88 @@ class _OrderLineCard extends ConsumerWidget {
                             ),
                           ),
                           if (metaParts.isNotEmpty) ...[
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 1),
                             Text(
                               metaParts.join(' · '),
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: color,
-                                fontWeight: FontWeight.w700,
+                                color: muted,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
                         ],
                       ),
                     ),
+                    const SizedBox(width: 10),
+                    // List (small) vs net unit × qty after line discount.
+                    OrderLinePriceStack(
+                      listUnitPrice: line.unitPriceValue,
+                      discountedUnitPrice: purchaseEffectiveUnit,
+                      quantity: purchaseQty,
+                      accent: color,
+                      ref: ref,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: LtrNumberField(
-                    controller: line.quantity,
-                    decoration: InputDecoration(
-                      labelText: l10n.quantity,
-                      suffixText: line.unit,
-                      filled: true,
-                      isDense: true,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: LtrNumberField(
+                        controller: line.quantity,
+                        decoration: InputDecoration(
+                          labelText: l10n.quantity,
+                          suffixText: line.unit,
+                          filled: true,
+                          isDense: true,
+                        ),
+                        validator: positive,
+                        onChanged: (_) => onChanged(),
+                      ),
                     ),
-                    validator: positive,
-                    onChanged: (_) => onChanged(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 4,
-                  child: LtrNumberField(
-                    controller: line.unitPrice,
-                    decoration: InputDecoration(
-                      labelText: l10n.unitPrice,
-                      prefixText: currencyAffix.prefixText,
-                      suffixText: currencyAffix.suffixText,
-                      filled: true,
-                      isDense: true,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 4,
+                      child: LtrNumberField(
+                        controller: line.unitPrice,
+                        decoration: InputDecoration(
+                          labelText: l10n.unitPrice,
+                          prefixText: currencyAffix.prefixText,
+                          suffixText: currencyAffix.suffixText,
+                          filled: true,
+                          isDense: true,
+                        ),
+                        validator: nonNegative,
+                        onChanged: (_) => onChanged(),
+                      ),
                     ),
-                    validator: nonNegative,
-                    onChanged: (_) => onChanged(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 3,
-                  child: LtrNumberField(
-                    controller: line.discount,
-                    decoration: InputDecoration(
-                      labelText: l10n.discount,
-                      prefixText: currencyAffix.prefixText,
-                      suffixText: currencyAffix.suffixText,
-                      filled: true,
-                      isDense: true,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 3,
+                      child: LtrNumberField(
+                        controller: line.discount,
+                        decoration: InputDecoration(
+                          labelText: l10n.discount,
+                          prefixText: currencyAffix.prefixText,
+                          suffixText: currencyAffix.suffixText,
+                          filled: true,
+                          isDense: true,
+                        ),
+                        validator: (value) {
+                          final error = nonNegative(value);
+                          if (error != null) return error;
+                          return _parse(line.discount) > line.gross
+                              ? l10n.invalidNumber
+                              : null;
+                        },
+                        onChanged: (_) => onChanged(),
+                      ),
                     ),
-                    validator: (value) {
-                      final error = nonNegative(value);
-                      if (error != null) return error;
-                      return _parse(line.discount) > line.gross
-                          ? l10n.invalidNumber
-                          : null;
-                    },
-                    onChanged: (_) => onChanged(),
-                  ),
+                  ],
                 ),
               ],
-            ),
-          ],
               if (showUnitCost) ...[
                 const SizedBox(height: 8),
                 LtrNumberField(

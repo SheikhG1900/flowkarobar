@@ -13,7 +13,9 @@ import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dar
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/contact_solid_pill.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowpaisa/shared/models/date_range_state.dart';
 import 'package:flowpaisa/shared/widgets/app_floating_action_button.dart';
+import 'package:flowpaisa/shared/widgets/date_range_selector.dart';
 import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
 import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
 
@@ -100,7 +102,7 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
   }
 }
 
-class _OrdersTab extends ConsumerWidget {
+class _OrdersTab extends ConsumerStatefulWidget {
   final String orderType;
   final Map<String, String> contactNames;
   final String emptyMessage;
@@ -114,34 +116,124 @@ class _OrdersTab extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final ordersAsync = ref.watch(ordersByTypeStreamProvider(orderType));
+  ConsumerState<_OrdersTab> createState() => _OrdersTabState();
+}
 
-    return ordersAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text(l10n.errorOccurred(e.toString()))),
-      data: (orders) {
-        if (orders.isEmpty) {
-          return OrderEmptyState(
-            icon: emptyIcon,
-            message: emptyMessage,
-            color: orderTypeColor(orderType),
+class _OrdersTabState extends ConsumerState<_OrdersTab> {
+  /// Null = all time (tap selected chip again to clear).
+  DateRangeState? _dateRange = DateRangeState.currentMonth();
+
+  void _updateRange(DateRangeState? range) {
+    setState(() => _dateRange = range);
+  }
+
+  void _nextPeriod() {
+    final current = _dateRange;
+    if (current == null) return;
+    setState(() {
+      switch (current.type) {
+        case DateRangeType.month:
+          _dateRange = DateRangeState.month(
+            DateTime(current.startDate.year, current.startDate.month + 1, 1),
           );
-        }
-        return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-          itemCount: orders.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 12),
-          itemBuilder: (context, index) {
-            final order = orders[index];
-            return _OrderCard(
-              order: order,
-              contactName: contactNames[order.contactUuid],
-            );
-          },
-        );
-      },
+          break;
+        case DateRangeType.quarter:
+          final q = ((current.startDate.month - 1) ~/ 3) + 1;
+          final nextQ = q == 4 ? 1 : q + 1;
+          final nextY =
+              q == 4 ? current.startDate.year + 1 : current.startDate.year;
+          _dateRange = DateRangeState.quarter(nextY, nextQ);
+          break;
+        case DateRangeType.year:
+          _dateRange = DateRangeState.year(current.startDate.year + 1);
+          break;
+        case DateRangeType.custom:
+          break;
+      }
+    });
+  }
+
+  void _previousPeriod() {
+    final current = _dateRange;
+    if (current == null) return;
+    setState(() {
+      switch (current.type) {
+        case DateRangeType.month:
+          _dateRange = DateRangeState.month(
+            DateTime(current.startDate.year, current.startDate.month - 1, 1),
+          );
+          break;
+        case DateRangeType.quarter:
+          final q = ((current.startDate.month - 1) ~/ 3) + 1;
+          final prevQ = q == 1 ? 4 : q - 1;
+          final prevY =
+              q == 1 ? current.startDate.year - 1 : current.startDate.year;
+          _dateRange = DateRangeState.quarter(prevY, prevQ);
+          break;
+        case DateRangeType.year:
+          _dateRange = DateRangeState.year(current.startDate.year - 1);
+          break;
+        case DateRangeType.custom:
+          break;
+      }
+    });
+  }
+
+  List<Order> _filterByPeriod(List<Order> orders) {
+    final range = _dateRange;
+    if (range == null) return orders;
+    return orders.where((o) {
+      final d = o.orderDate;
+      return !d.isBefore(range.startDate) && !d.isAfter(range.endDate);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final accent = orderTypeColor(widget.orderType);
+    final ordersAsync =
+        ref.watch(ordersByTypeStreamProvider(widget.orderType));
+
+    return Column(
+      children: [
+        DateRangeSelector(
+          selectedDateRange: _dateRange,
+          onDateRangeChanged: _updateRange,
+          onNextPeriod: _nextPeriod,
+          onPreviousPeriod: _previousPeriod,
+          accentColor: accent,
+        ),
+        Expanded(
+          child: ordersAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) =>
+                Center(child: Text(l10n.errorOccurred(e.toString()))),
+            data: (orders) {
+              final filtered = _filterByPeriod(orders);
+              if (filtered.isEmpty) {
+                return OrderEmptyState(
+                  icon: widget.emptyIcon,
+                  message: widget.emptyMessage,
+                  color: accent,
+                );
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                itemCount: filtered.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final order = filtered[index];
+                  return _OrderCard(
+                    order: order,
+                    contactName: widget.contactNames[order.contactUuid],
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
@@ -220,15 +312,15 @@ class _OrderCard extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    ContactSolidPill(
-                      contactName: displayName,
-                      isCompact: true,
-                    ),
-                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        ContactSolidPill(
+                          contactName: displayName,
+                          isCompact: true,
+                        ),
                         OrderStatusChip(
                           label:
                               paymentStatusLabel(l10n, order.paymentStatus),
@@ -239,6 +331,7 @@ class _OrderCard extends ConsumerWidget {
                           label: deliveryStatusLabel(
                             l10n,
                             order.deliveryStatus,
+                            isPurchase: !isSale,
                           ),
                           color: deliveryStatusColor(order.deliveryStatus),
                           icon: Icons.local_shipping_outlined,

@@ -19,6 +19,7 @@ import 'package:flowpaisa/features/inventory/presentation/screens/product_detail
 import 'package:flowpaisa/features/orders/data/orders_repository.dart';
 import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
+import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
 import 'package:flowpaisa/features/orders/domain/return_damaged_exception.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
@@ -28,6 +29,7 @@ import 'package:flowpaisa/features/settings/presentation/providers/settings_prov
 import 'package:flowpaisa/features/transactions/presentation/widgets/corner_badge_container.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
+import 'package:flowpaisa/shared/widgets/batch_label_widgets.dart';
 import 'package:flowpaisa/shared/widgets/entity_picker_sheet.dart';
 import 'package:flowpaisa/shared/widgets/app_floating_action_button.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
@@ -65,6 +67,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     ref.invalidate(orderCashRefundedProvider(widget.orderUuid));
     ref.invalidate(orderBalanceDueProvider(widget.orderUuid));
     ref.invalidate(orderPayableToCustomerProvider(widget.orderUuid));
+    ref.invalidate(orderReceivableFromSupplierProvider(widget.orderUuid));
   }
 
   Future<void> _openActionsDrawer(Order order) async {
@@ -88,8 +91,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             const <OrderLineGroup>[])
         : const <OrderLineGroup>[];
 
+    final receivableFromSupplier = isSale
+        ? 0.0
+        : (ref.read(orderReceivableFromSupplierProvider(order.uuid)).value ??
+            0.0);
     final canPay = balance > 1e-9;
     final canRefundCustomer = isSale && payableToCustomer > 1e-9;
+    final canRefundSupplier = !isSale && receivableFromSupplier > 1e-9;
     final canDeliver = order.deliveryStatus != 'DELIVERED' &&
         order.deliveryStatus != 'CANCELLED';
     final orderItems =
@@ -100,6 +108,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             orderItems.any((i) =>
                 (i.groupUuid == null || i.groupUuid!.trim().isEmpty) &&
                 i.deliveredQuantity > 1e-9));
+    final canReturnPurchase = !isSale &&
+        orderItems.any((i) =>
+            i.productUuid != null &&
+            i.productUuid!.trim().isNotEmpty &&
+            i.receivedQuantity > 1e-9);
 
     final contacts = ref.read(contactsListProvider).value ?? const <Contact>[];
     final contact =
@@ -186,6 +199,18 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       ),
                       const SizedBox(height: 8),
                     ],
+                    if (canRefundSupplier) ...[
+                      _OrderActionTile(
+                        icon: Icons.move_to_inbox_outlined,
+                        color: AppColors.receivableColor,
+                        label: l10n.recordSupplierRefund,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _recordSupplierRefund(order, receivableFromSupplier);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     if (canDeliver) ...[
                       _OrderActionTile(
                         icon: Icons.local_shipping_outlined,
@@ -208,6 +233,18 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                         onTap: () {
                           Navigator.pop(sheetContext);
                           _returnPackages(order);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (canReturnPurchase) ...[
+                      _OrderActionTile(
+                        icon: Icons.assignment_return_outlined,
+                        color: AppColors.expenseColor,
+                        label: l10n.returnPurchaseGoods,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _returnPurchase(order);
                         },
                       ),
                       const SizedBox(height: 8),
@@ -578,6 +615,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               ReceiveLineInput(
                 orderItemUuid: line.orderItemUuid,
                 quantity: line.quantity,
+                batchLabel: line.batchLabel,
+                expiryDate: line.expiryDate,
               ),
           ],
           freightAmount: shipment.freight,
@@ -587,7 +626,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         await repo.deliverSaleDispatch(
           orderUuid: order.uuid,
           packages: shipment.packages,
-          lines: shipment.lines,
+          lines: [
+            for (final line in shipment.lines)
+              (
+                orderItemUuid: line.orderItemUuid,
+                quantity: line.quantity,
+              ),
+          ],
         );
       }
       _refresh();
@@ -676,6 +721,89 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       _refresh();
       if (!mounted) return;
       ToastUtils.showSuccessToast(context, ref, l10n.customerRefundRecorded);
+    } catch (e) {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, l10n.errorOccurred(e.toString()));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _recordSupplierRefund(Order order, double receivable) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (receivable <= 1e-9) return;
+
+    final result = await showDialog<_PaymentResult>(
+      context: context,
+      builder: (context) => _PaymentDialog(
+        title: l10n.recordSupplierRefund,
+        initialAmount: receivable,
+        maxAmount: receivable,
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      final repo = ref.read(ordersRepositoryProvider);
+      final decimals = ref.read(currencyDecimalPlacesProvider);
+      final maxReceivable =
+          await repo.getReceivableFromSupplierForOrder(order.uuid);
+      final amount = AmountFormatter.snapToRemainingIfRoundedEqual(
+        result.amount,
+        maxReceivable,
+        decimalPlaces: decimals,
+      );
+      await repo.recordSupplierRefund(
+        orderUuid: order.uuid,
+        amount: amount,
+        accountUuid: result.accountUuid,
+        date: result.date,
+        description: result.description,
+      );
+      _refresh();
+      if (!mounted) return;
+      ToastUtils.showSuccessToast(context, ref, l10n.supplierRefundRecorded);
+    } catch (e) {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, l10n.errorOccurred(e.toString()));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _returnPurchase(Order order) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (order.orderType != orderTypePurchase) return;
+
+    final items =
+        await ref.read(orderItemsStreamProvider(order.uuid).future);
+    if (!mounted) return;
+
+    final result = await showModalBottomSheet<_PurchaseReturnResult>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _PurchaseReturnSheet(
+        order: order,
+        items: items,
+      ),
+    );
+    if (result == null || !result.hasWork || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await ref.read(ordersRepositoryProvider).returnPurchaseReceipt(
+            orderUuid: order.uuid,
+            lines: result.lines,
+            disposition: result.disposition,
+            notes: result.notes,
+          );
+      _refresh();
+      if (!mounted) return;
+      ToastUtils.showSuccessToast(context, ref, l10n.returnPurchaseSuccess);
+    } on ClaimReturnBlockedException {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, l10n.returnClaimBlockedPending);
     } catch (e) {
       if (!mounted) return;
       ToastUtils.showErrorToast(context, ref, l10n.errorOccurred(e.toString()));
@@ -863,8 +991,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 .toDouble();
     final payableToCustomer =
         ref.watch(orderPayableToCustomerProvider(order.uuid)).value ?? 0.0;
+    final receivableFromSupplier = isSale
+        ? 0.0
+        : (ref.watch(orderReceivableFromSupplierProvider(order.uuid)).value ??
+            0.0);
 
     final canRefundCustomer = isSale && payableToCustomer > 1e-9;
+    final canRefundSupplier = !isSale && receivableFromSupplier > 1e-9;
     final returnsAsync = ref.watch(orderReturnViewsStreamProvider(order.uuid));
     final shipments = shipmentsAsync.asData?.value ?? const [];
     final returns = returnsAsync.asData?.value ?? const [];
@@ -879,7 +1012,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           accent: typeColor,
           amountText: formatOrderAmount(ref, order.totalAmount),
           paymentLabel: paymentStatusLabel(l10n, order.paymentStatus),
-          deliveryLabel: deliveryStatusLabel(l10n, order.deliveryStatus),
+          deliveryLabel: deliveryStatusLabel(
+            l10n,
+            order.deliveryStatus,
+            isPurchase: !isSale,
+          ),
           isSale: isSale,
           showPendingSync: order.isNotSynced == true,
         ),
@@ -1024,7 +1161,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               ),
             ],
           ),
-        if (isSale && returns.isNotEmpty)
+        if (returns.isNotEmpty)
           FormSectionCard(
             title: l10n.returnsSection,
             icon: Icons.assignment_return_outlined,
@@ -1136,6 +1273,14 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 value: payableToCustomer,
                 ref: ref,
                 color: AppColors.payableColor,
+                bold: true,
+              ),
+            if (canRefundSupplier)
+              _AmountRow(
+                label: l10n.receivableFromSupplier,
+                value: receivableFromSupplier,
+                ref: ref,
+                color: AppColors.receivableColor,
                 bold: true,
               ),
           ],
@@ -1830,8 +1975,12 @@ class _ItemTile extends StatelessWidget {
                         ),
                       )
                     : l10n.receivedQtyProgress(
-                        AmountFormatter.formatQuantity(item.receivedQuantity),
-                        AmountFormatter.formatQuantity(item.quantity),
+                        AmountFormatter.formatQuantity(
+                          OrdersRepository.netReceivedQty(item),
+                        ),
+                        AmountFormatter.formatQuantity(
+                          OrdersRepository.netObligationQty(item),
+                        ),
                       ),
                 textDirection: TextDirection.ltr,
                 style: theme.textTheme.labelSmall?.copyWith(
@@ -2304,18 +2453,25 @@ class _ReturnTile extends StatelessWidget {
     final repo = ref.read(ordersRepositoryProvider);
     if (!context.mounted) return;
 
+    final accent = returnView.isSale
+        ? AppColors.payableColor
+        : AppColors.receivableColor;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => _ClaimConfirmDialog(
         credit: credit,
         amountText: formatOrderAmount(ref, credit),
-        accent: AppColors.payableColor,
+        accent: accent,
       ),
     );
     if (confirmed != true || !context.mounted) return;
 
     try {
-      await repo.claimSaleReturn(returnView.uuid);
+      if (returnView.isSale) {
+        await repo.claimSaleReturn(returnView.uuid);
+      } else {
+        await repo.claimPurchaseReturn(returnView.uuid);
+      }
       if (!context.mounted) return;
       onMutated?.call();
       _toastAfterSheetClosed(
@@ -2458,6 +2614,24 @@ class _ReturnTile extends StatelessWidget {
                               accent: dispositionColor,
                               showKind: true,
                             ),
+                            if ((returnView.lines[i].batchLabel ?? '')
+                                .trim()
+                                .isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Padding(
+                                padding:
+                                    const EdgeInsetsDirectional.only(start: 12),
+                                child: ExclusiveAwareBatchLabel(
+                                  text: returnView.lines[i].batchLabel!.trim(),
+                                  exclusive: isExclusiveBatchLabel(
+                                    returnView.lines[i].batchLabel,
+                                    ref
+                                        .watch(operatingDefaultsProvider)
+                                        .exclusiveBatchLabelKeys,
+                                  ),
+                                ),
+                              ),
+                            ],
                             if (returnView.lines[i].hasDamaged) ...[
                               const SizedBox(height: 4),
                               Padding(
@@ -2476,12 +2650,14 @@ class _ReturnTile extends StatelessWidget {
                               ),
                             ],
                           ],
+                        // Upgrade replacement → claimed when open qty still covers it
+                        // (sale: open to deliver; purchase: open to receive).
                         if (!returnView.isClaimed) ...[
                           const SizedBox(height: 12),
                           FutureBuilder<({bool canClaim, double credit})>(
                             future: ref
                                 .read(ordersRepositoryProvider)
-                                .previewClaimSaleReturnEligibility(
+                                .previewClaimReturnEligibility(
                                   returnView.uuid,
                                 ),
                             builder: (context, snap) {
@@ -2492,7 +2668,9 @@ class _ReturnTile extends StatelessWidget {
                                   ConnectionState.done;
                               return _SheetActionTile(
                                 icon: Icons.paid_outlined,
-                                color: AppColors.payableColor,
+                                color: returnView.isSale
+                                    ? AppColors.payableColor
+                                    : AppColors.receivableColor,
                                 title: canClaim
                                     ? l10n.markReturnAsClaimed
                                     : l10n.markReturnAsClaimedUnavailable,
@@ -3791,7 +3969,13 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
 }
 
 class _ShipmentQtyResult {
-  final List<({String orderItemUuid, double quantity})> lines;
+  final List<
+      ({
+        String orderItemUuid,
+        double quantity,
+        String? batchLabel,
+        DateTime? expiryDate,
+      })> lines;
   final List<({String groupUuid, double packageQty})> packages;
   final double freight;
   final double duty;
@@ -3827,6 +4011,8 @@ class _ShipmentQtySheet extends ConsumerStatefulWidget {
 class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
   late final Map<String, TextEditingController> _qtyByItem;
   late final Map<String, TextEditingController> _pkgByGroup;
+  late final Map<String, TextEditingController> _batchByItem;
+  late final Map<String, DateTime?> _expiryByItem;
   final _freight = TextEditingController();
   final _duty = TextEditingController();
 
@@ -3837,6 +4023,8 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
     super.initState();
     _qtyByItem = {};
     _pkgByGroup = {};
+    _batchByItem = {};
+    _expiryByItem = {};
     final groupedItemIds = <String>{};
     if (_isSale) {
       for (final g in widget.groups) {
@@ -3854,9 +4042,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
       if (_isSale && groupedItemIds.contains(item.uuid)) continue;
       final open = _isSale
           ? OrdersRepository.openItemQty(item)
-          : (item.quantity - item.receivedQuantity)
-              .clamp(0, double.infinity)
-              .toDouble();
+          : OrdersRepository.openToReceiveQty(item);
       if (open <= 1e-9) continue;
       // Purchases skip non-product lines in receive; sales include all open.
       if (!_isSale &&
@@ -3866,6 +4052,10 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
       _qtyByItem[item.uuid] = TextEditingController(
         text: AmountFormatter.formatQuantity(open),
       );
+      if (!_isSale) {
+        _batchByItem[item.uuid] = TextEditingController();
+        _expiryByItem[item.uuid] = null;
+      }
     }
   }
 
@@ -3877,6 +4067,9 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
     for (final c in _pkgByGroup.values) {
       c.dispose();
     }
+    for (final c in _batchByItem.values) {
+      c.dispose();
+    }
     _freight.dispose();
     _duty.dispose();
     super.dispose();
@@ -3884,9 +4077,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
 
   double _openQty(OrderItem item) {
     if (_isSale) return OrdersRepository.openItemQty(item);
-    return (item.quantity - item.receivedQuantity)
-        .clamp(0, double.infinity)
-        .toDouble();
+    return OrdersRepository.openToReceiveQty(item);
   }
 
   void _setQty(String itemUuid, double qty, double open) {
@@ -3903,12 +4094,64 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
     _setQty(itemUuid, current + delta, open);
   }
 
+  Future<void> _pickExpiry(String itemUuid) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _expiryByItem[itemUuid] ?? now,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 30),
+    );
+    if (picked == null) return;
+    setState(() => _expiryByItem[itemUuid] = picked);
+  }
+
+  Future<void> _pickReceiveBatchLabel(OrderItem item) async {
+    final l10n = AppLocalizations.of(context)!;
+    final productUuid = item.productUuid?.trim() ?? '';
+    final repo = ref.read(inventoryRepositoryProvider);
+    final labels = productUuid.isEmpty
+        ? await repo.allDistinctBatchLabels()
+        : await repo.distinctBatchLabels(productUuid);
+    if (!mounted) return;
+    final exclusive =
+        ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
+    final filtered = labels
+        .where((l) => !ReturnBatchLabels.isDamagedLabel(l))
+        .toList();
+    final picked = await showBatchLabelPickerSheet(
+      context: context,
+      labels: filtered,
+      exclusiveLabels: exclusive,
+      title: l10n.selectBatch,
+      subtitle: l10n.lotBatchOnReceive,
+      allowCustom: true,
+      customLabelHint: l10n.addExclusiveBatchLabelCustom,
+    );
+    if (picked == null || !mounted) return;
+    final controller = _batchByItem[item.uuid];
+    if (controller == null) return;
+    setState(() => controller.text = picked.trim());
+  }
+
   void _submit() {
-    final lines = <({String orderItemUuid, double quantity})>[];
+    final lines = <
+        ({
+          String orderItemUuid,
+          double quantity,
+          String? batchLabel,
+          DateTime? expiryDate,
+        })>[];
     for (final entry in _qtyByItem.entries) {
       final qty = double.tryParse(entry.value.text.trim()) ?? 0;
       if (qty > 1e-9) {
-        lines.add((orderItemUuid: entry.key, quantity: qty));
+        final batch = _batchByItem[entry.key]?.text.trim();
+        lines.add((
+          orderItemUuid: entry.key,
+          quantity: qty,
+          batchLabel: (batch == null || batch.isEmpty) ? null : batch,
+          expiryDate: _expiryByItem[entry.key],
+        ));
       }
     }
     final packages = <({String groupUuid, double packageQty})>[];
@@ -3966,6 +4209,13 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
+              if (!_isSale) ...[
+                const SizedBox(height: 8),
+                Text(
+                  l10n.receiveShipmentHint,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+              ],
               if (_isSale && _pkgByGroup.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -4218,9 +4468,6 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                   Builder(
                     builder: (context) {
                       final item = byId[entry.key]!;
-                      final done = _isSale
-                          ? item.deliveredQuantity
-                          : item.receivedQuantity;
                       final open = _openQty(item);
                       final qty =
                           double.tryParse(entry.value.text.trim()) ?? 0;
@@ -4283,10 +4530,16 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                                 )
                                               : l10n.receivedQtyProgress(
                                                   AmountFormatter
-                                                      .formatQuantity(done),
+                                                      .formatQuantity(
+                                                    OrdersRepository
+                                                        .netReceivedQty(item),
+                                                  ),
                                                   AmountFormatter
                                                       .formatQuantity(
-                                                          item.quantity),
+                                                    OrdersRepository
+                                                        .netObligationQty(
+                                                            item),
+                                                  ),
                                                 ),
                                           textDirection: TextDirection.ltr,
                                           style: theme.textTheme.labelSmall
@@ -4423,6 +4676,72 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                     ),
                                   ),
                                 ),
+                              if (!_isSale) ...[
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  controller: _batchByItem[item.uuid],
+                                  decoration: InputDecoration(
+                                    labelText: l10n.lotBatchOnReceive,
+                                    filled: true,
+                                    isDense: true,
+                                    suffixIcon: IconButton(
+                                      tooltip: l10n.selectBatch,
+                                      onPressed: () =>
+                                          _pickReceiveBatchLabel(item),
+                                      icon: const Icon(
+                                        Icons.list_alt_outlined,
+                                      ),
+                                    ),
+                                  ),
+                                  textCapitalization:
+                                      TextCapitalization.characters,
+                                ),
+                                const SizedBox(height: 8),
+                                InkWell(
+                                  onTap: () => _pickExpiry(item.uuid),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: InputDecorator(
+                                    decoration: InputDecoration(
+                                      labelText: l10n.lotExpiryOnReceive,
+                                      filled: true,
+                                      isDense: true,
+                                      suffixIcon: IconButton(
+                                        icon: Icon(
+                                          _expiryByItem[item.uuid] != null
+                                              ? Icons.clear
+                                              : Icons.event_outlined,
+                                          size: 20,
+                                        ),
+                                        onPressed: () {
+                                          if (_expiryByItem[item.uuid] !=
+                                              null) {
+                                            setState(() => _expiryByItem
+                                                .remove(item.uuid));
+                                          } else {
+                                            _pickExpiry(item.uuid);
+                                          }
+                                        },
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _expiryByItem[item.uuid] != null
+                                          ? AppDateFormatter.formatDate(
+                                              _expiryByItem[item.uuid]!,
+                                              pattern: ref
+                                                  .watch(userProfileProvider)
+                                                  .dateFormat,
+                                            )
+                                          : l10n.selectDate,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                        color: _expiryByItem[item.uuid] != null
+                                            ? null
+                                            : muted,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -4484,6 +4803,525 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                   ),
                 ],
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PurchaseReturnResult {
+  final List<({String orderItemUuid, double quantity, String? batchLabel})>
+      lines;
+  final String disposition;
+  final String? notes;
+
+  const _PurchaseReturnResult({
+    required this.lines,
+    required this.disposition,
+    this.notes,
+  });
+
+  bool get hasWork => lines.isNotEmpty;
+}
+
+class _PurchaseReturnSheet extends ConsumerStatefulWidget {
+  final Order order;
+  final List<OrderItem> items;
+
+  const _PurchaseReturnSheet({
+    required this.order,
+    required this.items,
+  });
+
+  @override
+  ConsumerState<_PurchaseReturnSheet> createState() =>
+      _PurchaseReturnSheetState();
+}
+
+class _PurchaseReturnSheetState extends ConsumerState<_PurchaseReturnSheet> {
+  late final Map<String, TextEditingController> _qtyByItem;
+  late final Map<String, String?> _batchByItem;
+  late final Map<String, List<String>> _labelsByItem;
+  late final Map<String, double> _availableByItem;
+  late final TextEditingController _notesController;
+  String _disposition = OrderReturnDisposition.replacement;
+  bool _loadingStock = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _qtyByItem = {};
+    _batchByItem = {};
+    _labelsByItem = {};
+    _availableByItem = {};
+    for (final item in widget.items) {
+      if (item.productUuid == null || item.productUuid!.trim().isEmpty) {
+        continue;
+      }
+      if (item.receivedQuantity <= 1e-9) continue;
+      _qtyByItem[item.uuid] = TextEditingController(
+        text: AmountFormatter.formatQuantity(item.receivedQuantity),
+      );
+      _batchByItem[item.uuid] = null;
+      _labelsByItem[item.uuid] = const [];
+      _availableByItem[item.uuid] = 0;
+    }
+    _notesController = TextEditingController();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadStockMeta());
+  }
+
+  @override
+  void dispose() {
+    for (final c in _qtyByItem.values) {
+      c.dispose();
+    }
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadStockMeta() async {
+    final repo = ref.read(inventoryRepositoryProvider);
+    for (final item in widget.items) {
+      if (!_qtyByItem.containsKey(item.uuid)) continue;
+      final productUuid = item.productUuid!.trim();
+      final labels = await repo.openBatchLabels(productUuid);
+      final available = await repo.availableQuantity(productUuid: productUuid);
+      _labelsByItem[item.uuid] = labels;
+      _availableByItem[item.uuid] = available;
+      _clampQtyToMax(item.uuid);
+    }
+    if (!mounted) return;
+    setState(() => _loadingStock = false);
+  }
+
+  double _maxReturnQty(OrderItem item) {
+    final received = item.receivedQuantity;
+    final available = _availableByItem[item.uuid] ?? 0;
+    return received < available ? received : available;
+  }
+
+  void _clampQtyToMax(String itemUuid) {
+    final item = widget.items.where((i) => i.uuid == itemUuid).firstOrNull;
+    final controller = _qtyByItem[itemUuid];
+    if (item == null || controller == null) return;
+    final maxQty = _maxReturnQty(item);
+    final current = double.tryParse(controller.text.trim()) ?? 0;
+    if (current > maxQty + 1e-9) {
+      controller.text = maxQty <= 1e-9
+          ? ''
+          : AmountFormatter.formatQuantity(maxQty);
+    }
+  }
+
+  Future<void> _pickBatchLabel(OrderItem item) async {
+    final l10n = AppLocalizations.of(context)!;
+    final productUuid = item.productUuid?.trim() ?? '';
+    if (productUuid.isEmpty) return;
+    final labels = _labelsByItem[item.uuid] ?? const <String>[];
+    final exclusive =
+        ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
+    final picked = await showBatchLabelPickerSheet(
+      context: context,
+      labels: labels,
+      exclusiveLabels: exclusive,
+      title: l10n.selectBatch,
+      subtitle: l10n.returnBatchLabelHint,
+      clearOptionLabel: l10n.returnFromAnyOpenStock,
+    );
+    if (picked == null || !mounted) return;
+
+    final scoped = picked.trim().isEmpty ? null : picked.trim();
+    final available = await ref.read(inventoryRepositoryProvider).availableQuantity(
+          productUuid: productUuid,
+          batchLabel: scoped,
+        );
+    if (!mounted) return;
+    setState(() {
+      _batchByItem[item.uuid] = scoped;
+      _availableByItem[item.uuid] = available;
+      _clampQtyToMax(item.uuid);
+    });
+  }
+
+  double _creditPreview() {
+    var total = 0.0;
+    final byId = {for (final i in widget.items) i.uuid: i};
+    for (final entry in _qtyByItem.entries) {
+      final qty = (double.tryParse(entry.value.text.trim()) ?? 0)
+          .clamp(0, double.infinity)
+          .toDouble();
+      if (qty <= 1e-9) continue;
+      final item = byId[entry.key];
+      if (item == null) continue;
+      final use = qty.clamp(0, _maxReturnQty(item)).toDouble();
+      final unit = item.discountedUnitPrice ?? item.unitPrice;
+      total += unit * use;
+    }
+    return total;
+  }
+
+  Future<void> _submit() async {
+    final lines =
+        <({String orderItemUuid, double quantity, String? batchLabel})>[];
+    final byId = {for (final i in widget.items) i.uuid: i};
+    for (final entry in _qtyByItem.entries) {
+      final raw = double.tryParse(entry.value.text.trim()) ?? 0;
+      if (raw <= 1e-9) continue;
+      final item = byId[entry.key];
+      if (item == null) continue;
+      final maxQty = _maxReturnQty(item);
+      final qty = raw.clamp(0, maxQty).toDouble();
+      if (qty > 1e-9) {
+        lines.add((
+          orderItemUuid: entry.key,
+          quantity: qty,
+          batchLabel: _batchByItem[entry.key],
+        ));
+      }
+    }
+    if (lines.isEmpty) return;
+
+    if (_disposition == OrderReturnDisposition.claimed) {
+      final credit = _creditPreview();
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => _ClaimConfirmDialog(
+          credit: credit,
+          amountText: formatOrderAmount(ref, credit),
+          accent: AppColors.receivableColor,
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    final notes = _notesController.text.trim();
+    Navigator.pop(
+      context,
+      _PurchaseReturnResult(
+        lines: lines,
+        disposition: _disposition,
+        notes: notes.isEmpty ? null : notes,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final accent = AppColors.expenseColor;
+    final isClaimed = _disposition == OrderReturnDisposition.claimed;
+    final creditPreview = isClaimed ? _creditPreview() : 0.0;
+    final byId = {for (final i in widget.items) i.uuid: i};
+    final exclusiveKeys =
+        ref.watch(operatingDefaultsProvider).exclusiveBatchLabelKeys;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.returnPurchaseGoods,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.returnPurchaseHint,
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+              const SizedBox(height: 12),
+              if (_qtyByItem.isEmpty)
+                Text(
+                  l10n.noReceiptsYet,
+                  style: theme.textTheme.bodyMedium,
+                )
+              else if (_loadingStock)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else ...[
+                for (final entry in _qtyByItem.entries) ...[
+                  Builder(
+                    builder: (context) {
+                      final item = byId[entry.key];
+                      if (item == null) return const SizedBox.shrink();
+                      final maxQty = _maxReturnQty(item);
+                      final qty =
+                          double.tryParse(entry.value.text.trim()) ?? 0;
+                      final unitLabel =
+                          item.unit.trim().isEmpty ? '' : item.unit.trim();
+                      final batch = _batchByItem[item.uuid];
+                      final available = _availableByItem[item.uuid] ?? 0;
+
+                      void setQty(double next) {
+                        final clamped = next.clamp(0, maxQty).toDouble();
+                        entry.value.text = clamped <= 0
+                            ? ''
+                            : AmountFormatter.formatQuantity(clamped);
+                        setState(() {});
+                      }
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.05),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: muted.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      item.productNameSnapshot,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.surface
+                                          .withValues(alpha: 0.85),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: theme.dividerColor
+                                            .withValues(alpha: 0.4),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          onPressed: qty <= 0
+                                              ? null
+                                              : () => setQty(qty - 1),
+                                          visualDensity:
+                                              VisualDensity.compact,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 36,
+                                            minHeight: 40,
+                                          ),
+                                          icon: const Icon(Icons.remove,
+                                              size: 18),
+                                        ),
+                                        SizedBox(
+                                          width: 56,
+                                          child: LtrNumberField(
+                                            controller: entry.value,
+                                            textAlign: TextAlign.center,
+                                            decoration: const InputDecoration(
+                                              isDense: true,
+                                              border: InputBorder.none,
+                                              enabledBorder: InputBorder.none,
+                                              focusedBorder: InputBorder.none,
+                                              filled: false,
+                                              contentPadding:
+                                                  EdgeInsets.symmetric(
+                                                      vertical: 8),
+                                              hintText: '0',
+                                            ),
+                                            onChanged: (_) {
+                                              final parsed = double.tryParse(
+                                                entry.value.text.trim(),
+                                              );
+                                              if (parsed != null &&
+                                                  parsed > maxQty + 1e-9) {
+                                                setQty(maxQty);
+                                              } else {
+                                                setState(() {});
+                                              }
+                                            },
+                                          ),
+                                        ),
+                                        IconButton(
+                                          onPressed: qty + 1e-9 >= maxQty
+                                              ? null
+                                              : () => setQty(qty + 1),
+                                          visualDensity:
+                                              VisualDensity.compact,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 36,
+                                            minHeight: 40,
+                                          ),
+                                          icon: const Icon(Icons.add,
+                                              size: 18),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      [
+                                        AmountFormatter.formatQuantity(
+                                          item.receivedQuantity,
+                                        ),
+                                        if (unitLabel.isNotEmpty) unitLabel,
+                                        l10n.partiallyReceived,
+                                      ].join(' · '),
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(color: muted),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: qty + 1e-9 >= maxQty
+                                        ? null
+                                        : () => setQty(maxQty),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: Text(l10n.fillOpenQuantity),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              InkWell(
+                                onTap: () => _pickBatchLabel(item),
+                                borderRadius: BorderRadius.circular(12),
+                                child: InputDecorator(
+                                  decoration: InputDecoration(
+                                    labelText: l10n.selectBatch,
+                                    filled: true,
+                                    isDense: true,
+                                    suffixIcon: const Icon(
+                                      Icons.arrow_drop_down,
+                                      size: 22,
+                                    ),
+                                  ),
+                                  child: ExclusiveAwareBatchLabel(
+                                    text: (batch == null || batch.isEmpty)
+                                        ? l10n.returnFromAnyOpenStock
+                                        : batch,
+                                    exclusive: batch != null &&
+                                        isExclusiveBatchLabel(
+                                          batch,
+                                          exclusiveKeys,
+                                        ),
+                                    style: theme.textTheme.bodyMedium
+                                        ?.copyWith(
+                                      color: (batch == null || batch.isEmpty)
+                                          ? muted
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                l10n.returnStockAvailable(
+                                  AmountFormatter.formatQuantity(available),
+                                ),
+                                textDirection: TextDirection.ltr,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: muted,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+                const SizedBox(height: 4),
+                Text(
+                  l10n.returnDispositionLabel,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<String>(
+                  segments: [
+                    ButtonSegment(
+                      value: OrderReturnDisposition.replacement,
+                      label: Text(l10n.returnDispositionReplacement),
+                      icon: const Icon(Icons.replay_outlined, size: 18),
+                    ),
+                    ButtonSegment(
+                      value: OrderReturnDisposition.claimed,
+                      label: Text(l10n.returnDispositionClaimed),
+                      icon: const Icon(Icons.verified_outlined, size: 18),
+                    ),
+                  ],
+                  selected: {_disposition},
+                  onSelectionChanged: (next) {
+                    if (next.isEmpty) return;
+                    setState(() => _disposition = next.first);
+                  },
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isClaimed
+                      ? l10n.returnDispositionClaimedHint
+                      : l10n.returnDispositionReplacementHint,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+                if (isClaimed && creditPreview > 1e-9) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '${l10n.returnCredit}: ${formatOrderAmount(ref, creditPreview)}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: accent,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _notesController,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: l10n.notesLabel,
+                    filled: true,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: _submit,
+                  icon: const Icon(Icons.assignment_return_outlined),
+                  label: Text(l10n.returnPurchaseGoods),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    backgroundColor: accent,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

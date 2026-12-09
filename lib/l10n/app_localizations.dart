@@ -463,7 +463,7 @@ abstract class AppLocalizations {
   /// No description provided for @returnClaimBlockedPending.
   ///
   /// In en, this message translates to:
-  /// **'Cannot be claimed. Products are already delivered or partially delivered, so there is not enough pending quantity left for this return.'**
+  /// **'Cannot be claimed. There is not enough pending quantity left for this return (already re-delivered or re-received).'**
   String get returnClaimBlockedPending;
 
   /// No description provided for @markReturnAsClaimedUnavailable.
@@ -603,6 +603,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Partially delivered'**
   String get partiallyDelivered;
+
+  /// No description provided for @partiallyReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially received'**
+  String get partiallyReceived;
+
+  /// No description provided for @recordSupplierRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier refund'**
+  String get recordSupplierRefund;
+
+  /// No description provided for @supplierRefundRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier refund recorded'**
+  String get supplierRefundRecorded;
+
+  /// No description provided for @receivableFromSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Receivable from supplier'**
+  String get receivableFromSupplier;
+
+  /// No description provided for @returnPurchaseGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to supplier'**
+  String get returnPurchaseGoods;
+
+  /// No description provided for @returnPurchaseSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase return recorded'**
+  String get returnPurchaseSuccess;
+
+  /// No description provided for @returnPurchaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Return received qty to the supplier. Claimed applies credit on the order; replacement frees qty to receive again.'**
+  String get returnPurchaseHint;
+
+  /// No description provided for @returnFromAnyOpenStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Any open stock'**
+  String get returnFromAnyOpenStock;
+
+  /// No description provided for @returnBatchLabelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Limits stock taken to this batch label (e.g. DAMAGED).'**
+  String get returnBatchLabelHint;
+
+  /// No description provided for @returnStockAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} available in stock'**
+  String returnStockAvailable(String qty);
+
+  /// No description provided for @lotBatchOnReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch label (optional)'**
+  String get lotBatchOnReceive;
+
+  /// No description provided for @lotExpiryOnReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry (optional)'**
+  String get lotExpiryOnReceive;
+
+  /// No description provided for @receiveShipmentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty goes into stock. Optional batch label and expiry are stored on the lot.'**
+  String get receiveShipmentHint;
 
   /// No description provided for @deliverShipment.
   ///
@@ -2817,6 +2895,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Purchase'**
   String get lotTypePurchase;
+
+  /// No description provided for @purchaseLotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase lot'**
+  String get purchaseLotTitle;
 
   /// No description provided for @lotRemaining.
   ///

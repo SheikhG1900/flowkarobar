@@ -1,66 +1,94 @@
 ---
-description: Sale delivery / return quantity formulas (net delivered, obligation, open, claim gate)
+description: Sale delivery / purchase receive / return quantity formulas (obligation, open, claim)
 alwaysApply: false
 globs:
   - lib/features/orders/**/*
+  - lib/features/inventory/**/*
 ---
 
-# Sale delivery & return quantities
+# Sale delivery & purchase receive quantities
 
-Canonical helpers: `OrdersRepository.openItemQty` / `openPackageQty`,
-`netDeliveredQty` / `netObligationQty` (and package variants).
+Canonical helpers: `OrdersRepository.openItemQty` / `openToReceiveQty` /
+`openPackageQty`, `netDeliveredQty` / `netReceivedQty` / `netObligationQty`
+(and package variants).
 
-## Definitions (line item)
-
-Returns of **any** disposition already reduce `deliveredQuantity` in the DB.
-Do **not** subtract return history again in the UI.
+## Shared obligation (line item)
 
 ```text
-numerator   (net delivered)  = deliveredQuantity
-denominator (net obligation) = quantity − claimedQuantity   (≥ 0)
-open        (still to deliver) = denominator − numerator
-                               = quantity − claimedQuantity − deliveredQuantity   (≥ 0)
+obligation = quantity − claimedQuantity   (≥ 0)
 ```
 
-## Definitions (bundle / packages)
+Returns of **any** disposition already reduce `deliveredQuantity` (sale) or
+`receivedQuantity` (purchase) in the DB. Do **not** add return history again.
+
+## Sale — still to deliver
+
+```text
+numerator   (net delivered) = deliveredQuantity
+denominator (obligation)    = quantity − claimedQuantity
+open        (still to deliver) = obligation − net delivered
+                             = quantity − claimedQuantity − deliveredQuantity   (≥ 0)
+```
+
+## Purchase — still to receive
+
+```text
+numerator   (net received) = receivedQuantity
+denominator (obligation)   = quantity − claimedQuantity
+openToReceive              = obligation − net received
+                           = quantity − claimedQuantity − receivedQuantity   (≥ 0)
+```
+
+## Bundle / packages (sale)
 
 ```text
 numerator   = deliveredPackageQty
 denominator = packageQty − claimedPackageQty   (≥ 0)
 open        = denominator − numerator
-            = packageQty − claimedPackageQty − deliveredPackageQty   (≥ 0)
 ```
 
 ## UI progress
 
-Show **`numerator / denominator`** (not `delivered / ordered`).
+Show **`numerator / denominator`** (not `/ ordered`).
 
-Example: ordered 10, delivered 2, two replacement returns of 1 then both claimed
-→ delivered 0, claimed 2 → progress **0 / 8**.
+Example (sale or purchase): ordered 10, received/delivered 2, claim 2 after returns
+→ progress **0 / 8** when net received/delivered is 0 and claimed is 2.
 
 ## What moves the counters
 
-| Event | delivered | claimed |
-|-------|-----------|---------|
-| Deliver | ↑ | — |
-| Return (replacement or claimed) | ↓ | claimed only if disposition is claimed |
-| Claim a replacement later | — | ↑ (no second stock move) |
+| Event | received / delivered | claimed |
+|-------|----------------------|---------|
+| Receive / deliver | ↑ | — |
+| Return **replacement** | ↓ | — |
+| Return **claimed** (at create) | ↓ | ↑ |
+| Claim a sale replacement later | — | ↑ (no second stock move) |
 
-## Claim-replacement eligibility
+### Purchase claimed return
+
+**At create (claimed disposition):** `receivedQuantity` ↓ and `claimedQuantity` ↑
+together → **openToReceive unchanged**. Stock FEFO applies. Guard:
+`claimed + qty ≤ ordered` and `qty ≤ received`.
+
+**Replacement at create:** only ↓ received → openToReceive grows.
+
+**Upgrade later (`claimPurchaseReturn`):** no stock / received change. Gate:
+`openToReceive ≥ claiming qty` on every line. If the supplier re-received that
+qty after the replacement, open shrinks and claim is blocked.
+
+### Sale claim-replacement eligibility
 
 For every line/package on **that** return:
 
 ```text
 open ≥ claimingQuantity
-i.e. (denominator − numerator) ≥ qty on this return
+i.e. (obligation − netDelivered) ≥ qty on this return
 ```
 
 Use **current** claimed (before the upgrade). If goods were re-delivered after the
 replacement, open shrinks and claim is blocked (`ClaimReturnBlockedException`).
 
-Claimed is final; replacement may upgrade to claimed only.
-
 ## Credit
 
 Claimed returns contribute `totalRefundAmount` to order return credit.
-Replacement returns contribute **0** until claimed.
+Replacement returns contribute **0** until claimed (sale upgrade) / never (purchase
+replacement).

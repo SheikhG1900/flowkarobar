@@ -20,11 +20,35 @@ class OrderLineCostInput {
   }
 }
 
+/// Header discount that is *not* already on the lines.
+///
+/// PO/SO UI stores `orders.discountAmount` as the **sum of line discounts**.
+/// Passing that total into [computePlannedUnitCosts] as [orderDiscount] would
+/// apply the same discount twice. Use this residual so only any extra
+/// header/voucher amount beyond Σ line discounts is allocated.
+double orderHeaderDiscountResidual({
+  required double orderDiscountAmount,
+  required List<OrderLineCostInput> lines,
+}) {
+  final orderDisc = orderDiscountAmount.isFinite && orderDiscountAmount > 0
+      ? orderDiscountAmount
+      : 0.0;
+  final lineSum = lines.fold<double>(
+    0,
+    (s, l) => s + (l.lineDiscount.isFinite && l.lineDiscount > 0
+        ? l.lineDiscount
+        : 0.0),
+  );
+  final extra = orderDisc - lineSum;
+  return extra > 1e-9 ? extra : 0.0;
+}
+
 /// Planned / landed per-unit costs keyed by [OrderLineCostInput.id].
 ///
 /// Allocation order:
 /// 1. Subtract line discounts
 /// 2. Allocate [orderDiscount] by post-line-discount value weight
+///    (pass [orderHeaderDiscountResidual], not raw `orders.discountAmount`)
 /// 3. Allocate [freightAmount] + [dutyAmount] by the same weights
 /// 4. `unitCost = lineNet / quantity`
 ///

@@ -87,7 +87,8 @@ class Products extends Table {
 class ProductBatches extends Table {
   TextColumn get uuid => text()();
   TextColumn get productUuid => text().references(Products, #uuid)();
-  TextColumn get batchLabel => text().withLength(min: 1, max: 100)();
+  /// Optional grouping label; empty = unlabeled (no auto LOT-/EXP- fill).
+  TextColumn get batchLabel => text().withDefault(const Constant(''))();
 
   /// Qty received into this lot (purchase / opening / production / adjustment).
   RealColumn get totalQuantity => real().withDefault(const Constant(0.0))();
@@ -357,6 +358,9 @@ class GoodsReceipts extends Table {
   RealColumn get dutyAmount => real().withDefault(const Constant(0.0))();
 
   TextColumn get notes => text().nullable()();
+
+  /// Per-order 1-based sequence (#1, #2, …). Never reused after soft-delete.
+  IntColumn get receiptSeq => integer().withDefault(const Constant(0))();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -634,6 +638,10 @@ class OrderReturnItems extends Table {
 
   /// Set when this line came from a whole-package return (same as delivery lines).
   RealColumn get packageQty => real().nullable()();
+
+  /// Purchase return: FEFO consume scope (null/empty = any open non-exclusive stock).
+  /// Sale returns leave this null (restock lot is [batchUuid]).
+  TextColumn get batchLabel => text().nullable()();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -976,7 +984,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? openConnection(fileName));
 
   @override
-  int get schemaVersion => 29;
+  int get schemaVersion => 32;
 
   // Compatibility getters and helpers for deprecated tables
   $ProductCategoriesTable get categories => productCategories;
@@ -1107,8 +1115,45 @@ class AppDatabase extends _$AppDatabase {
           if (from < 29) {
             await _migrateTransactionLotUuidToV29();
           }
+          if (from < 30) {
+            await _migrateReceiptSeqToV30();
+          }
+          if (from < 31) {
+            await _migrateReturnItemBatchLabelToV31();
+          }
+          // v32: product_batches.batchLabel may be empty (Dart schema only;
+          // SQLite already stored TEXT; createBatch no longer auto-fills).
         },
       );
+
+  /// Purchase-return FEFO scope label (optional per return line).
+  Future<void> _migrateReturnItemBatchLabelToV31() async {
+    try {
+      await customStatement(
+        'ALTER TABLE order_return_items ADD COLUMN batch_label TEXT',
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print(
+          'Database migrate v31 order_return_items.batch_label skipped: $e',
+        );
+      }
+    }
+  }
+
+  /// Per-order receipt sequence (mirrors delivery_seq on goods_deliveries).
+  Future<void> _migrateReceiptSeqToV30() async {
+    try {
+      await customStatement(
+        'ALTER TABLE goods_receipts ADD COLUMN receipt_seq '
+        'INTEGER NOT NULL DEFAULT 0',
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Database migrate v30 goods_receipts.receipt_seq skipped: $e');
+      }
+    }
+  }
 
   /// Link inventory write-off expenses to the consumed lot.
   Future<void> _migrateTransactionLotUuidToV29() async {

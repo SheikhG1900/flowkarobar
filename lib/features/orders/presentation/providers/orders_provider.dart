@@ -121,6 +121,13 @@ final orderPayableToCustomerProvider =
       .getPayableToCustomerForOrder(orderUuid);
 });
 
+final orderReceivableFromSupplierProvider =
+    FutureProvider.family<double, String>((ref, orderUuid) {
+  return ref
+      .watch(ordersRepositoryProvider)
+      .getReceivableFromSupplierForOrder(orderUuid);
+});
+
 final orderReturnsStreamProvider =
     StreamProvider.family<List<OrderReturn>, String>((ref, orderUuid) {
   return ref.watch(ordersRepositoryProvider).watchReturnsForOrder(orderUuid);

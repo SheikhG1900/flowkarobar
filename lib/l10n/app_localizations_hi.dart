@@ -215,7 +215,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get returnClaimBlockedPending =>
-      'क्लेम नहीं हो सकता। उत्पाद पहले से डिलीवर या आंशिक रूप से डिलीवर हैं, इसलिए इस वापसी के लिए पर्याप्त शेष मात्रा नहीं बची है।';
+      'क्लेम नहीं हो सकता। इस वापसी के लिए पर्याप्त शेष मात्रा नहीं बची है (फिर से डिलीवर/प्राप्त हो चुकी है)।';
 
   @override
   String get markReturnAsClaimedUnavailable => 'क्लेम नहीं हो सकता';
@@ -285,6 +285,50 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get partiallyDelivered => 'आंशिक डिलीवरी';
+
+  @override
+  String get partiallyReceived => 'आंशिक प्राप्ति';
+
+  @override
+  String get recordSupplierRefund => 'सप्लायर रिफंड';
+
+  @override
+  String get supplierRefundRecorded => 'सप्लायर रिफंड दर्ज';
+
+  @override
+  String get receivableFromSupplier => 'सप्लायर से प्राप्य';
+
+  @override
+  String get returnPurchaseGoods => 'सप्लायर को वापस करें';
+
+  @override
+  String get returnPurchaseSuccess => 'खरीद वापसी दर्ज';
+
+  @override
+  String get returnPurchaseHint =>
+      'प्राप्त मात्रा सप्लायर को वापस करें। क्लेम ऑर्डर पर क्रेडिट लगाता है; रिप्लेसमेंट दोबारा प्राप्त करने योग्य बनाता है।';
+
+  @override
+  String get returnFromAnyOpenStock => 'कोई भी खुला स्टॉक';
+
+  @override
+  String get returnBatchLabelHint =>
+      'वैकल्पिक। स्टॉक केवल इस बैच लेबल से लिया जाएगा (जैसे DAMAGED)।';
+
+  @override
+  String returnStockAvailable(String qty) {
+    return '$qty स्टॉक उपलब्ध';
+  }
+
+  @override
+  String get lotBatchOnReceive => 'बैच लेबल (वैकल्पिक)';
+
+  @override
+  String get lotExpiryOnReceive => 'समाप्ति (वैकल्पिक)';
+
+  @override
+  String get receiveShipmentHint =>
+      'मात्रा स्टॉक में जाएगी। वैकल्पिक बैच लेबल और समाप्ति लॉट पर सेव होती है।';
 
   @override
   String get deliverShipment => 'आइटम डिलीवर करें';
@@ -1461,6 +1505,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get lotTypePurchase => 'खरीद';
+
+  @override
+  String get purchaseLotTitle => 'खरीद लॉट';
 
   @override
   String get lotRemaining => 'शेष';

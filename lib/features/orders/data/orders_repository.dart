@@ -126,6 +126,17 @@ class OrdersRepository {
     return (paid - refunded - effective).clamp(0, double.infinity).toDouble();
   }
 
+  /// Net cash still receivable from the supplier after returns (purchase only).
+  /// Same formula as [getPayableToCustomerForOrder]: overpay / credit to collect.
+  Future<double> getReceivableFromSupplierForOrder(String orderUuid) async {
+    final order = await getOrder(orderUuid);
+    if (order == null || order.orderType != 'PURCHASE') return 0;
+    final paid = await getPaidAmountForOrder(orderUuid);
+    final refunded = await getCashRefundedForOrder(orderUuid);
+    final effective = await getEffectiveOrderTotal(orderUuid);
+    return (paid - refunded - effective).clamp(0, double.infinity).toDouble();
+  }
+
   Stream<List<OrderReturn>> watchReturnsForOrder(String orderUuid) {
     return (_db.select(_db.orderReturns)
           ..where((r) =>
@@ -162,6 +173,7 @@ class OrdersRepository {
             returnNumber: ret.returnNumber,
             orderUuid: ret.orderUuid,
             orderNumber: orderNumber,
+            orderType: ret.orderType,
             returnSeq: ret.returnSeq > 0 ? ret.returnSeq : null,
             at: ret.date,
             creditAmount: claimed ? ret.totalRefundAmount : 0,
@@ -181,6 +193,7 @@ class OrdersRepository {
                   damagedBatchUuid: line.damagedBatchUuid,
                   damagedQuantity: line.damagedQuantity,
                   packageQty: line.packageQty,
+                  batchLabel: line.batchLabel,
                 ),
             ],
           ),
@@ -382,6 +395,58 @@ class OrdersRepository {
               uuid: const Uuid().v4(),
               amount: payAmount,
               type: 'CASH_OUT',
+              contactUuid: Value(order.contactUuid),
+              orderUuid: Value(orderUuid),
+              description: Value(desc),
+              date: when,
+              accountUuid: Value(accountUuid),
+              processedDate: Value(when),
+              isNotSynced: const Value(true),
+            ),
+          );
+
+      await _refreshOrderPaymentStatus(orderUuid);
+    });
+  }
+
+  /// Cash refund received from supplier (purchase overpay / return credit).
+  Future<void> recordSupplierRefund({
+    required String orderUuid,
+    required double amount,
+    required String accountUuid,
+    DateTime? date,
+    String? description,
+  }) async {
+    if (amount <= 0) {
+      throw ArgumentError('Refund amount must be greater than zero');
+    }
+    await _db.transaction(() async {
+      final order = await getOrder(orderUuid);
+      if (order == null) return;
+      if (order.orderType != 'PURCHASE') {
+        throw StateError('Supplier refund is only for purchase orders');
+      }
+
+      final maxAllowed = await getReceivableFromSupplierForOrder(orderUuid);
+      final payAmount = () {
+        if (amount <= maxAllowed + 1e-9) return amount;
+        if (amount - maxAllowed <= 0.01 + 1e-9) return maxAllowed;
+        throw StateError(
+          'Refund exceeds receivable from supplier ($maxAllowed)',
+        );
+      }();
+
+      final when = date ?? DateTime.now();
+      final trimmed = description?.trim();
+      final desc = (trimmed != null && trimmed.isNotEmpty)
+          ? trimmed
+          : 'Supplier refund for ${order.orderNumber}';
+
+      await _db.into(_db.transactions).insert(
+            TransactionsCompanion.insert(
+              uuid: const Uuid().v4(),
+              amount: payAmount,
+              type: 'CASH_IN',
               contactUuid: Value(order.contactUuid),
               orderUuid: Value(orderUuid),
               description: Value(desc),
@@ -879,13 +944,27 @@ class OrdersRepository {
   /// Net delivered qty (returns of any disposition already reduced this).
   static double netDeliveredQty(OrderItem item) => item.deliveredQuantity;
 
-  /// Net line obligation: ordered − claimed.
+  /// Net received qty (purchase returns of any disposition already reduced this).
+  static double netReceivedQty(OrderItem item) => item.receivedQuantity;
+
+  /// Net line obligation: ordered − claimed (sale deliver or purchase receive).
   static double netObligationQty(OrderItem item) =>
       (item.quantity - item.claimedQuantity).clamp(0, double.infinity).toDouble();
 
   /// Line qty still open to deliver: obligation − net delivered.
   static double openItemQty(OrderItem item) =>
       (netObligationQty(item) - netDeliveredQty(item))
+          .clamp(0, double.infinity)
+          .toDouble();
+
+  /// Line qty still open to receive: obligation − net received.
+  ///
+  /// ```text
+  /// openToReceive = max(0, ordered − claimed − received)
+  /// ```
+  /// Returns already reduce [OrderItem.receivedQuantity] — do not add them again.
+  static double openToReceiveQty(OrderItem item) =>
+      (netObligationQty(item) - netReceivedQty(item))
           .clamp(0, double.infinity)
           .toDouble();
 
@@ -1068,6 +1147,8 @@ class OrdersRepository {
             freightAmount: receipt.freightAmount,
             dutyAmount: receipt.dutyAmount,
             isNotSynced: receipt.isNotSynced,
+            deliverySeq:
+                receipt.receiptSeq > 0 ? receipt.receiptSeq : null,
             lines: [
               for (final line in lines)
                 OrderShipmentLineView(
@@ -1122,19 +1203,23 @@ class OrdersRepository {
         final itemUuid = item.uuid.present ? item.uuid.value : costInputs[i].id;
         itemsWithIds.add(item.copyWith(uuid: Value(itemUuid)));
       }
+      final plannedLines = [
+        for (final i in itemsWithIds)
+          OrderLineCostInput(
+            id: i.uuid.value,
+            quantity: i.quantity.value,
+            unitPrice: i.unitPrice.value,
+            lineDiscount:
+                i.discountAmount.present ? i.discountAmount.value : 0,
+          ),
+      ];
       final planned = computePlannedUnitCosts(
-        lines: [
-          for (final i in itemsWithIds)
-            OrderLineCostInput(
-              id: i.uuid.value,
-              quantity: i.quantity.value,
-              unitPrice: i.unitPrice.value,
-              lineDiscount:
-                  i.discountAmount.present ? i.discountAmount.value : 0,
-            ),
-        ],
-        orderDiscount:
-            order.discountAmount.present ? order.discountAmount.value : 0,
+        lines: plannedLines,
+        orderDiscount: orderHeaderDiscountResidual(
+          orderDiscountAmount:
+              order.discountAmount.present ? order.discountAmount.value : 0,
+          lines: plannedLines,
+        ),
       );
 
       await _db.into(_db.orders).insert(
@@ -1260,7 +1345,7 @@ class OrdersRepository {
       if (productUuid == null || productUuid.isEmpty) continue;
       final product = await _inventory.getProduct(productUuid);
       if (product == null || product.isService) continue;
-      final open = item.quantity - item.receivedQuantity;
+      final open = openToReceiveQty(item);
       if (open <= 1e-9) continue;
       lines.add(
         ReceiveLineInput(
@@ -1842,17 +1927,34 @@ class OrdersRepository {
     return plan.credit;
   }
 
-  /// Whether [claimSaleReturn] would succeed, plus credit when allowed.
-  Future<({bool canClaim, double credit})> previewClaimSaleReturnEligibility(
+  /// Whether [claimSaleReturn] / [claimPurchaseReturn] would succeed.
+  Future<({bool canClaim, double credit})> previewClaimReturnEligibility(
     String returnUuid,
   ) async {
     try {
+      final ret = await (_db.select(_db.orderReturns)
+            ..where((r) =>
+                r.uuid.equals(returnUuid) & r.isDeleted.equals(false)))
+          .getSingleOrNull();
+      if (ret == null) return (canClaim: false, credit: 0.0);
+      if (ret.orderType == 'PURCHASE') {
+        final plan = await _planClaimPurchaseReturn(returnUuid);
+        return (canClaim: true, credit: plan.credit);
+      }
       final credit = await previewClaimSaleReturnCredit(returnUuid);
       return (canClaim: true, credit: credit);
     } on ClaimReturnBlockedException {
       return (canClaim: false, credit: 0.0);
+    } catch (_) {
+      return (canClaim: false, credit: 0.0);
     }
   }
+
+  /// Deprecated alias — use [previewClaimReturnEligibility].
+  Future<({bool canClaim, double credit})> previewClaimSaleReturnEligibility(
+    String returnUuid,
+  ) =>
+      previewClaimReturnEligibility(returnUuid);
 
   /// Upgrade a replacement return to claimed when pending open qty covers every line.
   ///
@@ -2055,6 +2157,273 @@ class OrdersRepository {
     return ReturnBatchLabels.returns;
   }
 
+  /// Upgrade a purchase replacement return to claimed when open-to-receive
+  /// still covers every line (`openToReceive ≥ claiming qty`). No stock move;
+  /// [OrderItem.receivedQuantity] was already reduced on the original return.
+  Future<void> claimPurchaseReturn(String returnUuid) async {
+    await _db.transaction(() async {
+      final plan = await _planClaimPurchaseReturn(returnUuid);
+
+      for (final entry in plan.itemClaim.entries) {
+        final item = plan.itemsById[entry.key];
+        if (item == null) continue;
+        await (_db.update(_db.orderItems)
+              ..where((oi) => oi.uuid.equals(entry.key)))
+            .write(
+          OrderItemsCompanion(
+            claimedQuantity: Value(item.claimedQuantity + entry.value),
+            isNotSynced: const Value(true),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+      }
+
+      await (_db.update(_db.orderReturns)
+            ..where((r) => r.uuid.equals(returnUuid)))
+          .write(
+        OrderReturnsCompanion(
+          disposition: const Value(OrderReturnDisposition.claimed),
+          totalRefundAmount: Value(plan.credit),
+          isNotSynced: const Value(true),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+
+      await _inventory.refreshPurchaseDeliveryStatus(plan.orderUuid);
+      await _refreshOrderPaymentStatus(plan.orderUuid);
+    });
+  }
+
+  Future<
+      ({
+        String orderUuid,
+        double credit,
+        Map<String, double> itemClaim,
+        Map<String, OrderItem> itemsById,
+      })> _planClaimPurchaseReturn(String returnUuid) async {
+    final ret = await (_db.select(_db.orderReturns)
+          ..where((r) => r.uuid.equals(returnUuid) & r.isDeleted.equals(false)))
+        .getSingleOrNull();
+    if (ret == null) {
+      throw StateError('Return not found: $returnUuid');
+    }
+    if (ret.orderType != 'PURCHASE') {
+      throw StateError('Only purchase returns can be claimed here');
+    }
+    if (!OrderReturnDisposition.isReplacement(ret.disposition)) {
+      throw StateError('Return is already claimed');
+    }
+
+    final returnLines = await (_db.select(_db.orderReturnItems)
+          ..where((l) =>
+              l.returnUuid.equals(returnUuid) & l.isDeleted.equals(false)))
+        .get();
+    if (returnLines.isEmpty) {
+      throw StateError('Return has no lines');
+    }
+
+    final orderItems = await getItemsForOrder(ret.orderUuid);
+    final itemsById = {for (final i in orderItems) i.uuid: i};
+    final itemClaim = <String, double>{};
+    var credit = 0.0;
+
+    final openLeft = {
+      for (final i in orderItems) i.uuid: openToReceiveQty(i),
+    };
+
+    for (final line in returnLines) {
+      if (line.quantity <= 1e-9) continue;
+      final candidates = orderItems
+          .where((i) => i.productUuid == line.productUuid)
+          .toList()
+        ..sort((a, b) =>
+            (openLeft[b.uuid] ?? 0).compareTo(openLeft[a.uuid] ?? 0));
+
+      var remaining = line.quantity;
+      for (final item in candidates) {
+        if (remaining <= 1e-9) break;
+        final left = openLeft[item.uuid] ?? 0;
+        if (left <= 1e-9) continue;
+        final take = remaining < left ? remaining : left;
+        itemClaim[item.uuid] = (itemClaim[item.uuid] ?? 0) + take;
+        openLeft[item.uuid] = left - take;
+        credit += line.refundUnitPrice * take;
+        remaining -= take;
+      }
+      if (remaining > 1e-9) {
+        throw ClaimReturnBlockedException();
+      }
+    }
+
+    return (
+      orderUuid: ret.orderUuid,
+      credit: credit,
+      itemClaim: itemClaim,
+      itemsById: itemsById,
+    );
+  }
+
+  /// Return received purchase qty to the supplier (stock out via FEFO).
+  ///
+  /// - Always decreases [OrderItem.receivedQuantity].
+  /// - [OrderReturnDisposition.claimed] also increases [OrderItem.claimedQuantity]
+  ///   (settles obligation — those qty are not expected to be received again) and
+  ///   applies order credit. Replacement leaves claimed unchanged (open to receive
+  ///   grows so the supplier can send again).
+  /// - Claimed commercial gate at create: `claimed + qty ≤ ordered`.
+  ///   (received↓ + claimed↑ leaves openToReceive unchanged, so a raw
+  ///   `openToReceive ≥ qty` check would block normal fully-received claims.)
+  ///   Physical stock is validated separately via FEFO.
+  /// - Optional [batchLabel] scopes FEFO to that pool (e.g. DAMAGED); null = any
+  ///   open non-exclusive stock.
+  Future<void> returnPurchaseReceipt({
+    required String orderUuid,
+    required List<({String orderItemUuid, double quantity, String? batchLabel})>
+        lines,
+    required String disposition,
+    String? notes,
+    double? creditOverride,
+  }) async {
+    if (lines.isEmpty) {
+      throw ArgumentError('return lines required');
+    }
+    final resolvedDisposition =
+        OrderReturnDisposition.isReplacement(disposition)
+            ? OrderReturnDisposition.replacement
+            : OrderReturnDisposition.claimed;
+    final isClaimed = OrderReturnDisposition.isClaimed(resolvedDisposition);
+
+    await _db.transaction(() async {
+      final order = await getOrder(orderUuid);
+      if (order == null) throw StateError('Order not found: $orderUuid');
+      if (order.orderType != 'PURCHASE') {
+        throw StateError('Purchase return only for purchase orders');
+      }
+
+      final items = await getItemsForOrder(orderUuid);
+      final byId = {for (final i in items) i.uuid: i};
+      final returnUuid = const Uuid().v4();
+      final returnSeq = await _nextReturnSeq(orderUuid);
+      final returnNumber = 'PR-$returnSeq';
+      final when = DateTime.now();
+
+      final returnItems = <OrderReturnItemsCompanion>[];
+      final itemUpdates = <String, ({double received, double claimed})>{};
+      var creditValue = 0.0;
+
+      for (final line in lines) {
+        if (line.quantity <= 1e-9) continue;
+        final item = byId[line.orderItemUuid];
+        if (item == null) {
+          throw StateError('Order item not found: ${line.orderItemUuid}');
+        }
+        final productUuid = item.productUuid?.trim() ?? '';
+        if (productUuid.isEmpty) continue;
+
+        final prev = itemUpdates[item.uuid];
+        final receivedNow = prev?.received ?? item.receivedQuantity;
+        final claimedNow = prev?.claimed ?? item.claimedQuantity;
+        if (line.quantity > receivedNow + 1e-9) {
+          throw StateError(
+            'Return ${line.quantity} exceeds received $receivedNow '
+            'for ${item.productNameSnapshot}',
+          );
+        }
+
+        if (isClaimed) {
+          // Cannot settle more than remaining obligation.
+          if (claimedNow + line.quantity > item.quantity + 1e-9) {
+            throw ClaimReturnBlockedException();
+          }
+        }
+
+        final scope = line.batchLabel?.trim();
+        final scopedLabel =
+            (scope == null || scope.isEmpty) ? null : scope;
+        final available = await _inventory.availableQuantity(
+          productUuid: productUuid,
+          batchLabel: scopedLabel,
+        );
+        if (line.quantity > available + 1e-9) {
+          final pool =
+              scopedLabel == null ? 'open stock' : 'batch "$scopedLabel"';
+          throw StateError(
+            'Return ${line.quantity} exceeds $available available in $pool '
+            'for ${item.productNameSnapshot}',
+          );
+        }
+
+        final unitPrice = item.discountedUnitPrice ?? item.unitPrice;
+        if (isClaimed) {
+          creditValue += line.quantity * unitPrice;
+        }
+
+        returnItems.add(
+          OrderReturnItemsCompanion.insert(
+            uuid: const Uuid().v4(),
+            returnUuid: returnUuid,
+            productUuid: productUuid,
+            quantity: line.quantity,
+            refundUnitPrice: unitPrice,
+            batchUuid: const Value(null),
+            packageQty: const Value(null),
+            batchLabel: Value(scopedLabel),
+          ),
+        );
+
+        itemUpdates[item.uuid] = (
+          received: receivedNow - line.quantity,
+          claimed: isClaimed ? claimedNow + line.quantity : claimedNow,
+        );
+      }
+
+      if (returnItems.isEmpty) {
+        throw ArgumentError('return lines required');
+      }
+      if (isClaimed && creditOverride != null) {
+        creditValue = creditOverride;
+      }
+
+      for (final entry in itemUpdates.entries) {
+        await (_db.update(_db.orderItems)
+              ..where((oi) => oi.uuid.equals(entry.key)))
+            .write(
+          OrderItemsCompanion(
+            receivedQuantity: Value(
+              entry.value.received.clamp(0, double.infinity).toDouble(),
+            ),
+            claimedQuantity: Value(
+              entry.value.claimed.clamp(0, double.infinity).toDouble(),
+            ),
+            isNotSynced: const Value(true),
+            updatedAt: Value(DateTime.now()),
+          ),
+        );
+      }
+
+      await createReturn(
+        returnOrder: OrderReturnsCompanion.insert(
+          uuid: returnUuid,
+          returnNumber: returnNumber,
+          orderType: 'PURCHASE',
+          date: when,
+          contactUuid: Value(order.contactUuid),
+          orderUuid: orderUuid,
+          notes: Value(notes),
+          totalRefundAmount: Value(creditValue),
+          disposition: Value(resolvedDisposition),
+          returnSeq: Value(returnSeq),
+        ),
+        returnItems: returnItems,
+        refundAmount: creditValue,
+        accountUuid: null,
+      );
+
+      await _inventory.refreshPurchaseDeliveryStatus(orderUuid);
+      await _refreshOrderPaymentStatus(orderUuid);
+    });
+  }
+
   Future<void> createReturn({
     required OrderReturnsCompanion returnOrder,
     required List<OrderReturnItemsCompanion> returnItems,
@@ -2069,9 +2438,10 @@ class OrdersRepository {
       final returnNumber = returnOrder.returnNumber.value;
       final linkedOrder = await getOrder(returnOrder.orderUuid.value);
       final orderNumber = linkedOrder?.orderNumber.trim() ?? '';
+      final kind = isSaleReturn ? 'Sale return' : 'Purchase return';
       final returnLabel = orderNumber.isEmpty
-          ? 'Sale return $returnNumber'
-          : 'Sale return $orderNumber $returnNumber';
+          ? '$kind $returnNumber'
+          : '$kind $orderNumber $returnNumber';
 
       await _db.into(_db.orderReturns).insert(
             returnOrder.copyWith(
@@ -2110,10 +2480,15 @@ class OrdersRepository {
               );
             }
           } else {
-            // Purchase return: consume via overall FEFO (no lot pin).
+            // Purchase return: FEFO in optional batch-label scope (no lot pin).
+            final scope = item.batchLabel.present
+                ? item.batchLabel.value?.trim()
+                : null;
             await _inventory.consumeFefo(
               productUuid: productUuid,
               quantity: qty,
+              batchLabel:
+                  (scope == null || scope.isEmpty) ? null : scope,
             );
           }
         }

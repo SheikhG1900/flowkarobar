@@ -213,7 +213,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get returnClaimBlockedPending =>
-      'Cannot be claimed. Products are already delivered or partially delivered, so there is not enough pending quantity left for this return.';
+      'Cannot be claimed. There is not enough pending quantity left for this return (already re-delivered or re-received).';
 
   @override
   String get markReturnAsClaimedUnavailable => 'Cannot be claimed';
@@ -283,6 +283,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get partiallyDelivered => 'Partially delivered';
+
+  @override
+  String get partiallyReceived => 'Partially received';
+
+  @override
+  String get recordSupplierRefund => 'Supplier refund';
+
+  @override
+  String get supplierRefundRecorded => 'Supplier refund recorded';
+
+  @override
+  String get receivableFromSupplier => 'Receivable from supplier';
+
+  @override
+  String get returnPurchaseGoods => 'Return to supplier';
+
+  @override
+  String get returnPurchaseSuccess => 'Purchase return recorded';
+
+  @override
+  String get returnPurchaseHint =>
+      'Return received qty to the supplier. Claimed applies credit on the order; replacement frees qty to receive again.';
+
+  @override
+  String get returnFromAnyOpenStock => 'Any open stock';
+
+  @override
+  String get returnBatchLabelHint =>
+      'Optional. Limits stock taken to this batch label (e.g. DAMAGED).';
+
+  @override
+  String returnStockAvailable(String qty) {
+    return '$qty available in stock';
+  }
+
+  @override
+  String get lotBatchOnReceive => 'Batch label (optional)';
+
+  @override
+  String get lotExpiryOnReceive => 'Expiry (optional)';
+
+  @override
+  String get receiveShipmentHint =>
+      'Qty goes into stock. Optional batch label and expiry are stored on the lot.';
 
   @override
   String get deliverShipment => 'Deliver items';
@@ -1461,6 +1505,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lotTypePurchase => 'Purchase';
+
+  @override
+  String get purchaseLotTitle => 'Purchase lot';
 
   @override
   String get lotRemaining => 'Remaining';

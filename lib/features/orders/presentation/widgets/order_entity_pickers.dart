@@ -95,9 +95,13 @@ Future<EntityPickResult<Product>?> showOrderProductPicker({
   Product? selected,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final products = ref.read(productsStreamProvider).value ?? const <Product>[];
-  final categories = ref.read(productCategoriesStreamProvider).value ??
-      const <ProductCategory>[];
+  // One-shot DB read — do not use StreamProvider.future (can hang when the
+  // purchase screen never watches the provider).
+  final inventory = ref.read(inventoryRepositoryProvider);
+  final products = await inventory.getAllProducts();
+  if (!context.mounted) return null;
+  final categories = await inventory.getAllCategories();
+  if (!context.mounted) return null;
   final byId = {for (final c in categories) c.uuid: c};
 
   return showEntityPickerSheet<Product>(

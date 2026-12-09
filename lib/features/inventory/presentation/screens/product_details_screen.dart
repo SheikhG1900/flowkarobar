@@ -109,24 +109,73 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
       return;
     }
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final batch = lot.batchLabel.trim();
+    final supplier = source.supplierName?.trim();
+    final subtitleParts = <String>[
+      if (batch.isNotEmpty) batch,
+      if (supplier != null && supplier.isNotEmpty) supplier,
+    ];
+    final subtitle = subtitleParts.isEmpty
+        ? source.orderNumber
+        : subtitleParts.join(' · ');
     final action = await showModalBottomSheet<String>(
       context: context,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.drive_file_move_outline),
-              title: Text(l10n.changeLotBatch),
-              onTap: () => Navigator.pop(context, 'batch'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.receipt_long_outlined),
-              title: Text(l10n.viewPurchaseOrder),
-              subtitle: Text(source.orderNumber),
-              onTap: () => Navigator.pop(context, 'order'),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: muted.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              Text(
+                l10n.purchaseLotTitle,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (subtitle.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: muted,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              _outlinedAction(
+                theme: theme,
+                muted: muted,
+                icon: Icons.drive_file_move_outline,
+                title: l10n.changeLotBatch,
+                subtitle: l10n.changeLotBatchHint,
+                onPressed: () => Navigator.pop(context, 'batch'),
+              ),
+              const SizedBox(height: 10),
+              _outlinedAction(
+                theme: theme,
+                muted: muted,
+                icon: Icons.receipt_long_outlined,
+                title: l10n.viewPurchaseOrder,
+                subtitle: source.orderNumber,
+                onPressed: () => Navigator.pop(context, 'order'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1216,6 +1265,8 @@ class _QtyFocusCard extends ConsumerWidget {
   final double inventoryValue;
   final DateTime? earliestExpiry;
   final String? orderHint;
+  /// Optional second line under PO number (e.g. supplier).
+  final String? orderSecondary;
   final String dateFormat;
   final Color accent;
   final String unit;
@@ -1254,6 +1305,7 @@ class _QtyFocusCard extends ConsumerWidget {
     required this.unit,
     this.earliestExpiry,
     this.orderHint,
+    this.orderSecondary,
     this.dense = false,
     this.onOpenOrder,
     this.bottom,
@@ -1294,6 +1346,7 @@ class _QtyFocusCard extends ConsumerWidget {
           inventoryValue: lot.remainingQuantity * lot.effectiveCost,
           earliestExpiry: lot.expiryDate,
           orderHint: source?.orderNumber,
+          orderSecondary: source?.supplierName,
           dateFormat: dateFormat,
           accent: accent,
           unit: unit,
@@ -1431,6 +1484,7 @@ class _QtyFocusCard extends ConsumerWidget {
                               ),
                         expiryWarn: expiryWarn,
                         orderHint: orderHint,
+                        orderSecondary: orderSecondary,
                         description: hasDescription ? description : null,
                         dense: dense,
                       ),
@@ -1658,6 +1712,7 @@ class _ItemFooter extends StatelessWidget {
   final String? expiryText;
   final bool expiryWarn;
   final String? orderHint;
+  final String? orderSecondary;
   final String? description;
   final bool dense;
 
@@ -1668,6 +1723,7 @@ class _ItemFooter extends StatelessWidget {
     this.expiryText,
     this.expiryWarn = false,
     this.orderHint,
+    this.orderSecondary,
     this.description,
     this.dense = false,
   });
@@ -1682,6 +1738,8 @@ class _ItemFooter extends StatelessWidget {
     final hasDescription = description != null && description!.trim().isNotEmpty;
     final damaged =
         batchDamaged || ReturnBatchLabels.isDamagedLabel(batch);
+    final supplier = orderSecondary?.trim();
+    final hasSupplier = supplier != null && supplier.isNotEmpty;
 
     if (!hasBatch && !hasExpiry && !hasOrder && !hasDescription) {
       return const SizedBox.shrink();
@@ -1759,22 +1817,18 @@ class _ItemFooter extends StatelessWidget {
       return expand ? Expanded(child: box) : box;
     }
 
-    final batchCell = hasBatch || hasOrder
+    final batchCell = hasBatch
         ? cell(
             icon: damaged
                 ? Icons.report_gmailerrorred_outlined
                 : Icons.qr_code_2_outlined,
-            value: hasBatch ? batch! : '—',
+            value: batch!,
             color: damaged ? AppColors.warning : muted,
-            secondary: hasOrder ? orderHint : null,
-            secondaryColor: theme.colorScheme.primary,
-            trailing: !hasBatch
-                ? null
-                : (damaged
-                    ? const DamagedBatchLabelBadge(compact: true)
-                    : (batchExclusive
-                        ? const ExclusiveBatchLabelBadge(compact: true)
-                        : null)),
+            trailing: damaged
+                ? const DamagedBatchLabelBadge(compact: true)
+                : (batchExclusive
+                    ? const ExclusiveBatchLabelBadge(compact: true)
+                    : null),
           )
         : null;
     final expiryCell = hasExpiry
@@ -1782,6 +1836,15 @@ class _ItemFooter extends StatelessWidget {
             icon: Icons.event_outlined,
             value: expiryText!,
             color: expiryWarn ? AppColors.warning : muted,
+          )
+        : null;
+    final orderCell = hasOrder
+        ? cell(
+            icon: Icons.receipt_long_outlined,
+            value: orderHint!,
+            color: theme.colorScheme.primary,
+            secondary: hasSupplier ? supplier : null,
+            secondaryColor: muted,
           )
         : null;
     final descriptionField = hasDescription
@@ -1796,34 +1859,57 @@ class _ItemFooter extends StatelessWidget {
           )
         : null;
 
-    Widget? metaRow;
+    final metaChildren = <Widget>[];
     if (batchCell != null && expiryCell != null) {
-      metaRow = Row(
-        children: [
-          field(batchCell, emphasizeDamaged: damaged),
-          const SizedBox(width: 6),
-          field(expiryCell),
-        ],
+      metaChildren.add(
+        Row(
+          children: [
+            field(batchCell, emphasizeDamaged: damaged),
+            const SizedBox(width: 6),
+            field(expiryCell),
+          ],
+        ),
+      );
+    } else if (batchCell != null && orderCell != null && expiryCell == null) {
+      metaChildren.add(
+        Row(
+          children: [
+            field(batchCell, emphasizeDamaged: damaged),
+            const SizedBox(width: 6),
+            field(orderCell),
+          ],
+        ),
       );
     } else if (batchCell != null) {
-      metaRow = Row(
-        children: [field(batchCell, emphasizeDamaged: damaged)],
+      metaChildren.add(
+        Row(children: [field(batchCell, emphasizeDamaged: damaged)]),
       );
     } else if (expiryCell != null) {
-      metaRow = Row(children: [field(expiryCell)]);
+      metaChildren.add(Row(children: [field(expiryCell)]));
     }
 
-    if (metaRow != null && descriptionField != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          metaRow,
-          const SizedBox(height: 6),
-          descriptionField,
-        ],
-      );
+    // PO in its own field when not already paired with batch above.
+    final orderPairedWithBatch =
+        batchCell != null && orderCell != null && expiryCell == null;
+    if (orderCell != null && !orderPairedWithBatch) {
+      if (metaChildren.isNotEmpty) {
+        metaChildren.add(const SizedBox(height: 6));
+      }
+      metaChildren.add(field(orderCell, expand: false));
     }
-    return metaRow ?? descriptionField ?? const SizedBox.shrink();
+
+    if (descriptionField != null) {
+      if (metaChildren.isNotEmpty) {
+        metaChildren.add(const SizedBox(height: 6));
+      }
+      metaChildren.add(descriptionField);
+    }
+
+    if (metaChildren.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: metaChildren,
+    );
   }
 }
 
@@ -2047,17 +2133,20 @@ class _ChangeLotBatchSheet extends ConsumerStatefulWidget {
 
 class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
   late final TextEditingController _batch;
+  late final TextEditingController _description;
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
     _batch = TextEditingController(text: widget.lot.batchLabel);
+    _description = TextEditingController(text: widget.lot.description ?? '');
   }
 
   @override
   void dispose() {
     _batch.dispose();
+    _description.dispose();
     super.dispose();
   }
 
@@ -2097,6 +2186,9 @@ class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
       await ref.read(inventoryRepositoryProvider).updateLotBatchLabel(
             lotUuid: widget.lot.uuid,
             batchLabel: _batch.text.trim().isEmpty ? null : _batch.text.trim(),
+            description: _description.text.trim().isEmpty
+                ? null
+                : _description.text.trim(),
           );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -2190,6 +2282,19 @@ class _ChangeLotBatchSheetState extends ConsumerState<_ChangeLotBatchSheet> {
                         onPressed: _pickbatchLabel,
                         icon: const Icon(Icons.list_alt_outlined),
                       ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _description,
+              enabled: !locked,
+              minLines: 2,
+              maxLines: 4,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: l10n.lotDescription,
+                hintText: l10n.lotDescriptionHint,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 18),

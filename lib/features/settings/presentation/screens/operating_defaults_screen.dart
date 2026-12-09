@@ -198,9 +198,7 @@ class _OperatingDefaultsScreenState
                     ),
                   )
                 else
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  Column(
                     children: [
                       for (final label in (_exclusiveSelected.toList()
                         ..sort(
@@ -212,30 +210,37 @@ class _OperatingDefaultsScreenState
                             if (aDamaged != bDamaged) {
                               return aDamaged ? -1 : 1;
                             }
-                            return a.toLowerCase().compareTo(b.toLowerCase());
+                            return a
+                                .toLowerCase()
+                                .compareTo(b.toLowerCase());
                           },
-                        )))
-                        InputChip(
-                          avatar: ReturnBatchLabels.isDamagedLabel(label)
-                              ? const Icon(
-                                  Icons.report_gmailerrorred_outlined,
-                                  size: 16,
-                                  color: AppColors.warning,
-                                )
-                              : const Icon(Icons.lock_outline, size: 16),
-                          label: Text(label),
-                          onDeleted: ReturnBatchLabels.isDamagedLabel(label)
+                        ))) ...[
+                        BatchLabelOptionTile(
+                          title: label,
+                          exclusive: true,
+                          emphasizeDamaged:
+                              ReturnBatchLabels.isDamagedLabel(label),
+                          selected: true,
+                          onDelete: ReturnBatchLabels.isDamagedLabel(label)
                               ? null
                               : () => _removeExclusive(label),
-                          tooltip: ReturnBatchLabels.isDamagedLabel(label)
-                              ? l10n.damagedBatchLabelSystemHint
-                              : null,
                         ),
+                        const SizedBox(height: 8),
+                      ],
                     ],
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 4),
                 OutlinedButton.icon(
                   onPressed: _pickExclusiveLabel,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
                   icon: const Icon(Icons.add),
                   label: Text(l10n.addExclusiveBatchLabel),
                 ),

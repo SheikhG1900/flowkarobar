@@ -56,14 +56,18 @@ String paymentStatusLabel(AppLocalizations l10n, String status) {
   }
 }
 
-String deliveryStatusLabel(AppLocalizations l10n, String status) {
+String deliveryStatusLabel(
+  AppLocalizations l10n,
+  String status, {
+  bool isPurchase = false,
+}) {
   switch (status) {
     case 'DELIVERED':
-      return l10n.delivered;
+      return isPurchase ? l10n.received : l10n.delivered;
     case 'PARTIALLY_DELIVERED':
-      return l10n.partiallyDelivered;
+      return isPurchase ? l10n.partiallyReceived : l10n.partiallyDelivered;
     case 'SHIPPED':
-      return l10n.partiallyDelivered;
+      return isPurchase ? l10n.partiallyReceived : l10n.partiallyDelivered;
     case 'CANCELLED':
       return l10n.cancelled;
     default:
@@ -145,22 +149,29 @@ class OrderEmptyState extends StatelessWidget {
   }
 }
 
-/// Effective discounted unit from snapshot or legacy line discount.
+/// Effective discounted unit from snapshot or line discount amount.
+///
+/// Prefer [lineDiscountAmount] when set (purchase / absolute line discount):
+/// net unit = list − discount/qty. That also matches sale lines where
+/// discountAmount = (list − discountedUnit) × qty.
+/// Falls back to stored [discountedUnitPrice], then list.
 double orderItemDiscountedUnitPrice({
   required double listUnitPrice,
   required double quantity,
   required double lineDiscountAmount,
   double? discountedUnitPrice,
 }) {
+  final qty = quantity.isFinite && quantity > 0 ? quantity : 0.0;
+  final list = listUnitPrice.isFinite ? listUnitPrice : 0.0;
+  final disc = lineDiscountAmount.isFinite ? lineDiscountAmount : 0.0;
+  if (disc > 1e-9 && qty > 1e-9) {
+    final after = list - disc / qty;
+    return after < 0 ? 0 : after;
+  }
   if (discountedUnitPrice != null && discountedUnitPrice.isFinite) {
     return discountedUnitPrice < 0 ? 0 : discountedUnitPrice;
   }
-  final qty = quantity.isFinite && quantity > 0 ? quantity : 0.0;
-  if (qty <= 0) return listUnitPrice.isFinite ? listUnitPrice : 0.0;
-  final list = listUnitPrice.isFinite ? listUnitPrice : 0.0;
-  final disc = lineDiscountAmount.isFinite ? lineDiscountAmount : 0.0;
-  final after = list - disc / qty;
-  return after < 0 ? 0 : after;
+  return list;
 }
 
 /// Compact price hierarchy shared by New Sale lines and order detail.

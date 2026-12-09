@@ -214,7 +214,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get returnClaimBlockedPending =>
-      'کلیم نہیں ہو سکتا۔ مصنوعات پہلے سے ڈیلیور یا جزوی طور پر ڈیلیور ہیں، اس لیے اس واپسی کے لیے کافی باقی مقدار نہیں بچتی۔';
+      'کلیم نہیں ہو سکتا۔ اس واپسی کے لیے کافی باقی مقدار نہیں بچتی (دوبارہ ڈیلیور/وصول ہو چکی ہے)۔';
 
   @override
   String get markReturnAsClaimedUnavailable => 'کلیم نہیں ہو سکتا';
@@ -284,6 +284,50 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get partiallyDelivered => 'جزوی ڈیلیوری';
+
+  @override
+  String get partiallyReceived => 'جزوی وصولی';
+
+  @override
+  String get recordSupplierRefund => 'سپلائر ریفنڈ';
+
+  @override
+  String get supplierRefundRecorded => 'سپلائر ریفنڈ درج ہو گیا';
+
+  @override
+  String get receivableFromSupplier => 'سپلائر سے قابلِ وصول';
+
+  @override
+  String get returnPurchaseGoods => 'سپلائر کو واپس کریں';
+
+  @override
+  String get returnPurchaseSuccess => 'خرید واپسی درج ہو گئی';
+
+  @override
+  String get returnPurchaseHint =>
+      'موصول مقدار سپلائر کو واپس کریں۔ کلیم آرڈر پر کریڈٹ لگاتا ہے؛ تبدیلی دوبارہ وصول کی گنجائش کھولتی ہے۔';
+
+  @override
+  String get returnFromAnyOpenStock => 'کوئی بھی کھلا اسٹاک';
+
+  @override
+  String get returnBatchLabelHint =>
+      'اختیاری۔ اسٹاک صرف اس بیچ لیبل سے لیا جائے گا (جیسے DAMAGED)۔';
+
+  @override
+  String returnStockAvailable(String qty) {
+    return '$qty اسٹاک دستیاب';
+  }
+
+  @override
+  String get lotBatchOnReceive => 'بیچ لیبل (اختیاری)';
+
+  @override
+  String get lotExpiryOnReceive => 'میعاد (اختیاری)';
+
+  @override
+  String get receiveShipmentHint =>
+      'مقدار اسٹاک میں جائے گی۔ اختیاری بیچ لیبل اور میعاد لاٹ پر محفوظ ہوتی ہے۔';
 
   @override
   String get deliverShipment => 'آئٹمز ڈیلیور کریں';
@@ -1066,7 +1110,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get orderMarkedDelivered => 'آرڈر ڈیلیور شدہ نشان زد ہو گیا';
 
   @override
-  String get inboundFreight => 'آمدنی کرایہ';
+  String get inboundFreight => 'داخلی کرایہ';
 
   @override
   String get importDuty => 'امپورٹ ڈیوٹی';
@@ -1459,6 +1503,9 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get lotTypePurchase => 'خرید';
+
+  @override
+  String get purchaseLotTitle => 'خرید لاٹ';
 
   @override
   String get lotRemaining => 'باقی';

@@ -27,25 +27,24 @@ class FormSectionCard extends StatelessWidget {
     final accent = accentColor ?? theme.colorScheme.primary;
     final hasSubtitle = subtitle != null && subtitle!.trim().isNotEmpty;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(
+    // Use Material (not DecoratedBox/Container color) so SwitchListTile /
+    // ListTile ink & selection paint on a proper Material ancestor.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Material(
         color: theme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.dividerColor.withValues(alpha: 0.55),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.shadowColor.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+        elevation: 1.5,
+        shadowColor: theme.shadowColor.withValues(alpha: 0.04),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: theme.dividerColor.withValues(alpha: 0.55),
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 0),
             child: Row(
@@ -102,6 +101,7 @@ class FormSectionCard extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }
