@@ -58,6 +58,22 @@ class OrdersListFilters {
         dateRange: dateRange,
       );
 
+  OrdersListFilters withoutPayment(String code) => copyWith(
+        paymentStatuses: {...paymentStatuses}..remove(code),
+      );
+
+  OrdersListFilters withoutDelivery(String code) => copyWith(
+        deliveryStatuses: {...deliveryStatuses}..remove(code),
+      );
+
+  OrdersListFilters withoutRefund(String code) => copyWith(
+        refundStatuses: {...refundStatuses}..remove(code),
+      );
+
+  OrdersListFilters withoutDisposition(String code) => copyWith(
+        dispositions: {...dispositions}..remove(code),
+      );
+
   bool _inPeriod(DateTime date) {
     final range = dateRange;
     if (range == null) return true;

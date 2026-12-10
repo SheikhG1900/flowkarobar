@@ -442,6 +442,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _isSwitchingBusiness = false;
   Timer? _businessSwitchRevealTimer;
 
+  /// Keeps tab bodies alive when LayoutBuilder swaps mobile ↔ desktop chrome.
+  final GlobalKey _homeContentKey = GlobalKey();
+
   /// Hold dimmed UI while the new cashbook DB and dashboard providers repopulate.
   static const Duration _businessSwitchHold = Duration(milliseconds: 1200);
 
@@ -594,13 +597,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
     });
 
-    // Different screens for each tab
-    final List<Widget> screens = [
-      _DashboardTab(),
-      const OrdersListScreen(),
-      const ProductsListScreen(),
-      const MoreScreen(),
-    ];
+    final tabIndex = _selectedIndex < 0 ? 0 : _selectedIndex;
+    // One IndexedStack for both layouts so resize does not dispose tab state.
+    final homeContent = IndexedStack(
+      key: _homeContentKey,
+      index: tabIndex,
+      children: const [
+        _DashboardTab(),
+        OrdersListScreen(),
+        ProductsListScreen(),
+        MoreScreen(),
+      ],
+    );
 
     return Scaffold(
       extendBody: true,
@@ -615,28 +623,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   opacity: _isSwitchingBusiness ? 0.3 : 1.0,
                   child: IgnorePointer(
                     ignoring: _isSwitchingBusiness,
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 400),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder:
-                          (Widget child, Animation<double> animation) {
-                        return FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(0.01, 0),
-                              end: Offset.zero,
-                            ).animate(animation),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: KeyedSubtree(
-                        key: ValueKey<int>(_selectedIndex),
-                        child: screens[_selectedIndex],
-                      ),
-                    ),
+                    child: homeContent,
                   ),
                 ),
                 if (_isSwitchingBusiness)
@@ -710,18 +697,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         opacity: _isSwitchingBusiness ? 0.3 : 1.0,
                         child: IgnorePointer(
                           ignoring: _isSwitchingBusiness,
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 400),
-                            transitionBuilder:
-                                (Widget child, Animation<double> animation) {
-                              return FadeTransition(
-                                  opacity: animation, child: child);
-                            },
-                            child: KeyedSubtree(
-                              key: ValueKey<int>(_selectedIndex),
-                              child: screens[_selectedIndex],
-                            ),
-                          ),
+                          child: homeContent,
                         ),
                       ),
                       if (_isSwitchingBusiness)

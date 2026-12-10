@@ -9,6 +9,7 @@ import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
 import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
 import 'package:flowpaisa/features/orders/domain/orders_list_filters.dart';
+import 'package:flowpaisa/features/orders/presentation/providers/orders_list_ui_provider.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/features/orders/presentation/screens/add_order_screen.dart';
 import 'package:flowpaisa/features/orders/presentation/screens/order_detail_screen.dart';
@@ -32,8 +33,34 @@ class OrdersListScreen extends ConsumerStatefulWidget {
   ConsumerState<OrdersListScreen> createState() => _OrdersListScreenState();
 }
 
-class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
-  OrdersListFilters _filters = OrdersListFilters.initial();
+class _OrdersListScreenState extends ConsumerState<OrdersListScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialTab != 0) {
+      ref
+          .read(ordersListUiProvider.notifier)
+          .ensureInitialTab(widget.initialTab);
+    }
+    final index = ref.read(ordersListUiProvider).tabIndex.clamp(0, 2);
+    _tabController = TabController(length: 3, vsync: this, initialIndex: index);
+    _tabController.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (_tabController.indexIsChanging) return;
+    ref.read(ordersListUiProvider.notifier).setTabIndex(_tabController.index);
+  }
+
+  @override
+  void dispose() {
+    _tabController.removeListener(_onTabChanged);
+    _tabController.dispose();
+    super.dispose();
+  }
 
   void _openAddOrder(String orderType) {
     Navigator.push(
@@ -45,86 +72,73 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
   }
 
   void _updateRange(DateRangeState? range) {
-    setState(() {
-      _filters = range == null
-          ? _filters.copyWith(clearDateRange: true)
-          : _filters.copyWith(dateRange: range);
-    });
+    ref.read(ordersListUiProvider.notifier).setDateRange(range);
   }
 
   void _nextPeriod() {
-    final current = _filters.dateRange;
+    final current = ref.read(ordersListUiProvider).filters.dateRange;
     if (current == null) return;
-    setState(() {
-      switch (current.type) {
-        case DateRangeType.month:
-          _filters = _filters.copyWith(
-            dateRange: DateRangeState.month(
-              DateTime(current.startDate.year, current.startDate.month + 1, 1),
-            ),
-          );
-          break;
-        case DateRangeType.quarter:
-          final q = ((current.startDate.month - 1) ~/ 3) + 1;
-          final nextQ = q == 4 ? 1 : q + 1;
-          final nextY =
-              q == 4 ? current.startDate.year + 1 : current.startDate.year;
-          _filters = _filters.copyWith(
-            dateRange: DateRangeState.quarter(nextY, nextQ),
-          );
-          break;
-        case DateRangeType.year:
-          _filters = _filters.copyWith(
-            dateRange: DateRangeState.year(current.startDate.year + 1),
-          );
-          break;
-        case DateRangeType.custom:
-          break;
-      }
-    });
+    final notifier = ref.read(ordersListUiProvider.notifier);
+    switch (current.type) {
+      case DateRangeType.month:
+        notifier.setDateRange(
+          DateRangeState.month(
+            DateTime(current.startDate.year, current.startDate.month + 1, 1),
+          ),
+        );
+        break;
+      case DateRangeType.quarter:
+        final q = ((current.startDate.month - 1) ~/ 3) + 1;
+        final nextQ = q == 4 ? 1 : q + 1;
+        final nextY =
+            q == 4 ? current.startDate.year + 1 : current.startDate.year;
+        notifier.setDateRange(DateRangeState.quarter(nextY, nextQ));
+        break;
+      case DateRangeType.year:
+        notifier.setDateRange(DateRangeState.year(current.startDate.year + 1));
+        break;
+      case DateRangeType.custom:
+        break;
+    }
   }
 
   void _previousPeriod() {
-    final current = _filters.dateRange;
+    final current = ref.read(ordersListUiProvider).filters.dateRange;
     if (current == null) return;
-    setState(() {
-      switch (current.type) {
-        case DateRangeType.month:
-          _filters = _filters.copyWith(
-            dateRange: DateRangeState.month(
-              DateTime(current.startDate.year, current.startDate.month - 1, 1),
-            ),
-          );
-          break;
-        case DateRangeType.quarter:
-          final q = ((current.startDate.month - 1) ~/ 3) + 1;
-          final prevQ = q == 1 ? 4 : q - 1;
-          final prevY =
-              q == 1 ? current.startDate.year - 1 : current.startDate.year;
-          _filters = _filters.copyWith(
-            dateRange: DateRangeState.quarter(prevY, prevQ),
-          );
-          break;
-        case DateRangeType.year:
-          _filters = _filters.copyWith(
-            dateRange: DateRangeState.year(current.startDate.year - 1),
-          );
-          break;
-        case DateRangeType.custom:
-          break;
-      }
-    });
+    final notifier = ref.read(ordersListUiProvider.notifier);
+    switch (current.type) {
+      case DateRangeType.month:
+        notifier.setDateRange(
+          DateRangeState.month(
+            DateTime(current.startDate.year, current.startDate.month - 1, 1),
+          ),
+        );
+        break;
+      case DateRangeType.quarter:
+        final q = ((current.startDate.month - 1) ~/ 3) + 1;
+        final prevQ = q == 1 ? 4 : q - 1;
+        final prevY =
+            q == 1 ? current.startDate.year - 1 : current.startDate.year;
+        notifier.setDateRange(DateRangeState.quarter(prevY, prevQ));
+        break;
+      case DateRangeType.year:
+        notifier.setDateRange(DateRangeState.year(current.startDate.year - 1));
+        break;
+      case DateRangeType.custom:
+        break;
+    }
   }
 
   Future<void> _openStatusFilters() async {
+    final filters = ref.read(ordersListUiProvider).filters;
     final result = await showModalBottomSheet<OrdersListFilters>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => _OrdersStatusFilterSheet(initial: _filters),
+      builder: (context) => _OrdersStatusFilterSheet(initial: filters),
     );
     if (result == null || !mounted) return;
-    setState(() => _filters = result);
+    ref.read(ordersListUiProvider.notifier).setFilters(result);
   }
 
   @override
@@ -134,87 +148,98 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen> {
     final contacts = ref.watch(contactsListProvider).value ?? const <Contact>[];
     final contactNames = {for (final c in contacts) c.uuid: c.name};
     final accent = theme.colorScheme.primary;
+    final ui = ref.watch(ordersListUiProvider);
+    final filters = ui.filters;
 
-    return DefaultTabController(
-      length: 3,
-      initialIndex: widget.initialTab.clamp(0, 2),
-      child: Builder(
-        builder: (context) {
-          final controller = DefaultTabController.of(context);
-          return Scaffold(
-            appBar: AppBar(
-              title: Text(l10n.orders),
-              actions: [
-                IconButton(
-                  tooltip: l10n.filters,
-                  onPressed: _openStatusFilters,
-                  icon: Badge(
-                    isLabelVisible: _filters.hasActiveStatusFilters,
-                    label: Text('${_filters.activeStatusCount}'),
-                    child: const Icon(Icons.filter_list_rounded),
-                  ),
-                ),
-              ],
-              bottom: TabBar(
-                tabs: [
-                  Tab(text: l10n.sales),
-                  Tab(text: l10n.purchases),
-                  Tab(text: l10n.returns),
-                ],
-              ),
+    // Restore tab if this screen was remounted after a layout swap.
+    if (_tabController.index != ui.tabIndex && !_tabController.indexIsChanging) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_tabController.index != ui.tabIndex) {
+          _tabController.index = ui.tabIndex.clamp(0, 2);
+        }
+      });
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.orders),
+        actions: [
+          IconButton(
+            tooltip: l10n.filters,
+            onPressed: _openStatusFilters,
+            icon: Badge(
+              isLabelVisible: filters.hasActiveStatusFilters,
+              label: Text('${filters.activeStatusCount}'),
+              child: const Icon(Icons.filter_list_rounded),
             ),
-            body: Column(
+          ),
+        ],
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: [
+            Tab(text: l10n.sales),
+            Tab(text: l10n.purchases),
+            Tab(text: l10n.returns),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          DateRangeSelector(
+            selectedDateRange: filters.dateRange,
+            onDateRangeChanged: _updateRange,
+            onNextPeriod: _nextPeriod,
+            onPreviousPeriod: _previousPeriod,
+            accentColor: accent,
+          ),
+          if (filters.hasActiveStatusFilters)
+            _OrdersActiveFilterChips(
+              filters: filters,
+              onChanged: (next) =>
+                  ref.read(ordersListUiProvider.notifier).setFilters(next),
+              onOpenFilters: _openStatusFilters,
+            ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
               children: [
-                DateRangeSelector(
-                  selectedDateRange: _filters.dateRange,
-                  onDateRangeChanged: _updateRange,
-                  onNextPeriod: _nextPeriod,
-                  onPreviousPeriod: _previousPeriod,
-                  accentColor: accent,
+                _OrdersTab(
+                  orderType: orderTypeSale,
+                  contactNames: contactNames,
+                  emptyMessage: l10n.noSalesYet,
+                  emptyIcon: Icons.point_of_sale_rounded,
+                  filters: filters,
                 ),
-                Expanded(
-                  child: TabBarView(
-                    children: [
-                      _OrdersTab(
-                        orderType: orderTypeSale,
-                        contactNames: contactNames,
-                        emptyMessage: l10n.noSalesYet,
-                        emptyIcon: Icons.point_of_sale_rounded,
-                        filters: _filters,
-                      ),
-                      _OrdersTab(
-                        orderType: orderTypePurchase,
-                        contactNames: contactNames,
-                        emptyMessage: l10n.noPurchasesYet,
-                        emptyIcon: Icons.shopping_cart_outlined,
-                        filters: _filters,
-                      ),
-                      _ReturnsTab(
-                        contactNames: contactNames,
-                        filters: _filters,
-                      ),
-                    ],
-                  ),
+                _OrdersTab(
+                  orderType: orderTypePurchase,
+                  contactNames: contactNames,
+                  emptyMessage: l10n.noPurchasesYet,
+                  emptyIcon: Icons.shopping_cart_outlined,
+                  filters: filters,
+                ),
+                _ReturnsTab(
+                  contactNames: contactNames,
+                  filters: filters,
                 ),
               ],
             ),
-            floatingActionButton: AnimatedBuilder(
-              animation: controller,
-              builder: (context, _) {
-                final index = controller.index;
-                if (index > 1) return const SizedBox.shrink();
-                final orderType =
-                    index == 0 ? orderTypeSale : orderTypePurchase;
-                return AppFloatingActionButton(
-                  heroTag: 'orders_fab',
-                  backgroundColor: orderTypeColor(orderType),
-                  foregroundColor: Colors.white,
-                  tooltip: index == 0 ? l10n.newSale : l10n.newPurchase,
-                  onPressed: () => _openAddOrder(orderType),
-                  child: const Icon(Icons.add),
-                );
-              },
-            ),
+          ),
+        ],
+      ),
+      floatingActionButton: AnimatedBuilder(
+        animation: _tabController,
+        builder: (context, _) {
+          final index = _tabController.index;
+          if (index > 1) return const SizedBox.shrink();
+          final orderType = index == 0 ? orderTypeSale : orderTypePurchase;
+          return AppFloatingActionButton(
+            heroTag: 'orders_fab',
+            backgroundColor: orderTypeColor(orderType),
+            foregroundColor: Colors.white,
+            tooltip: index == 0 ? l10n.newSale : l10n.newPurchase,
+            onPressed: () => _openAddOrder(orderType),
+            child: const Icon(Icons.add),
           );
         },
       ),
@@ -704,6 +729,139 @@ class _ReturnCard extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _OrdersActiveFilterChips extends StatelessWidget {
+  final OrdersListFilters filters;
+  final ValueChanged<OrdersListFilters> onChanged;
+  final VoidCallback onOpenFilters;
+
+  const _OrdersActiveFilterChips({
+    required this.filters,
+    required this.onChanged,
+    required this.onOpenFilters,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final chips = <Widget>[];
+
+    void addChip({
+      required String label,
+      required IconData icon,
+      required Color color,
+      required VoidCallback onClear,
+    }) {
+      chips.add(
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 8),
+          child: Material(
+            color: color.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              onTap: onOpenFilters,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: color.withValues(alpha: 0.18),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 12, color: color),
+                    const SizedBox(width: 4),
+                    Text(
+                      label,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: color,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onClear,
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 14,
+                        color: color.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    for (final code in filters.paymentStatuses) {
+      addChip(
+        label: paymentStatusLabel(l10n, code),
+        icon: Icons.payments_outlined,
+        color: paymentStatusColor(orderTypeSale, code),
+        onClear: () => onChanged(filters.withoutPayment(code)),
+      );
+    }
+    for (final code in filters.deliveryStatuses) {
+      addChip(
+        label: deliveryStatusLabel(l10n, code),
+        icon: Icons.local_shipping_outlined,
+        color: deliveryStatusColor(code),
+        onClear: () => onChanged(filters.withoutDelivery(code)),
+      );
+    }
+    for (final code in filters.refundStatuses) {
+      addChip(
+        label: refundStatusLabel(l10n, code) ?? code,
+        icon: refundStatusIcon(code) ?? Icons.currency_exchange_outlined,
+        color: refundStatusColor(code),
+        onClear: () => onChanged(filters.withoutRefund(code)),
+      );
+    }
+    for (final code in filters.dispositions) {
+      final claimed = code == OrderReturnDisposition.claimed;
+      addChip(
+        label: claimed
+            ? l10n.returnDispositionClaimed
+            : l10n.returnDispositionReplacement,
+        icon: claimed ? Icons.paid_outlined : Icons.replay_outlined,
+        color: claimed ? AppColors.payableColor : AppColors.info,
+        onClear: () => onChanged(filters.withoutDisposition(code)),
+      );
+    }
+
+    if (chips.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              // Use the filter bar's real width (not full window) so a single
+              // chip is centered in view without scrolling.
+              constraints: BoxConstraints(minWidth: constraints.maxWidth),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: chips,
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
