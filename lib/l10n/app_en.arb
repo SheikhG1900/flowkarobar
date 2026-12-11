@@ -456,6 +456,9 @@
   "landedCostHint": "Optional. Added into inventory unit cost for this receipt.",
   "receiveShipment": "Receive shipment",
   "shareInvoice": "Share Invoice",
+  "cancelOrder": "Cancel Order",
+  "confirmCancelOrder": "Are you sure you want to cancel this order? This cannot be undone.",
+  "orderCancelledSuccessfully": "Order cancelled successfully",
   "paymentRecorded": "Payment recorded successfully",
   "collectPayment": "Collect Payment",
   "payToSupplier": "Pay Supplier",
@@ -3256,5 +3259,12 @@
   "healthyStock": "Healthy Stock",
   "outOfStock": "Out of Stock",
   "totalProducts": "Total Products",
-  "periodFilter": "Period Filter"
+  "periodFilter": "Period Filter",
+  "totalSales": "Total Sales",
+  "totalPurchases": "Total Purchases",
+  "salesTrend": "Sales Trend",
+  "purchasesTrend": "Purchases Trend",
+  "dayTotal": "Day Total",
+  "runningTotal": "Running Total",
+  "noOrdersFound": "No orders found"
 }

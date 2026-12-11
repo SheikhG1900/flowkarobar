@@ -8,6 +8,7 @@ import 'package:flowpaisa/features/dashboard/domain/models.dart';
 import 'package:flowpaisa/features/backup/presentation/providers/backup_provider.dart';
 import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowpaisa/features/categories/domain/category_budget_models.dart';
 import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
@@ -355,6 +356,38 @@ final dashboardPeriodDailyOrderTotalsProvider =
       .watch(ordersRepositoryProvider)
       .watchDailyOrderTotalsForRange(orderType, range.startDate, range.endDate)
       .map<List<DailyOrderTotal>?>((list) => list);
+});
+
+/// Cumulative daily sales/purchases totals for [orderType], shaped like
+/// [DailyNetAmount] so the dashboard's Sales/Purchases Trend widgets can
+/// reuse the same trend-chart widget as the Income/Expense Summary cards.
+/// Cancelled orders are already excluded at the repository level (they
+/// were never fulfilled or paid, so they are not real sales/purchases).
+/// Uses the selected [dashboardPeriodProvider] range when set, otherwise
+/// falls back to the trailing 7 days — same window as
+/// [dailySalesTotalsProvider] / [dailyPurchaseTotalsProvider].
+final dashboardOrderTrendProvider =
+    StreamProvider.family<List<DailyNetAmount>, String>((ref, orderType) {
+  final range = ref.watch(dashboardPeriodProvider);
+  final ordersRepo = ref.watch(ordersRepositoryProvider);
+  final dailyStream = range != null
+      ? ordersRepo.watchDailyOrderTotalsForRange(
+          orderType, range.startDate, range.endDate)
+      : ordersRepo.watchDailyOrderTotals(orderType);
+
+  return dailyStream.map((days) {
+    double running = 0;
+    return days.map((d) {
+      running += d.total;
+      return DailyNetAmount(
+        date: d.date,
+        netAmount: running,
+        dailyNet: d.total,
+        transactionCount: d.count,
+        hasData: d.count > 0,
+      );
+    }).toList();
+  });
 });
 
 /// Total stock value at cost: Σ stockQuantity × purchasePrice across non-deleted,

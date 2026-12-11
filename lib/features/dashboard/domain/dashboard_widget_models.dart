@@ -37,6 +37,11 @@ enum DashboardWidgetKind {
   salesSummary,
   purchasesSummary,
   stockSummary,
+  // Gradient-hero trend cards (same visual language as incomeSummary /
+  // expenseSummary above), always chart mode, no uncategorized concept —
+  // distinct from the stats-grid salesSummary / purchasesSummary above.
+  salesTrend,
+  purchasesTrend,
   // Shared period filter — applies to the Sales/Purchases Summary widgets
   // (and any future widget that reads `dashboardPeriodProvider`).
   periodFilter,

@@ -439,6 +439,32 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
           ),
           () => _removeAt(ref, layoutIndex),
         );
+      case DashboardWidgetKind.salesTrend:
+        return wrapRemove(
+          _buildOrderTrendSummary(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            isSale: true,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.purchasesTrend:
+        return wrapRemove(
+          _buildOrderTrendSummary(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            isSale: false,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
       case DashboardWidgetKind.stockSummary:
         return wrapRemove(
           _buildStockSummaryWidget(
@@ -2371,6 +2397,176 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
           child: Center(
               child: Text(e.toString(),
                   style: const TextStyle(color: Colors.white)))),
+    );
+  }
+
+  /// Sales/Purchases Trend — same visual language as
+  /// [_buildIncomeExpenseSummary] (gradient hero, big total, period label,
+  /// trend chart), driven by order totals instead of transaction
+  /// categories. Always chart mode (no list/chart toggle) and no
+  /// "uncategorized" concept, since orders don't have categories. Cancelled
+  /// orders are excluded at the data source
+  /// ([dashboardOrderTrendProvider]/`OrdersRepository`).
+  Widget _buildOrderTrendSummary(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency, {
+    required bool isSale,
+    required VoidCallback onRemove,
+    Key? reorderKey,
+  }) {
+    final orderType = isSale ? 'SALE' : 'PURCHASE';
+    final color = orderTypeColor(orderType);
+    final periodRange = ref.watch(dashboardPeriodProvider);
+    final trendAsync = ref.watch(dashboardOrderTrendProvider(orderType));
+    final userProfile = ref.watch(userProfileProvider);
+    final symbol = currency?.symbol ?? '';
+    final decimals = currency?.decimalPlaces ?? 2;
+
+    return trendAsync.when(
+      skipLoadingOnRefresh: true,
+      data: (data) {
+        final total = data.isNotEmpty ? data.last.netAmount : 0.0;
+        final periodLabel = periodRange != null
+            ? DateRangeSelector.displayLabel(periodRange, context, l10n)
+            : l10n.last7DaysTrend;
+        final totalStr = currency != null
+            ? AmountFormatter.formatWithCurrency(total, currency)
+            : total.toStringAsFixed(2);
+
+        final gradientCardDecoration = BoxDecoration(
+          gradient: LinearGradient(
+            colors: [color, color.withValues(alpha: 0.82)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: 0.28),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        );
+
+        return _wrapCard(
+          reorderKey: reorderKey,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: gradientCardDecoration,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              OrdersListScreen(initialTab: isSale ? 0 : 1),
+                        ),
+                      ),
+                      onLongPress: () => _showSummaryActionsSheet(
+                          context, ref, onRemove, l10n),
+                      hoverColor: Colors.transparent,
+                      highlightColor: Colors.transparent,
+                      splashColor: Colors.white.withValues(alpha: 0.06),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isSale
+                                      ? Icons.sell_outlined
+                                      : Icons.shopping_cart_outlined,
+                                  color: Colors.white.withValues(alpha: 0.88),
+                                  size: 14,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  isSale
+                                      ? l10n.totalSales
+                                      : l10n.totalPurchases,
+                                  style:
+                                      theme.textTheme.labelMedium?.copyWith(
+                                    color:
+                                        Colors.white.withValues(alpha: 0.88),
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              periodLabel,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.65),
+                                fontWeight: FontWeight.w400,
+                                fontSize: 9,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              totalStr,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 20,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (data.isEmpty)
+                    SizedBox(
+                      height: 120,
+                      child: Center(
+                        child: Text(
+                          l10n.noOrdersFound,
+                          style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.7)),
+                        ),
+                      ),
+                    )
+                  else
+                    _IncomeExpenseTrendChart(
+                      data: data,
+                      theme: theme,
+                      l10n: l10n,
+                      budget: 0,
+                      color: color,
+                      symbol: symbol,
+                      decimals: decimals,
+                      dateFormat: userProfile.dateFormat,
+                      countLabel: l10n.orders,
+                      dailyAmountLabel: l10n.dayTotal,
+                      cumulativeAmountLabel: l10n.runningTotal,
+                    ),
+                  const SizedBox(height: 6),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+      loading: () => _buildCardPlaceholder(theme),
+      error: (_, __) => const SizedBox.shrink(),
     );
   }
 
@@ -4385,6 +4581,13 @@ class _IncomeExpenseTrendChart extends StatefulWidget {
   final String symbol;
   final int decimals;
   final String? dateFormat;
+  // Tooltip row labels — default to the Income/Expense wording
+  // ("Transactions" / "Net Balance" / "Total Balance"); other callers
+  // (e.g. the Sales/Purchases Trend widgets) override these since "order
+  // count" / "day total" / "running total" read more naturally there.
+  final String? countLabel;
+  final String? dailyAmountLabel;
+  final String? cumulativeAmountLabel;
 
   const _IncomeExpenseTrendChart({
     required this.data,
@@ -4395,6 +4598,9 @@ class _IncomeExpenseTrendChart extends StatefulWidget {
     required this.symbol,
     required this.decimals,
     this.dateFormat,
+    this.countLabel,
+    this.dailyAmountLabel,
+    this.cumulativeAmountLabel,
   });
 
   @override
@@ -4444,12 +4650,30 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
 
   @override
   Widget build(BuildContext context) {
-    final spots = widget.data.asMap().entries.map((e) {
-      return FlSpot(e.key.toDouble(), e.value.netAmount);
-    }).toList();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
 
-    double minY = spots.map((s) => s.y).reduce(min);
-    double maxY = spots.map((s) => s.y).reduce(max);
+    // Grid/axis labels always span the full requested range (month/year/
+    // custom), but the line itself only extends through today — a future
+    // day only joins the line if it already has real data (e.g. a
+    // forward-dated order/transaction), so an otherwise-empty future
+    // doesn't draw a flat, misleading line all the way to the period end.
+    final plotIndices = <int>[];
+    for (int i = 0; i < widget.data.length; i++) {
+      final d = widget.data[i];
+      final dayOnly = DateTime(d.date.year, d.date.month, d.date.day);
+      if (!dayOnly.isAfter(today) || d.hasData) {
+        plotIndices.add(i);
+      }
+    }
+
+    final spots = plotIndices
+        .map((i) => FlSpot(i.toDouble(), widget.data[i].netAmount))
+        .toList();
+    final totalCount = widget.data.length;
+
+    double minY = spots.isNotEmpty ? spots.map((s) => s.y).reduce(min) : 0;
+    double maxY = spots.isNotEmpty ? spots.map((s) => s.y).reduce(max) : 10;
 
     if (widget.budget > 0) {
       minY = min(minY, widget.budget);
@@ -4470,8 +4694,12 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
       dotData: FlDotData(
         show: true,
         getDotPainter: (spot, percent, barData, index) {
-          final isSelected = index == _touchedIndex;
-          final hasData = widget.data[index].hasData;
+          // `index` is the dot's position within this bar's (possibly
+          // filtered) spots list, not its day index — read the day index
+          // back from the spot's x value instead.
+          final dayIndex = spot.x.toInt();
+          final isSelected = dayIndex == _touchedIndex;
+          final hasData = widget.data[dayIndex].hasData;
           return FlDotCirclePainter(
             radius: isSelected ? 4.5 : (hasData ? 1.5 : 0),
             color:
@@ -4518,7 +4746,7 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                     drawVerticalLine: true,
                     horizontalInterval: yRange > 0 ? yRange / 4 : 1,
                     verticalInterval:
-                        spots.length > 1 ? (spots.length - 1) / 4 : 1,
+                        totalCount > 1 ? (totalCount - 1) / 4 : 1,
                     getDrawingHorizontalLine: (value) {
                       return FlLine(
                         color: Colors.white.withValues(alpha: 0.1),
@@ -4544,7 +4772,7 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                       sideTitles: SideTitles(
                         showTitles: true,
                         reservedSize: 24,
-                        interval: spots.length > 1 ? (spots.length - 1) / 3 : 1,
+                        interval: totalCount > 1 ? (totalCount - 1) / 3 : 1,
                         getTitlesWidget: (value, meta) {
                           final index = value.toInt();
                           if (index < 0 || index >= widget.data.length) {
@@ -4593,16 +4821,18 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                     ),
                   ),
                   minX: 0,
-                  maxX: (spots.length - 1).toDouble(),
+                  maxX: (totalCount - 1).toDouble(),
                   minY: minY,
                   maxY: maxY,
-                  showingTooltipIndicators: _touchedIndex != null
+                  showingTooltipIndicators: _touchedIndex != null &&
+                          spots.any((s) => s.x.toInt() == _touchedIndex)
                       ? [
                           ShowingTooltipIndicators([
                             LineBarSpot(
                               barData,
                               0,
-                              spots[_touchedIndex!],
+                              spots.firstWhere(
+                                  (s) => s.x.toInt() == _touchedIndex),
                             ),
                           ])
                         ]
@@ -4666,7 +4896,10 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                     getTouchedSpotIndicator:
                         (LineChartBarData barData, List<int> spotIndexes) {
                       return spotIndexes.map((index) {
-                        if (!widget.data[index].hasData) {
+                        // `index` is a position within this (possibly
+                        // filtered) bar's spots list, not the day index.
+                        final dayIndex = barData.spots[index].x.toInt();
+                        if (!widget.data[dayIndex].hasData) {
                           return TouchedSpotIndicatorData(
                             const FlLine(
                                 color: Colors.transparent, strokeWidth: 0),
@@ -4730,7 +4963,8 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                                 ),
                               ),
                               TextSpan(
-                                text: '${widget.l10n.transactions}: ',
+                                text:
+                                    '${widget.countLabel ?? widget.l10n.transactions}: ',
                                 style: const TextStyle(
                                   color: Colors.black54,
                                   fontWeight: FontWeight.w600,
@@ -4746,7 +4980,8 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                                 ),
                               ),
                               TextSpan(
-                                text: '${widget.l10n.netBalance}: ',
+                                text:
+                                    '${widget.dailyAmountLabel ?? widget.l10n.netBalance}: ',
                                 style: const TextStyle(
                                   color: Colors.black54,
                                   fontWeight: FontWeight.w500,
@@ -4762,7 +4997,8 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                                 ),
                               ),
                               TextSpan(
-                                text: '${widget.l10n.totalBalance}: ',
+                                text:
+                                    '${widget.cumulativeAmountLabel ?? widget.l10n.totalBalance}: ',
                                 style: const TextStyle(
                                   color: Colors.black54,
                                   fontWeight: FontWeight.w500,

@@ -192,6 +192,11 @@ class OrdersRepository {
       final now = DateTime.now();
 
       for (final o in orders) {
+        // A cancelled order was never fulfilled or paid for — it has no
+        // outstanding balance, refund-due, or open-to-deliver/receive
+        // standing, so exclude it entirely from these aggregates.
+        if (o.deliveryStatus == 'CANCELLED') continue;
+
         final credit = creditByOrder[o.uuid] ?? 0;
         final effective =
             (o.totalAmount - credit).clamp(0, double.infinity).toDouble();
@@ -1188,6 +1193,7 @@ class OrdersRepository {
           ..where((o) =>
               o.isDeleted.equals(false) &
               o.orderType.equals(orderType) &
+              o.deliveryStatus.equals('CANCELLED').not() &
               o.orderDate.isBiggerOrEqualValue(startDate)))
         .watch()
         .map((orders) {
@@ -1235,6 +1241,7 @@ class OrdersRepository {
           ..where((o) =>
               o.isDeleted.equals(false) &
               o.orderType.equals(orderType) &
+              o.deliveryStatus.equals('CANCELLED').not() &
               o.orderDate.isBiggerOrEqualValue(start) &
               o.orderDate.isSmallerOrEqualValue(end)))
         .watch()
@@ -1278,6 +1285,7 @@ class OrdersRepository {
           ..where((o) =>
               o.isDeleted.equals(false) &
               o.orderType.equals(orderType) &
+              o.deliveryStatus.equals('CANCELLED').not() &
               o.orderDate.isBiggerOrEqualValue(start) &
               o.orderDate.isSmallerOrEqualValue(end)))
         .watch()
@@ -1287,6 +1295,8 @@ class OrdersRepository {
             ));
   }
 
+  /// Used by the dashboard's Today Sales/Purchases totals, so cancelled
+  /// orders (never fulfilled or paid) are excluded.
   Stream<List<Order>> watchTodayOrders() {
     final now = DateTime.now();
     final startOfDay = DateTime(now.year, now.month, now.day);
@@ -1294,6 +1304,7 @@ class OrdersRepository {
     return (_db.select(_db.orders)
           ..where((o) =>
               o.isDeleted.equals(false) &
+              o.deliveryStatus.equals('CANCELLED').not() &
               o.orderDate.isBiggerOrEqualValue(startOfDay) &
               o.orderDate.isSmallerThanValue(endOfDay)))
         .watch();
@@ -1311,6 +1322,51 @@ class OrdersRepository {
     return (_db.select(_db.orders)
           ..where((o) => o.uuid.equals(uuid) & o.isDeleted.equals(false)))
         .getSingleOrNull();
+  }
+
+  /// True when nothing has happened on this order yet, checked against the
+  /// real numbers rather than the cached status strings (so a stale/out of
+  /// sync status can't wrongly allow — or block — cancellation):
+  /// zero paid (balance due still equals the full order value) AND zero
+  /// delivered/received quantity on every line or bundle group.
+  Future<bool> canCancelOrder(String orderUuid) async {
+    final order = await getOrder(orderUuid);
+    if (order == null) return false;
+    if (order.deliveryStatus == 'CANCELLED') return false;
+
+    final paid = await getPaidAmountForOrder(orderUuid);
+    if (paid > 1e-9) return false;
+
+    final items = await getItemsForOrder(orderUuid);
+    final hasItemProgress = items
+        .any((i) => i.deliveredQuantity > 1e-9 || i.receivedQuantity > 1e-9);
+    if (hasItemProgress) return false;
+
+    if (order.orderType == 'SALE') {
+      final groups = await getGroupsForOrder(orderUuid);
+      if (groups.any((g) => g.deliveredPackageQty > 1e-9)) return false;
+    }
+
+    return true;
+  }
+
+  /// Cancel an order with zero payment and zero delivery/receipt progress
+  /// (see [canCancelOrder]). Only flips `deliveryStatus` to `CANCELLED` —
+  /// never hard-deletes the row (sync-safe; matches other soft-delete flows).
+  Future<void> cancelOrder(String orderUuid) async {
+    final allowed = await canCancelOrder(orderUuid);
+    if (!allowed) {
+      throw StateError(
+          'Order cannot be cancelled: payment or delivery progress exists');
+    }
+    await (_db.update(_db.orders)..where((o) => o.uuid.equals(orderUuid)))
+        .write(
+      OrdersCompanion(
+        deliveryStatus: const Value('CANCELLED'),
+        isNotSynced: const Value(true),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   Stream<List<OrderItem>> watchItemsForOrder(String orderUuid) {

@@ -438,6 +438,9 @@
   "landedCostHint": "اختیاری۔ اس رسید کی انوینٹری یونٹ لاگت میں شامل ہوگا۔",
   "receiveShipment": "شپمنٹ وصول کریں",
   "shareInvoice": "انوائس شیئر کریں",
+  "cancelOrder": "آرڈر منسوخ کریں",
+  "confirmCancelOrder": "کیا آپ واقعی اس آرڈر کو منسوخ کرنا چاہتے ہیں؟ اسے واپس نہیں کیا جا سکتا۔",
+  "orderCancelledSuccessfully": "آرڈر کامیابی سے منسوخ کر دیا گیا",
   "paymentRecorded": "ادائیگی کامیابی سے درج ہو گئی",
   "collectPayment": "ادائیگی وصول کریں",
   "payToSupplier": "فراہم کنندہ کو ادائیگی کریں",
@@ -2649,5 +2652,12 @@
   "healthyStock": "نارمل اسٹاک",
   "outOfStock": "اسٹاک ختم",
   "totalProducts": "کل مصنوعات",
-  "periodFilter": "مدت فلٹر"
+  "periodFilter": "مدت فلٹر",
+  "totalSales": "کل فروخت",
+  "totalPurchases": "کل خریداری",
+  "salesTrend": "فروخت کا رجحان",
+  "purchasesTrend": "خریداری کا رجحان",
+  "dayTotal": "دن کا کل",
+  "runningTotal": "مجموعی کل",
+  "noOrdersFound": "کوئی آرڈر نہیں ملا"
 }

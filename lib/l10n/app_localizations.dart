@@ -2206,6 +2206,24 @@ abstract class AppLocalizations {
   /// **'Share Invoice'**
   String get shareInvoice;
 
+  /// No description provided for @cancelOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Order'**
+  String get cancelOrder;
+
+  /// No description provided for @confirmCancelOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to cancel this order? This cannot be undone.'**
+  String get confirmCancelOrder;
+
+  /// No description provided for @orderCancelledSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Order cancelled successfully'**
+  String get orderCancelledSuccessfully;
+
   /// No description provided for @paymentRecorded.
   ///
   /// In en, this message translates to:
@@ -12293,6 +12311,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Period Filter'**
   String get periodFilter;
+
+  /// No description provided for @totalSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Sales'**
+  String get totalSales;
+
+  /// No description provided for @totalPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Purchases'**
+  String get totalPurchases;
+
+  /// No description provided for @salesTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Trend'**
+  String get salesTrend;
+
+  /// No description provided for @purchasesTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases Trend'**
+  String get purchasesTrend;
+
+  /// No description provided for @dayTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Day Total'**
+  String get dayTotal;
+
+  /// No description provided for @runningTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Running Total'**
+  String get runningTotal;
+
+  /// No description provided for @noOrdersFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders found'**
+  String get noOrdersFound;
 }
 
 class _AppLocalizationsDelegate

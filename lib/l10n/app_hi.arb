@@ -438,6 +438,9 @@
   "landedCostHint": "वैकल्पिक। इस रसीद की इन्वेंटरी इकाई लागत में जोड़ा जाएगा।",
   "receiveShipment": "शिपमेंट प्राप्त करें",
   "shareInvoice": "इनवॉइस साझा करें",
+  "cancelOrder": "ऑर्डर रद्द करें",
+  "confirmCancelOrder": "क्या आप वाकई इस ऑर्डर को रद्द करना चाहते हैं? यह वापस नहीं किया जा सकता।",
+  "orderCancelledSuccessfully": "ऑर्डर सफलतापूर्वक रद्द किया गया",
   "paymentRecorded": "भुगतान सफलतापूर्वक दर्ज हुआ",
   "collectPayment": "भुगतान प्राप्त करें",
   "payToSupplier": "विक्रेता को भुगतान करें",
@@ -2649,5 +2652,12 @@
   "healthyStock": "सामान्य स्टॉक",
   "outOfStock": "स्टॉक समाप्त",
   "totalProducts": "कुल उत्पाद",
-  "periodFilter": "अवधि फ़िल्टर"
+  "periodFilter": "अवधि फ़िल्टर",
+  "totalSales": "कुल बिक्री",
+  "totalPurchases": "कुल खरीद",
+  "salesTrend": "बिक्री रुझान",
+  "purchasesTrend": "खरीद रुझान",
+  "dayTotal": "दिन का कुल",
+  "runningTotal": "संचयी कुल",
+  "noOrdersFound": "कोई ऑर्डर नहीं मिला"
 }

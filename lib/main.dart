@@ -1600,6 +1600,16 @@ class _DashboardTab extends ConsumerWidget {
         Icons.shopping_cart_outlined
       ),
       (
+        DashboardWidgetKind.salesTrend,
+        l10n.salesTrend,
+        Icons.show_chart
+      ),
+      (
+        DashboardWidgetKind.purchasesTrend,
+        l10n.purchasesTrend,
+        Icons.stacked_line_chart
+      ),
+      (
         DashboardWidgetKind.stockSummary,
         l10n.stockSummary,
         Icons.pie_chart_outline

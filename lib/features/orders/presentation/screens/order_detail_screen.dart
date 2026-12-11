@@ -78,8 +78,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final isSale = order.orderType == orderTypeSale;
     final typeColor = orderTypeColor(order.orderType);
 
-    final paid =
-        ref.read(orderPaidAmountProvider(order.uuid)).value ?? 0.0;
+    final paid = ref.read(orderPaidAmountProvider(order.uuid)).value ?? 0.0;
     final returnCredit =
         ref.read(orderReturnCreditProvider(order.uuid)).value ?? 0.0;
     final balance = ref.read(orderBalanceDueProvider(order.uuid)).value ??
@@ -102,9 +101,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final canRefundSupplier = !isSale && receivableFromSupplier > 1e-9;
     final canDeliver = order.deliveryStatus != 'DELIVERED' &&
         order.deliveryStatus != 'CANCELLED';
-    final orderItems =
-        ref.read(orderItemsStreamProvider(order.uuid)).value ??
-            const <OrderItem>[];
+    final orderItems = ref.read(orderItemsStreamProvider(order.uuid)).value ??
+        const <OrderItem>[];
     final canReturnPackages = isSale &&
         (groups.any((g) => g.deliveredPackageQty > 1e-9) ||
             orderItems.any((i) =>
@@ -115,6 +113,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             i.productUuid != null &&
             i.productUuid!.trim().isNotEmpty &&
             i.receivedQuantity > 1e-9);
+    // Checked against real numbers, not just the cached status strings:
+    // zero paid AND zero delivered/received on every line or bundle group.
+    final canCancel = order.deliveryStatus != 'CANCELLED' &&
+        paid <= 1e-9 &&
+        !orderItems.any(
+            (i) => i.deliveredQuantity > 1e-9 || i.receivedQuantity > 1e-9) &&
+        !groups.any((g) => g.deliveredPackageQty > 1e-9);
 
     final contacts = ref.read(contactsListProvider).value ?? const <Contact>[];
     final contact =
@@ -260,6 +265,18 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                         _shareInvoice(order, contact);
                       },
                     ),
+                    if (canCancel) ...[
+                      const SizedBox(height: 8),
+                      _OrderActionTile(
+                        icon: Icons.cancel_outlined,
+                        color: AppColors.error,
+                        label: l10n.cancelOrder,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _cancelOrder(order);
+                        },
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -268,6 +285,43 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         );
       },
     );
+  }
+
+  Future<void> _cancelOrder(Order order) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.cancelOrder),
+        content: Text(l10n.confirmCancelOrder),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            child: Text(l10n.cancelOrder),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await ref.read(ordersRepositoryProvider).cancelOrder(order.uuid);
+      _refresh();
+      if (!mounted) return;
+      ToastUtils.showSuccessToast(
+          context, ref, l10n.orderCancelledSuccessfully);
+    } catch (e) {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, l10n.errorOccurred(e.toString()));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _recordPayment(Order order, double balance) async {
@@ -319,9 +373,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final theme = Theme.of(context);
     final dateFormat = ref.read(userProfileProvider).dateFormat;
     final isSale = order.orderType == orderTypeSale;
-    final isRefund = isSale
-        ? payment.type == 'CASH_OUT'
-        : payment.type == 'CASH_IN';
+    final isRefund =
+        isSale ? payment.type == 'CASH_OUT' : payment.type == 'CASH_IN';
     final accent = isRefund
         ? AppColors.payableColor
         : (isSale ? AppColors.incomeColor : AppColors.expenseColor);
@@ -479,8 +532,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final isSale = order.orderType == orderTypeSale;
     final isCustomerRefund = isSale && payment.type == 'CASH_OUT';
     final maxAmount = isCustomerRefund
-        ? (await repo.getPayableToCustomerForOrder(order.uuid)) +
-            payment.amount
+        ? (await repo.getPayableToCustomerForOrder(order.uuid)) + payment.amount
         : await repo.maxPayableAmountForOrder(
             order.uuid,
             excludingPaymentUuid: payment.uuid,
@@ -490,9 +542,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final result = await showDialog<_PaymentResult>(
       context: context,
       builder: (context) => _PaymentDialog(
-        title: isCustomerRefund
-            ? l10n.recordCustomerRefund
-            : l10n.correctPayment,
+        title:
+            isCustomerRefund ? l10n.recordCustomerRefund : l10n.correctPayment,
         initialAmount: payment.amount,
         maxAmount: maxAmount,
         initialAccountUuid: payment.accountUuid,
@@ -582,8 +633,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
   Future<void> _markDelivered(Order order) async {
     final l10n = AppLocalizations.of(context)!;
-    final items =
-        await ref.read(orderItemsStreamProvider(order.uuid).future);
+    final items = await ref.read(orderItemsStreamProvider(order.uuid).future);
     final groups = order.orderType == orderTypeSale
         ? await ref.read(orderLineGroupsStreamProvider(order.uuid).future)
         : const <OrderLineGroup>[];
@@ -654,8 +704,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
     final groups =
         await ref.read(orderLineGroupsStreamProvider(order.uuid).future);
-    final items =
-        await ref.read(orderItemsStreamProvider(order.uuid).future);
+    final items = await ref.read(orderItemsStreamProvider(order.uuid).future);
     if (!mounted) return;
 
     final result = await showModalBottomSheet<_ReturnPackagesResult>(
@@ -778,8 +827,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     if (order.orderType != orderTypePurchase) return;
 
-    final items =
-        await ref.read(orderItemsStreamProvider(order.uuid).future);
+    final items = await ref.read(orderItemsStreamProvider(order.uuid).future);
     if (!mounted) return;
 
     final result = await showModalBottomSheet<_PurchaseReturnResult>(
@@ -887,8 +935,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
     setState(() => _busy = true);
     try {
-      final items =
-          await ref.read(orderItemsStreamProvider(order.uuid).future);
+      final items = await ref.read(orderItemsStreamProvider(order.uuid).future);
       final groups = order.orderType == orderTypeSale
           ? await ref.read(orderLineGroupsStreamProvider(order.uuid).future)
           : const <OrderLineGroup>[];
@@ -964,15 +1011,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final contact =
         contacts.where((c) => c.uuid == order.contactUuid).firstOrNull;
     final itemsAsync = ref.watch(orderItemsStreamProvider(order.uuid));
-    final groupsAsync = isSale
-        ? ref.watch(orderLineGroupsStreamProvider(order.uuid))
-        : null;
+    final groupsAsync =
+        isSale ? ref.watch(orderLineGroupsStreamProvider(order.uuid)) : null;
     final chargesAsync = ref.watch(orderChargesStreamProvider(order.uuid));
     final paymentsAsync = ref.watch(orderPaymentsStreamProvider(order.uuid));
     final costsAsync = ref.watch(orderCostsStreamProvider(order.uuid));
-    final fulfillableAsync = isSale
-        ? ref.watch(orderItemFulfillableQtyProvider(order.uuid))
-        : null;
+    final fulfillableAsync =
+        isSale ? ref.watch(orderItemFulfillableQtyProvider(order.uuid)) : null;
     final fulfillableByItem =
         fulfillableAsync?.asData?.value ?? const <String, double?>{};
     final shipmentsAsync = isSale
@@ -986,11 +1031,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         ref.watch(orderReturnCreditProvider(order.uuid)).value ?? 0.0;
     final cashRefunded =
         ref.watch(orderCashRefundedProvider(order.uuid)).value ?? 0.0;
-    final balance =
-        ref.watch(orderBalanceDueProvider(order.uuid)).value ??
-            (order.totalAmount - returnCredit - paid)
-                .clamp(0, double.infinity)
-                .toDouble();
+    final balance = ref.watch(orderBalanceDueProvider(order.uuid)).value ??
+        (order.totalAmount - returnCredit - paid)
+            .clamp(0, double.infinity)
+            .toDouble();
     final payableToCustomer =
         ref.watch(orderPayableToCustomerProvider(order.uuid)).value ?? 0.0;
     final receivableFromSupplier = isSale
@@ -1097,9 +1141,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 final children = <Widget>[];
 
                 for (final group in groups) {
-                  final members = items
-                      .where((i) => i.groupUuid == group.uuid)
-                      .toList();
+                  final members =
+                      items.where((i) => i.groupUuid == group.uuid).toList();
                   for (final m in members) {
                     groupedIds.add(m.uuid);
                   }
@@ -1117,9 +1160,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                   );
                 }
 
-                final standalone = items
-                    .where((i) => !groupedIds.contains(i.uuid))
-                    .toList();
+                final standalone =
+                    items.where((i) => !groupedIds.contains(i.uuid)).toList();
                 for (var i = 0; i < standalone.length; i++) {
                   if (children.isNotEmpty || i > 0) {
                     children.add(const SizedBox(height: 8));
@@ -1130,8 +1172,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       ref: ref,
                       accent: typeColor,
                       isSale: isSale,
-                      availableQuantity:
-                          fulfillableByItem[standalone[i].uuid],
+                      availableQuantity: fulfillableByItem[standalone[i].uuid],
                     ),
                   );
                 }
@@ -1215,9 +1256,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                     ? '${AmountFormatter.formatQuantity(order.taxRate)}%'
                     : null,
               ),
-            ...?(chargesAsync.asData?.value
-                .where((c) => c.amount > 0)
-                .map(
+            ...?(chargesAsync.asData?.value.where((c) => c.amount > 0).map(
                   (c) => _AmountRow(
                     label: c.description,
                     value: c.amount,
@@ -1266,9 +1305,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 label: l10n.balanceDue,
                 value: balance,
                 ref: ref,
-                color: isSale
-                    ? AppColors.receivableColor
-                    : AppColors.payableColor,
+                color:
+                    isSale ? AppColors.receivableColor : AppColors.payableColor,
                 bold: true,
               ),
             if (canRefundCustomer)
@@ -1680,8 +1718,8 @@ class _DetailRow extends StatelessWidget {
     return HoverBorderCard(
       accent: theme.colorScheme.primary,
       borderRadius: 12,
-      fillColor: theme.colorScheme.surfaceContainerHighest
-          .withValues(alpha: 0.35),
+      fillColor:
+          theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
       idleBorderOpacity: theme.brightness == Brightness.dark ? 0.14 : 0.08,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       onTap: onTap,
@@ -1751,7 +1789,8 @@ class _BundleGroupTile extends StatelessWidget {
                     if (catalogLabel != null && catalogLabel.isNotEmpty)
                       Text(
                         catalogLabel,
-                        style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                        style:
+                            theme.textTheme.bodySmall?.copyWith(color: muted),
                       ),
                     const SizedBox(height: 4),
                     Text(
@@ -1779,7 +1818,8 @@ class _BundleGroupTile extends StatelessWidget {
                           ),
                         ),
                         TextSpan(
-                          text: ' /${group.unit.trim().isEmpty ? l10n.bundlePackage : group.unit.trim()}',
+                          text:
+                              ' /${group.unit.trim().isEmpty ? l10n.bundlePackage : group.unit.trim()}',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: muted,
                             fontWeight: FontWeight.w600,
@@ -1837,6 +1877,7 @@ class _ItemTile extends StatelessWidget {
   final WidgetRef ref;
   final Color accent;
   final bool isSale;
+
   /// Captured once when detail loads; compared to open qty (not recalculated).
   final double? availableQuantity;
 
@@ -1857,8 +1898,7 @@ class _ItemTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    final openQty =
-        isSale ? OrdersRepository.openItemQty(item) : 0.0;
+    final openQty = isSale ? OrdersRepository.openItemQty(item) : 0.0;
     final stockShort = isSale &&
         availableQuantity != null &&
         openQty > availableQuantity! + 1e-9;
@@ -1882,9 +1922,8 @@ class _ItemTile extends StatelessWidget {
         ref.watch(productsStreamProvider).value ?? const <Product>[];
     final categories = ref.watch(productCategoriesStreamProvider).value ??
         const <ProductCategory>[];
-    final sellingProducts =
-        ref.watch(sellingProductsStreamProvider).value ??
-            const <SellingProduct>[];
+    final sellingProducts = ref.watch(sellingProductsStreamProvider).value ??
+        const <SellingProduct>[];
     final byCategory = {for (final c in categories) c.uuid: c};
     final productUuid = item.productUuid?.trim();
     final product = (productUuid == null || productUuid.isEmpty)
@@ -1895,8 +1934,7 @@ class _ItemTile extends StatelessWidget {
         ? null
         : sellingProducts.where((s) => s.uuid == spUuid).firstOrNull;
     final categoryUuid = product?.categoryUuid ?? sellingProduct?.categoryUuid;
-    final category =
-        categoryUuid == null ? null : byCategory[categoryUuid];
+    final category = categoryUuid == null ? null : byCategory[categoryUuid];
 
     final Widget leading;
     if (warn) {
@@ -1921,8 +1959,7 @@ class _ItemTile extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) =>
-                ProductDetailsScreen(productUuid: product.uuid),
+            builder: (_) => ProductDetailsScreen(productUuid: product.uuid),
           ),
         );
       };
@@ -2083,15 +2120,13 @@ class _ShipmentTile extends StatelessWidget {
       shipment.at,
       pattern: dateFormat,
     );
-    final seqLabel = isSale &&
-            shipment.deliverySeq != null &&
-            shipment.deliverySeq! > 0
-        ? l10n.deliverySequence(shipment.deliverySeq!)
-        : null;
+    final seqLabel =
+        isSale && shipment.deliverySeq != null && shipment.deliverySeq! > 0
+            ? l10n.deliverySequence(shipment.deliverySeq!)
+            : null;
     final notes = shipment.notes?.trim();
-    final mix = isSale &&
-        shipment.hasPackageLines &&
-        shipment.hasStandaloneLines;
+    final mix =
+        isSale && shipment.hasPackageLines && shipment.hasStandaloneLines;
 
     showModalBottomSheet<void>(
       context: context,
@@ -2101,8 +2136,7 @@ class _ShipmentTile extends StatelessWidget {
         return Container(
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: SafeArea(
             top: false,
@@ -2124,9 +2158,8 @@ class _ShipmentTile extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                     child: _EventDetailHeaderCard(
                       accent: accent,
-                      title: seqLabel != null
-                          ? '$dateText · $seqLabel'
-                          : dateText,
+                      title:
+                          seqLabel != null ? '$dateText · $seqLabel' : dateText,
                       metaChips: [
                         if (mix) ...[
                           _SheetMetaChip(
@@ -2182,9 +2215,7 @@ class _ShipmentTile extends StatelessWidget {
                                 ?.copyWith(color: muted),
                           )
                         else
-                          for (var i = 0;
-                              i < shipment.lines.length;
-                              i++) ...[
+                          for (var i = 0; i < shipment.lines.length; i++) ...[
                             if (i > 0) const SizedBox(height: 8),
                             _ShipmentLineRow(
                               line: shipment.lines[i],
@@ -2217,9 +2248,8 @@ class _ShipmentTile extends StatelessWidget {
       pattern: dateFormat,
     );
     final qtyText = AmountFormatter.formatQuantity(shipment.totalQuantity);
-    final mix = isSale &&
-            shipment.hasPackageLines &&
-            shipment.hasStandaloneLines;
+    final mix =
+        isSale && shipment.hasPackageLines && shipment.hasStandaloneLines;
     final leadingIcon = !isSale
         ? Icons.move_to_inbox_outlined
         : mix
@@ -2231,8 +2261,8 @@ class _ShipmentTile extends StatelessWidget {
     return HoverBorderCard(
       accent: accent,
       borderRadius: 12,
-      fillColor: theme.colorScheme.surfaceContainerHighest
-          .withValues(alpha: 0.35),
+      fillColor:
+          theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
       idleBorderOpacity: theme.brightness == Brightness.dark ? 0.14 : 0.08,
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
       onTap: () => _openDetails(context),
@@ -2497,20 +2527,16 @@ class _ReturnTile extends StatelessWidget {
       pattern: dateFormat,
     );
     final qtyText = AmountFormatter.formatQuantity(returnView.totalQuantity);
-    final mix =
-        returnView.hasPackageLines && returnView.hasStandaloneLines;
-    final dispositionColor = returnView.isClaimed
-        ? AppColors.payableColor
-        : AppColors.info;
+    final mix = returnView.hasPackageLines && returnView.hasStandaloneLines;
+    final dispositionColor =
+        returnView.isClaimed ? AppColors.payableColor : AppColors.info;
     final dispositionLabel = returnView.isClaimed
         ? l10n.returnDispositionClaimed
         : l10n.returnDispositionReplacement;
-    final leadingIcon = returnView.isClaimed
-        ? Icons.paid_outlined
-        : Icons.replay_outlined;
+    final leadingIcon =
+        returnView.isClaimed ? Icons.paid_outlined : Icons.replay_outlined;
 
-    final hasDamaged =
-        returnView.lines.any((l) => l.hasDamaged);
+    final hasDamaged = returnView.lines.any((l) => l.hasDamaged);
     final damagedTotal = returnView.lines.fold<double>(
       0,
       (s, l) => s + l.damagedQuantity,
@@ -2519,8 +2545,8 @@ class _ReturnTile extends StatelessWidget {
     return HoverBorderCard(
       accent: dispositionColor,
       borderRadius: 12,
-      fillColor: theme.colorScheme.surfaceContainerHighest
-          .withValues(alpha: 0.35),
+      fillColor:
+          theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
       idleBorderOpacity: theme.brightness == Brightness.dark ? 0.14 : 0.08,
       padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
       onTap: () => _openDetails(context),
@@ -2577,7 +2603,7 @@ class _ReturnTile extends StatelessWidget {
                           ),
                     if (hasDamaged)
                       '${l10n.damagedQuantityLabel} '
-                      '${AmountFormatter.formatQuantity(damagedTotal)}',
+                          '${AmountFormatter.formatQuantity(damagedTotal)}',
                   ].join(' · '),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: hasDamaged ? AppColors.warning : muted,
@@ -2656,8 +2682,7 @@ class _ReturnDamagedSheetState extends ConsumerState<_ReturnDamagedSheet> {
   double _maxForLine(OrderReturnLineView line) =>
       _markMode ? line.sellableQuantity : line.damagedQuantity;
 
-  double _parse(TextEditingController c) =>
-      double.tryParse(c.text.trim()) ?? 0;
+  double _parse(TextEditingController c) => double.tryParse(c.text.trim()) ?? 0;
 
   bool _isQtyDirty(String lineUuid) {
     final qty = _parse(_qtyByLine[lineUuid]!);
@@ -2758,12 +2783,8 @@ class _ReturnDamagedSheetState extends ConsumerState<_ReturnDamagedSheet> {
     final available = max > 1e-9;
     final dirty = _isQtyDirty(line.uuid);
     final previewDamaged = _markMode
-        ? (line.damagedQuantity + qty)
-            .clamp(0, line.quantity)
-            .toDouble()
-        : (line.damagedQuantity - qty)
-            .clamp(0, line.quantity)
-            .toDouble();
+        ? (line.damagedQuantity + qty).clamp(0, line.quantity).toDouble()
+        : (line.damagedQuantity - qty).clamp(0, line.quantity).toDouble();
     final progress = l10n.damagedQtyProgress(
       AmountFormatter.formatQuantity(previewDamaged),
       AmountFormatter.formatQuantity(line.quantity),
@@ -2846,8 +2867,8 @@ class _ReturnDamagedSheetState extends ConsumerState<_ReturnDamagedSheet> {
                     const SizedBox(width: 8),
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.surface
-                            .withValues(alpha: 0.85),
+                        color:
+                            theme.colorScheme.surface.withValues(alpha: 0.85),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: theme.dividerColor.withValues(alpha: 0.4),
@@ -2887,8 +2908,7 @@ class _ReturnDamagedSheetState extends ConsumerState<_ReturnDamagedSheet> {
                                 final parsed = double.tryParse(
                                   controller.text.trim(),
                                 );
-                                if (parsed != null &&
-                                    parsed > max + 1e-9) {
+                                if (parsed != null && parsed > max + 1e-9) {
                                   _setQty(line.uuid, max, max);
                                 } else {
                                   setState(() {});
@@ -3045,9 +3065,8 @@ class _PaymentTile extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final muted = theme.colorScheme.onSurfaceVariant;
-    final isRefund = isSale
-        ? payment.type == 'CASH_OUT'
-        : payment.type == 'CASH_IN';
+    final isRefund =
+        isSale ? payment.type == 'CASH_OUT' : payment.type == 'CASH_IN';
     final amountColor = isRefund
         ? AppColors.payableColor
         : (isSale ? AppColors.incomeColor : AppColors.expenseColor);
@@ -3194,12 +3213,10 @@ class _AmountRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = (muted
-            ? theme.textTheme.bodyMedium
-            : theme.textTheme.bodyLarge)
-        ?.copyWith(
-      color: color ??
-          (muted ? theme.colorScheme.onSurfaceVariant : null),
+    final style =
+        (muted ? theme.textTheme.bodyMedium : theme.textTheme.bodyLarge)
+            ?.copyWith(
+      color: color ?? (muted ? theme.colorScheme.onSurfaceVariant : null),
       fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
     );
     final suffix = valueSuffix?.trim();
@@ -3510,8 +3527,7 @@ class _ClaimConfirmDialog extends StatelessWidget {
               color: accent,
               fontWeight: FontWeight.w800,
               height: 1.1,
-              fontSize:
-                  AmountFormatter.getFontSize(credit).clamp(28.0, 40.0),
+              fontSize: AmountFormatter.getFontSize(credit).clamp(28.0, 40.0),
             ),
           ),
           const SizedBox(height: 14),
@@ -3583,8 +3599,10 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
   String? _accountUuid;
   late DateTime _date;
   late final int _decimalPlaces;
+
   /// Exact remaining balance (unrounded) — used when snapping a full payment.
   late final double _exactMaxAmount;
+
   /// Currency-rounded remaining for display / validation.
   late final double _displayMaxAmount;
 
@@ -3664,7 +3682,8 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final accounts = ref.watch(accountsStreamProvider).value ?? const <Account>[];
+    final accounts =
+        ref.watch(accountsStreamProvider).value ?? const <Account>[];
     final dateFormat = ref.watch(userProfileProvider).dateFormat;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final affix = AmountFormatter.currencyAffix(
@@ -3710,9 +3729,8 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
               ),
               const SizedBox(height: 12),
               AccountPickerField(
-                selectedAccount: accounts
-                    .where((a) => a.uuid == _accountUuid)
-                    .firstOrNull,
+                selectedAccount:
+                    accounts.where((a) => a.uuid == _accountUuid).firstOrNull,
                 label: l10n.selectAccount,
                 onChanged: (account) =>
                     setState(() => _accountUuid = account?.uuid),
@@ -3780,6 +3798,7 @@ class _ShipmentQtySheet extends ConsumerStatefulWidget {
   final Order order;
   final List<OrderItem> items;
   final List<OrderLineGroup> groups;
+
   /// Resolved once when the sheet opens; compared to deliver qty edits.
   final Map<String, double?> availableByItem;
 
@@ -3868,9 +3887,8 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
 
   void _setQty(String itemUuid, double qty, double open) {
     final clamped = qty.clamp(0, open).toDouble();
-    _qtyByItem[itemUuid]?.text = clamped <= 0
-        ? ''
-        : AmountFormatter.formatQuantity(clamped);
+    _qtyByItem[itemUuid]?.text =
+        clamped <= 0 ? '' : AmountFormatter.formatQuantity(clamped);
     setState(() {});
   }
 
@@ -3900,11 +3918,9 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
         ? await repo.allDistinctBatchLabels()
         : await repo.distinctBatchLabels(productUuid);
     if (!mounted) return;
-    final exclusive =
-        ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
-    final filtered = labels
-        .where((l) => !ReturnBatchLabels.isDamagedLabel(l))
-        .toList();
+    final exclusive = ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
+    final filtered =
+        labels.where((l) => !ReturnBatchLabels.isDamagedLabel(l)).toList();
     final picked = await showBatchLabelPickerSheet(
       context: context,
       labels: filtered,
@@ -3921,13 +3937,12 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
   }
 
   void _submit() {
-    final lines = <
-        ({
-          String orderItemUuid,
-          double quantity,
-          String? batchLabel,
-          DateTime? expiryDate,
-        })>[];
+    final lines = <({
+      String orderItemUuid,
+      double quantity,
+      String? batchLabel,
+      DateTime? expiryDate,
+    })>[];
     for (final entry in _qtyByItem.entries) {
       final qty = double.tryParse(entry.value.text.trim()) ?? 0;
       if (qty > 1e-9) {
@@ -3947,9 +3962,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
       if (raw <= 1e-9) continue;
       final whole = raw.roundToDouble();
       final g = byGroup[entry.key];
-      final open = g == null
-          ? whole
-          : OrdersRepository.openPackageQty(g);
+      final open = g == null ? whole : OrdersRepository.openPackageQty(g);
       final qty = whole.clamp(0, open).toDouble();
       if (qty > 1e-9) {
         packages.add((groupUuid: entry.key, packageQty: qty));
@@ -4024,8 +4037,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                           .firstOrNull;
                       if (group == null) return const SizedBox.shrink();
                       final open = OrdersRepository.openPackageQty(group);
-                      final qty =
-                          double.tryParse(entry.value.text.trim()) ?? 0;
+                      final qty = double.tryParse(entry.value.text.trim()) ?? 0;
                       final accent = orderTypeColor(widget.order.orderType);
                       final unitLabel = group.unit.trim().isEmpty
                           ? l10n.bundlePackage
@@ -4232,8 +4244,9 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                                 horizontal: 8,
                                               ),
                                               minimumSize: Size.zero,
-                                              tapTargetSize: MaterialTapTargetSize
-                                                  .shrinkWrap,
+                                              tapTargetSize:
+                                                  MaterialTapTargetSize
+                                                      .shrinkWrap,
                                             ),
                                             child: Text(l10n.fillOpenQuantity),
                                           ),
@@ -4255,8 +4268,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                     builder: (context) {
                       final item = byId[entry.key]!;
                       final open = _openQty(item);
-                      final qty =
-                          double.tryParse(entry.value.text.trim()) ?? 0;
+                      final qty = double.tryParse(entry.value.text.trim()) ?? 0;
                       final available = widget.availableByItem[item.uuid];
                       final stockShort = _isSale &&
                           available != null &&
@@ -4323,8 +4335,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                                   AmountFormatter
                                                       .formatQuantity(
                                                     OrdersRepository
-                                                        .netObligationQty(
-                                                            item),
+                                                        .netObligationQty(item),
                                                   ),
                                                 ),
                                           textDirection: TextDirection.ltr,
@@ -4385,8 +4396,8 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                               hintText: '0',
                                             ),
                                             onChanged: (value) {
-                                              final parsed = double.tryParse(
-                                                  value.trim());
+                                              final parsed =
+                                                  double.tryParse(value.trim());
                                               if (parsed == null) {
                                                 setState(() {});
                                                 return;
@@ -4412,8 +4423,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                             minWidth: 36,
                                             minHeight: 40,
                                           ),
-                                          icon:
-                                              const Icon(Icons.add, size: 18),
+                                          icon: const Icon(Icons.add, size: 18),
                                         ),
                                       ],
                                     ),
@@ -4433,8 +4443,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                   TextButton(
                                     onPressed: qty + 1e-9 >= open
                                         ? null
-                                        : () =>
-                                            _setQty(item.uuid, open, open),
+                                        : () => _setQty(item.uuid, open, open),
                                     style: TextButton.styleFrom(
                                       visualDensity: VisualDensity.compact,
                                       padding: const EdgeInsets.symmetric(
@@ -4518,8 +4527,8 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                                   .dateFormat,
                                             )
                                           : l10n.selectDate,
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
                                         color: _expiryByItem[item.uuid] != null
                                             ? null
                                             : muted,
@@ -4581,9 +4590,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                           ? null
                           : _submit,
                       child: Text(
-                        _isSale
-                            ? l10n.deliverShipment
-                            : l10n.receiveShipment,
+                        _isSale ? l10n.deliverShipment : l10n.receiveShipment,
                       ),
                     ),
                   ),
@@ -4695,9 +4702,8 @@ class _PurchaseReturnSheetState extends ConsumerState<_PurchaseReturnSheet> {
     final maxQty = _maxReturnQty(item);
     final current = double.tryParse(controller.text.trim()) ?? 0;
     if (current > maxQty + 1e-9) {
-      controller.text = maxQty <= 1e-9
-          ? ''
-          : AmountFormatter.formatQuantity(maxQty);
+      controller.text =
+          maxQty <= 1e-9 ? '' : AmountFormatter.formatQuantity(maxQty);
     }
   }
 
@@ -4706,8 +4712,7 @@ class _PurchaseReturnSheetState extends ConsumerState<_PurchaseReturnSheet> {
     final productUuid = item.productUuid?.trim() ?? '';
     if (productUuid.isEmpty) return;
     final labels = _labelsByItem[item.uuid] ?? const <String>[];
-    final exclusive =
-        ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
+    final exclusive = ref.read(operatingDefaultsProvider).exclusiveBatchLabels;
     final picked = await showBatchLabelPickerSheet(
       context: context,
       labels: labels,
@@ -4719,10 +4724,11 @@ class _PurchaseReturnSheetState extends ConsumerState<_PurchaseReturnSheet> {
     if (picked == null || !mounted) return;
 
     final scoped = picked.trim().isEmpty ? null : picked.trim();
-    final available = await ref.read(inventoryRepositoryProvider).availableQuantity(
-          productUuid: productUuid,
-          batchLabel: scoped,
-        );
+    final available =
+        await ref.read(inventoryRepositoryProvider).availableQuantity(
+              productUuid: productUuid,
+              batchLabel: scoped,
+            );
     if (!mounted) return;
     setState(() {
       _batchByItem[item.uuid] = scoped;
@@ -4844,8 +4850,7 @@ class _PurchaseReturnSheetState extends ConsumerState<_PurchaseReturnSheet> {
                       final item = byId[entry.key];
                       if (item == null) return const SizedBox.shrink();
                       final maxQty = _maxReturnQty(item);
-                      final qty =
-                          double.tryParse(entry.value.text.trim()) ?? 0;
+                      final qty = double.tryParse(entry.value.text.trim()) ?? 0;
                       final unitLabel =
                           item.unit.trim().isEmpty ? '' : item.unit.trim();
                       final batch = _batchByItem[item.uuid];
@@ -4881,8 +4886,8 @@ class _PurchaseReturnSheetState extends ConsumerState<_PurchaseReturnSheet> {
                                       item.productNameSnapshot,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.titleSmall
-                                          ?.copyWith(
+                                      style:
+                                          theme.textTheme.titleSmall?.copyWith(
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -4905,8 +4910,7 @@ class _PurchaseReturnSheetState extends ConsumerState<_PurchaseReturnSheet> {
                                           onPressed: qty <= 0
                                               ? null
                                               : () => setQty(qty - 1),
-                                          visualDensity:
-                                              VisualDensity.compact,
+                                          visualDensity: VisualDensity.compact,
                                           constraints: const BoxConstraints(
                                             minWidth: 36,
                                             minHeight: 40,
@@ -4947,14 +4951,12 @@ class _PurchaseReturnSheetState extends ConsumerState<_PurchaseReturnSheet> {
                                           onPressed: qty + 1e-9 >= maxQty
                                               ? null
                                               : () => setQty(qty + 1),
-                                          visualDensity:
-                                              VisualDensity.compact,
+                                          visualDensity: VisualDensity.compact,
                                           constraints: const BoxConstraints(
                                             minWidth: 36,
                                             minHeight: 40,
                                           ),
-                                          icon: const Icon(Icons.add,
-                                              size: 18),
+                                          icon: const Icon(Icons.add, size: 18),
                                         ),
                                       ],
                                     ),
@@ -5017,8 +5019,7 @@ class _PurchaseReturnSheetState extends ConsumerState<_PurchaseReturnSheet> {
                                           batch,
                                           exclusiveKeys,
                                         ),
-                                    style: theme.textTheme.bodyMedium
-                                        ?.copyWith(
+                                    style: theme.textTheme.bodyMedium?.copyWith(
                                       color: (batch == null || batch.isEmpty)
                                           ? muted
                                           : null,
@@ -5228,9 +5229,8 @@ class _CostDialogState extends ConsumerState<_CostDialog> {
               ),
               const SizedBox(height: 12),
               AccountPickerField(
-                selectedAccount: accounts
-                    .where((a) => a.uuid == _accountUuid)
-                    .firstOrNull,
+                selectedAccount:
+                    accounts.where((a) => a.uuid == _accountUuid).firstOrNull,
                 label: l10n.selectAccount,
                 onChanged: (account) =>
                     setState(() => _accountUuid = account?.uuid),
@@ -5650,8 +5650,7 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
                                 .withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color:
-                                  theme.dividerColor.withValues(alpha: 0.4),
+                              color: theme.dividerColor.withValues(alpha: 0.4),
                             ),
                           ),
                           child: Row(
@@ -5725,13 +5724,11 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
                         ),
                         const Spacer(),
                         TextButton(
-                          onPressed: qty + 1e-9 >= open
-                              ? null
-                              : () => setQty(open),
+                          onPressed:
+                              qty + 1e-9 >= open ? null : () => setQty(open),
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
@@ -5756,14 +5753,12 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
     required AppLocalizations l10n,
     required ThemeData theme,
   }) {
-    final group =
-        widget.groups.where((g) => g.uuid == entry.key).firstOrNull;
+    final group = widget.groups.where((g) => g.uuid == entry.key).firstOrNull;
     if (group == null) return const SizedBox.shrink();
     final open = group.deliveredPackageQty;
     final qty = double.tryParse(entry.value.text.trim()) ?? 0;
-    final unitLabel = group.unit.trim().isEmpty
-        ? l10n.bundlePackage
-        : group.unit.trim();
+    final unitLabel =
+        group.unit.trim().isEmpty ? l10n.bundlePackage : group.unit.trim();
 
     void setPkg(double next) {
       final clamped = next.clamp(0, open).toDouble();
@@ -5834,8 +5829,7 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
                                 .withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color:
-                                  theme.dividerColor.withValues(alpha: 0.4),
+                              color: theme.dividerColor.withValues(alpha: 0.4),
                             ),
                           ),
                           child: Row(
@@ -5905,13 +5899,11 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
                         ),
                         const Spacer(),
                         TextButton(
-                          onPressed: qty + 1e-9 >= open
-                              ? null
-                              : () => setPkg(open),
+                          onPressed:
+                              qty + 1e-9 >= open ? null : () => setPkg(open),
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),

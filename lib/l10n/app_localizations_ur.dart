@@ -1144,6 +1144,16 @@ class AppLocalizationsUr extends AppLocalizations {
   String get shareInvoice => 'انوائس شیئر کریں';
 
   @override
+  String get cancelOrder => 'آرڈر منسوخ کریں';
+
+  @override
+  String get confirmCancelOrder =>
+      'کیا آپ واقعی اس آرڈر کو منسوخ کرنا چاہتے ہیں؟ اسے واپس نہیں کیا جا سکتا۔';
+
+  @override
+  String get orderCancelledSuccessfully => 'آرڈر کامیابی سے منسوخ کر دیا گیا';
+
+  @override
   String get paymentRecorded => 'ادائیگی کامیابی سے درج ہو گئی';
 
   @override
@@ -6722,4 +6732,25 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get periodFilter => 'مدت فلٹر';
+
+  @override
+  String get totalSales => 'کل فروخت';
+
+  @override
+  String get totalPurchases => 'کل خریداری';
+
+  @override
+  String get salesTrend => 'فروخت کا رجحان';
+
+  @override
+  String get purchasesTrend => 'خریداری کا رجحان';
+
+  @override
+  String get dayTotal => 'دن کا کل';
+
+  @override
+  String get runningTotal => 'مجموعی کل';
+
+  @override
+  String get noOrdersFound => 'کوئی آرڈر نہیں ملا';
 }

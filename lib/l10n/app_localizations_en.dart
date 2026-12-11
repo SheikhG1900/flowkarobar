@@ -1142,6 +1142,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareInvoice => 'Share Invoice';
 
   @override
+  String get cancelOrder => 'Cancel Order';
+
+  @override
+  String get confirmCancelOrder =>
+      'Are you sure you want to cancel this order? This cannot be undone.';
+
+  @override
+  String get orderCancelledSuccessfully => 'Order cancelled successfully';
+
+  @override
   String get paymentRecorded => 'Payment recorded successfully';
 
   @override
@@ -6702,4 +6712,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get periodFilter => 'Period Filter';
+
+  @override
+  String get totalSales => 'Total Sales';
+
+  @override
+  String get totalPurchases => 'Total Purchases';
+
+  @override
+  String get salesTrend => 'Sales Trend';
+
+  @override
+  String get purchasesTrend => 'Purchases Trend';
+
+  @override
+  String get dayTotal => 'Day Total';
+
+  @override
+  String get runningTotal => 'Running Total';
+
+  @override
+  String get noOrdersFound => 'No orders found';
 }
