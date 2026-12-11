@@ -2774,6 +2774,11 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
   /// Full net worth overview: Account Balance (accounts assets − liabilities)
   /// + Stock Value + Receivable − Payable, i.e. the complete picture the
   /// plain [_buildNetWorthWidget] (accounts-only) doesn't cover.
+  ///
+  /// Deliberately styled as a gradient hero card — same family as the
+  /// Income/Expense and Sales/Purchases Trend widgets — so it reads as the
+  /// "bigger, composite" number at a glance, distinct from the plain
+  /// bordered [_buildNetWorthWidget] (Account Balance) card.
   Widget _buildNetWorthOverviewWidget(
     BuildContext context,
     WidgetRef ref,
@@ -2797,126 +2802,224 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
         final netWorth = accountBalance + stockValue + receivable - payable;
         final accent =
             netWorth >= 0 ? AppColors.receivableColor : AppColors.payableColor;
+        final totalStr = currency != null
+            ? AmountFormatter.formatWithCurrency(netWorth, currency)
+            : netWorth.toStringAsFixed(2);
+
+        // Frosted white chips (not flat white-on-gradient text) so each
+        // stat's own semantic color (receivable green, payable red, etc.)
+        // stays legible and recognizable no matter which accent the outer
+        // hero card is using.
+        Widget whiteStat({
+          required Key key,
+          required Color color,
+          required IconData icon,
+          required String label,
+          required double amount,
+        }) {
+          return Container(
+            key: key,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, color: color, size: 14),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: Colors.black54,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 10,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  currency != null
+                      ? AmountFormatter.formatWithCurrency(amount, currency)
+                      : amount.toStringAsFixed(2),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          );
+        }
+
+        final gradientCardDecoration = BoxDecoration(
+          gradient: LinearGradient(
+            colors: [accent, accent.withValues(alpha: 0.82)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: accent.withValues(alpha: 0.28),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        );
 
         return _wrapCard(
           reorderKey: reorderKey,
           child: Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: HoverBorderCard(
+            child: Container(
               key: const ValueKey('net-worth-overview-material'),
-              accent: accent,
-              borderRadius: 16,
-              padding: const EdgeInsets.all(12),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AccountsScreen()),
-                );
-              },
-              onLongPress: () =>
-                  _showSummaryActionsSheet(context, ref, onRemove, l10n),
-              child: Column(
-                key: const ValueKey('net-worth-overview-column'),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              clipBehavior: Clip.antiAlias,
+              decoration: gradientCardDecoration,
+              child: Stack(
+                clipBehavior: Clip.none,
                 children: [
-                  Container(
-                    key: const ValueKey('net-worth-overview-header'),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: accent.withValues(alpha: 0.2)),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                  accountCardDecorativeBackgroundIcon(
+                    Symbols.account_balance_wallet,
+                    offset: -4,
+                    size: 220,
+                    opacity: 0.14,
+                  ),
+                  Column(
+                    key: const ValueKey('net-worth-overview-column'),
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const AccountsScreen()),
+                            );
+                          },
+                          onLongPress: () => _showSummaryActionsSheet(
+                              context, ref, onRemove, l10n),
+                          hoverColor: Colors.transparent,
+                          highlightColor: Colors.transparent,
+                          splashColor: Colors.white.withValues(alpha: 0.06),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Symbols.account_balance_wallet,
+                                      color:
+                                          Colors.white.withValues(alpha: 0.88),
+                                      size: 14,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      l10n.netWorthOverview,
+                                      style:
+                                          theme.textTheme.labelMedium?.copyWith(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.88),
+                                        fontWeight: FontWeight.w500,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  key: const ValueKey(
+                                      'net-worth-overview-amount'),
+                                  totalStr,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 20,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        child: Column(
                           children: [
-                            Icon(Symbols.account_balance_wallet,
-                                color: accent, size: 14),
-                            const SizedBox(width: 6),
-                            Text(
-                              l10n.netWorthOverview,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 10,
-                              ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: whiteStat(
+                                    key: const ValueKey(
+                                        'net-worth-overview-account-balance'),
+                                    color: theme.colorScheme.primary,
+                                    icon: Symbols.account_balance,
+                                    label: l10n.netWorth,
+                                    amount: accountBalance,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: whiteStat(
+                                    key: const ValueKey(
+                                        'net-worth-overview-stock-value'),
+                                    color: AppColors.dashboardSectionColor,
+                                    icon: Icons.inventory_2_outlined,
+                                    label: l10n.stockValue,
+                                    amount: stockValue,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: whiteStat(
+                                    key: const ValueKey(
+                                        'net-worth-overview-receivable'),
+                                    color: AppColors.receivableColor,
+                                    icon: Symbols.call_received,
+                                    label: l10n.receivableTag,
+                                    amount: receivable,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: whiteStat(
+                                    key: const ValueKey(
+                                        'net-worth-overview-payable'),
+                                    // payableColor (amber) is too light to
+                                    // read well on the frosted white chip —
+                                    // darken it a bit for this value only.
+                                    color: Color.lerp(AppColors.payableColor,
+                                        Colors.black, 0.12)!,
+                                    icon: Symbols.call_made,
+                                    label: l10n.payableTag,
+                                    amount: payable,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          key: const ValueKey('net-worth-overview-amount'),
-                          currency != null
-                              ? AmountFormatter.formatWithCurrency(
-                                  netWorth, currency)
-                              : netWorth.toStringAsFixed(2),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: accent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildSmallStatItem(
-                          key: const ValueKey(
-                              'net-worth-overview-account-balance'),
-                          theme: theme,
-                          color: theme.colorScheme.primary,
-                          icon: Symbols.account_balance,
-                          label: l10n.netWorth,
-                          amount: accountBalance,
-                          currency: currency,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildSmallStatItem(
-                          key: const ValueKey('net-worth-overview-stock-value'),
-                          theme: theme,
-                          color: AppColors.dashboardSectionColor,
-                          icon: Icons.inventory_2_outlined,
-                          label: l10n.stockValue,
-                          amount: stockValue,
-                          currency: currency,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildSmallStatItem(
-                          key: const ValueKey('net-worth-overview-receivable'),
-                          theme: theme,
-                          color: AppColors.receivableColor,
-                          icon: Symbols.call_received,
-                          label: l10n.receivableTag,
-                          amount: receivable,
-                          currency: currency,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildSmallStatItem(
-                          key: const ValueKey('net-worth-overview-payable'),
-                          theme: theme,
-                          color: AppColors.payableColor,
-                          icon: Symbols.call_made,
-                          label: l10n.payableTag,
-                          amount: payable,
-                          currency: currency,
                         ),
                       ),
                     ],
