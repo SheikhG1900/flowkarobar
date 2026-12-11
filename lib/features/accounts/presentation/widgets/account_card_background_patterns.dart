@@ -1,18 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
 
-/// Large corner watermark at the top trailing side (mirrors in RTL via [end]).
-/// Alpha matches cashbook slider cards.
-PositionedDirectional accountCardDecorativeBackgroundIcon(IconData iconData) {
-  return PositionedDirectional(
-    end: -20,
-    top: -20,
-    child: Icon(
-      iconData,
-      size: 180,
-      color: Colors.white.withValues(alpha: 0.08),
-    ),
+/// Large corner watermark. [offset] and [size] default to the
+/// account/cashbook slider look; other callers (e.g. dashboard summary
+/// cards) can pass a smaller offset (closer to center), a larger size,
+/// and/or a stronger [opacity].
+///
+/// [mirrorInRtl] (default `true`) mirrors the corner to the top-start side
+/// in RTL locales, matching the account/cashbook slider cards. Charts with
+/// a fixed left-to-right date axis (same in every locale, per the
+/// RTL-numeric-fields convention) should pass `false` so the watermark
+/// always sits at the top-right, regardless of locale.
+Widget accountCardDecorativeBackgroundIcon(
+  IconData iconData, {
+  double offset = -20,
+  double size = 180,
+  double opacity = 0.08,
+  bool mirrorInRtl = true,
+}) {
+  final icon = Icon(
+    iconData,
+    size: size,
+    color: Colors.white.withValues(alpha: opacity),
   );
+  if (!mirrorInRtl) {
+    return Positioned(right: offset, top: offset, child: icon);
+  }
+  return PositionedDirectional(end: offset, top: offset, child: icon);
 }
 
 /// Subtle background textures for account tiles (dashboard slider + accounts screen).

@@ -48,6 +48,7 @@ import 'package:flowpaisa/core/utils/category_budget_utils.dart';
 import 'package:flowpaisa/shared/widgets/dual_amount_progress_bar.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flowpaisa/features/accounts/presentation/widgets/account_slider.dart';
+import 'package:flowpaisa/features/accounts/presentation/widgets/account_card_background_patterns.dart';
 import 'package:flowpaisa/features/businesses/presentation/widgets/business_slider.dart';
 import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
 import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
@@ -1957,353 +1958,396 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                             Container(
                               clipBehavior: Clip.antiAlias,
                               decoration: gradientCardDecoration,
-                              child: Column(
-                                key: ValueKey('inc-exp-content-$type'),
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                mainAxisSize: MainAxisSize.min,
+                              child: Stack(
+                                clipBehavior: Clip.none,
                                 children: [
-                                  Material(
-                                    key: ValueKey('inc-exp-material-$type'),
-                                    color: Colors.transparent,
-                                    child: InkWell(
-                                      onTap: null,
-                                      onLongPress: () =>
-                                          _showSummaryActionsSheet(
-                                        context,
-                                        ref,
-                                        onRemove,
-                                        l10n,
-                                      ),
-                                      hoverColor: Colors.transparent,
-                                      highlightColor: Colors.transparent,
-                                      splashColor:
-                                          Colors.white.withValues(alpha: 0.06),
-                                      child: Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                            12, 10, 12, 10),
-                                        child: Stack(
-                                          alignment: Alignment.center,
-                                          children: [
-                                            Column(
-                                              key: ValueKey(
-                                                  'inc-exp-stack-column-$type'),
-                                              mainAxisSize: MainAxisSize.min,
+                                  accountCardDecorativeBackgroundIcon(
+                                    isIncome
+                                        ? Icons.trending_up
+                                        : Icons.trending_down,
+                                    offset: -4,
+                                    size: 220,
+                                    opacity: 0.14,
+                                    mirrorInRtl: false,
+                                  ),
+                                  Column(
+                                    key: ValueKey('inc-exp-content-$type'),
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Material(
+                                        key: ValueKey('inc-exp-material-$type'),
+                                        color: Colors.transparent,
+                                        child: InkWell(
+                                          onTap: null,
+                                          onLongPress: () =>
+                                              _showSummaryActionsSheet(
+                                            context,
+                                            ref,
+                                            onRemove,
+                                            l10n,
+                                          ),
+                                          hoverColor: Colors.transparent,
+                                          highlightColor: Colors.transparent,
+                                          splashColor: Colors.white
+                                              .withValues(alpha: 0.06),
+                                          child: Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                                12, 10, 12, 10),
+                                            child: Stack(
+                                              alignment: Alignment.center,
                                               children: [
-                                                Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment.center,
+                                                Column(
+                                                  key: ValueKey(
+                                                      'inc-exp-stack-column-$type'),
                                                   mainAxisSize:
                                                       MainAxisSize.min,
                                                   children: [
+                                                    Row(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Text(
+                                                          key: ValueKey(
+                                                              'inc-exp-label-$type'),
+                                                          isIncome
+                                                              ? l10n.totalIncome
+                                                              : l10n
+                                                                  .totalExpenses,
+                                                          style: theme.textTheme
+                                                              .labelMedium
+                                                              ?.copyWith(
+                                                            color: Colors.white
+                                                                .withValues(
+                                                                    alpha:
+                                                                        0.88),
+                                                            fontWeight:
+                                                                FontWeight.w500,
+                                                            fontSize: 11,
+                                                          ),
+                                                        ),
+                                                        if (selectedTags
+                                                            .isNotEmpty) ...[
+                                                          const SizedBox(
+                                                              width: 4),
+                                                          Container(
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .symmetric(
+                                                                    horizontal:
+                                                                        4,
+                                                                    vertical:
+                                                                        1),
+                                                            decoration:
+                                                                BoxDecoration(
+                                                              color: Colors
+                                                                  .white
+                                                                  .withValues(
+                                                                      alpha:
+                                                                          0.25),
+                                                              borderRadius:
+                                                                  BorderRadius
+                                                                      .circular(
+                                                                          4),
+                                                            ),
+                                                            child: const Icon(
+                                                              Icons.filter_list,
+                                                              color:
+                                                                  Colors.white,
+                                                              size: 10,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ],
+                                                    ),
+                                                    const SizedBox(height: 1),
                                                     Text(
                                                       key: ValueKey(
-                                                          'inc-exp-label-$type'),
-                                                      isIncome
-                                                          ? l10n.totalIncome
-                                                          : l10n.totalExpenses,
+                                                          'inc-exp-period-$type'),
+                                                      _getPeriodLabel(
+                                                          context, range, l10n),
                                                       style: theme
-                                                          .textTheme.labelMedium
+                                                          .textTheme.labelSmall
                                                           ?.copyWith(
                                                         color: Colors.white
                                                             .withValues(
-                                                                alpha: 0.88),
+                                                                alpha: 0.65),
                                                         fontWeight:
-                                                            FontWeight.w500,
-                                                        fontSize: 11,
+                                                            FontWeight.w400,
+                                                        fontSize: 9,
+                                                        fontStyle:
+                                                            FontStyle.italic,
                                                       ),
                                                     ),
-                                                    if (selectedTags
-                                                        .isNotEmpty) ...[
-                                                      const SizedBox(width: 4),
-                                                      Container(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .symmetric(
-                                                                horizontal: 4,
-                                                                vertical: 1),
-                                                        decoration:
-                                                            BoxDecoration(
+                                                    const SizedBox(height: 3),
+                                                    Text(
+                                                      key: ValueKey(
+                                                          'inc-exp-amount-$type'),
+                                                      netStr,
+                                                      style: theme
+                                                          .textTheme.titleLarge
+                                                          ?.copyWith(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        fontSize: 20,
+                                                        color: Colors.white,
+                                                      ),
+                                                    ),
+                                                    if (selectedTags.isNotEmpty)
+                                                      buildSelectedTagsIndicator(
+                                                          selectedTags, tags),
+                                                    if (hasBudget &&
+                                                        viewMode == 'list') ...[
+                                                      const SizedBox(height: 6),
+                                                      Text(
+                                                        key: ValueKey(
+                                                            'inc-exp-budget-$type'),
+                                                        budgetStr,
+                                                        style: theme.textTheme
+                                                            .labelLarge
+                                                            ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          fontSize: 12,
                                                           color: Colors.white
                                                               .withValues(
-                                                                  alpha: 0.25),
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(4),
-                                                        ),
-                                                        child: const Icon(
-                                                          Icons.filter_list,
-                                                          color: Colors.white,
-                                                          size: 10,
+                                                                  alpha: 0.92),
                                                         ),
                                                       ),
                                                     ],
                                                   ],
                                                 ),
-                                                const SizedBox(height: 1),
-                                                Text(
-                                                  key: ValueKey(
-                                                      'inc-exp-period-$type'),
-                                                  _getPeriodLabel(
-                                                      context, range, l10n),
-                                                  style: theme
-                                                      .textTheme.labelSmall
-                                                      ?.copyWith(
-                                                    color: Colors.white
-                                                        .withValues(
-                                                            alpha: 0.65),
-                                                    fontWeight: FontWeight.w400,
-                                                    fontSize: 9,
-                                                    fontStyle: FontStyle.italic,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 3),
-                                                Text(
-                                                  key: ValueKey(
-                                                      'inc-exp-amount-$type'),
-                                                  netStr,
-                                                  style: theme
-                                                      .textTheme.titleLarge
-                                                      ?.copyWith(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 20,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                                if (selectedTags.isNotEmpty)
-                                                  buildSelectedTagsIndicator(
-                                                      selectedTags, tags),
-                                                if (hasBudget &&
-                                                    viewMode == 'list') ...[
-                                                  const SizedBox(height: 6),
-                                                  Text(
-                                                    key: ValueKey(
-                                                        'inc-exp-budget-$type'),
-                                                    budgetStr,
-                                                    style: theme
-                                                        .textTheme.labelLarge
-                                                        ?.copyWith(
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      fontSize: 12,
-                                                      color: Colors.white
-                                                          .withValues(
-                                                              alpha: 0.92),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ],
-                                            ),
-                                            PositionedDirectional(
-                                              end: 0,
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  if (isPremium)
-                                                    IconButton(
-                                                      icon: Icon(
-                                                        viewMode == 'list'
-                                                            ? Icons.show_chart
-                                                            : Icons.list,
-                                                        color: Colors.white,
-                                                        size: 20,
-                                                      ),
-                                                      onPressed: () {
-                                                        ref
-                                                            .read(
-                                                                summaryViewModeProvider
+                                                PositionedDirectional(
+                                                  end: 0,
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      if (isPremium)
+                                                        IconButton(
+                                                          icon: Icon(
+                                                            viewMode == 'list'
+                                                                ? Icons
+                                                                    .show_chart
+                                                                : Icons.list,
+                                                            color: Colors.white,
+                                                            size: 20,
+                                                          ),
+                                                          onPressed: () {
+                                                            ref
+                                                                .read(summaryViewModeProvider
                                                                     .notifier)
-                                                            .setMode(viewMode ==
-                                                                    'list'
-                                                                ? 'chart'
-                                                                : 'list');
-                                                      },
-                                                      tooltip:
-                                                          viewMode == 'list'
+                                                                .setMode(viewMode ==
+                                                                        'list'
+                                                                    ? 'chart'
+                                                                    : 'list');
+                                                          },
+                                                          tooltip: viewMode ==
+                                                                  'list'
                                                               ? l10n.showChart
                                                               : l10n.showList,
-                                                    )
-                                                  else
-                                                    IconButton(
-                                                      icon: const Icon(
-                                                        Icons.show_chart,
-                                                        color: Colors.white54,
-                                                        size: 20,
-                                                      ),
-                                                      onPressed: () =>
-                                                          PremiumGate
-                                                              .showPremiumDialog(
-                                                                  context),
-                                                      tooltip:
-                                                          l10n.unlockPremium,
-                                                    ),
-                                                  InkWell(
-                                                    onTap: () {
-                                                      Navigator.push(
-                                                        context,
-                                                        MaterialPageRoute(
-                                                          builder: (_) =>
-                                                              CategoriesListScreen(
-                                                            initialIndex:
-                                                                isIncome
-                                                                    ? 1
-                                                                    : 0,
+                                                        )
+                                                      else
+                                                        IconButton(
+                                                          icon: const Icon(
+                                                            Icons.show_chart,
+                                                            color:
+                                                                Colors.white54,
+                                                            size: 20,
+                                                          ),
+                                                          onPressed: () =>
+                                                              PremiumGate
+                                                                  .showPremiumDialog(
+                                                                      context),
+                                                          tooltip: l10n
+                                                              .unlockPremium,
+                                                        ),
+                                                      InkWell(
+                                                        onTap: () {
+                                                          Navigator.push(
+                                                            context,
+                                                            MaterialPageRoute(
+                                                              builder: (_) =>
+                                                                  CategoriesListScreen(
+                                                                initialIndex:
+                                                                    isIncome
+                                                                        ? 1
+                                                                        : 0,
+                                                              ),
+                                                            ),
+                                                          );
+                                                        },
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(20),
+                                                        child: Container(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .all(7),
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color: Colors.white
+                                                                .withValues(
+                                                                    alpha: 0.2),
+                                                            shape:
+                                                                BoxShape.circle,
+                                                          ),
+                                                          child: const Icon(
+                                                            Icons
+                                                                .arrow_forward_ios,
+                                                            size: 14,
+                                                            color: Colors.white,
                                                           ),
                                                         ),
-                                                      );
-                                                    },
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            20),
-                                                    child: Container(
-                                                      padding:
-                                                          const EdgeInsets.all(
-                                                              7),
-                                                      decoration: BoxDecoration(
-                                                        color: Colors.white
-                                                            .withValues(
-                                                                alpha: 0.2),
-                                                        shape: BoxShape.circle,
                                                       ),
-                                                      child: const Icon(
-                                                        Icons.arrow_forward_ios,
-                                                        size: 14,
-                                                        color: Colors.white,
-                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      if (viewMode == 'chart')
+                                        _buildIncomeExpenseChart(
+                                          context,
+                                          ref,
+                                          theme,
+                                          l10n,
+                                          type,
+                                          range,
+                                          totalBudgetCap,
+                                          color,
+                                          symbol,
+                                          decimals,
+                                        ),
+                                      Divider(
+                                        height: 1,
+                                        thickness: 1,
+                                        color: Colors.white
+                                            .withValues(alpha: 0.22),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                            12, 8, 12, 10),
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    l10n.uncategorized,
+                                                    style: theme
+                                                        .textTheme.labelSmall
+                                                        ?.copyWith(
+                                                      color: Colors.white
+                                                          .withValues(
+                                                              alpha: 0.78),
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      fontSize: 10,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    uncategorizedStr,
+                                                    style: theme
+                                                        .textTheme.titleSmall
+                                                        ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: Colors.white,
+                                                      fontSize: 14,
                                                     ),
                                                   ),
                                                 ],
                                               ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            FilterChip(
+                                              showCheckmark: true,
+                                              selected: includeUncategorized,
+                                              label: Text(
+                                                l10n.categoriesSummaryIncludeInTotal,
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: isDarkForChip
+                                                      ? Colors.white.withValues(
+                                                          alpha:
+                                                              includeUncategorized
+                                                                  ? 1.0
+                                                                  : 0.92,
+                                                        )
+                                                      : (includeUncategorized
+                                                          ? color
+                                                          : chipLabelLight),
+                                                ),
+                                              ),
+                                              selectedColor: isDarkForChip
+                                                  ? Colors.white
+                                                      .withValues(alpha: 0.28)
+                                                  : Colors.white
+                                                      .withValues(alpha: 0.92),
+                                              backgroundColor: isDarkForChip
+                                                  ? Colors.white
+                                                      .withValues(alpha: 0.12)
+                                                  : Colors.white
+                                                      .withValues(alpha: 0.55),
+                                              disabledColor: isDarkForChip
+                                                  ? Colors.white
+                                                      .withValues(alpha: 0.08)
+                                                  : Colors.white
+                                                      .withValues(alpha: 0.35),
+                                              checkmarkColor: isDarkForChip
+                                                  ? Colors.white
+                                                  : color,
+                                              side: BorderSide(
+                                                color: isDarkForChip
+                                                    ? Colors.white.withValues(
+                                                        alpha:
+                                                            includeUncategorized
+                                                                ? 0.5
+                                                                : 0.32,
+                                                      )
+                                                    : Colors.white.withValues(
+                                                        alpha:
+                                                            includeUncategorized
+                                                                ? 0.75
+                                                                : 0.5,
+                                                      ),
+                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 0,
+                                              ),
+                                              materialTapTargetSize:
+                                                  MaterialTapTargetSize
+                                                      .shrinkWrap,
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              onSelected: (selected) {
+                                                ref
+                                                    .read(
+                                                      includeUncategorizedInCategorySummaryProvider
+                                                          .notifier,
+                                                    )
+                                                    .setInclude(selected);
+                                              },
                                             ),
                                           ],
                                         ),
                                       ),
-                                    ),
-                                  ),
-                                  if (viewMode == 'chart')
-                                    _buildIncomeExpenseChart(
-                                      context,
-                                      ref,
-                                      theme,
-                                      l10n,
-                                      type,
-                                      range,
-                                      totalBudgetCap,
-                                      color,
-                                      symbol,
-                                      decimals,
-                                    ),
-                                  Divider(
-                                    height: 1,
-                                    thickness: 1,
-                                    color: Colors.white.withValues(alpha: 0.22),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                        12, 8, 12, 10),
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.center,
-                                      children: [
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                l10n.uncategorized,
-                                                style: theme
-                                                    .textTheme.labelSmall
-                                                    ?.copyWith(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.78),
-                                                  fontWeight: FontWeight.w600,
-                                                  fontSize: 10,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                uncategorizedStr,
-                                                style: theme
-                                                    .textTheme.titleSmall
-                                                    ?.copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                                  color: Colors.white,
-                                                  fontSize: 14,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        FilterChip(
-                                          showCheckmark: true,
-                                          selected: includeUncategorized,
-                                          label: Text(
-                                            l10n.categoriesSummaryIncludeInTotal,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                              color: isDarkForChip
-                                                  ? Colors.white.withValues(
-                                                      alpha:
-                                                          includeUncategorized
-                                                              ? 1.0
-                                                              : 0.92,
-                                                    )
-                                                  : (includeUncategorized
-                                                      ? color
-                                                      : chipLabelLight),
-                                            ),
-                                          ),
-                                          selectedColor: isDarkForChip
-                                              ? Colors.white
-                                                  .withValues(alpha: 0.28)
-                                              : Colors.white
-                                                  .withValues(alpha: 0.92),
-                                          backgroundColor: isDarkForChip
-                                              ? Colors.white
-                                                  .withValues(alpha: 0.12)
-                                              : Colors.white
-                                                  .withValues(alpha: 0.55),
-                                          disabledColor: isDarkForChip
-                                              ? Colors.white
-                                                  .withValues(alpha: 0.08)
-                                              : Colors.white
-                                                  .withValues(alpha: 0.35),
-                                          checkmarkColor: isDarkForChip
-                                              ? Colors.white
-                                              : color,
-                                          side: BorderSide(
-                                            color: isDarkForChip
-                                                ? Colors.white.withValues(
-                                                    alpha: includeUncategorized
-                                                        ? 0.5
-                                                        : 0.32,
-                                                  )
-                                                : Colors.white.withValues(
-                                                    alpha: includeUncategorized
-                                                        ? 0.75
-                                                        : 0.5,
-                                                  ),
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 0,
-                                          ),
-                                          materialTapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                          visualDensity: VisualDensity.compact,
-                                          onSelected: (selected) {
-                                            ref
-                                                .read(
-                                                  includeUncategorizedInCategorySummaryProvider
-                                                      .notifier,
-                                                )
-                                                .setInclude(selected);
-                                          },
-                                        ),
-                                      ],
-                                    ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -2459,106 +2503,121 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             child: Container(
               clipBehavior: Clip.antiAlias,
               decoration: gradientCardDecoration,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Stack(
+                clipBehavior: Clip.none,
                 children: [
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              OrdersListScreen(initialTab: isSale ? 0 : 1),
-                        ),
-                      ),
-                      onLongPress: () => _showSummaryActionsSheet(
-                          context, ref, onRemove, l10n),
-                      hoverColor: Colors.transparent,
-                      highlightColor: Colors.transparent,
-                      splashColor: Colors.white.withValues(alpha: 0.06),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                  accountCardDecorativeBackgroundIcon(
+                    isSale
+                        ? Icons.point_of_sale_rounded
+                        : Icons.shopping_cart_outlined,
+                    offset: -4,
+                    size: 220,
+                    opacity: 0.14,
+                    mirrorInRtl: false,
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  OrdersListScreen(initialTab: isSale ? 0 : 1),
+                            ),
+                          ),
+                          onLongPress: () => _showSummaryActionsSheet(
+                              context, ref, onRemove, l10n),
+                          hoverColor: Colors.transparent,
+                          highlightColor: Colors.transparent,
+                          splashColor: Colors.white.withValues(alpha: 0.06),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                            child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  isSale
-                                      ? Icons.sell_outlined
-                                      : Icons.shopping_cart_outlined,
-                                  color: Colors.white.withValues(alpha: 0.88),
-                                  size: 14,
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      isSale
+                                          ? Icons.point_of_sale_rounded
+                                          : Icons.shopping_cart_outlined,
+                                      color:
+                                          Colors.white.withValues(alpha: 0.88),
+                                      size: 14,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      isSale
+                                          ? l10n.totalSales
+                                          : l10n.totalPurchases,
+                                      style:
+                                          theme.textTheme.labelMedium?.copyWith(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.88),
+                                        fontWeight: FontWeight.w500,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 6),
+                                const SizedBox(height: 1),
                                 Text(
-                                  isSale
-                                      ? l10n.totalSales
-                                      : l10n.totalPurchases,
-                                  style:
-                                      theme.textTheme.labelMedium?.copyWith(
-                                    color:
-                                        Colors.white.withValues(alpha: 0.88),
-                                    fontWeight: FontWeight.w500,
-                                    fontSize: 11,
+                                  periodLabel,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.65),
+                                    fontWeight: FontWeight.w400,
+                                    fontSize: 9,
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  totalStr,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 20,
+                                    color: Colors.white,
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 1),
-                            Text(
-                              periodLabel,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.65),
-                                fontWeight: FontWeight.w400,
-                                fontSize: 9,
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              totalStr,
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 20,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
+                      if (data.isEmpty)
+                        SizedBox(
+                          height: 120,
+                          child: Center(
+                            child: Text(
+                              l10n.noOrdersFound,
+                              style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.7)),
+                            ),
+                          ),
+                        )
+                      else
+                        _IncomeExpenseTrendChart(
+                          data: data,
+                          theme: theme,
+                          l10n: l10n,
+                          budget: 0,
+                          color: color,
+                          symbol: symbol,
+                          decimals: decimals,
+                          dateFormat: userProfile.dateFormat,
+                          countLabel: l10n.orders,
+                          dailyAmountLabel: l10n.dayTotal,
+                          cumulativeAmountLabel: l10n.runningTotal,
+                        ),
+                      const SizedBox(height: 6),
+                    ],
                   ),
-                  if (data.isEmpty)
-                    SizedBox(
-                      height: 120,
-                      child: Center(
-                        child: Text(
-                          l10n.noOrdersFound,
-                          style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.7)),
-                        ),
-                      ),
-                    )
-                  else
-                    _IncomeExpenseTrendChart(
-                      data: data,
-                      theme: theme,
-                      l10n: l10n,
-                      budget: 0,
-                      color: color,
-                      symbol: symbol,
-                      decimals: decimals,
-                      dateFormat: userProfile.dateFormat,
-                      countLabel: l10n.orders,
-                      dailyAmountLabel: l10n.dayTotal,
-                      cumulativeAmountLabel: l10n.runningTotal,
-                    ),
-                  const SizedBox(height: 6),
                 ],
               ),
             ),
@@ -4745,8 +4804,7 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                     show: true,
                     drawVerticalLine: true,
                     horizontalInterval: yRange > 0 ? yRange / 4 : 1,
-                    verticalInterval:
-                        totalCount > 1 ? (totalCount - 1) / 4 : 1,
+                    verticalInterval: totalCount > 1 ? (totalCount - 1) / 4 : 1,
                     getDrawingHorizontalLine: (value) {
                       return FlLine(
                         color: Colors.white.withValues(alpha: 0.1),
