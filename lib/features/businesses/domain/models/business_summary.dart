@@ -3,13 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/features/accounts/data/accounts_repository.dart';
-import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
 import 'package:flowpaisa/features/transactions/data/transactions_repository.dart';
 import 'package:flowpaisa/features/businesses/domain/models/business.dart';
 import 'package:flowpaisa/features/currencies/data/currencies_repository.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:flowpaisa/features/settings/data/user_preferences_repository.dart';
-import 'package:drift/drift.dart';
 
 class BusinessSummary {
   final String uuid;
@@ -68,13 +66,19 @@ class BusinessSummaryService {
       final accountsRepo = AccountsRepository(db);
       final accounts = await accountsRepo.getAllAccountsWithBalance();
       
-      final txRepo = TransactionsRepository(db);
-      // We need to get the stats stream first to get the cashIncome and cashExpense
-      // Since we are in a Future context, we take the first value from the stream
-      final txStats = await txRepo.watchTransactionStats().first;
-      
-      // 1. Available Cash (same as dashboard header: cashIncome - cashExpense)
-      final availableCash = txStats.cashIncome - txStats.cashExpense;
+      // 1. Available Cash (same as dashboard header): accounts-based (non–credit-card
+      // balances) when accounts are set up, otherwise classic cashbook cashIncome -
+      // cashExpense. Must match `_DashboardHeroContent` in main.dart.
+      double availableCash;
+      if (accounts.isNotEmpty) {
+        availableCash = dashboardAvailableCashFromAccounts(accounts);
+      } else {
+        final txRepo = TransactionsRepository(db);
+        // We need to get the stats stream first to get the cashIncome and cashExpense
+        // Since we are in a Future context, we take the first value from the stream
+        final txStats = await txRepo.watchTransactionStats().first;
+        availableCash = txStats.cashIncome - txStats.cashExpense;
+      }
 
       // 2. Net Worth (same as dashboard header: assets − liabilities from accounts)
       final netWorth = dashboardNetWorthFromAccounts(accounts);
@@ -101,7 +105,7 @@ class BusinessSummaryService {
       
       if (kDebugMode) {
         print('BusinessSummaryService: Summary updated for ${business.name}');
-        print('  - availableCash: $availableCash (from transactions)');
+        print('  - availableCash: $availableCash (${accounts.isNotEmpty ? "from accounts" : "from transactions"})');
         print('  - netWorth: $netWorth (from accounts)');
       }
     } catch (e) {

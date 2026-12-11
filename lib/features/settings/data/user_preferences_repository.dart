@@ -35,6 +35,10 @@ class UserPreferencesRepository {
   static const String keyFontHi = 'font_hi';
   static const String keyFontUr = 'font_ur';
   static const String keyDashboardWidgetLayout = 'dashboard_widget_layout';
+  /// Shared dashboard period filter (month/quarter/year/custom date range).
+  /// JSON `{"start": iso8601, "end": iso8601, "type": "month"}`; absent/null
+  /// means "all time".
+  static const String keyDashboardPeriodFilter = 'dashboard_period_filter';
   static const String keyAutoSuggestTransactionScenario =
       'auto_suggest_transaction_scenario';
   static const String keyIncludeUncategorizedInCategorySummary =
@@ -360,6 +364,20 @@ class UserPreferencesRepository {
 
   Future<void> setDashboardWidgetLayout(String jsonValue) async {
     await setPreference(keyDashboardWidgetLayout, jsonValue);
+  }
+
+  // Shared dashboard period filter — per cashbook, since preferences live in
+  // the active cashbook's own database.
+  Future<String?> getDashboardPeriodFilter() async {
+    return getPreference(keyDashboardPeriodFilter);
+  }
+
+  Future<void> setDashboardPeriodFilter(String? jsonValue) async {
+    if (jsonValue == null) {
+      await deletePreference(keyDashboardPeriodFilter);
+    } else {
+      await setPreference(keyDashboardPeriodFilter, jsonValue);
+    }
   }
 
   // Get all preferences as a map (excludes soft-deleted)

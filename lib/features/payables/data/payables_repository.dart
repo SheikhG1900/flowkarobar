@@ -6,6 +6,19 @@ import 'package:flowpaisa/features/dashboard/domain/models.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:uuid/uuid.dart';
 
+/// Legacy "payables" view, derived from unpaid PURCHASE orders.
+///
+/// ⚠️ Do NOT use `getTotalPendingPayables` / `watchPayableStats` (or the
+/// `PayableStats` they return) for any dashboard/financial-summary
+/// calculation — they sum each order's full `totalAmount`, not the actual
+/// outstanding balance (they ignore payments already made and goods-return
+/// credits), so they overstate payables on any partially-paid order.
+///
+/// The correct, order-balance-aware source is
+/// `OrdersRepository.watchOrderDashboardMetrics()`
+/// (`orderDashboardMetricsProvider`), which nets out paid amounts and return
+/// credits. This repository otherwise still backs the Payables list/detail
+/// screens (listing, not totals).
 class PayablesRepository {
   final AppDatabase _database;
 
@@ -15,7 +28,10 @@ class PayablesRepository {
   Stream<List<Payable>> watchAllPayables() {
     return _database.select(_database.orders).watch().map((ordersList) {
       return ordersList
-          .where((o) => o.orderType == 'PURCHASE' && o.isDeleted == false && o.paymentStatus != 'PAID')
+          .where((o) =>
+              o.orderType == 'PURCHASE' &&
+              o.isDeleted == false &&
+              o.paymentStatus != 'PAID')
           .map((o) => Payable(
                 uuid: o.uuid,
                 contactUuid: o.contactUuid ?? '',
@@ -33,12 +49,18 @@ class PayablesRepository {
   }
 
   /// Get total pending payables
+  @Deprecated('Sums full order.totalAmount, ignoring payments/returns. Use '
+      'OrdersRepository.watchOrderDashboardMetrics().payableToSuppliers '
+      '(orderDashboardMetricsProvider) instead.')
   Future<double> getTotalPendingPayables() async {
     final list = await watchAllPayables().first;
     return list.fold<double>(0.0, (sum, p) => sum + p.amount);
   }
 
   /// Watch payable statistics for dashboard
+  @Deprecated('Sums full order.totalAmount, ignoring payments/returns. Use '
+      'OrdersRepository.watchOrderDashboardMetrics() '
+      '(orderDashboardMetricsProvider) instead.')
   Stream<PayableStats> watchPayableStats() {
     return watchAllPayables().map((list) {
       double overall = 0.0;
@@ -83,7 +105,8 @@ class PayablesRepository {
   }
 
   /// Watch payables with contact information filtered by status
-  Stream<List<PayableWithContact>> watchPayablesWithContactsByStatus(String status) {
+  Stream<List<PayableWithContact>> watchPayablesWithContactsByStatus(
+      String status) {
     return watchPayablesWithContacts();
   }
 
@@ -111,23 +134,28 @@ class PayablesRepository {
   }
 
   /// Watch payables with linked data filtered by status
-  Stream<List<PayableWithLinkedData>> watchPayablesWithLinkedData(String status) {
+  Stream<List<PayableWithLinkedData>> watchPayablesWithLinkedData(
+      String status) {
     return watchPayablesWithContacts().map((list) {
-      return list.map((p) => PayableWithLinkedData(
-        payable: p.payable,
-        contact: p.contact,
-      )).toList();
+      return list
+          .map((p) => PayableWithLinkedData(
+                payable: p.payable,
+                contact: p.contact,
+              ))
+          .toList();
     });
   }
 
   /// Get total amount for filters and status
-  Future<double> getTotalAmountForFilters(PayableFilters filters, String status) async {
+  Future<double> getTotalAmountForFilters(
+      PayableFilters filters, String status) async {
     final list = await watchAllPayables().first;
     return list.fold<double>(0.0, (sum, p) => sum + p.amount);
   }
 
   /// Get payables with linked data filtered and paginated
-  Future<List<PayableWithLinkedData>> getPayablesWithLinkedDataFilteredPaginated({
+  Future<List<PayableWithLinkedData>>
+      getPayablesWithLinkedDataFilteredPaginated({
     required PayableFilters filters,
     required String status,
     required int limit,
@@ -137,13 +165,15 @@ class PayablesRepository {
     return list.skip(offset).take(limit).toList();
   }
 
-  Stream<List<PayableWithLinkedData>> watchPayablesWithLinkedDataFilteredPaginated({
+  Stream<List<PayableWithLinkedData>>
+      watchPayablesWithLinkedDataFilteredPaginated({
     required PayableFilters filters,
     required String status,
     required int limit,
     required int offset,
   }) {
-    return watchPayablesWithLinkedData(status).map((list) => list.skip(offset).take(limit).toList());
+    return watchPayablesWithLinkedData(status)
+        .map((list) => list.skip(offset).take(limit).toList());
   }
 
   /// Get payable by UUID
@@ -182,14 +212,19 @@ class PayablesRepository {
   }
 
   /// Settle payable
-  Future<void> settlePayable(String uuid, double amount, String accountUuid, DateTime date, {String? notes}) async {
+  Future<void> settlePayable(
+      String uuid, double amount, String accountUuid, DateTime date,
+      {String? notes}) async {
     // Legacy bridge
   }
 
   /// Get outstanding payables for a contact
   Future<List<Payable>> getPayablesForContact(String contactUuid) async {
     final orders = await (_database.select(_database.orders)
-          ..where((o) => o.contactUuid.equals(contactUuid) & o.orderType.equals('PURCHASE') & o.isDeleted.equals(false)))
+          ..where((o) =>
+              o.contactUuid.equals(contactUuid) &
+              o.orderType.equals('PURCHASE') &
+              o.isDeleted.equals(false)))
         .get();
     return orders
         .map((o) => Payable(
@@ -207,56 +242,77 @@ class PayablesRepository {
         .toList();
   }
 
-  Future<List<Payable>> getPendingPayablesForContactOrderedForSettlement(String contactUuid) async {
+  Future<List<Payable>> getPendingPayablesForContactOrderedForSettlement(
+      String contactUuid) async {
     return getPayablesForContact(contactUuid);
   }
 
-  Future<void> markAsPaid(String uuid, {Value<String?> accountUuid = const Value.absent()}) async {
+  Future<void> markAsPaid(String uuid,
+      {Value<String?> accountUuid = const Value.absent()}) async {
     // Legacy bridge
   }
 
   Future<List<Payable>> getOverduePayables() async {
     final now = DateTime.now();
     final orders = await (_database.select(_database.orders)
-          ..where((o) => o.orderType.equals('PURCHASE') & o.dueDate.isSmallerThanValue(now) & o.paymentStatus.equals('UNPAID') & o.isDeleted.equals(false)))
+          ..where((o) =>
+              o.orderType.equals('PURCHASE') &
+              o.dueDate.isSmallerThanValue(now) &
+              o.paymentStatus.equals('UNPAID') &
+              o.isDeleted.equals(false)))
         .get();
-    return orders.map((o) => Payable(
-      uuid: o.uuid,
-      contactUuid: o.contactUuid ?? '',
-      amount: o.totalAmount,
-      date: o.orderDate,
-      dueDate: o.dueDate ?? o.orderDate,
-      status: 'PENDING',
-      description: o.notes,
-      isDeleted: o.isDeleted,
-      createdAt: o.createdAt,
-      updatedAt: o.updatedAt,
-    )).toList();
+    return orders
+        .map((o) => Payable(
+              uuid: o.uuid,
+              contactUuid: o.contactUuid ?? '',
+              amount: o.totalAmount,
+              date: o.orderDate,
+              dueDate: o.dueDate ?? o.orderDate,
+              status: 'PENDING',
+              description: o.notes,
+              isDeleted: o.isDeleted,
+              createdAt: o.createdAt,
+              updatedAt: o.updatedAt,
+            ))
+        .toList();
   }
 
   Future<List<Payable>> getUpcomingPayables({int days = 1}) async {
     final now = DateTime.now();
     final limitDate = now.add(Duration(days: days));
     final orders = await (_database.select(_database.orders)
-          ..where((o) => o.orderType.equals('PURCHASE') & o.dueDate.isBiggerOrEqualValue(now) & o.dueDate.isSmallerThanValue(limitDate) & o.paymentStatus.equals('UNPAID') & o.isDeleted.equals(false)))
+          ..where((o) =>
+              o.orderType.equals('PURCHASE') &
+              o.dueDate.isBiggerOrEqualValue(now) &
+              o.dueDate.isSmallerThanValue(limitDate) &
+              o.paymentStatus.equals('UNPAID') &
+              o.isDeleted.equals(false)))
         .get();
-    return orders.map((o) => Payable(
-      uuid: o.uuid,
-      contactUuid: o.contactUuid ?? '',
-      amount: o.totalAmount,
-      date: o.orderDate,
-      dueDate: o.dueDate ?? o.orderDate,
-      status: 'PENDING',
-      description: o.notes,
-      isDeleted: o.isDeleted,
-      createdAt: o.createdAt,
-      updatedAt: o.updatedAt,
-    )).toList();
+    return orders
+        .map((o) => Payable(
+              uuid: o.uuid,
+              contactUuid: o.contactUuid ?? '',
+              amount: o.totalAmount,
+              date: o.orderDate,
+              dueDate: o.dueDate ?? o.orderDate,
+              status: 'PENDING',
+              description: o.notes,
+              isDeleted: o.isDeleted,
+              createdAt: o.createdAt,
+              updatedAt: o.updatedAt,
+            ))
+        .toList();
   }
 
-  Future<List<PayableWithContact>> getPayablesWithContactsByDateRange(DateTime start, DateTime end) async {
+  Future<List<PayableWithContact>> getPayablesWithContactsByDateRange(
+      DateTime start, DateTime end) async {
     final list = await watchPayablesWithContacts().first;
-    return list.where((p) => p.payable.date.isAfter(start.subtract(const Duration(seconds: 1))) && p.payable.date.isBefore(end.add(const Duration(seconds: 1)))).toList();
+    return list
+        .where((p) =>
+            p.payable.date
+                .isAfter(start.subtract(const Duration(seconds: 1))) &&
+            p.payable.date.isBefore(end.add(const Duration(seconds: 1))))
+        .toList();
   }
 
   Future<Payable?> getPayableByExternalLinkId(String linkId) async => null;

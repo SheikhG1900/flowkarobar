@@ -41,6 +41,14 @@ enum AccountType {
   bool get balanceIsLiability => this == AccountType.creditCard;
 }
 
+/// Money leaving the account: regular expenses + order/purchase cash-outs.
+bool isAccountBalanceOutflow(String type) =>
+    type == 'EXPENSE' || type == 'CASH_OUT';
+
+/// Money entering the account: regular income + order/sale cash-ins.
+bool isAccountBalanceInflow(String type) =>
+    type == 'INCOME' || type == 'CASH_IN';
+
 /// Account with computed balance
 class AccountWithBalance {
   final Account account;

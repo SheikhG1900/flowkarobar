@@ -150,31 +150,35 @@ class AccountsRepository {
   /// Calculates the current balance for a single account.
   ///
   /// For CASH/BANK/SAVINGS:
-  ///   balance = openingBalance + SUM(income) - SUM(expense) + transfers_in - transfers_out
+  ///   balance = openingBalance + SUM(inflows) - SUM(outflows) + transfers_in - transfers_out
+  ///   inflows  = INCOME + CASH_IN (sale collections / supplier refunds)
+  ///   outflows = EXPENSE + CASH_OUT (purchase payments / customer refunds / order costs)
   ///
   /// For CREDIT_CARD:
-  ///   balance = openingBalance (negative) - SUM(expense) + SUM(transfers_in)
-  ///   (opening balance is stored as negative to indicate liability)
+  ///   balance = openingBalance (negative) - SUM(outflows) + SUM(inflows)
+  ///             + transfers_in - transfers_out
   Future<double> getAccountBalance(Account account) async {
     final openingDate = account.openingDate;
 
-    // Sum of income transactions processed on this account since openingDate
+    // Sum of inflow transactions processed on this account since openingDate.
+    // Use isIn (not `|`) so accountUuid stays AND-scoped — Drift `|`/`&`
+    // precedence otherwise pulls in CASH_IN/CASH_OUT from every account.
     final incomeQuery = _db.selectOnly(_db.transactions)
       ..addColumns([_db.transactions.amount.sum()])
       ..where(
         _db.transactions.accountUuid.equals(account.uuid) &
-            _db.transactions.type.equals('INCOME') &
+            _db.transactions.type.isIn(const ['INCOME', 'CASH_IN']) &
             _db.transactions.isDeleted.equals(false) &
             _db.transactions.processedDate.isNotNull() &
             _db.transactions.processedDate.isBiggerOrEqualValue(openingDate),
       );
 
-    // Sum of expense transactions processed on this account since openingDate
+    // Sum of outflow transactions processed on this account since openingDate
     final expenseQuery = _db.selectOnly(_db.transactions)
       ..addColumns([_db.transactions.amount.sum()])
       ..where(
         _db.transactions.accountUuid.equals(account.uuid) &
-            _db.transactions.type.equals('EXPENSE') &
+            _db.transactions.type.isIn(const ['EXPENSE', 'CASH_OUT']) &
             _db.transactions.isDeleted.equals(false) &
             _db.transactions.processedDate.isNotNull() &
             _db.transactions.processedDate.isBiggerOrEqualValue(openingDate),
@@ -213,9 +217,10 @@ class AccountsRepository {
     final type = AccountType.fromValue(account.type);
     if (type.isCreditCard) {
       // Credit card: opening balance is negative (liability).
-      // Expenses & cash advances (transfersOut) increase liability.
-      // Payments (transfersIn) reduce liability.
-      return account.openingBalance - expense + transfersIn - transfersOut;
+      // Outflows & cash advances (transfersOut) increase liability.
+      // Inflows & payments (transfersIn) reduce liability.
+      return account.openingBalance - expense + income + transfersIn -
+          transfersOut;
     } else {
       return account.openingBalance + income - expense + transfersIn -
           transfersOut;
@@ -540,7 +545,7 @@ class AccountsRepository {
       final expenseRow = await (_db.selectOnly(_db.transactions)
             ..addColumns([_db.transactions.amount.sum()])
             ..where(_db.transactions.accountUuid.equals(acc.uuid))
-            ..where(_db.transactions.type.equals('EXPENSE'))
+            ..where(_db.transactions.type.isIn(const ['EXPENSE', 'CASH_OUT']))
             ..where(_db.transactions.isDeleted.equals(false))
             ..where(_db.transactions.processedDate.isNotNull())
             ..where(_db.transactions.date.isBetweenValues(start, end)))
@@ -548,7 +553,7 @@ class AccountsRepository {
       final incomeRow = await (_db.selectOnly(_db.transactions)
             ..addColumns([_db.transactions.amount.sum()])
             ..where(_db.transactions.accountUuid.equals(acc.uuid))
-            ..where(_db.transactions.type.equals('INCOME'))
+            ..where(_db.transactions.type.isIn(const ['INCOME', 'CASH_IN']))
             ..where(_db.transactions.isDeleted.equals(false))
             ..where(_db.transactions.processedDate.isNotNull())
             ..where(_db.transactions.date.isBetweenValues(start, end)))
@@ -634,8 +639,7 @@ class AccountsRepository {
       final priorTransfers = myTransfers.where((t) => t.date.isBefore(start));
 
       for (final tx in priorTxs) {
-        final isExpense = tx.type == 'EXPENSE';
-        balance += isExpense ? -tx.amount : tx.amount;
+        balance += isAccountBalanceOutflow(tx.type) ? -tx.amount : tx.amount;
       }
 
       for (final tf in priorTransfers) {
@@ -658,9 +662,9 @@ class AccountsRepository {
       double totalIncome = 0.0;
       double totalExpense = 0.0;
       for (final tx in periodTxs) {
-        if (tx.type == 'EXPENSE') {
+        if (isAccountBalanceOutflow(tx.type)) {
           totalExpense += tx.amount;
-        } else {
+        } else if (isAccountBalanceInflow(tx.type)) {
           totalIncome += tx.amount;
         }
       }
@@ -758,15 +762,10 @@ class AccountsRepository {
     final priorTransfers = transfers.where((t) => t.date.isBefore(startDate));
 
     for (final tx in priorTxs) {
-      final isExpense = tx.type == 'EXPENSE';
-      if (isCreditCard) {
-        // Credit card: expenses increase liability (decrease balance)
-        // incomes decrease liability (increase balance)
-        balance += isExpense ? -tx.amount : tx.amount;
-      } else {
-        // Cash/Bank: income increases balance, expense decreases balance
-        balance += isExpense ? -tx.amount : tx.amount;
-      }
+      // EXPENSE/CASH_OUT decrease balance; INCOME/CASH_IN increase it
+      // (same sign convention for cash/bank and credit-card liability).
+      balance +=
+          isAccountBalanceOutflow(tx.type) ? -tx.amount : tx.amount;
     }
 
     for (final tf in priorTransfers) {
@@ -809,13 +808,19 @@ class AccountsRepository {
     for (final item in mergedItems) {
       final obj = item.object;
       if (obj is Transaction) {
-        final isExpense = obj.type == 'EXPENSE';
-        final entryType = isExpense ? StatementEntryType.debit : StatementEntryType.credit;
-        
-        runningBal += isExpense ? -obj.amount : obj.amount;
+        final isOutflow = isAccountBalanceOutflow(obj.type);
+        final entryType =
+            isOutflow ? StatementEntryType.debit : StatementEntryType.credit;
 
-        final category = categories.firstWhereOrNull((c) => c.uuid == obj.categoryUuid);
-        final title = category?.name ?? (isExpense ? 'Expense' : 'Income');
+        runningBal += isOutflow ? -obj.amount : obj.amount;
+
+        final category =
+            categories.firstWhereOrNull((c) => c.uuid == obj.categoryUuid);
+        final desc = obj.description?.trim();
+        final title = category?.name ??
+            ((desc != null && desc.isNotEmpty)
+                ? desc
+                : (isOutflow ? 'Expense' : 'Income'));
 
         entries.add(StatementEntry(
           id: obj.uuid,

@@ -40,14 +40,25 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen>
   @override
   void initState() {
     super.initState();
-    if (widget.initialTab != 0) {
-      ref
-          .read(ordersListUiProvider.notifier)
-          .ensureInitialTab(widget.initialTab);
-    }
-    final index = ref.read(ordersListUiProvider).tabIndex.clamp(0, 2);
+    final requestedTab = widget.initialTab != 0
+        ? widget.initialTab
+        : ref.read(ordersListUiProvider).tabIndex;
+    final index = requestedTab.clamp(0, 2);
     _tabController = TabController(length: 3, vsync: this, initialIndex: index);
     _tabController.addListener(_onTabChanged);
+    if (widget.initialTab != 0) {
+      // Defer the provider update: modifying a provider during initState
+      // (i.e. while the widget tree is still building) is not allowed by
+      // Riverpod. The TabController above already reflects the requested
+      // tab immediately; this just keeps `ordersListUiProvider` in sync for
+      // other widgets watching tabIndex.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref
+            .read(ordersListUiProvider.notifier)
+            .ensureInitialTab(widget.initialTab);
+      });
+    }
   }
 
   void _onTabChanged() {

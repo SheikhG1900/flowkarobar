@@ -2815,7 +2815,8 @@
   "unbilledAmount": "Unbilled Amount",
   "creditUsed": "Credit Used",
   "creditCards": "Credit Cards",
-  "netWorth": "Net Worth",
+  "netWorth": "Account Balance",
+  "netWorthOverview": "Net Worth",
   "totalAssets": "Total Assets",
   "totalLiabilities": "Total Liabilities",
   "available": "Available",
@@ -2847,7 +2848,7 @@
   },
   "noBankAccountsToPayFrom": "No bank or savings accounts available to pay from",
   "accountsOverview": "Accounts Overview",
-  "netWorth": "Net Worth",
+  "netWorth": "Account Balance",
   "totalAssets": "Total Assets",
   "totalLiabilities": "Total Liabilities",
   "balanceDistribution": "Balance Distribution",
@@ -3228,5 +3229,32 @@
   "longPressTagHint": "Long press any tag to rename or delete",
   "tagRenamedSuccessfully": "Tag renamed successfully",
   "todaySales": "Today's Sales",
-  "lowStockAlert": "Low Stock Alert"
+  "lowStockAlert": "Low Stock Alert",
+  "todayPurchases": "Today's Purchases",
+  "openToDeliver": "Open to Deliver",
+  "openToReceive": "Open to Receive",
+  "expiringLots": "Expiring Lots",
+  "stockValue": "Stock Value",
+  "recentOrders": "Recent Orders",
+  "ordersCountLabel": "{count} orders",
+  "@ordersCountLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "itemsCountLabel": "{count} items",
+  "@itemsCountLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "salesSummary": "Sales Summary",
+  "purchasesSummary": "Purchases Summary",
+  "stockSummary": "Stock Summary",
+  "last7DaysTrend": "Last 7 days",
+  "avgOrderValue": "Avg. Order",
+  "healthyStock": "Healthy Stock",
+  "outOfStock": "Out of Stock",
+  "totalProducts": "Total Products",
+  "periodFilter": "Period Filter"
 }

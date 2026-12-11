@@ -10551,8 +10551,14 @@ abstract class AppLocalizations {
   /// No description provided for @netWorth.
   ///
   /// In en, this message translates to:
-  /// **'Net Worth'**
+  /// **'Account Balance'**
   String get netWorth;
+
+  /// No description provided for @netWorthOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Worth'**
+  String get netWorthOverview;
 
   /// No description provided for @totalAssets.
   ///
@@ -12185,6 +12191,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Low Stock Alert'**
   String get lowStockAlert;
+
+  /// No description provided for @todayPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Purchases'**
+  String get todayPurchases;
+
+  /// No description provided for @openToDeliver.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to Deliver'**
+  String get openToDeliver;
+
+  /// No description provided for @openToReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to Receive'**
+  String get openToReceive;
+
+  /// No description provided for @expiringLots.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring Lots'**
+  String get expiringLots;
+
+  /// No description provided for @stockValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Value'**
+  String get stockValue;
+
+  /// No description provided for @recentOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Orders'**
+  String get recentOrders;
+
+  /// No description provided for @ordersCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} orders'**
+  String ordersCountLabel(int count);
+
+  /// No description provided for @itemsCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items'**
+  String itemsCountLabel(int count);
+
+  /// No description provided for @salesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Summary'**
+  String get salesSummary;
+
+  /// No description provided for @purchasesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases Summary'**
+  String get purchasesSummary;
+
+  /// No description provided for @stockSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Summary'**
+  String get stockSummary;
+
+  /// No description provided for @last7DaysTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get last7DaysTrend;
+
+  /// No description provided for @avgOrderValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg. Order'**
+  String get avgOrderValue;
+
+  /// No description provided for @healthyStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy Stock'**
+  String get healthyStock;
+
+  /// No description provided for @outOfStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of Stock'**
+  String get outOfStock;
+
+  /// No description provided for @totalProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Products'**
+  String get totalProducts;
+
+  /// No description provided for @periodFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Period Filter'**
+  String get periodFilter;
 }
 
 class _AppLocalizationsDelegate

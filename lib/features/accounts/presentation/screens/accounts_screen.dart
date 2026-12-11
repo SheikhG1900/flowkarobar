@@ -335,9 +335,11 @@ class _NetWorthCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    // Include negative cash/bank balances (overdrafts). Clamping to 0 hid them
+    // and made net worth look like zero when accounts were overdrawn.
     final totalAssets = accounts
         .where((a) => !a.type.balanceIsLiability)
-        .fold<double>(0, (sum, a) => sum + a.balance.clamp(0, double.infinity));
+        .fold<double>(0, (sum, a) => sum + a.balance);
     final totalLiabilities = accounts
         .where((a) => a.type.balanceIsLiability)
         .fold<double>(0, (sum, a) => sum + a.balance.abs());
@@ -350,7 +352,9 @@ class _NetWorthCard extends ConsumerWidget {
           label: l10n.netWorth,
           amount: netWorth,
           currency: currency,
-          accentColor: AppColors.receivableColor,
+          accentColor: netWorth < 0
+              ? AppColors.expenseColor
+              : AppColors.incomeColor,
         ),
         const SizedBox(height: 12),
         IntrinsicHeight(
@@ -359,7 +363,9 @@ class _NetWorthCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: _StatItem(
-                  color: AppColors.incomeColor,
+                  color: totalAssets < 0
+                      ? AppColors.expenseColor
+                      : AppColors.incomeColor,
                   icon: Symbols.trending_up,
                   label: l10n.totalAssets,
                   amount: totalAssets,

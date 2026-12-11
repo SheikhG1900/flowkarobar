@@ -5747,7 +5747,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get creditCards => 'क्रेडिट कार्ड';
 
   @override
-  String get netWorth => 'कुल संपत्ति';
+  String get netWorth => 'खाता शेष';
+
+  @override
+  String get netWorthOverview => 'निवल संपत्ति';
 
   @override
   String get totalAssets => 'कुल परिसंपत्तियां';
@@ -6659,4 +6662,59 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get lowStockAlert => 'कम स्टॉक चेतावनी';
+
+  @override
+  String get todayPurchases => 'आज की खरीद';
+
+  @override
+  String get openToDeliver => 'डिलीवर करना बाकी';
+
+  @override
+  String get openToReceive => 'प्राप्त करना बाकी';
+
+  @override
+  String get expiringLots => 'समाप्त होने वाले लॉट';
+
+  @override
+  String get stockValue => 'स्टॉक मूल्य';
+
+  @override
+  String get recentOrders => 'हाल के ऑर्डर';
+
+  @override
+  String ordersCountLabel(int count) {
+    return '$count ऑर्डर';
+  }
+
+  @override
+  String itemsCountLabel(int count) {
+    return '$count आइटम';
+  }
+
+  @override
+  String get salesSummary => 'बिक्री सारांश';
+
+  @override
+  String get purchasesSummary => 'खरीद सारांश';
+
+  @override
+  String get stockSummary => 'स्टॉक सारांश';
+
+  @override
+  String get last7DaysTrend => 'पिछले 7 दिन';
+
+  @override
+  String get avgOrderValue => 'औसत ऑर्डर';
+
+  @override
+  String get healthyStock => 'सामान्य स्टॉक';
+
+  @override
+  String get outOfStock => 'स्टॉक समाप्त';
+
+  @override
+  String get totalProducts => 'कुल उत्पाद';
+
+  @override
+  String get periodFilter => 'अवधि फ़िल्टर';
 }

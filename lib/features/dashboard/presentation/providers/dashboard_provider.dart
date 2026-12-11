@@ -1,13 +1,17 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:drift/drift.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
-import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
+import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowpaisa/features/dashboard/domain/models.dart';
 import 'package:flowpaisa/features/backup/presentation/providers/backup_provider.dart';
 import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
+import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
+import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowpaisa/shared/models/date_range_state.dart';
 import 'package:flowpaisa/shared/providers/database_provider.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:collection/collection.dart';
@@ -15,7 +19,8 @@ import 'package:collection/collection.dart';
 /// Main dashboard header balance view: cash from transactions vs net worth from accounts.
 enum DashboardMainBalanceView { availableCash, netWorth }
 
-class DashboardMainBalanceViewNotifier extends Notifier<DashboardMainBalanceView> {
+class DashboardMainBalanceViewNotifier
+    extends Notifier<DashboardMainBalanceView> {
   @override
   DashboardMainBalanceView build() => DashboardMainBalanceView.availableCash;
 
@@ -26,9 +31,9 @@ class DashboardMainBalanceViewNotifier extends Notifier<DashboardMainBalanceView
   }
 }
 
-final dashboardMainBalanceViewProvider =
-    NotifierProvider<DashboardMainBalanceViewNotifier, DashboardMainBalanceView>(
-        DashboardMainBalanceViewNotifier.new);
+final dashboardMainBalanceViewProvider = NotifierProvider<
+    DashboardMainBalanceViewNotifier,
+    DashboardMainBalanceView>(DashboardMainBalanceViewNotifier.new);
 
 /// Same logic as analytics / pinned net-worth widget (assets − liabilities).
 double dashboardNetWorthFromAccounts(List<AccountWithBalance> accounts) {
@@ -59,16 +64,152 @@ double dashboardAvailableCashFromAccounts(List<AccountWithBalance> accounts) {
   return availableCash;
 }
 
-class DashboardFilterNotifier extends Notifier<DashboardFilter> {
+/// Shared period filter for the dashboard (month/quarter/year/custom, same
+/// model as the Orders screen) — the single common filter the hero button
+/// and the opt-in "Period Filter" widget both read/write.
+///
+/// Default (no explicit choice ever made) is the **current month**, and it
+/// stays "live" — it keeps tracking the real current month (e.g. switches
+/// from December to January automatically) until the user explicitly picks
+/// something (a different month/quarter/year/custom range, or "All time").
+/// Once they do, that choice is persisted and stays fixed, same as any
+/// other filter.
+///
+/// Persisted via [UserPreferencesRepository], whose backing database is
+/// already per active cashbook — so this is automatically a per-business
+/// setting with no extra keying needed.
+class DashboardPeriodNotifier extends Notifier<DateRangeState?> {
   @override
-  DashboardFilter build() => DashboardFilter.monthly;
+  DateRangeState? build() {
+    // Re-run (and reload) when the active cashbook's database changes.
+    ref.watch(databaseProvider);
+    _load();
+    // Optimistic value for the first frame, before the saved preference (if
+    // any) finishes loading.
+    return DateRangeState.currentMonth();
+  }
 
-  void setFilter(DashboardFilter filter) => state = filter;
+  Future<void> _load() async {
+    final repo = ref.read(userPreferencesRepositoryProvider);
+    final json = await repo.getDashboardPeriodFilter();
+    if (json == null || json.isEmpty) {
+      // No explicit choice ever saved — keep tracking the live current
+      // month instead of freezing whatever "today" happened to be when the
+      // app was first opened.
+      state = DateRangeState.currentMonth();
+      return;
+    }
+    state = _decode(json);
+  }
+
+  void _persist(DateRangeState? range) {
+    ref.read(userPreferencesRepositoryProvider).setDashboardPeriodFilter(
+          _encode(range),
+        );
+  }
+
+  // Explicit "All time" is encoded as {"type":"all"} rather than deleting
+  // the preference, so it stays distinguishable from "never explicitly set"
+  // (which defaults to — and keeps tracking — the current month above).
+  static String _encode(DateRangeState? range) {
+    if (range == null) return jsonEncode({'type': 'all'});
+    return jsonEncode({
+      'start': range.startDate.toIso8601String(),
+      'end': range.endDate.toIso8601String(),
+      'type': range.type.name,
+    });
+  }
+
+  static DateRangeState? _decode(String? jsonStr) {
+    if (jsonStr == null || jsonStr.isEmpty) return null;
+    try {
+      final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+      if (map['type'] == 'all') return null;
+      final start = DateTime.parse(map['start'] as String);
+      final end = DateTime.parse(map['end'] as String);
+      final type = DateRangeType.values.firstWhere(
+        (t) => t.name == map['type'],
+        orElse: () => DateRangeType.custom,
+      );
+      return DateRangeState(startDate: start, endDate: end, type: type);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void setRange(DateRangeState? range) {
+    state = range;
+    _persist(range);
+  }
+
+  void nextPeriod() {
+    final current = state;
+    if (current == null) return;
+    switch (current.type) {
+      case DateRangeType.month:
+        state = DateRangeState.month(
+          DateTime(current.startDate.year, current.startDate.month + 1, 1),
+        );
+        break;
+      case DateRangeType.quarter:
+        final q = ((current.startDate.month - 1) ~/ 3) + 1;
+        final nextQ = q == 4 ? 1 : q + 1;
+        final nextY =
+            q == 4 ? current.startDate.year + 1 : current.startDate.year;
+        state = DateRangeState.quarter(nextY, nextQ);
+        break;
+      case DateRangeType.year:
+        state = DateRangeState.year(current.startDate.year + 1);
+        break;
+      case DateRangeType.custom:
+        break;
+    }
+    _persist(state);
+  }
+
+  void previousPeriod() {
+    final current = state;
+    if (current == null) return;
+    switch (current.type) {
+      case DateRangeType.month:
+        state = DateRangeState.month(
+          DateTime(current.startDate.year, current.startDate.month - 1, 1),
+        );
+        break;
+      case DateRangeType.quarter:
+        final q = ((current.startDate.month - 1) ~/ 3) + 1;
+        final prevQ = q == 1 ? 4 : q - 1;
+        final prevY =
+            q == 1 ? current.startDate.year - 1 : current.startDate.year;
+        state = DateRangeState.quarter(prevY, prevQ);
+        break;
+      case DateRangeType.year:
+        state = DateRangeState.year(current.startDate.year - 1);
+        break;
+      case DateRangeType.custom:
+        break;
+    }
+    _persist(state);
+  }
 }
 
-final dashboardFilterProvider =
-    NotifierProvider<DashboardFilterNotifier, DashboardFilter>(
-        DashboardFilterNotifier.new);
+final dashboardPeriodProvider =
+    NotifierProvider<DashboardPeriodNotifier, DateRangeState?>(
+        DashboardPeriodNotifier.new);
+
+/// Income/expense for the selected [dashboardPeriodProvider] range — used by
+/// the fixed Income/Expense/Net Cash row so it respects the same common
+/// filter as the hero button and the Period Filter widget. Null when no
+/// period is selected (that row falls back to its own all-time totals).
+final dashboardPeriodIncomeExpenseProvider =
+    StreamProvider<({double income, double expense})?>((ref) {
+  final range = ref.watch(dashboardPeriodProvider);
+  if (range == null) return Stream.value(null);
+  return ref
+      .watch(transactionsRepositoryProvider)
+      .watchIncomeExpenseForRange(start: range.startDate, end: range.endDate)
+      .map<({double income, double expense})?>((r) => r);
+});
 
 /// Notifier that caches the last dashboard stats for showing while loading.
 class LastDashboardStatsNotifier extends Notifier<DashboardStats?> {
@@ -91,39 +232,43 @@ final dashboardStatsProvider = StreamProvider<DashboardStats>((ref) {
   ref.watch(activeBusinessProvider);
 
   final txRepo = ref.watch(transactionsRepositoryProvider);
-  final receivableRepo = ref.watch(receivablesRepositoryProvider);
-  final payableRepo = ref.watch(payablesRepositoryProvider);
+  final ordersRepo = ref.watch(ordersRepositoryProvider);
 
   // We watch the sync status polling to ensure it stays active while the dashboard is visible.
   ref.watch(syncStatusPollingProvider);
 
   final txStatsStream = txRepo.watchTransactionStats();
-  final recentTxStream = txRepo.watchRecentTransactions(limit: 5).distinct((prev, next) => const ListEquality().equals(prev, next));
-  final receivableStatsStream = receivableRepo.watchReceivableStats();
-  final payableStatsStream = payableRepo.watchPayableStats();
+  final recentTxStream = txRepo
+      .watchRecentTransactions(limit: 5)
+      .distinct((prev, next) => const ListEquality().equals(prev, next));
+  // Trade receivable/payable come from the order book (balance due after
+  // payments + return credits), NOT the deprecated Receivables/Payables
+  // repositories — see the deprecation notes on those classes.
+  final orderMetricsStream = ordersRepo.watchOrderDashboardMetrics();
 
-  return Rx.combineLatest4(
+  return Rx.combineLatest3(
     txStatsStream,
     recentTxStream,
-    receivableStatsStream,
-    payableStatsStream,
-    (txStats, recentTx, receivableStats, payableStats) {
+    orderMetricsStream,
+    (txStats, recentTx, orderMetrics) {
       return DashboardStats(
         totalBalance: txStats.cashIncome - txStats.cashExpense,
         incomeOverall: txStats.incomeOverall,
         incomeMonth: txStats.incomeMonth,
         expenseOverall: txStats.expenseOverall,
         expenseMonth: txStats.expenseMonth,
-        payableOverall: payableStats.overall,
-        payableMonth: payableStats.month,
-        receivableOverall: receivableStats.overall,
-        receivableMonth: receivableStats.month,
-        overduePayable: payableStats.overdue,
-        overdueReceivable: receivableStats.overdue,
+        payableOverall: orderMetrics.payableToSuppliers,
+        payableMonth: orderMetrics.payableToSuppliers,
+        receivableOverall: orderMetrics.receivableFromCustomers,
+        receivableMonth: orderMetrics.receivableFromCustomers,
+        overduePayable: orderMetrics.overduePayable,
+        overdueReceivable: orderMetrics.overdueReceivable,
         recentTransactions: recentTx,
       );
     },
-  ).debounceTime(const Duration(milliseconds: 100)).distinct((prev, next) => prev == next);
+  )
+      .debounceTime(const Duration(milliseconds: 100))
+      .distinct((prev, next) => prev == next);
 });
 
 /// Provider for recent transactions (last 10)
@@ -161,98 +306,102 @@ final totalExpenseProvider = Provider<double>((ref) {
 });
 
 // ==========================================================
-// FLOWKAROBAR B2B2C COMMERCIAL DASHBOARD PROVIDERS
+// SELLER DASHBOARD PROVIDERS (purchase → stock → sell)
 // ==========================================================
+//
+// Trade receivable/payable, refund-due and fulfillment counts now live in
+// `orderDashboardMetricsProvider` (lib/features/orders/presentation/providers/
+// orders_provider.dart), backed by `OrdersRepository.watchOrderDashboardMetrics()`.
+// That single bulk query replaces the old per-feature naive SUM(orders.totalAmount)
+// providers that used to live here (they ignored return credit / refundStatus and
+// disagreed with the order-detail math).
 
-/// Stream of all products with stock warning counts
-final lowStockAlertCountProvider = StreamProvider<int>((ref) {
-  final db = ref.watch(databaseProvider);
-  return (db.selectOnly(db.products)
-        ..addColumns([db.products.uuid.count()])
-        ..where(db.products.isDeleted.equals(false) & 
-               db.products.stockQuantity.isSmallerThan(db.products.minStockAlert)))
-      .watchSingle()
-      .map((row) => row.read(db.products.uuid.count()) ?? 0);
+/// Days-ahead threshold used by the dashboard "expiring lots" widget.
+const int dashboardExpiringLotsDaysThreshold = 30;
+
+/// Sales/Purchases totals for the selected [dashboardPeriodProvider] range —
+/// used by the Sales/Purchases Summary widgets' headline total, order count
+/// and average order value when a period filter is active. Null when no
+/// period is selected, so those widgets fall back to their default "this
+/// week" figures.
+///
+/// Deliberately NOT applied to outstanding receivable/payable, refund-due or
+/// open-to-deliver/receive counts: those are current-balance/backlog
+/// snapshots, not period flows, so filtering them by a past date range would
+/// be a different (and more confusing) metric than "money/orders still
+/// outstanding right now".
+final dashboardPeriodOrderTotalsProvider =
+    StreamProvider.family<({double total, int count})?, String>(
+        (ref, orderType) {
+  final range = ref.watch(dashboardPeriodProvider);
+  if (range == null) return Stream.value(null);
+  return ref
+      .watch(ordersRepositoryProvider)
+      .watchOrderTotalsForRange(orderType, range.startDate, range.endDate)
+      .map<({double total, int count})?>((r) => r);
 });
 
-/// Stream of all batches expiring soon (60 days)
-final expiringSoonCountProvider = StreamProvider<int>((ref) {
-  final db = ref.watch(databaseProvider);
-  final threshold = DateTime.now().add(const Duration(days: 60));
-  return (db.selectOnly(db.productBatches)
-        ..addColumns([db.productBatches.uuid.count()])
-        ..where(db.productBatches.isDeleted.equals(false) &
-               db.productBatches.totalQuantity
-                   .isBiggerThan(db.productBatches.consumedQuantity) &
-               db.productBatches.expiryDate.isSmallerThanValue(threshold)))
-      .watchSingle()
-      .map((row) => row.read(db.productBatches.uuid.count()) ?? 0);
+/// Daily order totals for [orderType] across the selected
+/// [dashboardPeriodProvider] range — backs the Sales/Purchases Summary
+/// trend chart, which splits into one mini chart per calendar month when
+/// the range spans more than one (quarter/year/custom). Null when no
+/// period is selected (that chart falls back to its own trailing-7-days
+/// window).
+final dashboardPeriodDailyOrderTotalsProvider =
+    StreamProvider.family<List<DailyOrderTotal>?, String>((ref, orderType) {
+  final range = ref.watch(dashboardPeriodProvider);
+  if (range == null) return Stream.value(null);
+  return ref
+      .watch(ordersRepositoryProvider)
+      .watchDailyOrderTotalsForRange(orderType, range.startDate, range.endDate)
+      .map<List<DailyOrderTotal>?>((list) => list);
 });
 
-/// Today's Net Sales Revenue Provider
-final todaySalesRevenueProvider = StreamProvider<double>((ref) {
-  final db = ref.watch(databaseProvider);
-  final now = DateTime.now();
-  final startOfDay = DateTime(now.year, now.month, now.day);
-  
-  final query = db.selectOnly(db.orders)
-    ..addColumns([db.orders.totalAmount.sum()])
-    ..where(
-      db.orders.orderType.equals('SALE') &
-      db.orders.deliveryStatus.equals('DELIVERED') &
-      db.orders.orderDate.isBiggerOrEqualValue(startOfDay) &
-      db.orders.isDeleted.equals(false)
-    );
-  
-  return query.watchSingle().map((row) => row.read(db.orders.totalAmount.sum()) ?? 0.0);
-});
-
-/// Overall Trade Receivables (What Customers Owe Us)
-final outstandingReceivablesProvider = StreamProvider<double>((ref) {
-  final db = ref.watch(databaseProvider);
-  
-  // Outstanding = Sum(Sales Total Amount) - Sum(Sales Collections)
-  final salesSumQuery = db.selectOnly(db.orders)
-    ..addColumns([db.orders.totalAmount.sum()])
-    ..where(db.orders.orderType.equals('SALE') & db.orders.isDeleted.equals(false));
-    
-  final collectionsQuery = db.selectOnly(db.transactions)
-    ..addColumns([db.transactions.amount.sum()])
-    ..where(db.transactions.type.equals('CASH_IN') & db.transactions.orderUuid.isNotNull() & db.transactions.isDeleted.equals(false));
-
-  return Rx.combineLatest2(
-    salesSumQuery.watchSingle(),
-    collectionsQuery.watchSingle(),
-    (salesRow, colRow) {
-      final sales = salesRow.read(db.orders.totalAmount.sum()) ?? 0.0;
-      final collections = colRow.read(db.transactions.amount.sum()) ?? 0.0;
-      final diff = sales - collections;
-      return diff > 0 ? diff : 0.0;
-    },
+/// Total stock value at cost: Σ stockQuantity × purchasePrice across non-deleted,
+/// non-service products.
+final dashboardStockValueProvider = Provider<AsyncValue<double>>((ref) {
+  final productsAsync = ref.watch(productsStreamProvider);
+  return productsAsync.whenData(
+    (products) => products.where((p) => !p.isService).fold<double>(
+          0,
+          (sum, p) => sum + (p.stockQuantity * p.purchasePrice),
+        ),
   );
 });
 
-/// Overall Supplier Payables (What We Owe Suppliers)
-final outstandingPayablesProvider = StreamProvider<double>((ref) {
-  final db = ref.watch(databaseProvider);
-  
-  // Outstanding = Sum(Purchases Total Amount) - Sum(Purchases Payments)
-  final purchasesSumQuery = db.selectOnly(db.orders)
-    ..addColumns([db.orders.totalAmount.sum()])
-    ..where(db.orders.orderType.equals('PURCHASE') & db.orders.isDeleted.equals(false));
-    
-  final paymentsQuery = db.selectOnly(db.transactions)
-    ..addColumns([db.transactions.amount.sum()])
-    ..where(db.transactions.type.equals('CASH_OUT') & db.transactions.orderUuid.isNotNull() & db.transactions.isDeleted.equals(false));
+/// Stock health split for the Stock Summary widget's donut chart.
+class DashboardStockBreakdown {
+  final int healthy;
+  final int low;
+  final int outOfStock;
+  int get total => healthy + low + outOfStock;
 
-  return Rx.combineLatest2(
-    purchasesSumQuery.watchSingle(),
-    paymentsQuery.watchSingle(),
-    (purRow, payRow) {
-      final purchases = purRow.read(db.orders.totalAmount.sum()) ?? 0.0;
-      final payments = payRow.read(db.transactions.amount.sum()) ?? 0.0;
-      final diff = purchases - payments;
-      return diff > 0 ? diff : 0.0;
-    },
-  );
+  const DashboardStockBreakdown({
+    this.healthy = 0,
+    this.low = 0,
+    this.outOfStock = 0,
+  });
+}
+
+/// Buckets non-service products into healthy / low / out-of-stock using the
+/// same `minStockAlert` threshold as [lowStockProductsStreamProvider].
+final dashboardStockBreakdownProvider =
+    Provider<AsyncValue<DashboardStockBreakdown>>((ref) {
+  final productsAsync = ref.watch(productsStreamProvider);
+  return productsAsync.whenData((products) {
+    var healthy = 0, low = 0, outOfStock = 0;
+    for (final p in products) {
+      if (p.isService) continue;
+      if (p.stockQuantity <= 0) {
+        outOfStock++;
+      } else if (p.minStockAlert != null &&
+          p.stockQuantity < p.minStockAlert!) {
+        low++;
+      } else {
+        healthy++;
+      }
+    }
+    return DashboardStockBreakdown(
+        healthy: healthy, low: low, outOfStock: outOfStock);
+  });
 });

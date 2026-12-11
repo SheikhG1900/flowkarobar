@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/database/database.dart' hide Receivable;
-import 'package:flowpaisa/features/transactions/domain/models.dart' show Receivable;
+import 'package:flowpaisa/features/transactions/domain/models.dart'
+    show Receivable;
 import 'package:flowpaisa/features/receivables/data/receivables_repository.dart';
 import 'package:flowpaisa/features/receivables/domain/models.dart';
+import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/shared/providers/database_provider.dart';
 import 'package:flowpaisa/shared/models/paginated_state.dart';
 
@@ -35,16 +37,19 @@ final receivablesWithContactsProvider =
   return repository.watchReceivablesWithContacts();
 });
 
-// Get total pending receivables
-final totalPendingReceivablesProvider = FutureProvider<double>((ref) {
-  final repository = ref.watch(receivablesRepositoryProvider);
-  return repository.getTotalPendingReceivables();
+// Get total pending receivables — order-balance-aware (paid amounts/return
+// credits netted out), not the deprecated full-totalAmount sum.
+final totalPendingReceivablesProvider = FutureProvider<double>((ref) async {
+  final metrics = await ref.watch(orderDashboardMetricsProvider.future);
+  return metrics.receivableFromCustomers;
 });
 
 // Watch overdue receivables count
 final overdueReceivablesCountProvider = StreamProvider<int>((ref) {
   final repository = ref.watch(receivablesRepositoryProvider);
-  return repository.watchReceivablesWithLinkedDataOverdue().map((receivables) => receivables.length);
+  return repository
+      .watchReceivablesWithLinkedDataOverdue()
+      .map((receivables) => receivables.length);
 });
 
 // Watch receivables with contacts by status
@@ -63,7 +68,9 @@ final pendingReceivablesProvider = StreamProvider<List<Receivable>>((ref) {
 // Watch pending receivables count
 final pendingReceivablesCountProvider = StreamProvider<int>((ref) {
   final repository = ref.watch(receivablesRepositoryProvider);
-  return repository.watchReceivablesByStatus('PENDING').map((receivables) => receivables.length);
+  return repository
+      .watchReceivablesByStatus('PENDING')
+      .map((receivables) => receivables.length);
 });
 
 // Watch received receivables
@@ -109,6 +116,7 @@ class ReceivablesPaginatedNotifier
   StreamSubscription<List<ReceivableWithLinkedData>>? _subscription;
   late ReceivablesRepository _repository;
   ReceivableFilters _filters = ReceivableFilters();
+
   /// Cleared in [Ref.onDispose] before cancel; stream may still deliver one event during Phoenix/rebirth.
   bool _acceptStreamUpdates = true;
 
@@ -135,7 +143,8 @@ class ReceivablesPaginatedNotifier
     try {
       // Load first page
       final List<ReceivableWithLinkedData> initialItems;
-      initialItems = await _repository.getReceivablesWithLinkedDataFilteredPaginated(
+      initialItems =
+          await _repository.getReceivablesWithLinkedDataFilteredPaginated(
         filters: _filters,
         status: status,
         limit: state.pageSize,
@@ -153,13 +162,13 @@ class ReceivablesPaginatedNotifier
       _subscription?.cancel();
       _subscription = _repository
           .watchReceivablesWithLinkedDataFilteredPaginated(
-        filters: _filters,
-        status: status,
-        limit: initialItems.length > state.pageSize
-            ? initialItems.length
-            : state.pageSize,
-        offset: 0,
-      )
+            filters: _filters,
+            status: status,
+            limit: initialItems.length > state.pageSize
+                ? initialItems.length
+                : state.pageSize,
+            offset: 0,
+          )
           .listen(_applyStreamPage);
     } catch (e) {
       if (!ref.mounted) return;
@@ -190,7 +199,8 @@ class ReceivablesPaginatedNotifier
 
     try {
       final List<ReceivableWithLinkedData> newItems;
-      newItems = await _repository.getReceivablesWithLinkedDataFilteredPaginated(
+      newItems =
+          await _repository.getReceivablesWithLinkedDataFilteredPaginated(
         filters: _filters,
         status: status,
         limit: state.pageSize,
@@ -214,13 +224,13 @@ class ReceivablesPaginatedNotifier
         _subscription?.cancel();
         _subscription = _repository
             .watchReceivablesWithLinkedDataFilteredPaginated(
-          filters: _filters,
-          status: status,
-          limit: state.items.length > state.pageSize
-              ? state.items.length
-              : state.pageSize,
-          offset: 0,
-        )
+              filters: _filters,
+              status: status,
+              limit: state.items.length > state.pageSize
+                  ? state.items.length
+                  : state.pageSize,
+              offset: 0,
+            )
             .listen(_applyStreamPage);
       }
     } catch (e) {

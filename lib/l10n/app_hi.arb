@@ -2252,7 +2252,8 @@
   "unbilledAmount": "अनबिल्ड राशि",
   "creditUsed": "उपयोग किया क्रेडिट",
   "creditCards": "क्रेडिट कार्ड",
-  "netWorth": "कुल संपत्ति",
+  "netWorth": "खाता शेष",
+  "netWorthOverview": "निवल संपत्ति",
   "totalAssets": "कुल संपत्ति",
   "totalLiabilities": "कुल देनदारी",
   "available": "उपलब्ध",
@@ -2284,7 +2285,7 @@
   },
   "noBankAccountsToPayFrom": "भुगतान के लिए कोई बैंक या बचत खाता उपलब्ध नहीं है",
   "accountsOverview": "खाते अवलोकन",
-  "netWorth": "कुल संपत्ति",
+  "netWorth": "खाता शेष",
   "totalAssets": "कुल परिसंपत्तियां",
   "totalLiabilities": "कुल देनदारियां",
   "balanceDistribution": "शेष वितरण",
@@ -2621,5 +2622,32 @@
   "longPressTagHint": "टैग का नाम बदलने या हटाने के लिए उस पर देर तक दबाएं",
   "tagRenamedSuccessfully": "टैग का नाम सफलतापूर्वक बदल दिया गया",
   "todaySales": "आज की बिक्री",
-  "lowStockAlert": "कम स्टॉक चेतावनी"
+  "lowStockAlert": "कम स्टॉक चेतावनी",
+  "todayPurchases": "आज की खरीद",
+  "openToDeliver": "डिलीवर करना बाकी",
+  "openToReceive": "प्राप्त करना बाकी",
+  "expiringLots": "समाप्त होने वाले लॉट",
+  "stockValue": "स्टॉक मूल्य",
+  "recentOrders": "हाल के ऑर्डर",
+  "ordersCountLabel": "{count} ऑर्डर",
+  "@ordersCountLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "itemsCountLabel": "{count} आइटम",
+  "@itemsCountLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "salesSummary": "बिक्री सारांश",
+  "purchasesSummary": "खरीद सारांश",
+  "stockSummary": "स्टॉक सारांश",
+  "last7DaysTrend": "पिछले 7 दिन",
+  "avgOrderValue": "औसत ऑर्डर",
+  "healthyStock": "सामान्य स्टॉक",
+  "outOfStock": "स्टॉक समाप्त",
+  "totalProducts": "कुल उत्पाद",
+  "periodFilter": "अवधि फ़िल्टर"
 }

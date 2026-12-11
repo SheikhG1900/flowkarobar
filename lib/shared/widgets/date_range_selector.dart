@@ -24,22 +24,28 @@ class DateRangeSelector extends StatelessWidget {
     this.accentColor,
   });
 
-  String _getDisplayText(BuildContext context, AppLocalizations l10n) {
-    if (selectedDateRange == null) {
+  String _getDisplayText(BuildContext context, AppLocalizations l10n) =>
+      displayLabel(selectedDateRange, context, l10n);
+
+  /// Shared display label for a [DateRangeState] (or "all time" when null).
+  /// Reused outside this widget (e.g. the dashboard hero's period button) so
+  /// the label text always matches what the selector itself shows.
+  static String displayLabel(
+      DateRangeState? range, BuildContext context, AppLocalizations l10n) {
+    if (range == null) {
       return l10n.allTime;
     }
-    switch (selectedDateRange!.type) {
+    switch (range.type) {
       case DateRangeType.month:
-        return AppDateFormatter.formatMonthYear(selectedDateRange!.startDate,
+        return AppDateFormatter.formatMonthYear(range.startDate,
             context: context);
       case DateRangeType.quarter:
-        final quarter = ((selectedDateRange!.startDate.month - 1) ~/ 3) + 1;
-        return 'Q$quarter ${AppDateFormatter.getFormatter('y').format(selectedDateRange!.startDate)}';
+        final quarter = ((range.startDate.month - 1) ~/ 3) + 1;
+        return 'Q$quarter ${AppDateFormatter.getFormatter('y').format(range.startDate)}';
       case DateRangeType.year:
-        return AppDateFormatter.getFormatter('y')
-            .format(selectedDateRange!.startDate);
+        return AppDateFormatter.getFormatter('y').format(range.startDate);
       case DateRangeType.custom:
-        return '${AppDateFormatter.formatDate(selectedDateRange!.startDate)} - ${AppDateFormatter.formatDate(selectedDateRange!.endDate)}';
+        return '${AppDateFormatter.formatDate(range.startDate)} - ${AppDateFormatter.formatDate(range.endDate)}';
     }
   }
 

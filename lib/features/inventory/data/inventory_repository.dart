@@ -55,7 +55,8 @@ class InventoryRepository {
   }
 
   Future<String> createCategory(ProductCategoriesCompanion category) async {
-    final uuid = category.uuid.present ? category.uuid.value : const Uuid().v4();
+    final uuid =
+        category.uuid.present ? category.uuid.value : const Uuid().v4();
     await _db.into(_db.productCategories).insert(
           category.copyWith(
             uuid: Value(uuid),
@@ -157,9 +158,8 @@ class InventoryRepository {
         product.copyWith(stockQuantity: const Value(0.0)),
       );
       if (openingQuantity > 0) {
-        final cost = product.purchasePrice.present
-            ? product.purchasePrice.value
-            : 0.0;
+        final cost =
+            product.purchasePrice.present ? product.purchasePrice.value : 0.0;
         await receiveIntoBatch(
           productUuid: uuid,
           quantity: openingQuantity,
@@ -204,7 +204,8 @@ class InventoryRepository {
         .watch();
   }
 
-  Stream<List<ProductBatche>> watchExpiringSoonBatches({int daysThreshold = 60}) {
+  Stream<List<ProductBatche>> watchExpiringSoonBatches(
+      {int daysThreshold = 60}) {
     final thresholdDate = DateTime.now().add(Duration(days: daysThreshold));
     return (_db.select(_db.productBatches)
           ..where((b) =>
@@ -343,7 +344,8 @@ class InventoryRepository {
       ),
     );
 
-    final label = destBatchLabel.trim().isEmpty ? 'DAMAGED' : destBatchLabel.trim();
+    final label =
+        destBatchLabel.trim().isEmpty ? 'DAMAGED' : destBatchLabel.trim();
     String destUuid;
     if (destLotUuid != null && destLotUuid.trim().isNotEmpty) {
       destUuid = destLotUuid.trim();
@@ -362,14 +364,14 @@ class InventoryRepository {
         }
       }
       final desc = destDescription?.trim();
-      await (_db.update(_db.productBatches)..where((b) => b.uuid.equals(destUuid)))
+      await (_db.update(_db.productBatches)
+            ..where((b) => b.uuid.equals(destUuid)))
           .write(
         ProductBatchesCompanion(
           totalQuantity: Value(dest.totalQuantity + quantity),
           batchLabel: Value(label),
-          description: desc == null || desc.isEmpty
-              ? const Value.absent()
-              : Value(desc),
+          description:
+              desc == null || desc.isEmpty ? const Value.absent() : Value(desc),
           isNotSynced: const Value(true),
           updatedAt: Value(DateTime.now()),
         ),
@@ -413,8 +415,8 @@ class InventoryRepository {
     final contactUuid = order.contactUuid;
     if (contactUuid != null && contactUuid.isNotEmpty) {
       final contact = await (_db.select(_db.contacts)
-            ..where((c) =>
-                c.uuid.equals(contactUuid) & c.isDeleted.equals(false)))
+            ..where(
+                (c) => c.uuid.equals(contactUuid) & c.isDeleted.equals(false)))
           .getSingleOrNull();
       supplierName = contact?.name;
     }
@@ -429,8 +431,7 @@ class InventoryRepository {
       if (line != null) {
         final receipt = await (_db.select(_db.goodsReceipts)
               ..where((r) =>
-                  r.uuid.equals(line.receiptUuid) &
-                  r.isDeleted.equals(false)))
+                  r.uuid.equals(line.receiptUuid) & r.isDeleted.equals(false)))
             .getSingleOrNull();
         receivedAt = receipt?.receivedAt;
       }
@@ -713,14 +714,16 @@ class InventoryRepository {
     final lot = await getBatch(lotUuid);
     if (lot == null) throw StateError('Lot not found: $lotUuid');
     if (!lot.isManual) {
-      throw StateError('Purchase lot cost is immutable; correct via PO/receive');
+      throw StateError(
+          'Purchase lot cost is immutable; correct via PO/receive');
     }
     if ((newEffectiveCost - lot.effectiveCost).abs() < 1e-9) {
       return lotUuid;
     }
 
     if (lot.consumedQuantity <= 1e-9) {
-      await (_db.update(_db.productBatches)..where((b) => b.uuid.equals(lotUuid)))
+      await (_db.update(_db.productBatches)
+            ..where((b) => b.uuid.equals(lotUuid)))
           .write(
         ProductBatchesCompanion(
           effectiveCost: Value(newEffectiveCost),
@@ -739,7 +742,8 @@ class InventoryRepository {
 
     return _db.transaction(() async {
       // Close remaining on old lot without inventing consumption.
-      await (_db.update(_db.productBatches)..where((b) => b.uuid.equals(lotUuid)))
+      await (_db.update(_db.productBatches)
+            ..where((b) => b.uuid.equals(lotUuid)))
           .write(
         ProductBatchesCompanion(
           totalQuantity: Value(lot.consumedQuantity),
@@ -805,7 +809,8 @@ class InventoryRepository {
         'Insufficient lot qty: need $quantity, remaining $remaining',
       );
     }
-    await (_db.update(_db.productBatches)..where((b) => b.uuid.equals(batchUuid)))
+    await (_db.update(_db.productBatches)
+          ..where((b) => b.uuid.equals(batchUuid)))
         .write(
       ProductBatchesCompanion(
         consumedQuantity: Value(batch.consumedQuantity + quantity),
@@ -904,7 +909,8 @@ class InventoryRepository {
     }
     final nextConsumed =
         (batch.consumedQuantity - quantity).clamp(0.0, double.infinity);
-    await (_db.update(_db.productBatches)..where((b) => b.uuid.equals(batchUuid)))
+    await (_db.update(_db.productBatches)
+          ..where((b) => b.uuid.equals(batchUuid)))
         .write(
       ProductBatchesCompanion(
         consumedQuantity: Value(nextConsumed.toDouble()),
@@ -1120,8 +1126,7 @@ class InventoryRepository {
   }) async {
     if (quantity <= 0) return const [];
 
-    final batches =
-        await _openLots(productUuid, batchLabel: batchLabel);
+    final batches = await _openLots(productUuid, batchLabel: batchLabel);
 
     final available =
         batches.fold<double>(0, (s, b) => s + b.remainingQuantity);
@@ -1184,7 +1189,8 @@ class InventoryRepository {
 
     return _db.transaction(() async {
       final order = await (_db.select(_db.orders)
-            ..where((o) => o.uuid.equals(orderUuid) & o.isDeleted.equals(false)))
+            ..where(
+                (o) => o.uuid.equals(orderUuid) & o.isDeleted.equals(false)))
           .getSingleOrNull();
       if (order == null) throw StateError('Order not found: $orderUuid');
       if (order.orderType != 'PURCHASE') {
@@ -1233,9 +1239,10 @@ class InventoryRepository {
           throw ArgumentError('receive qty must be > 0');
         }
         // openToReceive = max(0, ordered − claimed − received)
-        final open = (item.quantity - item.claimedQuantity - item.receivedQuantity)
-            .clamp(0, double.infinity)
-            .toDouble();
+        final open =
+            (item.quantity - item.claimedQuantity - item.receivedQuantity)
+                .clamp(0, double.infinity)
+                .toDouble();
         if (line.quantity > open + 1e-9) {
           throw StateError(
             'Receive ${line.quantity} exceeds open $open for ${item.productNameSnapshot}',
@@ -1325,11 +1332,11 @@ class InventoryRepository {
           ),
         );
 
-        final nextReceived =
-            (receivedSoFar[item.uuid] ?? 0) + line.quantity;
+        final nextReceived = (receivedSoFar[item.uuid] ?? 0) + line.quantity;
         receivedSoFar[item.uuid] = nextReceived;
 
-        await (_db.update(_db.orderItems)..where((oi) => oi.uuid.equals(item.uuid)))
+        await (_db.update(_db.orderItems)
+              ..where((oi) => oi.uuid.equals(item.uuid)))
             .write(
           OrderItemsCompanion(
             receivedQuantity: Value(nextReceived),
@@ -1399,7 +1406,8 @@ class InventoryRepository {
             ? 'PARTIALLY_DELIVERED'
             : 'PENDING';
 
-    await (_db.update(_db.orders)..where((o) => o.uuid.equals(orderUuid))).write(
+    await (_db.update(_db.orders)..where((o) => o.uuid.equals(orderUuid)))
+        .write(
       OrdersCompanion(
         deliveryStatus: Value(status),
         deliveredDate: Value(allDone ? DateTime.now() : null),
@@ -1423,8 +1431,9 @@ class InventoryRepository {
       for (final prod in products) {
         await refreshProductStockCache(prod.uuid);
 
-        final purchaseItems = await _db.customSelect(
-          '''
+        final purchaseItems = await _db
+            .customSelect(
+              '''
           SELECT oi.quantity, oi.unit_price, oi.discount_amount 
           FROM order_items oi
           JOIN orders o ON oi.order_uuid = o.uuid
@@ -1433,19 +1442,22 @@ class InventoryRepository {
             AND (o.delivery_status = 'DELIVERED' OR o.delivery_status = 'SHIPPED')
             AND oi.is_deleted = 0 AND o.is_deleted = 0
           ''',
-          variables: [Variable.withString(prod.uuid)],
-        ).get().then((rows) {
-          return rows.map((r) {
-            return {
-              'qty': r.read<double>('quantity'),
-              'unitPrice': r.read<double>('unit_price'),
-              'discount': r.read<double>('discount_amount'),
-            };
-          }).toList();
-        });
+              variables: [Variable.withString(prod.uuid)],
+            )
+            .get()
+            .then((rows) {
+              return rows.map((r) {
+                return {
+                  'qty': r.read<double>('quantity'),
+                  'unitPrice': r.read<double>('unit_price'),
+                  'discount': r.read<double>('discount_amount'),
+                };
+              }).toList();
+            });
 
-        final purchaseReturns = await _db.customSelect(
-          '''
+        final purchaseReturns = await _db
+            .customSelect(
+              '''
           SELECT ri.quantity, ri.refund_unit_price 
           FROM order_return_items ri
           JOIN order_returns r ON ri.return_uuid = r.uuid
@@ -1453,15 +1465,17 @@ class InventoryRepository {
             AND r.order_type = 'PURCHASE'
             AND ri.is_deleted = 0 AND r.is_deleted = 0
           ''',
-          variables: [Variable.withString(prod.uuid)],
-        ).get().then((rows) {
-          return rows.map((r) {
-            return {
-              'qty': r.read<double>('quantity'),
-              'refundPrice': r.read<double>('refund_unit_price'),
-            };
-          }).toList();
-        });
+              variables: [Variable.withString(prod.uuid)],
+            )
+            .get()
+            .then((rows) {
+              return rows.map((r) {
+                return {
+                  'qty': r.read<double>('quantity'),
+                  'refundPrice': r.read<double>('refund_unit_price'),
+                };
+              }).toList();
+            });
 
         double totalQuantity = 0.0;
         double totalExpense = 0.0;

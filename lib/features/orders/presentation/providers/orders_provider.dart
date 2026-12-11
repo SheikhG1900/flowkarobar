@@ -3,6 +3,7 @@ import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowpaisa/features/orders/data/orders_repository.dart';
 import 'package:flowpaisa/features/orders/data/invoice_pdf_service.dart';
+import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
 import 'package:flowpaisa/shared/providers/database_provider.dart';
 
@@ -36,6 +37,24 @@ final allReturnViewsStreamProvider =
 
 final todayOrdersStreamProvider = StreamProvider<List<Order>>((ref) {
   return ref.watch(ordersRepositoryProvider).watchTodayOrders();
+});
+
+/// Seller-dashboard aggregate: trade receivable/payable, refund-due,
+/// open-to-deliver/receive. See [OrderDashboardMetrics].
+final orderDashboardMetricsProvider =
+    StreamProvider<OrderDashboardMetrics>((ref) {
+  return ref.watch(ordersRepositoryProvider).watchOrderDashboardMetrics();
+});
+
+/// Last 7 days of SALE order totals, for the Sales Summary trend chart.
+final dailySalesTotalsProvider = StreamProvider<List<DailyOrderTotal>>((ref) {
+  return ref.watch(ordersRepositoryProvider).watchDailyOrderTotals('SALE');
+});
+
+/// Last 7 days of PURCHASE order totals, for the Purchases Summary trend chart.
+final dailyPurchaseTotalsProvider =
+    StreamProvider<List<DailyOrderTotal>>((ref) {
+  return ref.watch(ordersRepositoryProvider).watchDailyOrderTotals('PURCHASE');
 });
 
 final ordersForContactStreamProvider =

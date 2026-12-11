@@ -23,8 +23,7 @@ final productStreamProvider =
   return ref.watch(inventoryRepositoryProvider).watchProduct(productUuid);
 });
 
-final lowStockProductsStreamProvider =
-    StreamProvider<List<Product>>((ref) {
+final lowStockProductsStreamProvider = StreamProvider<List<Product>>((ref) {
   return ref.watch(inventoryRepositoryProvider).watchLowStockProducts();
 });
 
@@ -48,7 +47,5 @@ final productLotSourcesProvider = FutureProvider.autoDispose
   final batchesAsync = ref.watch(productBatchesStreamProvider(productUuid));
   final batches = batchesAsync.value;
   if (batches == null || batches.isEmpty) return const {};
-  return ref
-      .read(inventoryRepositoryProvider)
-      .getLotPurchaseContexts(batches);
+  return ref.read(inventoryRepositoryProvider).getLotPurchaseContexts(batches);
 });

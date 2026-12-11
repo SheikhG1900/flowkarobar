@@ -104,6 +104,7 @@ class TransactionsRepository {
   Stream<double> _watchTotalSum({
     required String type,
     DateTime? start,
+    DateTime? end,
     String? excludePaidRelationship,
   }) {
     final query = _database.selectOnly(_database.transactions);
@@ -117,10 +118,26 @@ class TransactionsRepository {
     if (start != null) {
       query.where(_database.transactions.date.isBiggerOrEqualValue(start));
     }
+    if (end != null) {
+      query.where(_database.transactions.date.isSmallerOrEqualValue(end));
+    }
 
     return query
         .watchSingle()
         .map((row) => row.read(_database.transactions.amount.sum()) ?? 0.0);
+  }
+
+  /// Income/expense totals within an explicit `[start, end]` range —
+  /// used by the dashboard's shared period filter (hero button, Period
+  /// Filter widget, and the fixed Income/Expense/Net Cash row).
+  Stream<({double income, double expense})> watchIncomeExpenseForRange({
+    required DateTime start,
+    required DateTime end,
+  }) {
+    final income = _watchTotalSum(type: 'INCOME', start: start, end: end);
+    final expense = _watchTotalSum(type: 'EXPENSE', start: start, end: end);
+    return Rx.combineLatest2(
+        income, expense, (i, e) => (income: i, expense: e));
   }
 
   // Get transactions by date range (Stream)

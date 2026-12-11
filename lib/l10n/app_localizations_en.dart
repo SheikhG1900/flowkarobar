@@ -5736,7 +5736,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get creditCards => 'Credit Cards';
 
   @override
-  String get netWorth => 'Net Worth';
+  String get netWorth => 'Account Balance';
+
+  @override
+  String get netWorthOverview => 'Net Worth';
 
   @override
   String get totalAssets => 'Total Assets';
@@ -6644,4 +6647,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lowStockAlert => 'Low Stock Alert';
+
+  @override
+  String get todayPurchases => 'Today\'s Purchases';
+
+  @override
+  String get openToDeliver => 'Open to Deliver';
+
+  @override
+  String get openToReceive => 'Open to Receive';
+
+  @override
+  String get expiringLots => 'Expiring Lots';
+
+  @override
+  String get stockValue => 'Stock Value';
+
+  @override
+  String get recentOrders => 'Recent Orders';
+
+  @override
+  String ordersCountLabel(int count) {
+    return '$count orders';
+  }
+
+  @override
+  String itemsCountLabel(int count) {
+    return '$count items';
+  }
+
+  @override
+  String get salesSummary => 'Sales Summary';
+
+  @override
+  String get purchasesSummary => 'Purchases Summary';
+
+  @override
+  String get stockSummary => 'Stock Summary';
+
+  @override
+  String get last7DaysTrend => 'Last 7 days';
+
+  @override
+  String get avgOrderValue => 'Avg. Order';
+
+  @override
+  String get healthyStock => 'Healthy Stock';
+
+  @override
+  String get outOfStock => 'Out of Stock';
+
+  @override
+  String get totalProducts => 'Total Products';
+
+  @override
+  String get periodFilter => 'Period Filter';
 }

@@ -13,6 +13,9 @@ enum DashboardWidgetKind {
   contactsSummary,
   categoriesSummary,
   netWorth,
+  // Comprehensive overview: account balance + stock value + receivable −
+  // payable, i.e. the full picture netWorth above doesn't cover.
+  netWorthOverview,
   quickActions,
   incomeSummary,
   expenseSummary,
@@ -21,6 +24,22 @@ enum DashboardWidgetKind {
   cashbooksSlider,
   todaySales,
   lowStockAlert,
+  // Seller POV widgets
+  todayPurchases,
+  refundDue,
+  fulfillmentSales,
+  fulfillmentPurchases,
+  expiringLots,
+  stockValue,
+  recentOrders,
+  // Comprehensive multi-field seller widgets (charts + several stats, like
+  // financialSummary / netWorth above).
+  salesSummary,
+  purchasesSummary,
+  stockSummary,
+  // Shared period filter — applies to the Sales/Purchases Summary widgets
+  // (and any future widget that reads `dashboardPeriodProvider`).
+  periodFilter,
   // Entity widgets
   transaction,
   category,
@@ -117,16 +136,15 @@ class DashboardWidgetConfig {
           const ListEquality().equals(quickActionCodes, other.quickActionCodes);
 
   @override
-  int get hashCode =>
-      Object.hash(
-          kind,
-          transactionUuid,
-          categoryUuid,
-          contactUuid,
-          payableUuid,
-          receivableUuid,
-          accountUuid,
-          Object.hashAll(quickActionCodes ?? []));
+  int get hashCode => Object.hash(
+      kind,
+      transactionUuid,
+      categoryUuid,
+      contactUuid,
+      payableUuid,
+      receivableUuid,
+      accountUuid,
+      Object.hashAll(quickActionCodes ?? []));
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{'kind': kind.name};

@@ -5,11 +5,13 @@ import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
 import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
 import 'package:flowpaisa/features/inventory/domain/order_costing.dart';
 import 'package:flowpaisa/features/orders/domain/bundle_pricing.dart';
+import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
 import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
 import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
 import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
 import 'package:flowpaisa/features/orders/domain/return_damaged_exception.dart';
+import 'package:rxdart/rxdart.dart';
 import 'package:uuid/uuid.dart';
 
 class OrdersRepository {
@@ -31,8 +33,8 @@ class OrdersRepository {
 
   Stream<List<Order>> watchOrdersByType(String orderType) {
     return (_db.select(_db.orders)
-          ..where((o) =>
-              o.isDeleted.equals(false) & o.orderType.equals(orderType))
+          ..where(
+              (o) => o.isDeleted.equals(false) & o.orderType.equals(orderType))
           ..orderBy([(o) => OrderingTerm.desc(o.orderDate)]))
         .watch();
   }
@@ -73,8 +75,8 @@ class OrdersRepository {
   /// Replacement returns do not contribute.
   Future<double> getReturnCreditForOrder(String orderUuid) async {
     final rows = await (_db.select(_db.orderReturns)
-          ..where((r) =>
-              r.orderUuid.equals(orderUuid) & r.isDeleted.equals(false)))
+          ..where(
+              (r) => r.orderUuid.equals(orderUuid) & r.isDeleted.equals(false)))
         .get();
     var sum = 0.0;
     for (final r in rows) {
@@ -138,10 +140,110 @@ class OrdersRepository {
     return (paid - refunded - effective).clamp(0, double.infinity).toDouble();
   }
 
+  /// Seller-dashboard aggregate: trade receivable/payable, refund-due, and
+  /// open-to-deliver/receive counts across the whole order book, computed in
+  /// bulk (no per-order N+1 queries). See [OrderDashboardMetrics].
+  Stream<OrderDashboardMetrics> watchOrderDashboardMetrics() {
+    final ordersStream = (_db.select(_db.orders)
+          ..where((o) => o.isDeleted.equals(false)))
+        .watch();
+    final returnsStream = watchAllReturns();
+    final paymentsStream = (_db.select(_db.transactions)
+          ..where((t) =>
+              t.orderUuid.isNotNull() &
+              t.isOrderCost.equals(false) &
+              t.isDeleted.equals(false) &
+              t.type.isIn(const ['CASH_IN', 'CASH_OUT'])))
+        .watch();
+
+    return Rx.combineLatest3(ordersStream, returnsStream, paymentsStream,
+        (orders, returns, payments) {
+      final creditByOrder = <String, double>{};
+      for (final r in returns) {
+        if (!OrderReturnDisposition.isClaimed(r.disposition)) continue;
+        creditByOrder[r.orderUuid] =
+            (creditByOrder[r.orderUuid] ?? 0) + r.totalRefundAmount;
+      }
+
+      final orderByUuid = {for (final o in orders) o.uuid: o};
+      final paidByOrder = <String, double>{};
+      final refundedByOrder = <String, double>{};
+      for (final t in payments) {
+        final uuid = t.orderUuid;
+        if (uuid == null) continue;
+        final order = orderByUuid[uuid];
+        if (order == null) continue;
+        final paymentType = order.orderType == 'SALE' ? 'CASH_IN' : 'CASH_OUT';
+        if (t.type == paymentType) {
+          paidByOrder[uuid] = (paidByOrder[uuid] ?? 0) + t.amount;
+        } else {
+          refundedByOrder[uuid] = (refundedByOrder[uuid] ?? 0) + t.amount;
+        }
+      }
+
+      var receivable = 0.0;
+      var payable = 0.0;
+      var refundDue = 0.0;
+      var refundDueCount = 0;
+      var openToDeliver = 0;
+      var openToReceive = 0;
+      var overdueReceivable = 0.0;
+      var overduePayable = 0.0;
+      final now = DateTime.now();
+
+      for (final o in orders) {
+        final credit = creditByOrder[o.uuid] ?? 0;
+        final effective =
+            (o.totalAmount - credit).clamp(0, double.infinity).toDouble();
+        final paid = paidByOrder[o.uuid] ?? 0;
+        final balanceDue =
+            (effective - paid).clamp(0, double.infinity).toDouble();
+        final isOverdue =
+            balanceDue > 0 && o.dueDate != null && o.dueDate!.isBefore(now);
+
+        if (o.orderType == 'SALE') {
+          receivable += balanceDue;
+          if (isOverdue) overdueReceivable += balanceDue;
+          if (o.deliveryStatus == 'PENDING' ||
+              o.deliveryStatus == 'PARTIALLY_DELIVERED') {
+            openToDeliver++;
+          }
+        } else {
+          payable += balanceDue;
+          if (isOverdue) overduePayable += balanceDue;
+          if (o.deliveryStatus == 'PENDING' ||
+              o.deliveryStatus == 'PARTIALLY_DELIVERED') {
+            openToReceive++;
+          }
+        }
+
+        if (OrderRefundStatus.isDue(o.refundStatus)) {
+          final refunded = refundedByOrder[o.uuid] ?? 0;
+          final overpay = (paid - refunded - effective)
+              .clamp(0, double.infinity)
+              .toDouble();
+          refundDue += overpay;
+          refundDueCount++;
+        }
+      }
+
+      return OrderDashboardMetrics(
+        receivableFromCustomers: receivable,
+        payableToSuppliers: payable,
+        refundDueAmount: refundDue,
+        refundDueCount: refundDueCount,
+        openToDeliverCount: openToDeliver,
+        openToReceiveCount: openToReceive,
+        overdueReceivable: overdueReceivable,
+        overduePayable: overduePayable,
+      );
+    });
+  }
+
   Stream<List<OrderReturn>> watchReturnsForOrder(String orderUuid) {
     return (_db.select(_db.orderReturns)
-          ..where((r) =>
-              r.orderUuid.equals(orderUuid) & r.isDeleted.equals(false))
+          ..where(
+              (r) => r.orderUuid.equals(orderUuid) & r.isDeleted.equals(false))
           ..orderBy([(r) => OrderingTerm.desc(r.date)]))
         .watch();
   }
@@ -183,16 +285,14 @@ class OrdersRepository {
         ? const <OrderReturnItem>[]
         : await (_db.select(_db.orderReturnItems)
               ..where((l) =>
-                  l.returnUuid.isIn(returnUuids) &
-                  l.isDeleted.equals(false)))
+                  l.returnUuid.isIn(returnUuids) & l.isDeleted.equals(false)))
             .get();
     final linesByReturn = <String, List<OrderReturnItem>>{};
     for (final line in allLines) {
       (linesByReturn[line.returnUuid] ??= []).add(line);
     }
 
-    final productUuids =
-        allLines.map((l) => l.productUuid).toSet().toList();
+    final productUuids = allLines.map((l) => l.productUuid).toSet().toList();
     final products = productUuids.isEmpty
         ? const <Product>[]
         : await (_db.select(_db.products)
@@ -248,8 +348,7 @@ class OrdersRepository {
 
   /// Customer/supplier cash linked to this order (payments + refunds; excludes costs).
   Stream<List<Transaction>> watchPaymentsForOrder(String orderUuid) {
-    return (_db.select(_db.orders)
-          ..where((o) => o.uuid.equals(orderUuid)))
+    return (_db.select(_db.orders)..where((o) => o.uuid.equals(orderUuid)))
         .watch()
         .asyncExpand((orders) {
       if (orders.isEmpty) return Stream.value(const <Transaction>[]);
@@ -329,7 +428,8 @@ class OrdersRepository {
                 t.isDeleted.equals(false)))
           .getSingleOrNull();
       if (cost == null) return;
-      await (_db.update(_db.transactions)..where((t) => t.uuid.equals(costUuid)))
+      await (_db.update(_db.transactions)
+            ..where((t) => t.uuid.equals(costUuid)))
           .write(
         TransactionsCompanion(
           isDeleted: const Value(true),
@@ -410,9 +510,7 @@ class OrdersRepository {
           .getSingleOrNull();
       excluded = tx?.amount ?? 0;
     }
-    return (effective - (paid - excluded))
-        .clamp(0, double.infinity)
-        .toDouble();
+    return (effective - (paid - excluded)).clamp(0, double.infinity).toDouble();
   }
 
   /// If [amount] is within 0.01 of [remaining] (currency rounding dust), use
@@ -781,8 +879,7 @@ class OrdersRepository {
               ..where((g) => g.uuid.equals(entry.key)))
             .write(
           OrderLineGroupsCompanion(
-            deliveredPackageQty:
-                Value(group.deliveredPackageQty + entry.value),
+            deliveredPackageQty: Value(group.deliveredPackageQty + entry.value),
             isNotSynced: const Value(true),
             updatedAt: Value(DateTime.now()),
           ),
@@ -831,8 +928,12 @@ class OrdersRepository {
   Future<
       ({
         double wholePackages,
-        List<({String orderItemUuid, double quantity, double? packageQty})>
-            lines,
+        List<
+            ({
+              String orderItemUuid,
+              double quantity,
+              double? packageQty
+            })> lines,
       })> _buildPackageDeliveryLines({
     required String orderUuid,
     required String groupUuid,
@@ -984,7 +1085,8 @@ class OrdersRepository {
           );
 
       final nextDelivered = item.deliveredQuantity + line.quantity;
-      await (_db.update(_db.orderItems)..where((oi) => oi.uuid.equals(item.uuid)))
+      await (_db.update(_db.orderItems)
+            ..where((oi) => oi.uuid.equals(item.uuid)))
           .write(
         OrderItemsCompanion(
           deliveredQuantity: Value(nextDelivered),
@@ -997,7 +1099,8 @@ class OrdersRepository {
   }
 
   /// Net delivered packages (returns of any disposition already reduced this).
-  static double netDeliveredPackageQty(OrderLineGroup g) => g.deliveredPackageQty;
+  static double netDeliveredPackageQty(OrderLineGroup g) =>
+      g.deliveredPackageQty;
 
   /// Net package obligation: ordered packages − claimed.
   static double netObligationPackageQty(OrderLineGroup g) =>
@@ -1017,7 +1120,9 @@ class OrdersRepository {
 
   /// Net line obligation: ordered − claimed (sale deliver or purchase receive).
   static double netObligationQty(OrderItem item) =>
-      (item.quantity - item.claimedQuantity).clamp(0, double.infinity).toDouble();
+      (item.quantity - item.claimedQuantity)
+          .clamp(0, double.infinity)
+          .toDouble();
 
   /// Line qty still open to deliver: obligation − net delivered.
   static double openItemQty(OrderItem item) =>
@@ -1068,6 +1173,120 @@ class OrdersRepository {
     );
   }
 
+  /// Daily totals for the last [days] days (oldest first) for a trend chart.
+  /// Buckets in Dart from a single bounded query — cheap even on large order
+  /// books since it only scans orders within the window.
+  Stream<List<DailyOrderTotal>> watchDailyOrderTotals(
+    String orderType, {
+    int days = 7,
+  }) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final startDate = today.subtract(Duration(days: days - 1));
+
+    return (_db.select(_db.orders)
+          ..where((o) =>
+              o.isDeleted.equals(false) &
+              o.orderType.equals(orderType) &
+              o.orderDate.isBiggerOrEqualValue(startDate)))
+        .watch()
+        .map((orders) {
+      final totals = <DateTime, double>{};
+      final counts = <DateTime, int>{};
+      final bucketDates = <DateTime>[];
+      for (var i = 0; i < days; i++) {
+        final d = DateTime(startDate.year, startDate.month, startDate.day + i);
+        bucketDates.add(d);
+        totals[d] = 0;
+        counts[d] = 0;
+      }
+      for (final o in orders) {
+        final d =
+            DateTime(o.orderDate.year, o.orderDate.month, o.orderDate.day);
+        if (!totals.containsKey(d)) continue;
+        totals[d] = totals[d]! + o.totalAmount;
+        counts[d] = counts[d]! + 1;
+      }
+      return bucketDates
+          .map((d) => DailyOrderTotal(
+                date: d,
+                total: totals[d] ?? 0,
+                count: counts[d] ?? 0,
+              ))
+          .toList();
+    });
+  }
+
+  /// Daily order totals for [orderType] across an explicit `[start, end]`
+  /// range (inclusive) — one bucket per calendar day. Used by the
+  /// dashboard's Sales/Purchases Summary trend chart so it reflects the
+  /// shared period filter (month/quarter/year/custom) instead of being
+  /// hardcoded to the trailing 7 days.
+  Stream<List<DailyOrderTotal>> watchDailyOrderTotalsForRange(
+    String orderType,
+    DateTime start,
+    DateTime end,
+  ) {
+    final startDay = DateTime(start.year, start.month, start.day);
+    final endDay = DateTime(end.year, end.month, end.day);
+    final dayCount = endDay.difference(startDay).inDays + 1;
+
+    return (_db.select(_db.orders)
+          ..where((o) =>
+              o.isDeleted.equals(false) &
+              o.orderType.equals(orderType) &
+              o.orderDate.isBiggerOrEqualValue(start) &
+              o.orderDate.isSmallerOrEqualValue(end)))
+        .watch()
+        .map((orders) {
+      final totals = <DateTime, double>{};
+      final counts = <DateTime, int>{};
+      final bucketDates = <DateTime>[];
+      for (var i = 0; i < dayCount; i++) {
+        final d = DateTime(startDay.year, startDay.month, startDay.day + i);
+        bucketDates.add(d);
+        totals[d] = 0;
+        counts[d] = 0;
+      }
+      for (final o in orders) {
+        final d =
+            DateTime(o.orderDate.year, o.orderDate.month, o.orderDate.day);
+        if (totals.containsKey(d)) {
+          totals[d] = (totals[d] ?? 0) + o.totalAmount;
+          counts[d] = (counts[d] ?? 0) + 1;
+        }
+      }
+      return bucketDates
+          .map((d) => DailyOrderTotal(
+                date: d,
+                total: totals[d] ?? 0,
+                count: counts[d] ?? 0,
+              ))
+          .toList();
+    });
+  }
+
+  /// Total amount / order count for [orderType] placed within
+  /// `[start, end]` (inclusive) — used by the dashboard's Sales/Purchases
+  /// Summary widgets when a period filter is active.
+  Stream<({double total, int count})> watchOrderTotalsForRange(
+    String orderType,
+    DateTime start,
+    DateTime end,
+  ) {
+    return (_db.select(_db.orders)
+          ..where((o) =>
+              o.isDeleted.equals(false) &
+              o.orderType.equals(orderType) &
+              o.orderDate.isBiggerOrEqualValue(start) &
+              o.orderDate.isSmallerOrEqualValue(end)))
+        .watch()
+        .map((orders) => (
+              total: orders.fold<double>(0, (sum, o) => sum + o.totalAmount),
+              count: orders.length,
+            ));
+  }
+
   Stream<List<Order>> watchTodayOrders() {
     final now = DateTime.now();
     final startOfDay = DateTime(now.year, now.month, now.day);
@@ -1110,32 +1329,32 @@ class OrdersRepository {
 
   Stream<List<OrderLineGroup>> watchGroupsForOrder(String orderUuid) {
     return (_db.select(_db.orderLineGroups)
-          ..where((g) =>
-              g.orderUuid.equals(orderUuid) & g.isDeleted.equals(false))
+          ..where(
+              (g) => g.orderUuid.equals(orderUuid) & g.isDeleted.equals(false))
           ..orderBy([(g) => OrderingTerm.asc(g.createdAt)]))
         .watch();
   }
 
   Future<List<OrderLineGroup>> getGroupsForOrder(String orderUuid) {
     return (_db.select(_db.orderLineGroups)
-          ..where((g) =>
-              g.orderUuid.equals(orderUuid) & g.isDeleted.equals(false))
+          ..where(
+              (g) => g.orderUuid.equals(orderUuid) & g.isDeleted.equals(false))
           ..orderBy([(g) => OrderingTerm.asc(g.createdAt)]))
         .get();
   }
 
   Stream<List<OrderCharge>> watchChargesForOrder(String orderUuid) {
     return (_db.select(_db.orderCharges)
-          ..where((c) =>
-              c.orderUuid.equals(orderUuid) & c.isDeleted.equals(false))
+          ..where(
+              (c) => c.orderUuid.equals(orderUuid) & c.isDeleted.equals(false))
           ..orderBy([(c) => OrderingTerm.asc(c.createdAt)]))
         .watch();
   }
 
   Future<List<OrderCharge>> getChargesForOrder(String orderUuid) {
     return (_db.select(_db.orderCharges)
-          ..where((c) =>
-              c.orderUuid.equals(orderUuid) & c.isDeleted.equals(false))
+          ..where(
+              (c) => c.orderUuid.equals(orderUuid) & c.isDeleted.equals(false))
           ..orderBy([(c) => OrderingTerm.asc(c.createdAt)]))
         .get();
   }
@@ -1143,8 +1362,8 @@ class OrdersRepository {
   /// Sale delivery history (newest first), with line names from order items.
   Stream<List<OrderShipmentView>> watchDeliveriesForOrder(String orderUuid) {
     return (_db.select(_db.goodsDeliveries)
-          ..where((d) =>
-              d.orderUuid.equals(orderUuid) & d.isDeleted.equals(false))
+          ..where(
+              (d) => d.orderUuid.equals(orderUuid) & d.isDeleted.equals(false))
           ..orderBy([(d) => OrderingTerm.desc(d.deliveredAt)]))
         .watch()
         .asyncMap((deliveries) async {
@@ -1166,8 +1385,7 @@ class OrdersRepository {
             uuid: delivery.uuid,
             at: delivery.deliveredAt,
             notes: delivery.notes,
-            deliverySeq:
-                delivery.deliverySeq > 0 ? delivery.deliverySeq : null,
+            deliverySeq: delivery.deliverySeq > 0 ? delivery.deliverySeq : null,
             isNotSynced: delivery.isNotSynced,
             lines: [
               for (final line in lines)
@@ -1189,8 +1407,8 @@ class OrdersRepository {
   /// Purchase receipt history (newest first), with line names from order items.
   Stream<List<OrderShipmentView>> watchReceiptsForOrder(String orderUuid) {
     return (_db.select(_db.goodsReceipts)
-          ..where((r) =>
-              r.orderUuid.equals(orderUuid) & r.isDeleted.equals(false))
+          ..where(
+              (r) => r.orderUuid.equals(orderUuid) & r.isDeleted.equals(false))
           ..orderBy([(r) => OrderingTerm.desc(r.receivedAt)]))
         .watch()
         .asyncMap((receipts) async {
@@ -1215,8 +1433,7 @@ class OrdersRepository {
             freightAmount: receipt.freightAmount,
             dutyAmount: receipt.dutyAmount,
             isNotSynced: receipt.isNotSynced,
-            deliverySeq:
-                receipt.receiptSeq > 0 ? receipt.receiptSeq : null,
+            deliverySeq: receipt.receiptSeq > 0 ? receipt.receiptSeq : null,
             lines: [
               for (final line in lines)
                 OrderShipmentLineView(
@@ -1280,8 +1497,7 @@ class OrdersRepository {
             id: i.uuid.value,
             quantity: i.quantity.value,
             unitPrice: i.unitPrice.value,
-            lineDiscount:
-                i.discountAmount.present ? i.discountAmount.value : 0,
+            lineDiscount: i.discountAmount.present ? i.discountAmount.value : 0,
           ),
       ];
       final planned = computePlannedUnitCosts(
@@ -1301,11 +1517,9 @@ class OrdersRepository {
           );
 
       for (final charge in charges) {
-        final desc = charge.description.present
-            ? charge.description.value.trim()
-            : '';
-        final amount =
-            charge.amount.present ? charge.amount.value : 0.0;
+        final desc =
+            charge.description.present ? charge.description.value.trim() : '';
+        final amount = charge.amount.present ? charge.amount.value : 0.0;
         if (desc.isEmpty || amount <= 0) continue;
         final now = DateTime.now();
         final chargeUuid =
@@ -1580,9 +1794,8 @@ class OrdersRepository {
       final spUuid = item.sellingProductUuid.present
           ? item.sellingProductUuid.value?.trim()
           : null;
-      final productUuid = item.productUuid.present
-          ? item.productUuid.value?.trim()
-          : null;
+      final productUuid =
+          item.productUuid.present ? item.productUuid.value?.trim() : null;
 
       // Direct product (or already-expanded) line.
       if (spUuid == null || spUuid.isEmpty) {
@@ -1617,8 +1830,7 @@ class OrdersRepository {
           item.discountAmount.present ? item.discountAmount.value : 0.0;
 
       final sellingProduct = await (_db.select(_db.sellingProducts)
-            ..where((s) =>
-                s.uuid.equals(spUuid) & s.isDeleted.equals(false)))
+            ..where((s) => s.uuid.equals(spUuid) & s.isDeleted.equals(false)))
           .getSingleOrNull();
       final spUnit = sellingProduct?.unit?.trim();
       final packageUnit =
@@ -1974,8 +2186,7 @@ class OrdersRepository {
               ..where((g) => g.uuid.equals(entry.key)))
             .write(
           OrderLineGroupsCompanion(
-            deliveredPackageQty:
-                Value(group.deliveredPackageQty - entry.value),
+            deliveredPackageQty: Value(group.deliveredPackageQty - entry.value),
             claimedPackageQty: Value(
               isClaimed
                   ? group.claimedPackageQty + entry.value
@@ -2004,8 +2215,8 @@ class OrdersRepository {
   ) async {
     try {
       final ret = await (_db.select(_db.orderReturns)
-            ..where((r) =>
-                r.uuid.equals(returnUuid) & r.isDeleted.equals(false)))
+            ..where(
+                (r) => r.uuid.equals(returnUuid) & r.isDeleted.equals(false)))
           .getSingleOrNull();
       if (ret == null) return (canClaim: false, credit: 0.0);
       if (ret.orderType == 'PURCHASE') {
@@ -2039,7 +2250,8 @@ class OrdersRepository {
       for (final entry in plan.itemClaim.entries) {
         final item = plan.itemsById[entry.key];
         if (item == null) continue;
-        await (_db.update(_db.orderItems)..where((oi) => oi.uuid.equals(entry.key)))
+        await (_db.update(_db.orderItems)
+              ..where((oi) => oi.uuid.equals(entry.key)))
             .write(
           OrderItemsCompanion(
             claimedQuantity: Value(item.claimedQuantity + entry.value),
@@ -2185,13 +2397,11 @@ class OrdersRepository {
 
     for (final line in standaloneLines) {
       if (line.quantity <= 1e-9) continue;
-      final candidates = orderItems
-          .where((i) {
-            if (i.productUuid != line.productUuid) return false;
-            final g = i.groupUuid?.trim();
-            return g == null || g.isEmpty;
-          })
-          .toList()
+      final candidates = orderItems.where((i) {
+        if (i.productUuid != line.productUuid) return false;
+        final g = i.groupUuid?.trim();
+        return g == null || g.isEmpty;
+      }).toList()
         ..sort((a, b) =>
             (openItemLeft[b.uuid] ?? 0).compareTo(openItemLeft[a.uuid] ?? 0));
 
@@ -2307,8 +2517,8 @@ class OrdersRepository {
       final candidates = orderItems
           .where((i) => i.productUuid == line.productUuid)
           .toList()
-        ..sort((a, b) =>
-            (openLeft[b.uuid] ?? 0).compareTo(openLeft[a.uuid] ?? 0));
+        ..sort(
+            (a, b) => (openLeft[b.uuid] ?? 0).compareTo(openLeft[a.uuid] ?? 0));
 
       var remaining = line.quantity;
       for (final item in candidates) {
@@ -2409,8 +2619,7 @@ class OrdersRepository {
         }
 
         final scope = line.batchLabel?.trim();
-        final scopedLabel =
-            (scope == null || scope.isEmpty) ? null : scope;
+        final scopedLabel = (scope == null || scope.isEmpty) ? null : scope;
         final available = await _inventory.availableQuantity(
           productUuid: productUuid,
           batchLabel: scopedLabel,
@@ -2552,14 +2761,12 @@ class OrdersRepository {
             }
           } else {
             // Purchase return: FEFO in optional batch-label scope (no lot pin).
-            final scope = item.batchLabel.present
-                ? item.batchLabel.value?.trim()
-                : null;
+            final scope =
+                item.batchLabel.present ? item.batchLabel.value?.trim() : null;
             await _inventory.consumeFefo(
               productUuid: productUuid,
               quantity: qty,
-              batchLabel:
-                  (scope == null || scope.isEmpty) ? null : scope,
+              batchLabel: (scope == null || scope.isEmpty) ? null : scope,
             );
           }
         }
@@ -2576,9 +2783,8 @@ class OrdersRepository {
 
       if (refundAmount > 0 && accountUuid != null) {
         final txType = isSaleReturn ? 'CASH_OUT' : 'CASH_IN';
-        final refundReturnLabel = orderNumber.isEmpty
-            ? returnNumber
-            : '$orderNumber $returnNumber';
+        final refundReturnLabel =
+            orderNumber.isEmpty ? returnNumber : '$orderNumber $returnNumber';
         final txDesc = isSaleReturn
             ? 'Cash Refund paid to Customer for Return $refundReturnLabel'
             : 'Cash Refund received from Supplier for Return $refundReturnLabel';

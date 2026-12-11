@@ -5753,7 +5753,10 @@ class AppLocalizationsUr extends AppLocalizations {
   String get creditCards => 'کریڈٹ کارڈز';
 
   @override
-  String get netWorth => 'خالص مالیت';
+  String get netWorth => 'اکاؤنٹ بیلنس';
+
+  @override
+  String get netWorthOverview => 'خالص مالیت';
 
   @override
   String get totalAssets => 'کل اثاثے';
@@ -6664,4 +6667,59 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get lowStockAlert => 'کم اسٹاک الرٹ';
+
+  @override
+  String get todayPurchases => 'آج کی خریداری';
+
+  @override
+  String get openToDeliver => 'ڈیلیور کرنا باقی';
+
+  @override
+  String get openToReceive => 'وصول کرنا باقی';
+
+  @override
+  String get expiringLots => 'ختم ہونے والے لاٹس';
+
+  @override
+  String get stockValue => 'اسٹاک ویلیو';
+
+  @override
+  String get recentOrders => 'حالیہ آرڈرز';
+
+  @override
+  String ordersCountLabel(int count) {
+    return '$count آرڈرز';
+  }
+
+  @override
+  String itemsCountLabel(int count) {
+    return '$count آئٹمز';
+  }
+
+  @override
+  String get salesSummary => 'فروخت کا خلاصہ';
+
+  @override
+  String get purchasesSummary => 'خریداری کا خلاصہ';
+
+  @override
+  String get stockSummary => 'اسٹاک کا خلاصہ';
+
+  @override
+  String get last7DaysTrend => 'پچھلے 7 دن';
+
+  @override
+  String get avgOrderValue => 'اوسط آرڈر';
+
+  @override
+  String get healthyStock => 'نارمل اسٹاک';
+
+  @override
+  String get outOfStock => 'اسٹاک ختم';
+
+  @override
+  String get totalProducts => 'کل مصنوعات';
+
+  @override
+  String get periodFilter => 'مدت فلٹر';
 }

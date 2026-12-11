@@ -23,6 +23,8 @@ import 'package:flowpaisa/features/payables/presentation/providers/payables_prov
 import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_details_dialog.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:flowpaisa/shared/models/date_range_state.dart';
+import 'package:flowpaisa/shared/widgets/date_range_selector.dart';
 import 'package:flowpaisa/features/dashboard/domain/models.dart';
 import 'package:flowpaisa/features/receivables/presentation/screens/receivables_list_screen.dart';
 import 'package:flowpaisa/features/payables/presentation/screens/payables_list_screen.dart';
@@ -149,9 +151,10 @@ void main() async {
 
 Future<void> _initializeFonts(SharedPreferences prefs) async {
   final languageCode = prefs.getString('startup_language') ?? 'en';
-  final fontName = prefs.getString('startup_font_$languageCode') ?? (
-    languageCode == 'hi' ? 'Noto Sans Devanagari' : (languageCode == 'ur' ? 'Marhey' : 'Inter')
-  );
+  final fontName = prefs.getString('startup_font_$languageCode') ??
+      (languageCode == 'hi'
+          ? 'Noto Sans Devanagari'
+          : (languageCode == 'ur' ? 'Marhey' : 'Inter'));
 
   try {
     await GoogleFonts.pendingFonts([
@@ -941,8 +944,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onTap = () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) =>
-                    const AddOrderScreen(orderType: orderTypeSale),
+                builder: (_) => const AddOrderScreen(orderType: orderTypeSale),
               ),
             );
         break;
@@ -1522,6 +1524,11 @@ class _DashboardTab extends ConsumerWidget {
       ),
       (DashboardWidgetKind.netWorth, l10n.netWorth, Icons.pie_chart_outline),
       (
+        DashboardWidgetKind.netWorthOverview,
+        l10n.netWorthOverview,
+        Symbols.account_balance_wallet
+      ),
+      (
         DashboardWidgetKind.financialSummary,
         l10n.financialSummary,
         Icons.summarize_outlined
@@ -1537,8 +1544,71 @@ class _DashboardTab extends ConsumerWidget {
         Symbols.account_balance
       ),
       (DashboardWidgetKind.cashbooksSlider, l10n.cashbooks, Symbols.book),
-      (DashboardWidgetKind.todaySales, l10n.todaySales, Icons.point_of_sale_rounded),
-      (DashboardWidgetKind.lowStockAlert, l10n.lowStockAlert, Icons.warning_amber_rounded),
+      (
+        DashboardWidgetKind.todaySales,
+        l10n.todaySales,
+        Icons.point_of_sale_rounded
+      ),
+      (
+        DashboardWidgetKind.todayPurchases,
+        l10n.todayPurchases,
+        Icons.shopping_cart_outlined
+      ),
+      (
+        DashboardWidgetKind.lowStockAlert,
+        l10n.lowStockAlert,
+        Icons.warning_amber_rounded
+      ),
+      (
+        DashboardWidgetKind.refundDue,
+        l10n.refundDue,
+        Icons.currency_exchange_outlined
+      ),
+      (
+        DashboardWidgetKind.fulfillmentSales,
+        l10n.openToDeliver,
+        Icons.local_shipping_outlined
+      ),
+      (
+        DashboardWidgetKind.fulfillmentPurchases,
+        l10n.openToReceive,
+        Icons.move_to_inbox_outlined
+      ),
+      (
+        DashboardWidgetKind.expiringLots,
+        l10n.expiringLots,
+        Icons.hourglass_bottom_rounded
+      ),
+      (
+        DashboardWidgetKind.stockValue,
+        l10n.stockValue,
+        Icons.inventory_2_outlined
+      ),
+      (
+        DashboardWidgetKind.recentOrders,
+        l10n.recentOrders,
+        Icons.receipt_long_outlined
+      ),
+      (
+        DashboardWidgetKind.salesSummary,
+        l10n.salesSummary,
+        Icons.sell_outlined
+      ),
+      (
+        DashboardWidgetKind.purchasesSummary,
+        l10n.purchasesSummary,
+        Icons.shopping_cart_outlined
+      ),
+      (
+        DashboardWidgetKind.stockSummary,
+        l10n.stockSummary,
+        Icons.pie_chart_outline
+      ),
+      (
+        DashboardWidgetKind.periodFilter,
+        l10n.periodFilter,
+        Icons.filter_alt_outlined
+      ),
     ];
     showModalBottomSheet<void>(
       context: context,
@@ -1720,16 +1790,19 @@ class _DashboardTab extends ConsumerWidget {
     );
   }
 
+  /// Hero shortcut for the shared dashboard period filter (persisted via
+  /// [dashboardPeriodProvider]). Shows the currently selected period (or
+  /// "All-time") and opens the same month/quarter/year/custom selector used
+  /// by the opt-in "Period Filter" widget — so the filter stays reachable
+  /// even for users who don't have that widget on their dashboard.
   static Widget _buildFilterChip(BuildContext context, WidgetRef ref,
-      DashboardFilter currentFilter, bool isDark) {
+      DateRangeState? currentPeriod, bool isDark) {
     final l10n = AppLocalizations.of(context)!;
     final activeCashbook = ref.watch(activeBusinessProvider);
     final activeForeColor = activeCashbook.foreColor(context);
-    final isMonthly = currentFilter == DashboardFilter.monthly;
-    final label = isMonthly
-        ? AppDateFormatter.formatMonth(DateTime.now(), context: context)
-        : l10n.all;
-    final icon = isMonthly ? Icons.calendar_today : Icons.all_inclusive;
+    final label = DateRangeSelector.displayLabel(currentPeriod, context, l10n);
+    final icon =
+        currentPeriod == null ? Icons.all_inclusive : Icons.calendar_today;
 
     return ActionChip(
       color: WidgetStateProperty.all(activeCashbook.color.withAlpha(50)),
@@ -1747,11 +1820,7 @@ class _DashboardTab extends ConsumerWidget {
           ),
         ],
       ),
-      onPressed: () {
-        final nextFilter =
-            isMonthly ? DashboardFilter.overall : DashboardFilter.monthly;
-        ref.read(dashboardFilterProvider.notifier).setFilter(nextFilter);
-      },
+      onPressed: () => _showDashboardPeriodFilterSheet(context),
       backgroundColor: activeCashbook.color.withValues(alpha: 0.1),
       side: BorderSide(
         color: activeCashbook.color,
@@ -1760,6 +1829,70 @@ class _DashboardTab extends ConsumerWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       visualDensity: VisualDensity.compact,
+    );
+  }
+
+  /// Bottom-sheet "drawer" with the same month/quarter/year/custom selector
+  /// as the opt-in Period Filter widget, wired to the same
+  /// [dashboardPeriodProvider] so both stay in sync.
+  static void _showDashboardPeriodFilterSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => SafeArea(
+        child: Consumer(
+          builder: (context, ref, _) {
+            final l10n = AppLocalizations.of(context)!;
+            final theme = Theme.of(context);
+            final range = ref.watch(dashboardPeriodProvider);
+            return Container(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        l10n.periodFilter,
+                        style: theme.textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      if (range != null)
+                        TextButton(
+                          onPressed: () => ref
+                              .read(dashboardPeriodProvider.notifier)
+                              .setRange(null),
+                          child: Text(l10n.reset),
+                        ),
+                    ],
+                  ),
+                  DateRangeSelector(
+                    selectedDateRange: range,
+                    onDateRangeChanged: (next) => ref
+                        .read(dashboardPeriodProvider.notifier)
+                        .setRange(next),
+                    onNextPeriod: () =>
+                        ref.read(dashboardPeriodProvider.notifier).nextPeriod(),
+                    onPreviousPeriod: () => ref
+                        .read(dashboardPeriodProvider.notifier)
+                        .previousPeriod(),
+                    accentColor: theme.colorScheme.primary,
+                  ),
+                  SizedBox(height: MediaQuery.paddingOf(context).bottom),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 
@@ -2206,8 +2339,7 @@ class _DashboardTab extends ConsumerWidget {
         onTap = () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) =>
-                    const AddOrderScreen(orderType: orderTypeSale),
+                builder: (_) => const AddOrderScreen(orderType: orderTypeSale),
               ),
             );
         break;
@@ -3233,7 +3365,7 @@ class _DashboardHeroContent extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
 
     final dashboardStatsAsync = ref.watch(dashboardStatsProvider);
-    final filter = ref.watch(dashboardFilterProvider);
+    final periodFilter = ref.watch(dashboardPeriodProvider);
     final lastStats = ref.watch(lastDashboardStatsProvider);
     final hasAccounts = ref.watch(hasAccountsProvider);
     final mainBalanceView = ref.watch(dashboardMainBalanceViewProvider);
@@ -3382,11 +3514,21 @@ class _DashboardHeroContent extends ConsumerWidget {
                               ),
                             ),
                           )
-                        : dashboardStatsAsync.when(
+                        // Seller-POV: lead with accounts-based available cash (non–credit-card
+                        // balances) when accounts are set up; otherwise fall back to the classic
+                        // cashbook income-expense figure. Keeps `BusinessSummaryService` in sync.
+                        : (hasAccounts
+                                ? accountsWithBalanceAsync.whenData(
+                                    (accounts) =>
+                                        dashboardAvailableCashFromAccounts(
+                                            accounts) +
+                                        heroCombineAddends.availableCash)
+                                : dashboardStatsAsync.whenData((stats) =>
+                                    stats.totalBalance +
+                                    heroCombineAddends.availableCash))
+                            .when(
                             skipLoadingOnRefresh: true,
-                            data: (stats) {
-                              final combinedCash = stats.totalBalance +
-                                  heroCombineAddends.availableCash;
+                            data: (combinedCash) {
                               return RollingAmount(
                                 amount: combinedCash,
                                 currency: currency,
@@ -3407,7 +3549,7 @@ class _DashboardHeroContent extends ConsumerWidget {
                                 ),
                               );
                             },
-                            loading: () => lastStats != null
+                            loading: () => (!hasAccounts && lastStats != null)
                                 ? RollingAmount(
                                     amount: lastStats.totalBalance +
                                         heroCombineAddends.availableCash,
@@ -3440,7 +3582,7 @@ class _DashboardHeroContent extends ConsumerWidget {
                             ),
                           ),
                     _DashboardTab._buildFilterChip(
-                        context, ref, filter, isDark),
+                        context, ref, periodFilter, isDark),
                   ],
                 ),
               ],
@@ -3466,8 +3608,22 @@ class _DashboardStatsGrid extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
 
     final dashboardStatsAsync = ref.watch(dashboardStatsProvider);
-    final filter = ref.watch(dashboardFilterProvider);
     final lastStats = ref.watch(lastDashboardStatsProvider);
+    // Common dashboard period filter (shared with the hero button and the
+    // opt-in Period Filter widget). Null = all-time. Receivable/Payable/Net
+    // Credit are current-balance snapshots (not period flows), so they
+    // always show the all-time figure regardless of this filter — same
+    // reasoning as the Sales/Purchases Summary widgets' outstanding numbers.
+    final periodFilter = ref.watch(dashboardPeriodProvider);
+    final periodIncomeExpense =
+        ref.watch(dashboardPeriodIncomeExpenseProvider).value;
+    double incomeFor(DashboardStats s) => periodFilter != null
+        ? (periodIncomeExpense?.income ?? 0)
+        : s.incomeOverall;
+    double expenseFor(DashboardStats s) => periodFilter != null
+        ? (periodIncomeExpense?.expense ?? 0)
+        : s.expenseOverall;
+    double netCashFor(DashboardStats s) => incomeFor(s) - expenseFor(s);
 
     return RepaintBoundary(
       child: Padding(
@@ -3486,7 +3642,7 @@ class _DashboardStatsGrid extends ConsumerWidget {
                     skipLoadingOnRefresh: true,
                     data: (s) => _DashboardTab._buildSummaryAmountContent(
                       context,
-                      amount: s.income(filter),
+                      amount: incomeFor(s),
                       currency: currency,
                       isDark: isDark,
                       label: l10n.income,
@@ -3494,7 +3650,7 @@ class _DashboardStatsGrid extends ConsumerWidget {
                     loading: () => lastStats != null
                         ? _DashboardTab._buildSummaryAmountContent(
                             context,
-                            amount: lastStats.income(filter),
+                            amount: incomeFor(lastStats),
                             currency: currency,
                             isDark: isDark,
                             label: l10n.income,
@@ -3507,19 +3663,13 @@ class _DashboardStatsGrid extends ConsumerWidget {
                   color: AppColors.incomeColor,
                   icon: Icons.south_west,
                   onTap: () {
-                    final isMonthly = filter == DashboardFilter.monthly;
-                    final now = DateTime.now();
-                    final startDate =
-                        isMonthly ? DateTime(now.year, now.month, 1) : null;
-                    final endDate =
-                        isMonthly ? DateTime(now.year, now.month + 1, 0) : null;
                     ref
                         .read(transactionsPaginatedProvider.notifier)
                         .applyFilters(
                           TransactionFilters(
                             type: 'INCOME',
-                            startDate: startDate,
-                            endDate: endDate,
+                            startDate: periodFilter?.startDate,
+                            endDate: periodFilter?.endDate,
                           ),
                         );
                     Navigator.push(
@@ -3536,7 +3686,7 @@ class _DashboardStatsGrid extends ConsumerWidget {
                     skipLoadingOnRefresh: true,
                     data: (s) => _DashboardTab._buildSummaryAmountContent(
                       context,
-                      amount: s.expense(filter),
+                      amount: expenseFor(s),
                       currency: currency,
                       isDark: isDark,
                       label: l10n.expense,
@@ -3544,7 +3694,7 @@ class _DashboardStatsGrid extends ConsumerWidget {
                     loading: () => lastStats != null
                         ? _DashboardTab._buildSummaryAmountContent(
                             context,
-                            amount: lastStats.expense(filter),
+                            amount: expenseFor(lastStats),
                             currency: currency,
                             isDark: isDark,
                             label: l10n.expense,
@@ -3557,19 +3707,13 @@ class _DashboardStatsGrid extends ConsumerWidget {
                   color: AppColors.expenseColor,
                   icon: Icons.north_east,
                   onTap: () {
-                    final isMonthly = filter == DashboardFilter.monthly;
-                    final now = DateTime.now();
-                    final startDate =
-                        isMonthly ? DateTime(now.year, now.month, 1) : null;
-                    final endDate =
-                        isMonthly ? DateTime(now.year, now.month + 1, 0) : null;
                     ref
                         .read(transactionsPaginatedProvider.notifier)
                         .applyFilters(
                           TransactionFilters(
                             type: 'EXPENSE',
-                            startDate: startDate,
-                            endDate: endDate,
+                            startDate: periodFilter?.startDate,
+                            endDate: periodFilter?.endDate,
                           ),
                         );
                     Navigator.push(
@@ -3586,7 +3730,7 @@ class _DashboardStatsGrid extends ConsumerWidget {
                     skipLoadingOnRefresh: true,
                     data: (s) => _DashboardTab._buildSummaryAmountContent(
                       context,
-                      amount: s.netCash(filter),
+                      amount: netCashFor(s),
                       currency: currency,
                       isDark: isDark,
                       label: l10n.netCash,
@@ -3594,7 +3738,7 @@ class _DashboardStatsGrid extends ConsumerWidget {
                     loading: () => lastStats != null
                         ? _DashboardTab._buildSummaryAmountContent(
                             context,
-                            amount: lastStats.netCash(filter),
+                            amount: netCashFor(lastStats),
                             currency: currency,
                             isDark: isDark,
                             label: l10n.netCash,
@@ -3607,18 +3751,12 @@ class _DashboardStatsGrid extends ConsumerWidget {
                   color: activeForeColor,
                   icon: Icons.account_balance_wallet,
                   onTap: () {
-                    final isMonthly = filter == DashboardFilter.monthly;
-                    final now = DateTime.now();
-                    final startDate =
-                        isMonthly ? DateTime(now.year, now.month, 1) : null;
-                    final endDate =
-                        isMonthly ? DateTime(now.year, now.month + 1, 0) : null;
                     ref
                         .read(transactionsPaginatedProvider.notifier)
                         .applyFilters(
                           TransactionFilters(
-                            startDate: startDate,
-                            endDate: endDate,
+                            startDate: periodFilter?.startDate,
+                            endDate: periodFilter?.endDate,
                           ),
                         );
                     Navigator.push(
@@ -3644,7 +3782,7 @@ class _DashboardStatsGrid extends ConsumerWidget {
                     skipLoadingOnRefresh: true,
                     data: (s) => _DashboardTab._buildSummaryAmountContent(
                       context,
-                      amount: s.receivable(filter),
+                      amount: s.receivableOverall,
                       currency: currency,
                       isDark: isDark,
                       overdue: s.overdueReceivable,
@@ -3653,7 +3791,7 @@ class _DashboardStatsGrid extends ConsumerWidget {
                     loading: () => lastStats != null
                         ? _DashboardTab._buildSummaryAmountContent(
                             context,
-                            amount: lastStats.receivable(filter),
+                            amount: lastStats.receivableOverall,
                             currency: currency,
                             isDark: isDark,
                             overdue: lastStats.overdueReceivable,
@@ -3667,20 +3805,11 @@ class _DashboardStatsGrid extends ConsumerWidget {
                   color: AppColors.receivableColor,
                   icon: Icons.call_received,
                   onTap: () {
-                    final isMonthly = filter == DashboardFilter.monthly;
-                    final now = DateTime.now();
-                    final startDate =
-                        isMonthly ? DateTime(now.year, now.month, 1) : null;
-                    final endDate =
-                        isMonthly ? DateTime(now.year, now.month + 1, 0) : null;
+                    // Current outstanding balance — not period-scoped (same
+                    // reasoning as the order-book trade outstanding widgets).
                     ref
                         .read(receivablesPaginatedProvider('PENDING').notifier)
-                        .applyFilters(
-                          ReceivableFilters(
-                            startDate: startDate,
-                            endDate: endDate,
-                          ),
-                        );
+                        .applyFilters(ReceivableFilters());
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -3695,7 +3824,7 @@ class _DashboardStatsGrid extends ConsumerWidget {
                     skipLoadingOnRefresh: true,
                     data: (s) => _DashboardTab._buildSummaryAmountContent(
                       context,
-                      amount: s.payable(filter),
+                      amount: s.payableOverall,
                       currency: currency,
                       isDark: isDark,
                       overdue: s.overduePayable,
@@ -3704,7 +3833,7 @@ class _DashboardStatsGrid extends ConsumerWidget {
                     loading: () => lastStats != null
                         ? _DashboardTab._buildSummaryAmountContent(
                             context,
-                            amount: lastStats.payable(filter),
+                            amount: lastStats.payableOverall,
                             currency: currency,
                             isDark: isDark,
                             overdue: lastStats.overduePayable,
@@ -3718,20 +3847,11 @@ class _DashboardStatsGrid extends ConsumerWidget {
                   color: AppColors.payableColor,
                   icon: Icons.call_made,
                   onTap: () {
-                    final isMonthly = filter == DashboardFilter.monthly;
-                    final now = DateTime.now();
-                    final startDate =
-                        isMonthly ? DateTime(now.year, now.month, 1) : null;
-                    final endDate =
-                        isMonthly ? DateTime(now.year, now.month + 1, 0) : null;
+                    // Current outstanding balance — not period-scoped (same
+                    // reasoning as the order-book trade outstanding widgets).
                     ref
                         .read(payablesPaginatedProvider('PENDING').notifier)
-                        .applyFilters(
-                          PayableFilters(
-                            startDate: startDate,
-                            endDate: endDate,
-                          ),
-                        );
+                        .applyFilters(PayableFilters());
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -3746,7 +3866,7 @@ class _DashboardStatsGrid extends ConsumerWidget {
                     skipLoadingOnRefresh: true,
                     data: (s) => _DashboardTab._buildSummaryAmountContent(
                       context,
-                      amount: s.netCredit(filter),
+                      amount: s.receivableOverall - s.payableOverall,
                       currency: currency,
                       isDark: isDark,
                       label: l10n.netCredit,
@@ -3754,7 +3874,8 @@ class _DashboardStatsGrid extends ConsumerWidget {
                     loading: () => lastStats != null
                         ? _DashboardTab._buildSummaryAmountContent(
                             context,
-                            amount: lastStats.netCredit(filter),
+                            amount: lastStats.receivableOverall -
+                                lastStats.payableOverall,
                             currency: currency,
                             isDark: isDark,
                             label: l10n.netCredit,

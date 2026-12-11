@@ -12,15 +12,31 @@ import 'package:flowpaisa/features/accounts/presentation/providers/accounts_prov
 import 'package:flowpaisa/features/settings/data/user_preferences_repository.dart';
 import 'package:flowpaisa/shared/providers/database_provider.dart';
 
-/// Default widget layout when none is saved.
+/// Default quick-action codes for a seller (purchase → stock → sell) dashboard.
+const List<String> kDefaultSellerQuickActionCodes = [
+  'new_sale',
+  'new_purchase',
+  'products',
+  'accounts',
+];
+
+/// Default widget layout when none is saved — seller point of view
+/// (purchase from suppliers, sell to customers, track stock) while keeping
+/// classic cashbook widgets (balance, cashFlow, etc.) available to add back
+/// via the customize sheet.
 List<DashboardWidgetConfig> get defaultDashboardWidgetLayout => [
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.quickActions),
+      const DashboardWidgetConfig(
+        kind: DashboardWidgetKind.quickActions,
+        quickActionCodes: kDefaultSellerQuickActionCodes,
+      ),
       const DashboardWidgetConfig(kind: DashboardWidgetKind.todaySales),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.balance),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.cashFlow),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.todayPurchases),
       const DashboardWidgetConfig(kind: DashboardWidgetKind.receivablesSummary),
       const DashboardWidgetConfig(kind: DashboardWidgetKind.payablesSummary),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.refundDue),
       const DashboardWidgetConfig(kind: DashboardWidgetKind.lowStockAlert),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.expiringLots),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.accountsSlider),
     ];
 
 class DashboardWidgetLayoutNotifier
@@ -112,15 +128,12 @@ class DashboardWidgetLayoutNotifier
       DashboardWidgetConfig newConfig =
           _lastKnownConfigs[kind] ?? DashboardWidgetConfig(kind: kind);
 
-      // If it's quickActions and we don't have a last known, default to some actions
+      // If it's quickActions and we don't have a last known, default to the
+      // seller quick actions.
       if (kind == DashboardWidgetKind.quickActions &&
           newConfig.quickActionCodes == null) {
-        newConfig = newConfig.copyWith(quickActionCodes: [
-          'voice_add',
-          'add_transaction',
-          'scan_receipt',
-          'accounts'
-        ]);
+        newConfig = newConfig.copyWith(
+            quickActionCodes: kDefaultSellerQuickActionCodes);
       }
 
       // If it's accountsSlider and we don't have a last known, we can just use the default

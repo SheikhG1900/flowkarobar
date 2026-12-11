@@ -1,4 +1,4 @@
-﻿import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/main.dart';
 import 'dart:math';
@@ -49,14 +49,23 @@ import 'package:flowpaisa/shared/widgets/dual_amount_progress_bar.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flowpaisa/features/accounts/presentation/widgets/account_slider.dart';
 import 'package:flowpaisa/features/businesses/presentation/widgets/business_slider.dart';
+import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
+import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
+import 'package:flowpaisa/features/orders/domain/orders_list_filters.dart';
+import 'package:flowpaisa/features/orders/presentation/providers/orders_list_ui_provider.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
+import 'package:flowpaisa/features/orders/presentation/screens/add_order_screen.dart';
+import 'package:flowpaisa/features/orders/presentation/screens/order_detail_screen.dart';
 import 'package:flowpaisa/features/orders/presentation/screens/orders_list_screen.dart';
+import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
 import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowpaisa/features/inventory/presentation/screens/products_list_screen.dart';
 import 'package:flowpaisa/features/whatsapp/domain/deep_link_service.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/shared/models/date_range_state.dart';
+import 'package:flowpaisa/shared/widgets/date_range_selector.dart';
+import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
 import 'package:material_symbols_icons/symbols.dart' show Symbols;
 
@@ -80,7 +89,10 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final currencyAsync = ref.watch(currentCurrencyProvider);
     final currency = currencyAsync.value;
-    final filter = ref.watch(dashboardFilterProvider);
+    // Common dashboard period filter (shared with the hero button, the
+    // fixed stats grid, and the opt-in Period Filter widget). Null = all
+    // time.
+    final periodFilter = ref.watch(dashboardPeriodProvider);
     final isPremium = PremiumGate.isPremium(ref);
     final reorderMode = ref.watch(dashboardReorderModeProvider);
 
@@ -99,7 +111,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             theme,
             l10n,
             currency,
-            filter,
+            periodFilter,
             title: l10n.availableCash,
             icon: Icons.account_balance_wallet_outlined,
             color: AppColors.dashboardSectionColor,
@@ -118,57 +130,37 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             theme,
             l10n,
             currency,
-            filter,
+            periodFilter,
             onRemove: () => _removeAt(ref, layoutIndex),
           ),
           () => _removeAt(ref, layoutIndex),
         );
       case DashboardWidgetKind.receivablesSummary:
+        // Seller POV: trade receivable (what customers owe us on open SALE
+        // orders), not classic AR. Tap opens Sales filtered to unpaid/partial.
         return wrapRemove(
-          _buildFromStats(
+          _buildTradeOutstandingWidget(
             context,
             ref,
             theme,
             l10n,
             currency,
-            filter,
-            title: l10n.toCollect,
-            icon: Icons.call_received,
-            color: AppColors.receivableColor,
-            builder: (stats) => AmountFormatter.formatWithCurrency(
-                stats.receivable(filter),
-                currency!),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const OrdersListScreen(initialTab: 0),
-              ),
-            ),
+            isSale: true,
             onRemove: () => _removeAt(ref, layoutIndex),
           ),
           () => _removeAt(ref, layoutIndex),
         );
       case DashboardWidgetKind.payablesSummary:
+        // Seller POV: trade payable (what we owe suppliers on open PURCHASE
+        // orders), not classic AP. Tap opens Purchases filtered to unpaid/partial.
         return wrapRemove(
-          _buildFromStats(
+          _buildTradeOutstandingWidget(
             context,
             ref,
             theme,
             l10n,
             currency,
-            filter,
-            title: l10n.toPay,
-            icon: Icons.call_made,
-            color: AppColors.payableColor,
-            builder: (stats) => AmountFormatter.formatWithCurrency(
-                stats.payable(filter),
-                currency!),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const OrdersListScreen(initialTab: 1),
-              ),
-            ),
+            isSale: false,
             onRemove: () => _removeAt(ref, layoutIndex),
           ),
           () => _removeAt(ref, layoutIndex),
@@ -212,6 +204,18 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
           ),
           () => _removeAt(ref, layoutIndex),
         );
+      case DashboardWidgetKind.netWorthOverview:
+        return wrapRemove(
+          _buildNetWorthOverviewWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
       case DashboardWidgetKind.quickActions:
         return wrapRemove(
           _buildQuickActions(
@@ -226,7 +230,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             theme,
             l10n,
             currency,
-            filter,
             onRemove: () => _removeAt(ref, layoutIndex),
           ),
           () => _removeAt(ref, layoutIndex),
@@ -239,7 +242,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             theme,
             l10n,
             currency,
-            filter,
             isIncome: true,
             onRemove: () => _removeAt(ref, layoutIndex),
           ),
@@ -253,7 +255,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             theme,
             l10n,
             currency,
-            filter,
             isIncome: false,
             onRemove: () => _removeAt(ref, layoutIndex),
           ),
@@ -267,7 +268,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             theme,
             l10n,
             currency,
-            filter,
+            periodFilter,
             onRemove: () => _removeAt(ref, layoutIndex),
           ),
           () => _removeAt(ref, layoutIndex),
@@ -329,6 +330,138 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
           ),
           () => _removeAt(ref, layoutIndex),
         );
+      case DashboardWidgetKind.todayPurchases:
+        return wrapRemove(
+          _buildTodayPurchasesWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.refundDue:
+        return wrapRemove(
+          _buildRefundDueWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.fulfillmentSales:
+        return wrapRemove(
+          _buildFulfillmentWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            isSale: true,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.fulfillmentPurchases:
+        return wrapRemove(
+          _buildFulfillmentWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            isSale: false,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.expiringLots:
+        return wrapRemove(
+          _buildExpiringLotsWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.stockValue:
+        return wrapRemove(
+          _buildStockValueWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.recentOrders:
+        return wrapRemove(
+          _buildRecentOrdersWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.salesSummary:
+        return wrapRemove(
+          _buildTradeSummaryWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            isSale: true,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.purchasesSummary:
+        return wrapRemove(
+          _buildTradeSummaryWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            isSale: false,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.stockSummary:
+        return wrapRemove(
+          _buildStockSummaryWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.periodFilter:
+        return wrapRemove(
+          _buildPeriodFilterWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
       default:
         return const SizedBox.shrink();
     }
@@ -378,7 +511,8 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     return todayOrdersAsync.when(
       data: (orders) {
         final sales = orders.where((o) => o.orderType == 'SALE').toList();
-        final totalAmount = sales.fold<double>(0.0, (sum, o) => sum + o.totalAmount);
+        final totalAmount =
+            sales.fold<double>(0.0, (sum, o) => sum + o.totalAmount);
         final count = sales.length;
         final amountStr = currency != null
             ? AmountFormatter.formatWithCurrency(totalAmount, currency)
@@ -389,7 +523,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
           theme,
           l10n,
           title: l10n.todaySales,
-          subtitle: '$count ${count == 1 ? "sale" : "sales"}',
+          subtitle: l10n.ordersCountLabel(count),
           amountLabel: amountStr,
           icon: Icons.point_of_sale_rounded,
           color: AppColors.incomeColor,
@@ -425,7 +559,8 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
           theme,
           l10n,
           title: l10n.lowStockAlert,
-          subtitle: count == 0 ? 'All stocks healthy' : '$count items below minimum',
+          subtitle:
+              count == 0 ? 'All stocks healthy' : '$count items below minimum',
           amountLabel: '$count',
           icon: Icons.warning_amber_rounded,
           color: count > 0 ? AppColors.expenseColor : AppColors.incomeColor,
@@ -442,17 +577,853 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     );
   }
 
+  Widget _buildTodayPurchasesWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency, {
+    required VoidCallback onRemove,
+  }) {
+    final todayOrdersAsync = ref.watch(todayOrdersStreamProvider);
+    return todayOrdersAsync.when(
+      data: (orders) {
+        final purchases =
+            orders.where((o) => o.orderType == 'PURCHASE').toList();
+        final totalAmount =
+            purchases.fold<double>(0.0, (sum, o) => sum + o.totalAmount);
+        final count = purchases.length;
+        final amountStr = currency != null
+            ? AmountFormatter.formatWithCurrency(totalAmount, currency)
+            : totalAmount.toStringAsFixed(2);
+        return _buildSummaryCard(
+          context,
+          ref,
+          theme,
+          l10n,
+          title: l10n.todayPurchases,
+          subtitle: l10n.ordersCountLabel(count),
+          amountLabel: amountStr,
+          icon: Icons.shopping_cart_outlined,
+          color: orderTypeColor('PURCHASE'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const OrdersListScreen(initialTab: 1),
+            ),
+          ),
+          onRemove: onRemove,
+          key: const ValueKey('summary-card-today-purchases'),
+        );
+      },
+      loading: () => _buildCardPlaceholder(theme),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  /// Seller POV trade outstanding: what customers owe us (SALE) or what we owe
+  /// suppliers (PURCHASE), from open order balances (not classic AR/AP).
+  Widget _buildTradeOutstandingWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency, {
+    required bool isSale,
+    required VoidCallback onRemove,
+  }) {
+    final metricsAsync = ref.watch(orderDashboardMetricsProvider);
+    return metricsAsync.when(
+      data: (metrics) {
+        final amount = isSale
+            ? metrics.receivableFromCustomers
+            : metrics.payableToSuppliers;
+        final amountStr = currency != null
+            ? AmountFormatter.formatWithCurrency(amount, currency)
+            : amount.toStringAsFixed(2);
+        return _buildSummaryCard(
+          context,
+          ref,
+          theme,
+          l10n,
+          title: isSale ? l10n.toCollect : l10n.toPay,
+          amountLabel: amountStr,
+          icon: isSale ? Icons.call_received : Icons.call_made,
+          color: isSale ? AppColors.receivableColor : AppColors.payableColor,
+          onTap: () {
+            ref.read(ordersListUiProvider.notifier).setFilters(
+                  const OrdersListFilters(
+                    paymentStatuses: {'UNPAID', 'PARTIALLY_PAID'},
+                  ),
+                );
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => OrdersListScreen(initialTab: isSale ? 0 : 1),
+              ),
+            );
+          },
+          onRemove: onRemove,
+          key: ValueKey(
+              'summary-card-trade-${isSale ? "receivable" : "payable"}'),
+        );
+      },
+      loading: () => _buildCardPlaceholder(theme),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  /// Orders with `refundStatus == DUE`: reverse-cash credit still owed back
+  /// after a claimed return / overpayment (separate from invoice collection).
+  Widget _buildRefundDueWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency, {
+    required VoidCallback onRemove,
+  }) {
+    final metricsAsync = ref.watch(orderDashboardMetricsProvider);
+    return metricsAsync.when(
+      data: (metrics) {
+        final amountStr = currency != null
+            ? AmountFormatter.formatWithCurrency(
+                metrics.refundDueAmount, currency)
+            : metrics.refundDueAmount.toStringAsFixed(2);
+        return _buildSummaryCard(
+          context,
+          ref,
+          theme,
+          l10n,
+          title: l10n.refundDue,
+          subtitle: l10n.ordersCountLabel(metrics.refundDueCount),
+          amountLabel: amountStr,
+          icon: Icons.currency_exchange_outlined,
+          color: refundStatusColor(OrderRefundStatus.due),
+          onTap: () {
+            ref.read(ordersListUiProvider.notifier).setFilters(
+                  const OrdersListFilters(
+                    refundStatuses: {OrderRefundStatus.due},
+                  ),
+                );
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const OrdersListScreen()),
+            );
+          },
+          onRemove: onRemove,
+          key: const ValueKey('summary-card-refund-due'),
+        );
+      },
+      loading: () => _buildCardPlaceholder(theme),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  /// Open-to-deliver (SALE) / open-to-receive (PURCHASE) order counts.
+  Widget _buildFulfillmentWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n, {
+    required bool isSale,
+    required VoidCallback onRemove,
+  }) {
+    final metricsAsync = ref.watch(orderDashboardMetricsProvider);
+    return metricsAsync.when(
+      data: (metrics) {
+        final count =
+            isSale ? metrics.openToDeliverCount : metrics.openToReceiveCount;
+        return _buildSummaryCard(
+          context,
+          ref,
+          theme,
+          l10n,
+          title: isSale ? l10n.openToDeliver : l10n.openToReceive,
+          amountLabel: '$count',
+          icon: isSale
+              ? Icons.local_shipping_outlined
+              : Icons.move_to_inbox_outlined,
+          color: count > 0 ? AppColors.info : AppColors.incomeColor,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => OrdersListScreen(initialTab: isSale ? 0 : 1),
+            ),
+          ),
+          onRemove: onRemove,
+          key: ValueKey(
+              'summary-card-fulfillment-${isSale ? "sales" : "purchases"}'),
+        );
+      },
+      loading: () => _buildCardPlaceholder(theme),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  Widget _buildExpiringLotsWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n, {
+    required VoidCallback onRemove,
+  }) {
+    final batchesAsync = ref.watch(
+        expiringBatchesStreamProvider(dashboardExpiringLotsDaysThreshold));
+    return batchesAsync.when(
+      data: (batches) {
+        final count = batches.length;
+        return _buildSummaryCard(
+          context,
+          ref,
+          theme,
+          l10n,
+          title: l10n.expiringLots,
+          subtitle: l10n.itemsCountLabel(count),
+          amountLabel: '$count',
+          icon: Icons.hourglass_bottom_rounded,
+          color: count > 0 ? AppColors.warning : AppColors.incomeColor,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ProductsListScreen()),
+          ),
+          onRemove: onRemove,
+          key: const ValueKey('summary-card-expiring-lots'),
+        );
+      },
+      loading: () => _buildCardPlaceholder(theme),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  /// Stock value at cost: Σ stockQuantity × purchasePrice.
+  Widget _buildStockValueWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency, {
+    required VoidCallback onRemove,
+  }) {
+    final valueAsync = ref.watch(dashboardStockValueProvider);
+    return valueAsync.when(
+      data: (value) {
+        final amountStr = currency != null
+            ? AmountFormatter.formatWithCurrency(value, currency)
+            : value.toStringAsFixed(2);
+        return _buildSummaryCard(
+          context,
+          ref,
+          theme,
+          l10n,
+          title: l10n.stockValue,
+          amountLabel: amountStr,
+          icon: Icons.inventory_2_outlined,
+          color: AppColors.dashboardSectionColor,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ProductsListScreen()),
+          ),
+          onRemove: onRemove,
+          key: const ValueKey('summary-card-stock-value'),
+        );
+      },
+      loading: () => _buildCardPlaceholder(theme),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  /// Last few SO/PO (any type), newest first.
+  Widget _buildRecentOrdersWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency, {
+    required VoidCallback onRemove,
+  }) {
+    final ordersAsync = ref.watch(allOrdersStreamProvider);
+    return ordersAsync.when(
+      skipLoadingOnRefresh: true,
+      data: (orders) {
+        if (orders.isEmpty) return const SizedBox.shrink();
+        final recent = orders.take(5).toList();
+        return RepaintBoundary(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: HoverBorderCard(
+              key: const ValueKey('recent-orders-list'),
+              accent: theme.colorScheme.primary,
+              borderRadius: 16,
+              padding: const EdgeInsets.all(16),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const OrdersListScreen()),
+              ),
+              onLongPress: () => _showSummaryActionsSheet(
+                context,
+                ref,
+                onRemove,
+                l10n,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.receipt_long_outlined,
+                          color: theme.colorScheme.primary, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        l10n.recentOrders,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const Spacer(),
+                      Icon(Icons.arrow_forward_ios,
+                          size: 12, color: theme.hintColor),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ...recent.map((order) {
+                    final isSale = order.orderType == 'SALE';
+                    final color = orderTypeColor(order.orderType);
+                    final amountStr = currency != null
+                        ? AmountFormatter.formatWithCurrency(
+                            order.totalAmount, currency)
+                        : order.totalAmount.toStringAsFixed(2);
+                    return InkWell(
+                      key: ValueKey('recent-order-row-${order.uuid}'),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              OrderDetailScreen(orderUuid: order.uuid),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isSale
+                                  ? Icons.sell_outlined
+                                  : Icons.shopping_cart_outlined,
+                              size: 14,
+                              color: color,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                order.orderNumber,
+                                style: theme.textTheme.bodySmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Text(
+                              amountStr,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: color,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+      loading: () => _buildCardPlaceholder(theme,
+          key: const ValueKey('recent-orders-loading')),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  /// Comprehensive Sales / Purchases Summary: week headline + 2×2 stat grid
+  /// (today / avg order / orders this week / open to deliver-receive) + a
+  /// 7-day mini bar chart — same multi-field richness as Financial Summary /
+  /// Net Worth, but seller-side.
+  Widget _buildTradeSummaryWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency, {
+    required bool isSale,
+    required VoidCallback onRemove,
+  }) {
+    final orderType = isSale ? 'SALE' : 'PURCHASE';
+    final color = orderTypeColor(orderType);
+    final dailyAsync = ref
+        .watch(isSale ? dailySalesTotalsProvider : dailyPurchaseTotalsProvider);
+    final periodRange = ref.watch(dashboardPeriodProvider);
+    final periodTotals =
+        ref.watch(dashboardPeriodOrderTotalsProvider(orderType)).value;
+    final periodDaily =
+        ref.watch(dashboardPeriodDailyOrderTotalsProvider(orderType)).value;
+
+    return dailyAsync.when(
+      skipLoadingOnRefresh: true,
+      data: (daily) {
+        // "Today" and "open to deliver/receive" are always live/current —
+        // filtering a backlog or a day-pulse by a past period doesn't make
+        // sense, so those two stay unaffected by `dashboardPeriodProvider`.
+        final todayOrders = ref.watch(todayOrdersStreamProvider).value ?? [];
+        final todayAmount = todayOrders
+            .where((o) => o.orderType == orderType)
+            .fold<double>(0, (sum, o) => sum + o.totalAmount);
+        final metrics = ref.watch(orderDashboardMetricsProvider).value ??
+            const OrderDashboardMetrics();
+        final openCount =
+            isSale ? metrics.openToDeliverCount : metrics.openToReceiveCount;
+
+        final weekTotal = daily.fold<double>(0, (sum, d) => sum + d.total);
+        final weekCount = daily.fold<int>(0, (sum, d) => sum + d.count);
+
+        // Headline total / order count / average order value respect the
+        // shared period filter (Period Filter widget) when it's active;
+        // otherwise they fall back to the default "last 7 days" window.
+        final hasPeriod = periodRange != null && periodTotals != null;
+        final effectiveTotal = hasPeriod ? periodTotals.total : weekTotal;
+        final effectiveCount = hasPeriod ? periodTotals.count : weekCount;
+        final avgOrder =
+            effectiveCount > 0 ? effectiveTotal / effectiveCount : 0.0;
+        final periodLabel = hasPeriod
+            ? DateRangeSelector.displayLabel(periodRange, context, l10n)
+            : l10n.last7DaysTrend;
+        // Trend chart: per-day bars for the selected period (split into one
+        // mini chart per calendar month when the range spans more than
+        // one), falling back to the trailing-7-days chart when no period
+        // is selected.
+        final chartData =
+            (hasPeriod && periodDaily != null) ? periodDaily : daily;
+
+        return _wrapCard(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: HoverBorderCard(
+              key: ValueKey(
+                  'trade-summary-material-${isSale ? "sale" : "purchase"}'),
+              accent: color,
+              borderRadius: 16,
+              padding: const EdgeInsets.all(12),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => OrdersListScreen(initialTab: isSale ? 0 : 1),
+                ),
+              ),
+              onLongPress: () =>
+                  _showSummaryActionsSheet(context, ref, onRemove, l10n),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: color.withValues(alpha: 0.2)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              isSale
+                                  ? Icons.sell_outlined
+                                  : Icons.shopping_cart_outlined,
+                              color: color,
+                              size: 14,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              isSale
+                                  ? l10n.salesSummary
+                                  : l10n.purchasesSummary,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          currency != null
+                              ? AmountFormatter.formatWithCurrency(
+                                  effectiveTotal, currency)
+                              : effectiveTotal.toStringAsFixed(2),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        Text(
+                          periodLabel,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontSize: 9,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          theme: theme,
+                          color: color,
+                          icon: Icons.today_outlined,
+                          label: isSale ? l10n.todaySales : l10n.todayPurchases,
+                          amount: todayAmount,
+                          currency: currency!,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          theme: theme,
+                          color: AppColors.info,
+                          icon: Icons.calculate_outlined,
+                          label: l10n.avgOrderValue,
+                          amount: avgOrder,
+                          currency: currency,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildSmallCountStatItem(
+                          theme: theme,
+                          color: theme.colorScheme.primary,
+                          icon: Icons.receipt_long_outlined,
+                          label: l10n.ordersCountLabel(effectiveCount),
+                          value: '$effectiveCount',
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSmallCountStatItem(
+                          theme: theme,
+                          color: openCount > 0
+                              ? AppColors.warning
+                              : theme.colorScheme.onSurfaceVariant,
+                          icon: isSale
+                              ? Icons.local_shipping_outlined
+                              : Icons.move_to_inbox_outlined,
+                          label:
+                              isSale ? l10n.openToDeliver : l10n.openToReceive,
+                          value: '$openCount',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  _PeriodBarChart(data: chartData, color: color),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+      loading: () => _buildCardPlaceholder(theme),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  /// Comprehensive Stock Summary: stock value headline + 2×2 count grid
+  /// (low stock / expiring lots / out of stock / total products) + a donut
+  /// chart of stock health.
+  Widget _buildStockSummaryWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency, {
+    required VoidCallback onRemove,
+  }) {
+    final valueAsync = ref.watch(dashboardStockValueProvider);
+    final breakdownAsync = ref.watch(dashboardStockBreakdownProvider);
+    final expiringAsync = ref.watch(
+        expiringBatchesStreamProvider(dashboardExpiringLotsDaysThreshold));
+
+    return valueAsync.when(
+      skipLoadingOnRefresh: true,
+      data: (value) {
+        final breakdown =
+            breakdownAsync.value ?? const DashboardStockBreakdown();
+        final expiringCount = expiringAsync.value?.length ?? 0;
+        final color = AppColors.dashboardSectionColor;
+
+        return _wrapCard(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: HoverBorderCard(
+              key: const ValueKey('stock-summary-material'),
+              accent: color,
+              borderRadius: 16,
+              padding: const EdgeInsets.all(12),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ProductsListScreen()),
+              ),
+              onLongPress: () =>
+                  _showSummaryActionsSheet(context, ref, onRemove, l10n),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: color.withValues(alpha: 0.2)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.inventory_2_outlined,
+                                color: color, size: 14),
+                            const SizedBox(width: 6),
+                            Text(
+                              l10n.stockSummary,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          currency != null
+                              ? AmountFormatter.formatWithCurrency(
+                                  value, currency)
+                              : value.toStringAsFixed(2),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildSmallCountStatItem(
+                          theme: theme,
+                          color: AppColors.warning,
+                          icon: Icons.warning_amber_rounded,
+                          label: l10n.lowStockAlert,
+                          value: '${breakdown.low}',
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSmallCountStatItem(
+                          theme: theme,
+                          color: AppColors.warning,
+                          icon: Icons.hourglass_bottom_rounded,
+                          label: l10n.expiringLots,
+                          value: '$expiringCount',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildSmallCountStatItem(
+                          theme: theme,
+                          color: AppColors.expenseColor,
+                          icon: Icons.remove_shopping_cart_outlined,
+                          label: l10n.outOfStock,
+                          value: '${breakdown.outOfStock}',
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSmallCountStatItem(
+                          theme: theme,
+                          color: color,
+                          icon: Icons.category_outlined,
+                          label: l10n.totalProducts,
+                          value: '${breakdown.total}',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  _StockHealthDonut(
+                      breakdown: breakdown, l10n: l10n, theme: theme),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+      loading: () => _buildCardPlaceholder(theme),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  /// Shared period filter (month/quarter/year/custom, same model as the
+  /// Orders screen). Drives [dashboardPeriodProvider], which the Sales /
+  /// Purchases Summary widgets read for their headline total, order count
+  /// and average order value.
+  Widget _buildPeriodFilterWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n, {
+    required VoidCallback onRemove,
+  }) {
+    final range = ref.watch(dashboardPeriodProvider);
+    final color = AppColors.dashboardSectionColor;
+
+    return _wrapCard(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: HoverBorderCard(
+          key: const ValueKey('period-filter-material'),
+          accent: color,
+          borderRadius: 16,
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          onLongPress: () =>
+              _showSummaryActionsSheet(context, ref, onRemove, l10n),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Icon(Icons.filter_alt_outlined, color: color, size: 16),
+                    const SizedBox(width: 6),
+                    Text(
+                      l10n.periodFilter,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              DateRangeSelector(
+                selectedDateRange: range,
+                onDateRangeChanged: (next) =>
+                    ref.read(dashboardPeriodProvider.notifier).setRange(next),
+                onNextPeriod: () =>
+                    ref.read(dashboardPeriodProvider.notifier).nextPeriod(),
+                onPreviousPeriod: () =>
+                    ref.read(dashboardPeriodProvider.notifier).previousPeriod(),
+                accentColor: color,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSmallCountStatItem({
+    required ThemeData theme,
+    required Color color,
+    required IconData icon,
+    required String label,
+    required String value,
+    Key? key,
+  }) {
+    return Container(
+      key: key,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: color, size: 14),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 9,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildFinancialSummaryWidget(
     BuildContext context,
     WidgetRef ref,
     ThemeData theme,
     AppLocalizations l10n,
     dynamic currency,
-    DashboardFilter filter, {
+    DateRangeState? periodFilter, {
     required VoidCallback onRemove,
     Key? reorderKey,
   }) {
     final async = ref.watch(dashboardStatsProvider);
+    final periodTotals = ref.watch(dashboardPeriodIncomeExpenseProvider).value;
+    final keySuffix = periodFilter?.type.name ?? 'all';
 
     // Cache stats for loading state
     async.whenData((s) {
@@ -466,135 +1437,125 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     return async.when(
       skipLoadingOnRefresh: true,
       data: (s) {
-        final income = s.income(filter);
-        final expense = s.expense(filter);
-        final receivable = s.receivable(filter);
-        final payable = s.payable(filter);
+        // Income/expense follow the common period filter; receivable/payable
+        // stay as current outstanding balances (not period-scoped).
+        final income = periodFilter != null
+            ? (periodTotals?.income ?? 0)
+            : s.incomeOverall;
+        final expense = periodFilter != null
+            ? (periodTotals?.expense ?? 0)
+            : s.expenseOverall;
+        final receivable = s.receivableOverall;
+        final payable = s.payableOverall;
 
         return _wrapCard(
           reorderKey: reorderKey,
           child: Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Material(
-              key: ValueKey('fin-summary-material-${filter.name}'),
-              color: theme.cardColor,
-              borderRadius: BorderRadius.circular(16),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const TransactionsListScreen()),
-                  );
-                },
-                onLongPress: () => _showSummaryActionsSheet(
+            child: HoverBorderCard(
+              key: ValueKey('fin-summary-material-$keySuffix'),
+              accent: AppColors.dashboardSectionColor,
+              borderRadius: 16,
+              padding: const EdgeInsets.all(12),
+              onTap: () {
+                Navigator.push(
                   context,
-                  ref,
-                  onRemove,
-                  l10n,
-                ),
-                child: Container(
-                  key: ValueKey('fin-summary-container-${filter.name}'),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                        color: theme.dividerColor.withValues(alpha: 0.1),
-                        width: 1),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    key: ValueKey('fin-summary-column-${filter.name}'),
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  MaterialPageRoute(
+                      builder: (_) => const TransactionsListScreen()),
+                );
+              },
+              onLongPress: () => _showSummaryActionsSheet(
+                context,
+                ref,
+                onRemove,
+                l10n,
+              ),
+              child: Column(
+                key: ValueKey('fin-summary-column-$keySuffix'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    key: ValueKey('fin-summary-row1-$keySuffix'),
                     children: [
-                      Row(
-                        key: ValueKey('fin-summary-row1-${filter.name}'),
-                        children: [
-                          Expanded(
-                            child: _buildSmallStatItem(
-                              key: ValueKey(
-                                  'fin-summary-payable-${filter.name}'),
-                              theme: theme,
-                              color: AppColors.payableColor,
-                              icon: Symbols.trending_down,
-                              label: l10n.payableTag,
-                              amount: payable,
-                              currency: currency!,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildSmallStatItem(
-                              key: ValueKey(
-                                  'fin-summary-receivable-${filter.name}'),
-                              theme: theme,
-                              color: AppColors.receivableColor,
-                              icon: Symbols.trending_up,
-                              label: l10n.receivableTag,
-                              amount: receivable,
-                              currency: currency,
-                            ),
-                          ),
-                        ],
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          key: ValueKey('fin-summary-payable-$keySuffix'),
+                          theme: theme,
+                          color: AppColors.payableColor,
+                          icon: Symbols.trending_down,
+                          label: l10n.payableTag,
+                          amount: payable,
+                          currency: currency!,
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                      Row(
-                        key: ValueKey('fin-summary-row2-${filter.name}'),
-                        children: [
-                          Expanded(
-                            child: _buildSmallStatItem(
-                              key: ValueKey(
-                                  'fin-summary-expense-${filter.name}'),
-                              theme: theme,
-                              color: AppColors.expenseColor,
-                              icon: Symbols.trending_down,
-                              label: l10n.expenses,
-                              amount: expense,
-                              currency: currency,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildSmallStatItem(
-                              key:
-                                  ValueKey('fin-summary-income-${filter.name}'),
-                              theme: theme,
-                              color: AppColors.incomeColor,
-                              icon: Symbols.trending_up,
-                              label: l10n.income,
-                              amount: income,
-                              currency: currency,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      _buildBalanceRow(
-                        key: ValueKey('fin-summary-bal1-${filter.name}'),
-                        theme: theme,
-                        currency: currency!,
-                        isReceivableHigher: receivable >= payable,
-                        amount: (receivable - payable).abs(),
-                        labelWhenHigher: l10n.netReceivable,
-                        labelWhenLower: l10n.netPayable,
-                        gradientWhenHigher: AppColors.receivableGradient,
-                        gradientWhenLower: AppColors.payableGradient,
-                      ),
-                      const SizedBox(height: 8),
-                      _buildBalanceRow(
-                        key: ValueKey('fin-summary-bal2-${filter.name}'),
-                        theme: theme,
-                        currency: currency,
-                        isReceivableHigher: income >= expense,
-                        amount: (income - expense).abs(),
-                        labelWhenHigher: l10n.netIncome,
-                        labelWhenLower: l10n.netExpenses,
-                        gradientWhenHigher: AppColors.incomeGradient,
-                        gradientWhenLower: AppColors.expenseGradient,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          key: ValueKey('fin-summary-receivable-$keySuffix'),
+                          theme: theme,
+                          color: AppColors.receivableColor,
+                          icon: Symbols.trending_up,
+                          label: l10n.receivableTag,
+                          amount: receivable,
+                          currency: currency,
+                        ),
                       ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  Row(
+                    key: ValueKey('fin-summary-row2-$keySuffix'),
+                    children: [
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          key: ValueKey('fin-summary-expense-$keySuffix'),
+                          theme: theme,
+                          color: AppColors.expenseColor,
+                          icon: Symbols.trending_down,
+                          label: l10n.expenses,
+                          amount: expense,
+                          currency: currency,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          key: ValueKey('fin-summary-income-$keySuffix'),
+                          theme: theme,
+                          color: AppColors.incomeColor,
+                          icon: Symbols.trending_up,
+                          label: l10n.income,
+                          amount: income,
+                          currency: currency,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _buildBalanceRow(
+                    key: ValueKey('fin-summary-bal1-$keySuffix'),
+                    theme: theme,
+                    currency: currency!,
+                    isReceivableHigher: receivable >= payable,
+                    amount: (receivable - payable).abs(),
+                    labelWhenHigher: l10n.netReceivable,
+                    labelWhenLower: l10n.netPayable,
+                    gradientWhenHigher: AppColors.receivableGradient,
+                    gradientWhenLower: AppColors.payableGradient,
+                  ),
+                  const SizedBox(height: 8),
+                  _buildBalanceRow(
+                    key: ValueKey('fin-summary-bal2-$keySuffix'),
+                    theme: theme,
+                    currency: currency,
+                    isReceivableHigher: income >= expense,
+                    amount: (income - expense).abs(),
+                    labelWhenHigher: l10n.netIncome,
+                    labelWhenLower: l10n.netExpenses,
+                    gradientWhenHigher: AppColors.incomeGradient,
+                    gradientWhenLower: AppColors.expenseGradient,
+                  ),
+                ],
               ),
             ),
           ),
@@ -686,104 +1647,95 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
         return RepaintBoundary(
           child: Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Material(
+            child: HoverBorderCard(
               key: const ValueKey('recent-tx-list'),
-              color: theme.cardColor,
-              borderRadius: BorderRadius.circular(16),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const TransactionsListScreen()),
-                  );
-                },
-                onLongPress: () => _showSummaryActionsSheet(
+              accent: theme.colorScheme.primary,
+              borderRadius: 16,
+              padding: const EdgeInsets.all(16),
+              onTap: () {
+                Navigator.push(
                   context,
-                  ref,
-                  onRemove,
-                  l10n,
-                ),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                        color: theme.dividerColor.withValues(alpha: 0.1),
-                        width: 1),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  MaterialPageRoute(
+                      builder: (_) => const TransactionsListScreen()),
+                );
+              },
+              onLongPress: () => _showSummaryActionsSheet(
+                context,
+                ref,
+                onRemove,
+                l10n,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      Row(
+                      Icon(Icons.history,
+                          color: theme.colorScheme.primary, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        l10n.recentUpdates,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const Spacer(),
+                      Icon(Icons.arrow_forward_ios,
+                          size: 12, color: theme.hintColor),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ...transactions.take(5).map((tx) {
+                    final isIncome = tx.type == 'INCOME';
+                    final category = categories
+                        .firstWhereOrNull((c) => c.uuid == tx.categoryUuid);
+                    final displayDesc =
+                        LocalizationHelper.getSingleLineDisplayDescription(
+                      description: tx.description,
+                      categoryName: category?.name,
+                      isExpense: !isIncome,
+                      l10n: l10n,
+                      context: context,
+                    );
+                    return Padding(
+                      key: ValueKey('recent-tx-row-${tx.uuid}'),
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        key: ValueKey('recent-tx-row-content-${tx.uuid}'),
                         children: [
-                          Icon(Icons.history,
-                              color: theme.colorScheme.primary, size: 20),
-                          const SizedBox(width: 8),
+                          if (tx.isNotSynced == true) ...[
+                            Icon(
+                              Icons.cloud_upload_outlined,
+                              size: 14,
+                              color: Colors.orange.withValues(alpha: 0.7),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              key: ValueKey('recent-tx-desc-${tx.uuid}'),
+                              displayDesc,
+                              style: theme.textTheme.bodySmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                           Text(
-                            l10n.recentUpdates,
-                            style: theme.textTheme.titleSmall?.copyWith(
+                            key: ValueKey('recent-tx-amount-${tx.uuid}'),
+                            AmountFormatter.formatWithCurrency(
+                                tx.amount, symbol, decimals),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: isIncome
+                                  ? AppColors.incomeColor
+                                  : AppColors.expenseColor,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const Spacer(),
-                          Icon(Icons.arrow_forward_ios,
-                              size: 12, color: theme.hintColor),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      ...transactions.take(5).map((tx) {
-                        final isIncome = tx.type == 'INCOME';
-                        final category = categories.firstWhereOrNull((c) => c.uuid == tx.categoryUuid);
-                        final displayDesc = LocalizationHelper.getSingleLineDisplayDescription(
-                          description: tx.description,
-                          categoryName: category?.name,
-                          isExpense: !isIncome,
-                          l10n: l10n,
-                          context: context,
-                        );
-                        return Padding(
-                          key: ValueKey('recent-tx-row-${tx.uuid}'),
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Row(
-                            key: ValueKey('recent-tx-row-content-${tx.uuid}'),
-                            children: [
-                              if (tx.isNotSynced == true) ...[
-                                Icon(
-                                  Icons.cloud_upload_outlined,
-                                  size: 14,
-                                  color: Colors.orange.withValues(alpha: 0.7),
-                                ),
-                                const SizedBox(width: 6),
-                              ],
-                              Expanded(
-                                child: Text(
-                                  key: ValueKey('recent-tx-desc-${tx.uuid}'),
-                                  displayDesc,
-                                  style: theme.textTheme.bodySmall,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Text(
-                                key: ValueKey('recent-tx-amount-${tx.uuid}'),
-                                AmountFormatter.formatWithCurrency(
-                                    tx.amount, symbol, decimals),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: isIncome
-                                      ? AppColors.incomeColor
-                                      : AppColors.expenseColor,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
-                    ],
-                  ),
-                ),
+                    );
+                  }),
+                ],
               ),
             ),
           ),
@@ -800,8 +1752,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     WidgetRef ref,
     ThemeData theme,
     AppLocalizations l10n,
-    dynamic currency,
-    DashboardFilter filter, {
+    dynamic currency, {
     required bool isIncome,
     required VoidCallback onRemove,
     Key? reorderKey,
@@ -837,14 +1788,18 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                   skipLoadingOnRefresh: true,
                   data: (uncategorizedAmt) {
                     final tags = tagsAsync.asData?.value ?? const <Tag>[];
-                    Widget buildSingleTagPillLocal(String name, ThemeData theme, {bool isCount = false}) {
+                    Widget buildSingleTagPillLocal(String name, ThemeData theme,
+                        {bool isCount = false}) {
                       return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 1.5),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: isCount ? 0.25 : 0.12),
+                          color: Colors.white
+                              .withValues(alpha: isCount ? 0.25 : 0.12),
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: isCount ? 0.35 : 0.08),
+                            color: Colors.white
+                                .withValues(alpha: isCount ? 0.35 : 0.08),
                             width: 0.5,
                           ),
                         ),
@@ -854,20 +1809,23 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: Colors.white,
-                            fontWeight: isCount ? FontWeight.bold : FontWeight.w500,
+                            fontWeight:
+                                isCount ? FontWeight.bold : FontWeight.w500,
                             fontSize: 9,
                           ),
                         ),
                       );
                     }
 
-                    Widget buildSelectedTagsIndicator(List<String> selected, List<Tag> allTags) {
+                    Widget buildSelectedTagsIndicator(
+                        List<String> selected, List<Tag> allTags) {
                       final tagNames = <String>[];
                       for (final id in selected) {
                         if (id == 'no_tag') {
                           tagNames.add(l10n.filterWithoutTags);
                         } else {
-                          final tag = allTags.firstWhereOrNull((t) => t.uuid == id);
+                          final tag =
+                              allTags.firstWhereOrNull((t) => t.uuid == id);
                           if (tag != null) {
                             tagNames.add(tag.name);
                           }
@@ -886,7 +1844,9 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                           children.add(buildSingleTagPillLocal(name, theme));
                         }
                         final moreCount = tagNames.length - 2;
-                        children.add(buildSingleTagPillLocal('+$moreCount', theme, isCount: true));
+                        children.add(buildSingleTagPillLocal(
+                            '+$moreCount', theme,
+                            isCount: true));
                       }
 
                       return Padding(
@@ -965,21 +1925,19 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: Column(
-                          key: ValueKey('inc-exp-$type-${filter.name}'),
+                          key: ValueKey('inc-exp-$type'),
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Container(
                               clipBehavior: Clip.antiAlias,
                               decoration: gradientCardDecoration,
                               child: Column(
-                                key: ValueKey(
-                                    'inc-exp-content-$type-${filter.name}'),
+                                key: ValueKey('inc-exp-content-$type'),
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Material(
-                                    key: ValueKey(
-                                        'inc-exp-material-$type-${filter.name}'),
+                                    key: ValueKey('inc-exp-material-$type'),
                                     color: Colors.transparent,
                                     child: InkWell(
                                       onTap: null,
@@ -990,6 +1948,10 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                         onRemove,
                                         l10n,
                                       ),
+                                      hoverColor: Colors.transparent,
+                                      highlightColor: Colors.transparent,
+                                      splashColor:
+                                          Colors.white.withValues(alpha: 0.06),
                                       child: Padding(
                                         padding: const EdgeInsets.fromLTRB(
                                             12, 10, 12, 10),
@@ -998,16 +1960,18 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                           children: [
                                             Column(
                                               key: ValueKey(
-                                                  'inc-exp-stack-column-$type-${filter.name}'),
+                                                  'inc-exp-stack-column-$type'),
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 Row(
-                                                  mainAxisAlignment: MainAxisAlignment.center,
-                                                  mainAxisSize: MainAxisSize.min,
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
                                                   children: [
                                                     Text(
                                                       key: ValueKey(
-                                                          'inc-exp-label-$type-${filter.name}'),
+                                                          'inc-exp-label-$type'),
                                                       isIncome
                                                           ? l10n.totalIncome
                                                           : l10n.totalExpenses,
@@ -1017,17 +1981,28 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                                         color: Colors.white
                                                             .withValues(
                                                                 alpha: 0.88),
-                                                        fontWeight: FontWeight.w500,
+                                                        fontWeight:
+                                                            FontWeight.w500,
                                                         fontSize: 11,
                                                       ),
                                                     ),
-                                                    if (selectedTags.isNotEmpty) ...[
+                                                    if (selectedTags
+                                                        .isNotEmpty) ...[
                                                       const SizedBox(width: 4),
                                                       Container(
-                                                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                                        decoration: BoxDecoration(
-                                                          color: Colors.white.withValues(alpha: 0.25),
-                                                          borderRadius: BorderRadius.circular(4),
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                                horizontal: 4,
+                                                                vertical: 1),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: Colors.white
+                                                              .withValues(
+                                                                  alpha: 0.25),
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(4),
                                                         ),
                                                         child: const Icon(
                                                           Icons.filter_list,
@@ -1041,7 +2016,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                                 const SizedBox(height: 1),
                                                 Text(
                                                   key: ValueKey(
-                                                      'inc-exp-period-$type-${filter.name}'),
+                                                      'inc-exp-period-$type'),
                                                   _getPeriodLabel(
                                                       context, range, l10n),
                                                   style: theme
@@ -1058,7 +2033,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                                 const SizedBox(height: 3),
                                                 Text(
                                                   key: ValueKey(
-                                                      'inc-exp-amount-$type-${filter.name}'),
+                                                      'inc-exp-amount-$type'),
                                                   netStr,
                                                   style: theme
                                                       .textTheme.titleLarge
@@ -1069,13 +2044,14 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                                   ),
                                                 ),
                                                 if (selectedTags.isNotEmpty)
-                                                  buildSelectedTagsIndicator(selectedTags, tags),
+                                                  buildSelectedTagsIndicator(
+                                                      selectedTags, tags),
                                                 if (hasBudget &&
                                                     viewMode == 'list') ...[
                                                   const SizedBox(height: 6),
                                                   Text(
                                                     key: ValueKey(
-                                                        'inc-exp-budget-$type-${filter.name}'),
+                                                        'inc-exp-budget-$type'),
                                                     budgetStr,
                                                     style: theme
                                                         .textTheme.labelLarge
@@ -1142,16 +2118,20 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                                           builder: (_) =>
                                                               CategoriesListScreen(
                                                             initialIndex:
-                                                                isIncome ? 1 : 0,
+                                                                isIncome
+                                                                    ? 1
+                                                                    : 0,
                                                           ),
                                                         ),
                                                       );
                                                     },
                                                     borderRadius:
-                                                        BorderRadius.circular(20),
+                                                        BorderRadius.circular(
+                                                            20),
                                                     child: Container(
                                                       padding:
-                                                          const EdgeInsets.all(7),
+                                                          const EdgeInsets.all(
+                                                              7),
                                                       decoration: BoxDecoration(
                                                         color: Colors.white
                                                             .withValues(
@@ -1239,9 +2219,10 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                               fontWeight: FontWeight.w600,
                                               color: isDarkForChip
                                                   ? Colors.white.withValues(
-                                                      alpha: includeUncategorized
-                                                          ? 1.0
-                                                          : 0.92,
+                                                      alpha:
+                                                          includeUncategorized
+                                                              ? 1.0
+                                                              : 0.92,
                                                     )
                                                   : (includeUncategorized
                                                       ? color
@@ -1407,10 +2388,12 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     return accountsAsync.when(
       skipLoadingOnRefresh: true,
       data: (accounts) {
+        // Include negative cash/bank balances (overdrafts) instead of
+        // clamping to 0, which hid them and made net worth look higher
+        // than it really was. Liabilities (credit card) stay abs()-only.
         final totalAssets = accounts
             .where((a) => !a.type.balanceIsLiability)
-            .fold<double>(
-                0, (sum, a) => sum + a.balance.clamp(0, double.infinity));
+            .fold<double>(0, (sum, a) => sum + a.balance);
         final totalLiabilities = accounts
             .where((a) => a.type.balanceIsLiability)
             .fold<double>(0, (sum, a) => sum + a.balance.abs());
@@ -1420,124 +2403,270 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
           reorderKey: reorderKey,
           child: Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Material(
+            child: HoverBorderCard(
               key: const ValueKey('net-worth-summary-material'),
-              color: theme.cardColor,
-              borderRadius: BorderRadius.circular(16),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const AccountsScreen()),
-                  );
-                },
-                onLongPress: () => _showSummaryActionsSheet(
+              accent: AppColors.receivableColor,
+              borderRadius: 16,
+              padding: const EdgeInsets.all(12),
+              onTap: () {
+                Navigator.push(
                   context,
-                  ref,
-                  onRemove,
-                  l10n,
-                ),
-                child: Container(
-                  key: const ValueKey('net-worth-summary-container'),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                        color: AppColors.receivableColor.withValues(alpha: 0.4),
-                        width: 1),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    key: const ValueKey('net-worth-summary-column'),
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Net Worth Item (Smaller version of _NetWorthItem)
-                      Container(
-                        key: const ValueKey('net-worth-summary-header'),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
+                  MaterialPageRoute(builder: (_) => const AccountsScreen()),
+                );
+              },
+              onLongPress: () => _showSummaryActionsSheet(
+                context,
+                ref,
+                onRemove,
+                l10n,
+              ),
+              child: Column(
+                key: const ValueKey('net-worth-summary-column'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Net Worth Item (Smaller version of _NetWorthItem)
+                  Container(
+                    key: const ValueKey('net-worth-summary-header'),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.receivableColor.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
                           color:
-                              AppColors.receivableColor.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                              color: AppColors.receivableColor
-                                  .withValues(alpha: 0.2)),
-                        ),
-                        child: Column(
-                          key: const ValueKey('net-worth-summary-header-col'),
-                          mainAxisSize: MainAxisSize.min,
+                              AppColors.receivableColor.withValues(alpha: 0.2)),
+                    ),
+                    child: Column(
+                      key: const ValueKey('net-worth-summary-header-col'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          key: const ValueKey('net-worth-summary-header-row'),
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Row(
-                              key: const ValueKey(
-                                  'net-worth-summary-header-row'),
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Symbols.account_balance,
-                                  color: AppColors.receivableColor,
-                                  size: 14,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  l10n.netWorth,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 10,
-                                  ),
-                                ),
-                              ],
+                            Icon(
+                              Symbols.account_balance,
+                              color: AppColors.receivableColor,
+                              size: 14,
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(width: 6),
                             Text(
-                              key: const ValueKey('net-worth-summary-amount'),
-                              AmountFormatter.formatWithCurrency(
-                                  netWorth, currency!),
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: AppColors.receivableColor,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
+                              l10n.netWorth,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 10,
                               ),
-                              textAlign: TextAlign.center,
                             ),
                           ],
                         ),
+                        const SizedBox(height: 4),
+                        Text(
+                          key: const ValueKey('net-worth-summary-amount'),
+                          AmountFormatter.formatWithCurrency(
+                              netWorth, currency!),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: AppColors.receivableColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  // Assets & Liabilities Row (Smaller version of _StatItem)
+                  Row(
+                    key: const ValueKey('net-worth-summary-stats-row'),
+                    children: [
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          key: const ValueKey('net-worth-summary-assets'),
+                          theme: theme,
+                          color: AppColors.incomeColor,
+                          icon: Symbols.trending_up,
+                          label: l10n.totalAssets,
+                          amount: totalAssets,
+                          currency: currency!,
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                      // Assets & Liabilities Row (Smaller version of _StatItem)
-                      Row(
-                        key: const ValueKey('net-worth-summary-stats-row'),
-                        children: [
-                          Expanded(
-                            child: _buildSmallStatItem(
-                              key: const ValueKey('net-worth-summary-assets'),
-                              theme: theme,
-                              color: AppColors.incomeColor,
-                              icon: Symbols.trending_up,
-                              label: l10n.totalAssets,
-                              amount: totalAssets,
-                              currency: currency!,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildSmallStatItem(
-                              key: const ValueKey(
-                                  'net-worth-summary-liabilities'),
-                              theme: theme,
-                              color: AppColors.payableColor,
-                              icon: Symbols.trending_down,
-                              label: l10n.totalLiabilities,
-                              amount: totalLiabilities,
-                              currency: currency,
-                            ),
-                          ),
-                        ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          key: const ValueKey('net-worth-summary-liabilities'),
+                          theme: theme,
+                          color: AppColors.payableColor,
+                          icon: Symbols.trending_down,
+                          label: l10n.totalLiabilities,
+                          amount: totalLiabilities,
+                          currency: currency,
+                        ),
                       ),
                     ],
                   ),
-                ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+      loading: () => _buildCardPlaceholder(theme),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  /// Full net worth overview: Account Balance (accounts assets − liabilities)
+  /// + Stock Value + Receivable − Payable, i.e. the complete picture the
+  /// plain [_buildNetWorthWidget] (accounts-only) doesn't cover.
+  Widget _buildNetWorthOverviewWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency, {
+    required VoidCallback onRemove,
+    Key? reorderKey,
+  }) {
+    final accountsAsync = ref.watch(accountsWithBalanceProvider);
+    final statsAsync = ref.watch(dashboardStatsProvider);
+    final stockValueAsync = ref.watch(dashboardStockValueProvider);
+
+    return accountsAsync.when(
+      skipLoadingOnRefresh: true,
+      data: (accounts) {
+        final accountBalance = dashboardNetWorthFromAccounts(accounts);
+        final stockValue = stockValueAsync.value ?? 0;
+        final receivable = statsAsync.value?.receivableOverall ?? 0;
+        final payable = statsAsync.value?.payableOverall ?? 0;
+        final netWorth = accountBalance + stockValue + receivable - payable;
+        final accent =
+            netWorth >= 0 ? AppColors.receivableColor : AppColors.payableColor;
+
+        return _wrapCard(
+          reorderKey: reorderKey,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: HoverBorderCard(
+              key: const ValueKey('net-worth-overview-material'),
+              accent: accent,
+              borderRadius: 16,
+              padding: const EdgeInsets.all(12),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AccountsScreen()),
+                );
+              },
+              onLongPress: () =>
+                  _showSummaryActionsSheet(context, ref, onRemove, l10n),
+              child: Column(
+                key: const ValueKey('net-worth-overview-column'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    key: const ValueKey('net-worth-overview-header'),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: accent.withValues(alpha: 0.2)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Symbols.account_balance_wallet,
+                                color: accent, size: 14),
+                            const SizedBox(width: 6),
+                            Text(
+                              l10n.netWorthOverview,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          key: const ValueKey('net-worth-overview-amount'),
+                          currency != null
+                              ? AmountFormatter.formatWithCurrency(
+                                  netWorth, currency)
+                              : netWorth.toStringAsFixed(2),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: accent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          key: const ValueKey(
+                              'net-worth-overview-account-balance'),
+                          theme: theme,
+                          color: theme.colorScheme.primary,
+                          icon: Symbols.account_balance,
+                          label: l10n.netWorth,
+                          amount: accountBalance,
+                          currency: currency,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          key: const ValueKey('net-worth-overview-stock-value'),
+                          theme: theme,
+                          color: AppColors.dashboardSectionColor,
+                          icon: Icons.inventory_2_outlined,
+                          label: l10n.stockValue,
+                          amount: stockValue,
+                          currency: currency,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          key: const ValueKey('net-worth-overview-receivable'),
+                          theme: theme,
+                          color: AppColors.receivableColor,
+                          icon: Symbols.call_received,
+                          label: l10n.receivableTag,
+                          amount: receivable,
+                          currency: currency,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          key: const ValueKey('net-worth-overview-payable'),
+                          theme: theme,
+                          color: AppColors.payableColor,
+                          icon: Symbols.call_made,
+                          label: l10n.payableTag,
+                          amount: payable,
+                          currency: currency,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
@@ -1608,8 +2737,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     WidgetRef ref,
     ThemeData theme,
     AppLocalizations l10n,
-    dynamic currency,
-    DashboardFilter filter, {
+    dynamic currency, {
     required VoidCallback onRemove,
     Key? reorderKey,
   }) {
@@ -1618,7 +2746,9 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     return async.when(
       skipLoadingOnRefresh: true,
       data: (stats) {
-        final netCredit = stats.netCredit(filter);
+        // Current outstanding balance — not period-scoped (same reasoning
+        // as the order-book trade outstanding widgets).
+        final netCredit = stats.receivableOverall - stats.payableOverall;
         final isReceivableHigher = netCredit >= 0;
         final amount = netCredit.abs();
         final label = isReceivableHigher ? l10n.netReceivable : l10n.netPayable;
@@ -1640,7 +2770,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                onTap: () => _openReceivables(ref, context, filter),
+                onTap: () => _openReceivables(ref, context),
                 onLongPress: () => _showSummaryActionsSheet(
                   context,
                   ref,
@@ -1648,6 +2778,9 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                   l10n,
                 ),
                 borderRadius: BorderRadius.circular(16),
+                hoverColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                splashColor: Colors.white.withValues(alpha: 0.06),
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1679,11 +2812,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              filter == DashboardFilter.monthly
-                                  ? AppDateFormatter.formatMonthYear(
-                                      DateTime.now(),
-                                      context: context)
-                                  : l10n.allTime,
+                              l10n.allTime,
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: Colors.white.withValues(alpha: 0.7),
                                 fontSize: 10,
@@ -1694,8 +2823,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        AmountFormatter.formatWithCurrency(
-                            amount, currency!),
+                        AmountFormatter.formatWithCurrency(amount, currency!),
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -1727,16 +2855,19 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     ThemeData theme,
     AppLocalizations l10n,
     dynamic currency,
-    DashboardFilter filter, {
+    DateRangeState? periodFilter, {
     required VoidCallback onRemove,
     Key? reorderKey,
   }) {
     final async = ref.watch(dashboardStatsProvider);
+    final periodTotals = ref.watch(dashboardPeriodIncomeExpenseProvider).value;
 
     return async.when(
       skipLoadingOnRefresh: true,
       data: (stats) {
-        final netCash = stats.netCash(filter);
+        final netCash = periodFilter != null
+            ? (periodTotals?.income ?? 0) - (periodTotals?.expense ?? 0)
+            : stats.incomeOverall - stats.expenseOverall;
         final isIncomeHigher = netCash >= 0;
         final amount = netCash.abs();
         final label = isIncomeHigher ? l10n.netIncome : l10n.netExpenses;
@@ -1758,7 +2889,8 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                onTap: () => _openTransactionsFiltered(ref, context, filter),
+                onTap: () =>
+                    _openTransactionsFiltered(ref, context, periodFilter),
                 onLongPress: () => _showSummaryActionsSheet(
                   context,
                   ref,
@@ -1766,6 +2898,9 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                   l10n,
                 ),
                 borderRadius: BorderRadius.circular(16),
+                hoverColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                splashColor: Colors.white.withValues(alpha: 0.06),
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1797,10 +2932,8 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              filter == DashboardFilter.monthly
-                                  ? AppDateFormatter.formatMonthYear(
-                                      DateTime.now(),
-                                      context: context)
+                              periodFilter != null
+                                  ? _getPeriodLabel(context, periodFilter, l10n)
                                   : l10n.allTime,
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: Colors.white.withValues(alpha: 0.7),
@@ -1812,8 +2945,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        AmountFormatter.formatWithCurrency(
-                            amount, currency!),
+                        AmountFormatter.formatWithCurrency(amount, currency!),
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -1845,7 +2977,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     ThemeData theme,
     AppLocalizations l10n,
     dynamic currency,
-    DashboardFilter filter, {
+    DateRangeState? periodFilter, {
     required String title,
     required IconData icon,
     required Color color,
@@ -1881,7 +3013,8 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
         onTap: onTap,
         onRemove: onRemove,
         reorderKey: reorderKey,
-        key: ValueKey('summary-card-$title-${filter.name}'),
+        key:
+            ValueKey('summary-card-$title-${periodFilter?.type.name ?? 'all'}'),
       ),
       loading: () => _buildCardPlaceholder(theme),
       error: (_, __) => const SizedBox.shrink(),
@@ -1909,102 +3042,84 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
       key: key,
       child: Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Material(
-          key: key != null
-              ? ValueKey('summary-material-${key.toString()}')
-              : null,
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(16),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            onLongPress: () => _showSummaryActionsSheet(
-              context,
-              ref,
-              onRemove,
-              l10n,
-              copyOpenLinkEntityType: copyOpenLinkEntityType,
-              copyOpenLinkUuid: copyOpenLinkUuid,
-            ),
-            child: Container(
-              key: key != null
-                  ? ValueKey('summary-container-${key.toString()}')
-                  : null,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                border:
-                    Border.all(color: color.withValues(alpha: 0.4), width: 1),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
+        child: HoverBorderCard(
+          accent: color,
+          borderRadius: 16,
+          padding: const EdgeInsets.all(16),
+          onTap: onTap,
+          onLongPress: () => _showSummaryActionsSheet(
+            context,
+            ref,
+            onRemove,
+            l10n,
+            copyOpenLinkEntityType: copyOpenLinkEntityType,
+            copyOpenLinkUuid: copyOpenLinkUuid,
+          ),
+          child: Row(
+            key: key != null ? ValueKey('summary-row-${key.toString()}') : null,
+            children: [
+              Container(
                 key: key != null
-                    ? ValueKey('summary-row-${key.toString()}')
+                    ? ValueKey('summary-icon-container-${key.toString()}')
                     : null,
-                children: [
-                  Container(
-                    key: key != null
-                        ? ValueKey('summary-icon-container-${key.toString()}')
-                        : null,
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(icon, color: color, size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      key: key != null
-                          ? ValueKey('summary-text-col-${key.toString()}')
-                          : null,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          key: key != null
-                              ? ValueKey('summary-title-${key.toString()}')
-                              : null,
-                          title,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (subtitle != null) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            key: key != null
-                                ? ValueKey('summary-subtitle-${key.toString()}')
-                                : null,
-                            subtitle,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  Text(
-                    key: key != null
-                        ? ValueKey('summary-amount-${key.toString()}')
-                        : null,
-                    amountLabel,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: color,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, color: color, size: 22),
               ),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  key: key != null
+                      ? ValueKey('summary-text-col-${key.toString()}')
+                      : null,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      key: key != null
+                          ? ValueKey('summary-title-${key.toString()}')
+                          : null,
+                      title,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        key: key != null
+                            ? ValueKey('summary-subtitle-${key.toString()}')
+                            : null,
+                        subtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Text(
+                key: key != null
+                    ? ValueKey('summary-amount-${key.toString()}')
+                    : null,
+                amountLabel,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
         ),
       ),
@@ -2205,12 +3320,26 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
       DashboardWidgetConfig config,
       int layoutIndex) async {
     final actions = [
+      ('new_sale', l10n.newSale, Icons.point_of_sale_rounded),
+      ('new_purchase', l10n.newPurchase, Icons.shopping_cart_outlined),
+      ('products', l10n.products, Icons.inventory_2_outlined),
       ('voice_add', l10n.voiceAdd, Icons.mic_none_rounded),
       ('add_transaction', l10n.add, Icons.add),
-      if (!Platform.isWindows) ('scan_receipt', l10n.scan, Icons.document_scanner_outlined),
-      ('accounts', l10n.accounts, Platform.isWindows ? Icons.account_balance : Icons.account_balance),
+      if (!Platform.isWindows)
+        ('scan_receipt', l10n.scan, Icons.document_scanner_outlined),
+      (
+        'accounts',
+        l10n.accounts,
+        Platform.isWindows ? Icons.account_balance : Icons.account_balance
+      ),
       ('contacts', l10n.contacts, Icons.people_outline_rounded),
-      ('receivables', l10n.receivableTag, Platform.isWindows ? Icons.account_balance_wallet : Icons.account_balance_wallet),
+      (
+        'receivables',
+        l10n.receivableTag,
+        Platform.isWindows
+            ? Icons.account_balance_wallet
+            : Icons.account_balance_wallet
+      ),
       ('payables', l10n.payables, Icons.payment_outlined),
       ('categories', l10n.categories, Icons.category_outlined),
       ('analytics', l10n.analytics, Icons.bar_chart_rounded),
@@ -2320,15 +3449,11 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
   }
 
   void _openTransactionsFiltered(
-      WidgetRef ref, BuildContext context, DashboardFilter filter) {
-    final isMonthly = filter == DashboardFilter.monthly;
-    final now = DateTime.now();
-    final startDate = isMonthly ? DateTime(now.year, now.month, 1) : null;
-    final endDate = isMonthly ? DateTime(now.year, now.month + 1, 0) : null;
+      WidgetRef ref, BuildContext context, DateRangeState? periodFilter) {
     ref.read(transactionsPaginatedProvider.notifier).applyFilters(
           TransactionFilters(
-            startDate: startDate,
-            endDate: endDate,
+            startDate: periodFilter?.startDate,
+            endDate: periodFilter?.endDate,
           ),
         );
     Navigator.push(
@@ -2337,16 +3462,14 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     );
   }
 
-  void _openReceivables(
-      WidgetRef ref, BuildContext context, DashboardFilter filter) {
+  void _openReceivables(WidgetRef ref, BuildContext context) {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const OrdersListScreen(initialTab: 0)),
     );
   }
 
-  void _openPayables(
-      WidgetRef ref, BuildContext context, DashboardFilter filter) {
+  void _openPayables(WidgetRef ref, BuildContext context) {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const OrdersListScreen(initialTab: 1)),
@@ -2465,6 +3588,56 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                         crossAxisSpacing: 10,
                         childAspectRatio: childAspectRatio,
                         children: [
+                          if (config.quickActionCodes != null &&
+                              config.quickActionCodes!.contains('new_sale'))
+                            _QuickActionButton(
+                              icon: Icons.point_of_sale_rounded,
+                              label: l10n.newSale,
+                              gradient: AppColors.getPrimaryGradient(
+                                  AppColors.incomeColor),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const AddOrderScreen(orderType: 'SALE'),
+                                  ),
+                                );
+                              },
+                            ),
+                          if (config.quickActionCodes != null &&
+                              config.quickActionCodes!.contains('new_purchase'))
+                            _QuickActionButton(
+                              icon: Icons.shopping_cart_outlined,
+                              label: l10n.newPurchase,
+                              gradient: AppColors.getPrimaryGradient(
+                                  AppColors.expenseColor),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => const AddOrderScreen(
+                                        orderType: 'PURCHASE'),
+                                  ),
+                                );
+                              },
+                            ),
+                          if (config.quickActionCodes != null &&
+                              config.quickActionCodes!.contains('products'))
+                            _QuickActionButton(
+                              icon: Icons.inventory_2_outlined,
+                              label: l10n.products,
+                              gradient: AppColors.dashboardSectionGradient,
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const ProductsListScreen(),
+                                  ),
+                                );
+                              },
+                            ),
                           if (config.quickActionCodes == null ||
                               config.quickActionCodes!.contains('voice_add'))
                             _QuickActionButton(
@@ -2832,6 +4005,377 @@ class _AnimatedPressScaleState extends State<_AnimatedPressScale>
   }
 }
 
+/// Horizontally-scrollable trend chart for Sales/Purchases Summary.
+///
+/// Splits [data] into one mini bar chart per calendar month (so a quarter
+/// shows 3 month-labeled charts, a year shows 12, and a custom range
+/// crossing a month boundary — e.g. 15 Apr - 3 May — shows 2 partial ones)
+/// laid out side by side. Centered when everything fits the available
+/// width; scrolls horizontally otherwise.
+///
+/// Each bar is tinted by weekday (same 7-day color cycle regardless of
+/// chart size), and each month block's background is tinted with that
+/// month's accent color — the same per-month palette used for date chips
+/// on the Transactions list — so months stay visually distinct even when
+/// several are shown side by side.
+class _PeriodBarChart extends StatelessWidget {
+  final List<DailyOrderTotal> data;
+  final Color color;
+
+  const _PeriodBarChart({required this.data, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    if (data.isEmpty) return const SizedBox.shrink();
+
+    final monthGroups = <List<DailyOrderTotal>>[];
+    for (final d in data) {
+      if (monthGroups.isEmpty ||
+          monthGroups.last.last.date.year != d.date.year ||
+          monthGroups.last.last.date.month != d.date.month) {
+        monthGroups.add([d]);
+      } else {
+        monthGroups.last.add(d);
+      }
+    }
+    final isSingleGroup = monthGroups.length == 1;
+    const spacing = 16.0;
+
+    final blocks = <Widget>[];
+    var totalWidth = 0.0;
+    for (var i = 0; i < monthGroups.length; i++) {
+      if (i > 0) {
+        blocks.add(const SizedBox(width: spacing));
+        totalWidth += spacing;
+      }
+      final days = monthGroups[i];
+      totalWidth += _MonthBarChartBlock.widthFor(days);
+      blocks.add(_MonthBarChartBlock(
+        days: days,
+        color: color,
+        showLabel: !isSingleGroup,
+      ));
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final row = Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: blocks,
+        );
+        // Centered when it all fits; otherwise a left-aligned, scrollable row.
+        if (totalWidth <= constraints.maxWidth) {
+          return Align(alignment: Alignment.topCenter, child: row);
+        }
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: row,
+        );
+      },
+    );
+  }
+}
+
+class _MonthBarChartBlock extends StatelessWidget {
+  final List<DailyOrderTotal> days;
+  final Color color;
+  final bool showLabel;
+
+  const _MonthBarChartBlock({
+    required this.days,
+    required this.color,
+    required this.showLabel,
+  });
+
+  static bool _isWeekLike(List<DailyOrderTotal> days) => days.length <= 7;
+
+  static double widthFor(List<DailyOrderTotal> days) {
+    final isWeekLike = _isWeekLike(days);
+    final barWidth = isWeekLike ? 14.0 : 8.0;
+    final groupWidth = barWidth + (isWeekLike ? 10.0 : 6.0);
+    return (days.length * groupWidth).clamp(60.0, 2000.0);
+  }
+
+  /// Bar color cycles by weekday (Mon..Sun) — same 7-color treatment no
+  /// matter how many days the chart covers — so e.g. every Friday reads the
+  /// same shade across the whole row.
+  static Color _weekdayVariant(Color base, int weekday) {
+    const shifts = [0.0, -0.18, 0.24, -0.32, 0.14, -0.10, 0.32];
+    final shift = shifts[(weekday - 1).clamp(0, 6)];
+    return shift >= 0
+        ? Color.lerp(base, Colors.white, shift)!
+        : Color.lerp(base, Colors.black, -shift)!;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final maxVal =
+        days.map((d) => d.total).fold<double>(0, (m, v) => v > m ? v : m);
+    final maxY = maxVal <= 0 ? 1.0 : maxVal * 1.2;
+    // A short (<=7 day) chart — i.e. the trailing-7-days fallback — gets
+    // wider bars. A month-length chart gets narrower bars labeled by date
+    // number, since there isn't room to label every single day: every 7th
+    // day gets its number, the rest get a small tick mark underneath (like
+    // inch-tape marks) so the row still reads as "one mark per day" without
+    // turning into a wall of digits.
+    final isWeekLike = _isWeekLike(days);
+    final barWidth = isWeekLike ? 14.0 : 8.0;
+    final chartWidth = widthFor(days);
+    const labelStep = 7;
+    // Background tinted with this month's accent — the same per-month
+    // palette used for date chips on the Transactions list — so each
+    // month (single or side-by-side) stays visually distinct.
+    final monthAccent = AppColors.monthChipAccent(days.first.date.month);
+    // Tape-measure tick marks follow the same month accent as the
+    // background tint/border, instead of the sale/purchase color — and the
+    // same opacity as the block's outline, so they read as one consistent
+    // "weight" of line.
+    final tickColor = monthAccent.withValues(alpha: isDark ? 0.3 : 0.2);
+    final backgroundTint = Color.alphaBlend(
+      monthAccent.withValues(alpha: 0.03),
+      theme.cardColor,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (showLabel)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4, left: 2),
+            child: Text(
+              AppDateFormatter.formatDate(days.first.date, pattern: 'MMM yyyy'),
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: monthAccent,
+              ),
+            ),
+          ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+          decoration: BoxDecoration(
+            color: backgroundTint,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: monthAccent.withValues(alpha: isDark ? 0.3 : 0.2),
+              width: 1,
+            ),
+          ),
+          child: SizedBox(
+            width: chartWidth.toDouble(),
+            height: 72,
+            child: BarChart(
+              BarChartData(
+                alignment: BarChartAlignment.spaceAround,
+                maxY: maxY,
+                minY: 0,
+                // Thin vertical ticks through the chart, like inch-tape marks.
+                gridData: FlGridData(
+                  show: true,
+                  drawHorizontalLine: false,
+                  drawVerticalLine: true,
+                  verticalInterval: 1,
+                  getDrawingVerticalLine: (value) => FlLine(
+                      color: tickColor.withValues(alpha: 0.15), strokeWidth: 1),
+                ),
+                borderData: FlBorderData(show: false),
+                barTouchData: const BarTouchData(enabled: false),
+                titlesData: FlTitlesData(
+                  show: true,
+                  leftTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 18,
+                      getTitlesWidget: (value, meta) {
+                        final index = value.toInt();
+                        if (index < 0 || index >= days.length) {
+                          return const SizedBox.shrink();
+                        }
+                        if (isWeekLike) {
+                          final weekday = AppDateFormatter.formatDate(
+                              days[index].date,
+                              pattern: 'E');
+                          final label =
+                              weekday.isNotEmpty ? weekday.substring(0, 1) : '';
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              label,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontSize: 9,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          );
+                        }
+                        // Date number every [labelStep] days; a short tick
+                        // mark (no digits) on the days in between.
+                        if (index % labelStep == 0) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              '${days[index].date.day}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontSize: 8,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          );
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Container(
+                            width: 1,
+                            height: 6,
+                            color: tickColor,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                barGroups: days.asMap().entries.map((e) {
+                  return BarChartGroupData(
+                    x: e.key,
+                    barRods: [
+                      BarChartRodData(
+                        toY: e.value.total,
+                        color: e.value.total > 0
+                            ? _weekdayVariant(color, e.value.date.weekday)
+                            : color.withValues(alpha: 0.15),
+                        width: barWidth,
+                        borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(3)),
+                      ),
+                    ],
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Donut chart + legend for the Stock Summary widget's stock-health split.
+class _StockHealthDonut extends StatelessWidget {
+  final DashboardStockBreakdown breakdown;
+  final AppLocalizations l10n;
+  final ThemeData theme;
+
+  const _StockHealthDonut({
+    required this.breakdown,
+    required this.l10n,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (breakdown.total == 0) return const SizedBox.shrink();
+
+    final sections = <PieChartSectionData>[
+      if (breakdown.healthy > 0)
+        PieChartSectionData(
+          value: breakdown.healthy.toDouble(),
+          color: AppColors.incomeColor,
+          title: '',
+          radius: 14,
+        ),
+      if (breakdown.low > 0)
+        PieChartSectionData(
+          value: breakdown.low.toDouble(),
+          color: AppColors.warning,
+          title: '',
+          radius: 14,
+        ),
+      if (breakdown.outOfStock > 0)
+        PieChartSectionData(
+          value: breakdown.outOfStock.toDouble(),
+          color: AppColors.expenseColor,
+          title: '',
+          radius: 14,
+        ),
+    ];
+
+    Widget legendRow(Color color, String label, int count) {
+      if (count == 0) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 10, color: theme.colorScheme.onSurfaceVariant),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Text(
+              '$count',
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        SizedBox(
+          width: 56,
+          height: 56,
+          child: PieChart(
+            PieChartData(
+              sections: sections,
+              centerSpaceRadius: 14,
+              sectionsSpace: 2,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              legendRow(
+                  AppColors.incomeColor, l10n.healthyStock, breakdown.healthy),
+              legendRow(AppColors.warning, l10n.lowStockAlert, breakdown.low),
+              legendRow(AppColors.expenseColor, l10n.outOfStock,
+                  breakdown.outOfStock),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _IncomeExpenseTrendChart extends StatefulWidget {
   final List<DailyNetAmount> data;
   final ThemeData theme;
@@ -2930,7 +4474,8 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
           final hasData = widget.data[index].hasData;
           return FlDotCirclePainter(
             radius: isSelected ? 4.5 : (hasData ? 1.5 : 0),
-            color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.8),
+            color:
+                isSelected ? Colors.white : Colors.white.withValues(alpha: 0.8),
             strokeWidth: isSelected ? 2 : 0,
             strokeColor: widget.color,
           );
@@ -2972,7 +4517,8 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                     show: true,
                     drawVerticalLine: true,
                     horizontalInterval: yRange > 0 ? yRange / 4 : 1,
-                    verticalInterval: spots.length > 1 ? (spots.length - 1) / 4 : 1,
+                    verticalInterval:
+                        spots.length > 1 ? (spots.length - 1) / 4 : 1,
                     getDrawingHorizontalLine: (value) {
                       return FlLine(
                         color: Colors.white.withValues(alpha: 0.1),
@@ -3008,7 +4554,8 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                           return Padding(
                             padding: const EdgeInsets.only(top: 8.0),
                             child: Text(
-                              AppDateFormatter.formatDate(date, pattern: 'dd/MM'),
+                              AppDateFormatter.formatDate(date,
+                                  pattern: 'dd/MM'),
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.7),
                                 fontSize: 9,
@@ -3170,11 +4717,13 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                             '',
                             const TextStyle(),
                             textAlign: TextAlign.center,
-                            textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+                            textDirection:
+                                isRtl ? TextDirection.rtl : TextDirection.ltr,
                             children: [
                               TextSpan(
                                 text: '$dateStr\n',
-                                style: widget.theme.textTheme.titleSmall?.copyWith(
+                                style:
+                                    widget.theme.textTheme.titleSmall?.copyWith(
                                   color: Colors.black87,
                                   fontWeight: FontWeight.w900,
                                   fontSize: 13,
@@ -3261,8 +4810,8 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                     backgroundColor: _touchedIndex == null
                         ? Colors.white.withValues(alpha: 0.15)
                         : widget.color,
-                    foregroundColor: Colors.white.withValues(
-                        alpha: _touchedIndex == null ? 0.3 : 1.0),
+                    foregroundColor: Colors.white
+                        .withValues(alpha: _touchedIndex == null ? 0.3 : 1.0),
                     padding: const EdgeInsets.all(8),
                     minimumSize: const Size(36, 36),
                   ),
@@ -3277,7 +4826,8 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                       icon: const Icon(Icons.arrow_back_ios_new, size: 18),
                       style: IconButton.styleFrom(
                         foregroundColor: Colors.white,
-                        disabledForegroundColor: Colors.white.withValues(alpha: 0.3),
+                        disabledForegroundColor:
+                            Colors.white.withValues(alpha: 0.3),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -3288,7 +4838,8 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                       icon: const Icon(Icons.arrow_forward_ios, size: 18),
                       style: IconButton.styleFrom(
                         foregroundColor: Colors.white,
-                        disabledForegroundColor: Colors.white.withValues(alpha: 0.3),
+                        disabledForegroundColor:
+                            Colors.white.withValues(alpha: 0.3),
                       ),
                     ),
                   ],
@@ -3301,6 +4852,3 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
     );
   }
 }
-
-
-

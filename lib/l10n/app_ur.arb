@@ -2252,7 +2252,8 @@
   "unbilledAmount": "غیر بلڈ رقم",
   "creditUsed": "استعمال شدہ کریڈٹ",
   "creditCards": "کریڈٹ کارڈز",
-  "netWorth": "کل مالیت",
+  "netWorth": "اکاؤنٹ بیلنس",
+  "netWorthOverview": "خالص مالیت",
   "totalAssets": "کل اثاثے",
   "totalLiabilities": "کل واجبات",
   "available": "دستیاب",
@@ -2284,7 +2285,7 @@
   },
   "noBankAccountsToPayFrom": "ادائیگی کے لیے کوئی بینک یا بچت اکاؤنٹ دستیاب نہیں",
   "accountsOverview": "اکاؤنٹس کا جائزہ",
-  "netWorth": "خالص مالیت",
+  "netWorth": "اکاؤنٹ بیلنس",
   "totalAssets": "کل اثاثے",
   "totalLiabilities": "کل واجبات",
   "balanceDistribution": "بیلنس تقسیم",
@@ -2621,5 +2622,32 @@
   "longPressTagHint": "نام تبدیل کرنے یا حذف کرنے کے لیے کسی بھی ٹیگ پر دیر تک دبائیں",
   "tagRenamedSuccessfully": "ٹیگ کا نام کامیابی کے ساتھ تبدیل ہو گیا",
   "todaySales": "آج کی فروخت",
-  "lowStockAlert": "کم اسٹاک الرٹ"
+  "lowStockAlert": "کم اسٹاک الرٹ",
+  "todayPurchases": "آج کی خریداری",
+  "openToDeliver": "ڈیلیور کرنا باقی",
+  "openToReceive": "وصول کرنا باقی",
+  "expiringLots": "ختم ہونے والے لاٹس",
+  "stockValue": "اسٹاک ویلیو",
+  "recentOrders": "حالیہ آرڈرز",
+  "ordersCountLabel": "{count} آرڈرز",
+  "@ordersCountLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "itemsCountLabel": "{count} آئٹمز",
+  "@itemsCountLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "salesSummary": "فروخت کا خلاصہ",
+  "purchasesSummary": "خریداری کا خلاصہ",
+  "stockSummary": "اسٹاک کا خلاصہ",
+  "last7DaysTrend": "پچھلے 7 دن",
+  "avgOrderValue": "اوسط آرڈر",
+  "healthyStock": "نارمل اسٹاک",
+  "outOfStock": "اسٹاک ختم",
+  "totalProducts": "کل مصنوعات",
+  "periodFilter": "مدت فلٹر"
 }

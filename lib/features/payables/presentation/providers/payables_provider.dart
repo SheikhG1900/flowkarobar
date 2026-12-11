@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/database/database.dart' hide Payable;
-import 'package:flowpaisa/features/transactions/domain/models.dart' show Payable;
+import 'package:flowpaisa/features/transactions/domain/models.dart'
+    show Payable;
 import 'package:flowpaisa/features/payables/data/payables_repository.dart';
 import 'package:flowpaisa/features/payables/domain/models.dart';
+import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/shared/providers/database_provider.dart';
 import 'package:flowpaisa/shared/models/paginated_state.dart';
 
@@ -34,10 +36,11 @@ final payablesWithContactsProvider =
   return repository.watchPayablesWithContacts();
 });
 
-// Get total pending payables
-final totalPendingPayablesProvider = FutureProvider<double>((ref) {
-  final repository = ref.watch(payablesRepositoryProvider);
-  return repository.getTotalPendingPayables();
+// Get total pending payables — order-balance-aware (paid amounts/return
+// credits netted out), not the deprecated full-totalAmount sum.
+final totalPendingPayablesProvider = FutureProvider<double>((ref) async {
+  final metrics = await ref.watch(orderDashboardMetricsProvider.future);
+  return metrics.payableToSuppliers;
 });
 
 // Watch overdue payables count
@@ -154,13 +157,13 @@ class PayablesPaginatedNotifier
       _subscription?.cancel();
       _subscription = _repository
           .watchPayablesWithLinkedDataFilteredPaginated(
-        filters: _filters,
-        status: status,
-        limit: initialItems.length > state.pageSize
-            ? initialItems.length
-            : state.pageSize,
-        offset: 0,
-      )
+            filters: _filters,
+            status: status,
+            limit: initialItems.length > state.pageSize
+                ? initialItems.length
+                : state.pageSize,
+            offset: 0,
+          )
           .listen(_applyStreamPage);
     } catch (e) {
       if (!ref.mounted) return;
@@ -213,13 +216,13 @@ class PayablesPaginatedNotifier
         _subscription?.cancel();
         _subscription = _repository
             .watchPayablesWithLinkedDataFilteredPaginated(
-          filters: _filters,
-          status: status,
-          limit: state.items.length > state.pageSize
-              ? state.items.length
-              : state.pageSize,
-          offset: 0,
-        )
+              filters: _filters,
+              status: status,
+              limit: state.items.length > state.pageSize
+                  ? state.items.length
+                  : state.pageSize,
+              offset: 0,
+            )
             .listen(_applyStreamPage);
       }
     } catch (e) {

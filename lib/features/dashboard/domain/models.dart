@@ -1,9 +1,6 @@
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:collection/collection.dart';
 
-/// Filter for dashboard statistics (Overall or Monthly)
-enum DashboardFilter { overall, monthly }
-
 /// Dashboard statistics model (Agregated)
 class DashboardStats {
   final double totalBalance;
@@ -33,21 +30,6 @@ class DashboardStats {
     required this.overdueReceivable,
     required this.recentTransactions,
   });
-
-  // Getters for filtered values
-  double income(DashboardFilter filter) =>
-      filter == DashboardFilter.monthly ? incomeMonth : incomeOverall;
-  double expense(DashboardFilter filter) =>
-      filter == DashboardFilter.monthly ? expenseMonth : expenseOverall;
-  double receivable(DashboardFilter filter) =>
-      filter == DashboardFilter.monthly ? receivableMonth : receivableOverall;
-  double payable(DashboardFilter filter) =>
-      filter == DashboardFilter.monthly ? payableMonth : payableOverall;
-
-  // Calculated Net Values
-  double netCash(DashboardFilter filter) => income(filter) - expense(filter);
-  double netCredit(DashboardFilter filter) =>
-      receivable(filter) - payable(filter);
 
   factory DashboardStats.empty() {
     return DashboardStats(
