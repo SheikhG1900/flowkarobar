@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flowpaisa/core/constants/app_constants.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/features/catalog/domain/catalog_pricing.dart';
 import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
@@ -414,6 +415,8 @@ class OrdersRepository {
               accountUuid: Value(accountUuid),
               processedDate: Value(when),
               isOrderCost: const Value(true),
+              categoryUuid:
+                  const Value(AppConstants.defaultCategoryOrderExpense),
               isNotSynced: const Value(true),
             ),
           );
@@ -572,6 +575,7 @@ class OrdersRepository {
               date: when,
               accountUuid: Value(accountUuid),
               processedDate: Value(when),
+              categoryUuid: const Value(AppConstants.defaultCategorySale),
               isNotSynced: const Value(true),
             ),
           );
@@ -624,6 +628,7 @@ class OrdersRepository {
               date: when,
               accountUuid: Value(accountUuid),
               processedDate: Value(when),
+              categoryUuid: const Value(AppConstants.defaultCategoryPurchase),
               isNotSynced: const Value(true),
             ),
           );
@@ -668,6 +673,9 @@ class OrdersRepository {
               date: when,
               accountUuid: Value(accountUuid),
               processedDate: Value(when),
+              categoryUuid: Value(isSale
+                  ? AppConstants.defaultCategorySale
+                  : AppConstants.defaultCategoryPurchase),
               isNotSynced: const Value(true),
             ),
           );
@@ -1663,6 +1671,9 @@ class OrdersRepository {
                 date: order.orderDate.value,
                 accountUuid: Value(accountUuid),
                 processedDate: Value(order.orderDate.value),
+                categoryUuid: Value(isSale
+                    ? AppConstants.defaultCategorySale
+                    : AppConstants.defaultCategoryPurchase),
                 isNotSynced: const Value(true),
               ),
             );
@@ -2856,6 +2867,9 @@ class OrdersRepository {
                 date: returnOrder.date.value,
                 accountUuid: Value(accountUuid),
                 processedDate: Value(returnOrder.date.value),
+                categoryUuid: Value(isSaleReturn
+                    ? AppConstants.defaultCategorySale
+                    : AppConstants.defaultCategoryPurchase),
                 isNotSynced: const Value(true),
               ),
             );
@@ -2886,6 +2900,9 @@ class OrdersRepository {
             date: DateTime.now(),
             accountUuid: Value(accountUuid),
             processedDate: Value(DateTime.now()),
+            categoryUuid: Value(isCollection
+                ? AppConstants.defaultCategorySale
+                : AppConstants.defaultCategoryPurchase),
             isNotSynced: const Value(true),
           ),
         );

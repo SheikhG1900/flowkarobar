@@ -45,6 +45,7 @@ class IconHelper {
     Symbols.label,
     Symbols.production_quantity_limits, Symbols.inventory_2, Symbols.shop,
     Symbols.shop_two,
+    Symbols.point_of_sale, Symbols.broken_image,
 
     // --- Transport ---
     Symbols.directions_car, Symbols.car_rental, Symbols.local_taxi,
@@ -61,6 +62,7 @@ class IconHelper {
     Symbols.oil_barrel,
     Symbols.tire_repair, Symbols.car_repair, Symbols.local_parking,
     Symbols.commute, Symbols.navigation, Symbols.map, Symbols.wrong_location,
+    Symbols.local_shipping,
 
     // --- Home & Living ---
     Symbols.home, Symbols.house, Symbols.apartment, Symbols.cottage,
@@ -226,6 +228,8 @@ class IconHelper {
     Symbols.inventory_2.codePoint: 'inventory_2',
     Symbols.shop.codePoint: 'shop',
     Symbols.shop_two.codePoint: 'shop_two',
+    Symbols.point_of_sale.codePoint: 'point_of_sale',
+    Symbols.broken_image.codePoint: 'broken_image',
 
     // --- Transport ---
     Symbols.directions_car.codePoint: 'directions_car',
@@ -259,6 +263,7 @@ class IconHelper {
     Symbols.navigation.codePoint: 'navigation',
     Symbols.map.codePoint: 'map',
     Symbols.wrong_location.codePoint: 'wrong_location',
+    Symbols.local_shipping.codePoint: 'local_shipping',
 
     // --- Home & Living ---
     Symbols.home.codePoint: 'home',
