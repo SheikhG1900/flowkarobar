@@ -217,6 +217,28 @@ class InventoryRepository {
         .watch();
   }
 
+  /// Open DAMAGED-pool lots: remaining qty and distinct product count.
+  Stream<({int productCount, double quantity})> watchDamagedStockSummary() {
+    return (_db.select(_db.productBatches)
+          ..where((b) =>
+              b.isDeleted.equals(false) &
+              b.totalQuantity.isBiggerThan(b.consumedQuantity)))
+        .watch()
+        .map((lots) {
+      final damaged = lots.where(
+        (l) =>
+            ReturnBatchLabels.isDamagedLabel(l.batchLabel) && l.isOpen,
+      );
+      final productIds = <String>{};
+      var qty = 0.0;
+      for (final lot in damaged) {
+        productIds.add(lot.productUuid);
+        qty += lot.remainingQuantity;
+      }
+      return (productCount: productIds.length, quantity: qty);
+    });
+  }
+
   Future<ProductBatche?> getBatch(String uuid) {
     return (_db.select(_db.productBatches)
           ..where((b) => b.uuid.equals(uuid) & b.isDeleted.equals(false)))

@@ -6078,6 +6078,12 @@ class AppLocalizationsUr extends AppLocalizations {
   String get widgets => 'وجیٹس';
 
   @override
+  String get showMore => 'مزید دکھائیں';
+
+  @override
+  String get showLess => 'کم دکھائیں';
+
+  @override
   String get others => 'دیگر';
 
   @override
@@ -6722,13 +6728,25 @@ class AppLocalizationsUr extends AppLocalizations {
   String get avgOrderValue => 'اوسط آرڈر';
 
   @override
-  String get healthyStock => 'نارمل اسٹاک';
+  String get healthyStock => 'صحت مند مصنوعات';
 
   @override
   String get outOfStock => 'اسٹاک ختم';
 
   @override
   String get totalProducts => 'کل مصنوعات';
+
+  @override
+  String get lowStockProducts => 'کم اسٹاک مصنوعات';
+
+  @override
+  String get outOfStockProducts => 'ختم اسٹاک مصنوعات';
+
+  @override
+  String get damagedStock => 'خراب اسٹاک';
+
+  @override
+  String get productStockHealth => 'مصنوعات اسٹاک کی صحت';
 
   @override
   String get periodFilter => 'مدت فلٹر';

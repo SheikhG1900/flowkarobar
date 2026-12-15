@@ -6073,6 +6073,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get widgets => 'विजेट';
 
   @override
+  String get showMore => 'और दिखाएँ';
+
+  @override
+  String get showLess => 'कम दिखाएँ';
+
+  @override
   String get others => 'अन्य';
 
   @override
@@ -6717,13 +6723,25 @@ class AppLocalizationsHi extends AppLocalizations {
   String get avgOrderValue => 'औसत ऑर्डर';
 
   @override
-  String get healthyStock => 'सामान्य स्टॉक';
+  String get healthyStock => 'स्वस्थ उत्पाद';
 
   @override
   String get outOfStock => 'स्टॉक समाप्त';
 
   @override
   String get totalProducts => 'कुल उत्पाद';
+
+  @override
+  String get lowStockProducts => 'कम स्टॉक उत्पाद';
+
+  @override
+  String get outOfStockProducts => 'स्टॉक समाप्त उत्पाद';
+
+  @override
+  String get damagedStock => 'क्षतिग्रस्त स्टॉक';
+
+  @override
+  String get productStockHealth => 'उत्पाद स्टॉक स्वास्थ्य';
 
   @override
   String get periodFilter => 'अवधि फ़िल्टर';

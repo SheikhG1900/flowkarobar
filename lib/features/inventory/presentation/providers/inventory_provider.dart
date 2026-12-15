@@ -34,6 +34,12 @@ final expiringBatchesStreamProvider =
       .watchExpiringSoonBatches(daysThreshold: days);
 });
 
+/// Open DAMAGED-pool remaining qty + distinct product count (dashboard).
+final damagedStockSummaryProvider =
+    StreamProvider<({int productCount, double quantity})>((ref) {
+  return ref.watch(inventoryRepositoryProvider).watchDamagedStockSummary();
+});
+
 final productBatchesStreamProvider =
     StreamProvider.family<List<ProductBatche>, String>((ref, productUuid) {
   return ref

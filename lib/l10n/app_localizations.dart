@@ -11148,6 +11148,18 @@ abstract class AppLocalizations {
   /// **'Widgets'**
   String get widgets;
 
+  /// No description provided for @showMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get showMore;
+
+  /// No description provided for @showLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get showLess;
+
   /// No description provided for @others.
   ///
   /// In en, this message translates to:
@@ -12291,7 +12303,7 @@ abstract class AppLocalizations {
   /// No description provided for @healthyStock.
   ///
   /// In en, this message translates to:
-  /// **'Healthy Stock'**
+  /// **'Healthy products'**
   String get healthyStock;
 
   /// No description provided for @outOfStock.
@@ -12305,6 +12317,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Total Products'**
   String get totalProducts;
+
+  /// No description provided for @lowStockProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock products'**
+  String get lowStockProducts;
+
+  /// No description provided for @outOfStockProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock products'**
+  String get outOfStockProducts;
+
+  /// No description provided for @damagedStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged stock'**
+  String get damagedStock;
+
+  /// No description provided for @productStockHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Product stock health'**
+  String get productStockHealth;
 
   /// No description provided for @periodFilter.
   ///

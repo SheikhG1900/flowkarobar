@@ -6062,6 +6062,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get widgets => 'Widgets';
 
   @override
+  String get showMore => 'Show more';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
   String get others => 'Others';
 
   @override
@@ -6702,13 +6708,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get avgOrderValue => 'Avg. Order';
 
   @override
-  String get healthyStock => 'Healthy Stock';
+  String get healthyStock => 'Healthy products';
 
   @override
   String get outOfStock => 'Out of Stock';
 
   @override
   String get totalProducts => 'Total Products';
+
+  @override
+  String get lowStockProducts => 'Low stock products';
+
+  @override
+  String get outOfStockProducts => 'Out of stock products';
+
+  @override
+  String get damagedStock => 'Damaged stock';
+
+  @override
+  String get productStockHealth => 'Product stock health';
 
   @override
   String get periodFilter => 'Period Filter';

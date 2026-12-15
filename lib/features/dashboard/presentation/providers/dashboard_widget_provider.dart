@@ -20,24 +20,43 @@ const List<String> kDefaultSellerQuickActionCodes = [
   'accounts',
 ];
 
-/// Default widget layout when none is saved — seller point of view
-/// (purchase from suppliers, sell to customers, track stock) while keeping
-/// classic cashbook widgets (balance, cashFlow, etc.) available to add back
-/// via the customize sheet.
+/// Default widget layout when none is saved. Classic cashbook-only widgets
+/// (available cash, cash flow, contacts, categories, …) stay available via
+/// "Show more" in the customize sheet.
 List<DashboardWidgetConfig> get defaultDashboardWidgetLayout => [
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.incomeSummary),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.expenseSummary),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.netWorth),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.netWorthOverview),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.financialSummary),
       const DashboardWidgetConfig(
         kind: DashboardWidgetKind.quickActions,
         quickActionCodes: kDefaultSellerQuickActionCodes,
       ),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.accountsSlider),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.cashbooksSlider),
       const DashboardWidgetConfig(kind: DashboardWidgetKind.todaySales),
       const DashboardWidgetConfig(kind: DashboardWidgetKind.todayPurchases),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.receivablesSummary),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.payablesSummary),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.refundDue),
       const DashboardWidgetConfig(kind: DashboardWidgetKind.lowStockAlert),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.refundDue),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.fulfillmentSales),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.fulfillmentPurchases),
       const DashboardWidgetConfig(kind: DashboardWidgetKind.expiringLots),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.accountsSlider),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.stockValue),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.recentOrders),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.salesSummary),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.purchasesSummary),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.salesTrend),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.purchasesTrend),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.stockSummary),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.periodFilter),
     ];
+
+/// Kinds shown in the customize-sheet when collapsed ("Show more" reveals the
+/// rest). Always unioned with whatever is already on the dashboard so users can
+/// toggle active widgets without expanding.
+Set<DashboardWidgetKind> get defaultDashboardWidgetKinds =>
+    defaultDashboardWidgetLayout.map((c) => c.kind).toSet();
 
 class DashboardWidgetLayoutNotifier
     extends AsyncNotifier<List<DashboardWidgetConfig>> {
@@ -280,10 +299,6 @@ final effectiveDashboardWidgetLayoutProvider =
 
   final List<DashboardWidgetConfig> toRemove = [];
   for (final config in rawList) {
-    if (config.kind == DashboardWidgetKind.recentTransactions) {
-      toRemove.add(config);
-      continue;
-    }
     if (!config.kind.isEntity) continue;
     final uuid = config.entityUuid;
     if (uuid == null) {

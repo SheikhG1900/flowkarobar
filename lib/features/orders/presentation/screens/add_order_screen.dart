@@ -297,11 +297,16 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
   bool get _isSale => widget.orderType == orderTypeSale;
   Color get _color => orderTypeColor(widget.orderType);
 
-  double get _subtotal => _lines.fold<double>(0, (sum, l) => sum + l.gross);
+  // Items net = sum of line totals (edited unit × qty). Do not derive from
+  // list gross − discount: discount is clamped ≥ 0, so a price above list
+  // left the summary at catalog list while the line UI showed the markup.
+  double get _itemsNet =>
+      _lines.fold<double>(0, (sum, l) => sum + l.lineTotal);
   double get _discountTotal =>
       _lines.fold<double>(0, (sum, l) => sum + l.discountValue);
-  double get _itemsNet =>
-      (_subtotal - _discountTotal).clamp(0, double.infinity).toDouble();
+  // Pre-discount base = net + discounts (list×qty for markdown; edited×qty
+  // for markup).
+  double get _subtotal => _itemsNet + _discountTotal;
   double get _taxRate => _parse(_taxController).clamp(0, double.infinity);
   double get _taxAmount =>
       (_itemsNet * _taxRate / 100).clamp(0, double.infinity).toDouble();

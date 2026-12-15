@@ -21,7 +21,6 @@ import 'package:flowpaisa/features/receivables/domain/models.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
 import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_details_dialog.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:flowpaisa/shared/models/date_range_state.dart';
 import 'package:flowpaisa/shared/widgets/date_range_selector.dart';
@@ -53,12 +52,13 @@ import 'package:flowpaisa/features/orders/presentation/screens/add_order_screen.
 import 'package:flowpaisa/features/orders/presentation/widgets/order_action_sheet.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
 import 'package:flowpaisa/features/inventory/presentation/screens/products_list_screen.dart';
+import 'package:flowpaisa/features/catalog/presentation/screens/catalogs_list_screen.dart';
+import 'package:flowpaisa/features/production/presentation/screens/production_orders_list_screen.dart';
 import 'package:flowpaisa/features/more/presentation/screens/more_screen.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flowpaisa/core/services/in_app_review_service.dart';
 import 'package:flowpaisa/core/utils/deep_link_handler.dart';
-import 'package:flowpaisa/core/utils/date_formatter.dart';
 import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
 import 'package:flowpaisa/shared/widgets/premium_badge.dart';
 import 'package:flowpaisa/shared/widgets/user_avatar.dart';
@@ -80,9 +80,6 @@ import 'package:flowpaisa/features/dashboard/presentation/widgets/dashboard_hero
 import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/core/utils/category_helper.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_account_icon_badge.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/recent_update_pill.dart';
 import 'package:flowpaisa/shared/widgets/entrance_animation.dart';
 import 'package:flowpaisa/shared/widgets/rolling_amount.dart';
 import 'package:flowpaisa/shared/widgets/app_loading_indicator.dart';
@@ -377,6 +374,12 @@ class HomeScreen extends ConsumerStatefulWidget {
       ('new_purchase', l10n.newPurchase, Icons.shopping_cart_outlined),
       ('orders', l10n.orders, Icons.receipt_long),
       ('stock', l10n.stock, Icons.inventory_2_outlined),
+      ('catalog', l10n.catalogs, Icons.price_change_outlined),
+      (
+        'production',
+        l10n.productionOrders,
+        Icons.precision_manufacturing_outlined
+      ),
       ('voice_add', l10n.voiceAdd, Icons.mic_none_rounded),
       ('add_transaction', l10n.add, Icons.add),
       if (!Platform.isWindows)
@@ -963,6 +966,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onTap = () => Navigator.push(context,
             MaterialPageRoute(builder: (_) => const ProductsListScreen()));
         break;
+      case 'catalog':
+        icon = Icons.price_change_outlined;
+        onTap = () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const CatalogsListScreen()));
+        break;
+      case 'production':
+        icon = Icons.precision_manufacturing_outlined;
+        onTap = () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => const ProductionOrdersListScreen()));
+        break;
       case 'orders':
         icon = Icons.receipt_long;
         onTap = () => Navigator.push(context,
@@ -1096,6 +1111,10 @@ class _DashboardBodyScrollState extends ConsumerState<_DashboardBodyScroll> {
                       ref.watch(activeBusinessProvider.select((c) => c.color));
                   final showPrivacyHighlight =
                       ref.watch(showDashboardPrivacyHighlightProvider);
+                  final reorderMode =
+                      ref.watch(dashboardReorderModeProvider);
+                  final theme = Theme.of(context);
+                  final l10n = AppLocalizations.of(context)!;
                   return EntranceAnimation(
                     index: 3,
                     child: Padding(
@@ -1114,11 +1133,27 @@ class _DashboardBodyScrollState extends ConsumerState<_DashboardBodyScroll> {
                               return const SyncStatusSection();
                             },
                           ),
+                          if (reorderMode) ...[
+                            const SizedBox(height: 12),
+                            _DashboardEditActionsBar(
+                              theme: theme,
+                              l10n: l10n,
+                              onDone: () {
+                                ref
+                                    .read(dashboardVisibilityProvider.notifier)
+                                    .setVisibility(
+                                        DashboardVisibility.visible);
+                              },
+                              onAdd: () => _DashboardTab._showAddWidgetSheet(
+                                  context, ref, theme, l10n),
+                            ),
+                          ],
                           if (showPrivacyHighlight) ...[
+                            const SizedBox(height: 12),
                             AnimatedSize(
                               duration: const Duration(milliseconds: 300),
                               curve: Curves.easeInOut,
-                              child: ref.watch(dashboardReorderModeProvider)
+                              child: reorderMode
                                   ? _DashboardTab.wrapCard(
                                       child: const _DashboardPrivacyHighlight(),
                                       onRemove: () => ref
@@ -1165,22 +1200,6 @@ class _DashboardBodyScrollState extends ConsumerState<_DashboardBodyScroll> {
                   },
                 ),
               ),
-            SliverToBoxAdapter(
-              child: EntranceAnimation(
-                index: 4,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: Builder(
-                    builder: (context) => _DashboardRecentTransactionsHeader(
-                      l10n: AppLocalizations.of(context)!,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SliverToBoxAdapter(
-              child: _DashboardRecentTransactionsSection(),
-            ),
             const SliverToBoxAdapter(
               child: SizedBox(height: 100),
             ),
@@ -1223,6 +1242,12 @@ class _DashboardTab extends ConsumerWidget {
       ('new_purchase', l10n.newPurchase, Icons.shopping_cart_outlined),
       ('orders', l10n.orders, Icons.receipt_long),
       ('stock', l10n.stock, Icons.inventory_2_outlined),
+      ('catalog', l10n.catalogs, Icons.price_change_outlined),
+      (
+        'production',
+        l10n.productionOrders,
+        Icons.precision_manufacturing_outlined
+      ),
       ('voice_add', l10n.voiceAdd, Icons.mic_none_rounded),
       ('add_transaction', l10n.add, Icons.add),
       if (!Platform.isWindows)
@@ -1337,39 +1362,16 @@ class _DashboardTab extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (reorderMode) ...[
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    l10n.onDashboard,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                child: Text(
+                  l10n.onDashboard,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.check),
-                        color: theme.colorScheme.primary,
-                        tooltip: l10n.reorderWidgetsOff,
-                        onPressed: () {
-                          ref
-                              .read(dashboardVisibilityProvider.notifier)
-                              .setVisibility(DashboardVisibility.visible);
-                        },
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.checklist_rtl_outlined),
-                        tooltip: l10n.addToDashboard,
-                        onPressed: () =>
-                            _showAddWidgetSheet(context, ref, theme, l10n),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: 12),
             ],
             if (configs.isEmpty)
               Center(
@@ -1490,38 +1492,63 @@ class _DashboardTab extends ConsumerWidget {
     );
   }
 
+  /// Accent color for customize-sheet chips, grouped by product module.
+  static Color _dashboardWidgetModuleColor(DashboardWidgetKind kind) {
+    switch (kind) {
+      case DashboardWidgetKind.incomeSummary:
+      case DashboardWidgetKind.todaySales:
+      case DashboardWidgetKind.salesSummary:
+      case DashboardWidgetKind.salesTrend:
+      case DashboardWidgetKind.fulfillmentSales:
+        return AppColors.incomeColor;
+      case DashboardWidgetKind.expenseSummary:
+      case DashboardWidgetKind.todayPurchases:
+      case DashboardWidgetKind.purchasesSummary:
+      case DashboardWidgetKind.purchasesTrend:
+      case DashboardWidgetKind.fulfillmentPurchases:
+        return AppColors.expenseColor;
+      case DashboardWidgetKind.receivablesSummary:
+      case DashboardWidgetKind.refundDue:
+        return AppColors.receivableColor;
+      case DashboardWidgetKind.payablesSummary:
+        return AppColors.payableColor;
+      case DashboardWidgetKind.netWorth:
+      case DashboardWidgetKind.accountsSlider:
+      case DashboardWidgetKind.balance:
+      case DashboardWidgetKind.netCredit:
+        return AppColors.transactionsSectionColor;
+      case DashboardWidgetKind.netWorthOverview:
+      case DashboardWidgetKind.financialSummary:
+      case DashboardWidgetKind.cashFlow:
+      case DashboardWidgetKind.quickActions:
+        return AppColors.dashboardSectionColor;
+      case DashboardWidgetKind.lowStockAlert:
+      case DashboardWidgetKind.expiringLots:
+        return AppColors.warning;
+      case DashboardWidgetKind.stockValue:
+      case DashboardWidgetKind.stockSummary:
+        return AppColors.dashboardSectionColor;
+      case DashboardWidgetKind.recentOrders:
+      case DashboardWidgetKind.recentTransactions:
+        return AppColors.transactionsSectionColor;
+      case DashboardWidgetKind.periodFilter:
+        return AppColors.analyticsSectionColor;
+      case DashboardWidgetKind.cashbooksSlider:
+      case DashboardWidgetKind.contactsSummary:
+      case DashboardWidgetKind.categoriesSummary:
+        return AppColors.settingsSectionColor;
+      default:
+        return AppColors.settingsSectionColor;
+    }
+  }
+
   static void _showAddWidgetSheet(BuildContext context, WidgetRef ref,
       ThemeData theme, AppLocalizations l10n) {
+    // Default set first (matches [defaultDashboardWidgetLayout]), then the
+    // extras revealed by "Show more".
     final summaryKinds = [
-      (
-        DashboardWidgetKind.balance,
-        l10n.availableCash,
-        Icons.account_balance_wallet_outlined
-      ),
-      (DashboardWidgetKind.cashFlow, l10n.cashFlow, Icons.trending_up),
-      (
-        DashboardWidgetKind.netCredit,
-        l10n.netCredit,
-        Icons.account_balance_wallet_outlined
-      ),
       (DashboardWidgetKind.incomeSummary, l10n.income, Icons.trending_up),
       (DashboardWidgetKind.expenseSummary, l10n.expense, Icons.trending_down),
-      (
-        DashboardWidgetKind.receivablesSummary,
-        l10n.receivableTag,
-        Icons.call_received
-      ),
-      (DashboardWidgetKind.payablesSummary, l10n.payableTag, Icons.call_made),
-      (
-        DashboardWidgetKind.contactsSummary,
-        l10n.contacts,
-        Icons.people_outline
-      ),
-      (
-        DashboardWidgetKind.categoriesSummary,
-        l10n.categories,
-        Icons.category_outlined
-      ),
       (DashboardWidgetKind.netWorth, l10n.netWorth, Icons.pie_chart_outline),
       (
         DashboardWidgetKind.netWorthOverview,
@@ -1543,7 +1570,7 @@ class _DashboardTab extends ConsumerWidget {
         l10n.accounts,
         Symbols.account_balance
       ),
-      (DashboardWidgetKind.cashbooksSlider, l10n.cashbooks, Symbols.book),
+      (DashboardWidgetKind.cashbooksSlider, l10n.businesses, Symbols.book),
       (
         DashboardWidgetKind.todaySales,
         l10n.todaySales,
@@ -1599,11 +1626,7 @@ class _DashboardTab extends ConsumerWidget {
         l10n.purchasesSummary,
         Icons.shopping_cart_outlined
       ),
-      (
-        DashboardWidgetKind.salesTrend,
-        l10n.salesTrend,
-        Icons.show_chart
-      ),
+      (DashboardWidgetKind.salesTrend, l10n.salesTrend, Icons.show_chart),
       (
         DashboardWidgetKind.purchasesTrend,
         l10n.purchasesTrend,
@@ -1619,180 +1642,256 @@ class _DashboardTab extends ConsumerWidget {
         l10n.periodFilter,
         Icons.filter_alt_outlined
       ),
+      // --- Show more ---
+      (
+        DashboardWidgetKind.balance,
+        l10n.availableCash,
+        Icons.account_balance_wallet_outlined
+      ),
+      (DashboardWidgetKind.cashFlow, l10n.cashFlow, Icons.trending_up),
+      (
+        DashboardWidgetKind.netCredit,
+        l10n.netCredit,
+        Icons.account_balance_wallet_outlined
+      ),
+      (
+        DashboardWidgetKind.receivablesSummary,
+        l10n.receivableTag,
+        Icons.call_received
+      ),
+      (DashboardWidgetKind.payablesSummary, l10n.payableTag, Icons.call_made),
+      (
+        DashboardWidgetKind.contactsSummary,
+        l10n.contacts,
+        Icons.people_outline
+      ),
+      (
+        DashboardWidgetKind.categoriesSummary,
+        l10n.categories,
+        Icons.category_outlined
+      ),
+      (
+        DashboardWidgetKind.recentTransactions,
+        l10n.recentUpdates,
+        Icons.history
+      ),
     ];
+    var showAllWidgets = false;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Consumer(
-          builder: (context, ref, _) {
-            final layoutAsync = ref.watch(dashboardWidgetLayoutProvider);
-            final configs = layoutAsync.value ?? defaultDashboardWidgetLayout;
-            final showPrivacy =
-                ref.watch(showDashboardPrivacyHighlightProvider);
-            final showFinancial =
-                ref.watch(showDashboardFinancialSummaryProvider);
+        child: StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Consumer(
+              builder: (context, ref, _) {
+                final layoutAsync = ref.watch(dashboardWidgetLayoutProvider);
+                final configs =
+                    layoutAsync.value ?? defaultDashboardWidgetLayout;
+                final showPrivacy =
+                    ref.watch(showDashboardPrivacyHighlightProvider);
+                final showFinancial =
+                    ref.watch(showDashboardFinancialSummaryProvider);
 
-            return SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-                    child: Text(
-                      l10n.onDashboard,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  // Widgets Section
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: Text(
-                      l10n.widgets,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: summaryKinds.map((e) {
-                        final checked = configs.any((c) => c.kind == e.$1);
-                        final busy = layoutAsync.isLoading;
+                // Collapsed: default layout kinds ∪ anything already on the
+                // dashboard (so active non-default widgets stay toggleable).
+                final selectedKinds = configs
+                    .where((c) => !c.kind.isEntity)
+                    .map((c) => c.kind)
+                    .toSet();
+                final defaultKinds = defaultDashboardWidgetKinds;
+                final visibleKinds = summaryKinds.where((e) {
+                  if (showAllWidgets) return true;
+                  return defaultKinds.contains(e.$1) ||
+                      selectedKinds.contains(e.$1);
+                }).toList();
+                final hiddenCount = summaryKinds.length - visibleKinds.length;
+                final canToggleExpand =
+                    hiddenCount > 0 || showAllWidgets;
 
-                        return FilterChip(
-                          label: Text(e.$2),
-                          avatar: Icon(
-                            e.$3,
-                            size: 16,
-                            color: checked
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurfaceVariant,
+                return SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                        child: Text(
+                          l10n.onDashboard,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
                           ),
-                          selected: checked,
-                          showCheckmark: false,
-                          labelStyle: TextStyle(
-                            color: checked
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurface,
-                            fontWeight:
-                                checked ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                      // Widgets Section
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                        child: Text(
+                          l10n.widgets,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.bold,
                           ),
-                          selectedColor:
-                              theme.colorScheme.primary.withValues(alpha: 0.15),
-                          side: BorderSide(
-                            color: checked
-                                ? theme.colorScheme.primary
-                                : theme.dividerColor,
-                            width: checked ? 2 : 1,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: visibleKinds.map((e) {
+                            final checked = selectedKinds.contains(e.$1);
+                            final busy = layoutAsync.isLoading;
+                            final accent = _dashboardWidgetModuleColor(e.$1);
+
+                            return FilterChip(
+                              label: Text(e.$2),
+                              avatar: Icon(e.$3, size: 16, color: accent),
+                              selected: checked,
+                              showCheckmark: false,
+                              backgroundColor: accent.withValues(alpha: 0.06),
+                              labelStyle: TextStyle(
+                                color: checked
+                                    ? accent
+                                    : theme.colorScheme.onSurface,
+                                fontWeight: checked
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                              ),
+                              selectedColor: accent.withValues(alpha: 0.18),
+                              side: BorderSide(
+                                color: checked
+                                    ? accent
+                                    : accent.withValues(alpha: 0.35),
+                                width: checked ? 2 : 1,
+                              ),
+                              onSelected: busy
+                                  ? null
+                                  : (v) async {
+                                      await ref
+                                          .read(dashboardWidgetLayoutProvider
+                                              .notifier)
+                                          .setSummaryKindOnDashboard(e.$1, v);
+                                    },
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                      if (canToggleExpand)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(start: 8),
+                            child: TextButton.icon(
+                              onPressed: () {
+                                setSheetState(() {
+                                  showAllWidgets = !showAllWidgets;
+                                });
+                              },
+                              icon: Icon(
+                                showAllWidgets
+                                    ? Icons.expand_less
+                                    : Icons.expand_more,
+                              ),
+                              label: Text(
+                                showAllWidgets ? l10n.showLess : l10n.showMore,
+                              ),
+                            ),
                           ),
-                          onSelected: busy
-                              ? null
-                              : (v) async {
-                                  await ref
-                                      .read(dashboardWidgetLayoutProvider
-                                          .notifier)
-                                      .setSummaryKindOnDashboard(e.$1, v);
-                                },
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Divider(),
-                  // Others Section
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: Text(
-                      l10n.others,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
+                        ),
+                      const SizedBox(height: 8),
+                      const Divider(),
+                      // Others Section
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                        child: Text(
+                          l10n.others,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  SwitchListTile(
-                    secondary: Icon(
-                      Icons.security_outlined,
-                      color: showPrivacy
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                    title: Text(
-                      l10n.privacyHighlight,
-                      style: TextStyle(
-                        color: showPrivacy
-                            ? theme.colorScheme.onSurface
-                            : theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    value: showPrivacy,
-                    onChanged: (v) {
-                      ref
-                          .read(showDashboardPrivacyHighlightProvider.notifier)
-                          .setVisibility(v);
-                    },
-                  ),
-                  SwitchListTile(
-                    secondary: Icon(
-                      Icons.summarize_outlined,
-                      color: showFinancial
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                    title: Text(
-                      l10n.financialSummary,
-                      style: TextStyle(
-                        color: showFinancial
-                            ? theme.colorScheme.onSurface
-                            : theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    value: showFinancial,
-                    onChanged: (v) {
-                      ref
-                          .read(showDashboardFinancialSummaryProvider.notifier)
-                          .setVisibility(v);
-                    },
-                  ),
-                  Consumer(
-                    builder: (context, ref, child) {
-                      final showQuickButton =
-                          ref.watch(showBottomBarQuickButtonProvider);
-                      return SwitchListTile(
+                      SwitchListTile(
                         secondary: Icon(
-                          Icons.add_circle_outline,
-                          color: showQuickButton
+                          Icons.security_outlined,
+                          color: showPrivacy
                               ? theme.colorScheme.primary
                               : theme.colorScheme.onSurfaceVariant,
                         ),
                         title: Text(
-                          l10n.showQuickActionButton,
+                          l10n.privacyHighlight,
                           style: TextStyle(
-                            color: showQuickButton
+                            color: showPrivacy
                                 ? theme.colorScheme.onSurface
                                 : theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        value: showQuickButton,
-                        onChanged: (v) => ref
-                            .read(showBottomBarQuickButtonProvider.notifier)
-                            .setVisibility(v),
-                      );
-                    },
+                        value: showPrivacy,
+                        onChanged: (v) {
+                          ref
+                              .read(showDashboardPrivacyHighlightProvider
+                                  .notifier)
+                              .setVisibility(v);
+                        },
+                      ),
+                      SwitchListTile(
+                        secondary: Icon(
+                          Icons.summarize_outlined,
+                          color: showFinancial
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.onSurfaceVariant,
+                        ),
+                        title: Text(
+                          l10n.financialSummary,
+                          style: TextStyle(
+                            color: showFinancial
+                                ? theme.colorScheme.onSurface
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        value: showFinancial,
+                        onChanged: (v) {
+                          ref
+                              .read(showDashboardFinancialSummaryProvider
+                                  .notifier)
+                              .setVisibility(v);
+                        },
+                      ),
+                      Consumer(
+                        builder: (context, ref, child) {
+                          final showQuickButton =
+                              ref.watch(showBottomBarQuickButtonProvider);
+                          return SwitchListTile(
+                            secondary: Icon(
+                              Icons.add_circle_outline,
+                              color: showQuickButton
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
+                            ),
+                            title: Text(
+                              l10n.showQuickActionButton,
+                              style: TextStyle(
+                                color: showQuickButton
+                                    ? theme.colorScheme.onSurface
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            value: showQuickButton,
+                            onChanged: (v) => ref
+                                .read(
+                                    showBottomBarQuickButtonProvider.notifier)
+                                .setVisibility(v),
+                          );
+                        },
+                      ),
+                      SizedBox(
+                        height: 16 + MediaQuery.paddingOf(context).bottom,
+                      ),
+                    ],
                   ),
-                  SizedBox(
-                    height: 16 + MediaQuery.paddingOf(context).bottom,
-                  ),
-                ],
-              ),
+                );
+              },
             );
           },
         ),
@@ -2368,6 +2467,18 @@ class _DashboardTab extends ConsumerWidget {
         onTap = () => Navigator.push(context,
             MaterialPageRoute(builder: (_) => const ProductsListScreen()));
         break;
+      case 'catalog':
+        icon = Icons.price_change_outlined;
+        onTap = () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const CatalogsListScreen()));
+        break;
+      case 'production':
+        icon = Icons.precision_manufacturing_outlined;
+        onTap = () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => const ProductionOrdersListScreen()));
+        break;
       case 'orders':
         icon = Icons.receipt_long;
         onTap = () => Navigator.push(context,
@@ -2412,6 +2523,164 @@ class _DashboardTab extends ConsumerWidget {
       WidgetRef ref, ThemeData theme, AppLocalizations l10n) async {
     await HomeScreen.showQuickActionSelectionSheetForBottomBar(
         context, ref, theme, l10n);
+  }
+}
+
+/// Prominent edit toolbar shown while rearranging dashboard widgets.
+/// Placed below sync status and above the privacy highlight for visibility.
+class _DashboardEditActionsBar extends ConsumerWidget {
+  const _DashboardEditActionsBar({
+    required this.theme,
+    required this.l10n,
+    required this.onDone,
+    required this.onAdd,
+  });
+
+  final ThemeData theme;
+  final AppLocalizations l10n;
+  final VoidCallback onDone;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeCashbook = ref.watch(activeBusinessProvider);
+    final accent = activeCashbook.color;
+    // foreColor() is for text on light surfaces — not on a filled accent
+    // button. Pick white/black from the button fill's own luminance.
+    final onFilled = ThemeData.estimateBrightnessForColor(accent) ==
+            Brightness.dark
+        ? Colors.white
+        : const Color(0xFF1A1A1A);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: LinearGradient(
+            colors: [
+              accent.withValues(alpha: isDark ? 0.28 : 0.16),
+              accent.withValues(alpha: isDark ? 0.12 : 0.05),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          border: Border.all(
+            color: accent.withValues(alpha: isDark ? 0.55 : 0.4),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: accent.withValues(alpha: isDark ? 0.18 : 0.12),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.dashboard_customize_rounded,
+                    color: accent,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.onDashboard,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.reorderWidgetsOn,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onDone,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: onFilled,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.check_rounded, size: 18),
+                    label: Text(
+                      l10n.reorderWidgetsOff,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: onAdd,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: accent,
+                      side: BorderSide(
+                        color: accent.withValues(alpha: 0.85),
+                        width: 1.5,
+                      ),
+                      backgroundColor:
+                          theme.colorScheme.surface.withValues(alpha: 0.65),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: Text(
+                      l10n.addToDashboard,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -2477,311 +2746,6 @@ class _DashboardPrivacyHighlight extends ConsumerWidget {
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DashboardRecentTransactionsSection extends ConsumerWidget {
-  const _DashboardRecentTransactionsSection({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return EntranceAnimation(
-      index: 5,
-      child: const _DashboardRecentTransactionsBody(),
-    );
-  }
-}
-
-class _DashboardRecentTransactionsHeader extends StatelessWidget {
-  const _DashboardRecentTransactionsHeader({super.key, required this.l10n});
-
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          l10n.recentUpdates,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-        ),
-        TextButton(
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const TransactionsListScreen(),
-              ),
-            );
-          },
-          child: Text(l10n.viewAll),
-        ),
-      ],
-    );
-  }
-}
-
-/// Isolated from the rest of the dashboard so transaction stream updates do not
-/// rebuild dashboard header, stats, or related providers.
-class _DashboardRecentTransactionsBody extends ConsumerWidget {
-  const _DashboardRecentTransactionsBody({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final dateFormat =
-        ref.watch(userProfileProvider.select((p) => p.dateFormat));
-    final transactionsAsync = ref.watch(recentTransactionsWithDetailsProvider);
-    final currencyAsync = ref.watch(currentCurrencyProvider);
-    final currency = currencyAsync.value;
-
-    if (currency == null) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    return transactionsAsync.when(
-      data: (transactions) {
-        if (transactions.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.all(32),
-            child: Center(
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.receipt_long_outlined,
-                    size: 64,
-                    color: Colors.grey[300],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.noTransactionsYet,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Colors.grey,
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.tapToAddFirst,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey,
-                        ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-
-        final recentTransactions = transactions.take(5).toList();
-        final theme = Theme.of(context);
-        final isDark = theme.brightness == Brightness.dark;
-
-        return RepaintBoundary(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final item in recentTransactions)
-                _DashboardRecentTransactionTile(
-                  key: ValueKey(item.transaction.uuid),
-                  item: item,
-                  currency: currency,
-                  dateFormat: dateFormat,
-                  l10n: l10n,
-                  theme: theme,
-                  isDark: isDark,
-                ),
-            ],
-          ),
-        );
-      },
-      loading: () => const AppLoadingIndicator(size: 60),
-      error: (error, stack) => Padding(
-        padding: const EdgeInsets.all(32),
-        child: Text(l10n.errorOccurred(error.toString())),
-      ),
-    );
-  }
-}
-
-class _DashboardRecentTransactionTile extends StatefulWidget {
-  const _DashboardRecentTransactionTile({
-    super.key,
-    required this.item,
-    required this.currency,
-    required this.dateFormat,
-    required this.l10n,
-    required this.theme,
-    required this.isDark,
-  });
-
-  final TransactionWithDetails item;
-  final AppCurrency currency;
-  final String dateFormat;
-  final AppLocalizations l10n;
-  final ThemeData theme;
-  final bool isDark;
-
-  @override
-  State<_DashboardRecentTransactionTile> createState() =>
-      _DashboardRecentTransactionTileState();
-}
-
-class _DashboardRecentTransactionTileState
-    extends State<_DashboardRecentTransactionTile> {
-  bool _isHovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final item = widget.item;
-    final currency = widget.currency;
-    final dateFormat = widget.dateFormat;
-    final l10n = widget.l10n;
-    final theme = widget.theme;
-    final isDark = widget.isDark;
-
-    final transaction = item.transaction;
-    final category = item.category;
-    final isExpense = transaction.type == 'EXPENSE';
-
-    final diff = DateTime.now().difference(transaction.updatedAt);
-    final isRecentlyUpdated = diff.inHours.abs() <= 24;
-
-    Color categoryColor =
-        isExpense ? AppColors.expenseColor : AppColors.incomeColor;
-    if (category?.color != null) {
-      try {
-        categoryColor =
-            Color(int.parse(category!.color!.replaceAll('#', '0xFF')));
-      } catch (_) {}
-    }
-
-    return _AnimatedPressScale(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) =>
-                TransactionDetailsDialog(transactionUuid: transaction.uuid),
-          ),
-        );
-      },
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: theme.cardColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: _isHovered
-                    ? categoryColor
-                    : categoryColor.withValues(alpha: isDark ? 0.2 : 0.1),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: categoryColor.withValues(alpha: isDark ? 0.05 : 0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
-              child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  onHover: (hovering) {
-                    setState(() {
-                      _isHovered = hovering;
-                    });
-                  },
-                  hoverColor: Colors.transparent,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => TransactionDetailsDialog(
-                            transactionUuid: transaction.uuid),
-                      ),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(15),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(12),
-                    leading: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: categoryColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      alignment: Alignment.center,
-                      child: CategoryHelper.buildCategoryIcon(
-                          category?.icon, categoryColor, isExpense),
-                    ),
-                    title: Text(
-                      LocalizationHelper.getSingleLineDisplayDescription(
-                        description: transaction.description,
-                        categoryName: category?.name,
-                        isExpense: isExpense,
-                        l10n: l10n,
-                        context: context,
-                      ),
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(
-                      AppDateFormatter.formatDate(transaction.date,
-                          pattern: dateFormat),
-                      style: TextStyle(
-                        color: theme.hintColor.withValues(alpha: 0.8),
-                        fontSize: 11,
-                      ),
-                    ),
-                    trailing: Text(
-                      '${isExpense ? '\u200E-' : '\u200E+'} ${AmountFormatter.formatWithCurrency(transaction.amount, currency)}',
-                      style: TextStyle(
-                        color: isExpense
-                            ? AppColors.expenseColor
-                            : AppColors.incomeColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (item.account != null)
-            TransactionAccountIconBadge(
-              account: item.account!,
-              theme: theme,
-              bottomOffset: 8,
-              horizontalOffset: 15, // adjusted offset for outer stack
-            ),
-          if (isRecentlyUpdated)
-            Positioned(
-              bottom: 2,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: RecentUpdatePill(
-                  key: ValueKey('dashboard-recent-update-${transaction.uuid}'),
-                  updatedAt: transaction.updatedAt,
-                  isCompact: true,
-                ),
-              ),
-            ),
         ],
       ),
     );

@@ -61,6 +61,8 @@ import 'package:flowpaisa/features/orders/presentation/screens/orders_list_scree
 import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
 import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowpaisa/features/inventory/presentation/screens/products_list_screen.dart';
+import 'package:flowpaisa/features/catalog/presentation/screens/catalogs_list_screen.dart';
+import 'package:flowpaisa/features/production/presentation/screens/production_orders_list_screen.dart';
 import 'package:flowpaisa/features/whatsapp/domain/deep_link_service.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
@@ -1180,8 +1182,8 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
   }
 
   /// Comprehensive Stock Summary: stock value headline + 2×2 count grid
-  /// (low stock / expiring lots / out of stock / total products) + a donut
-  /// chart of stock health.
+  /// Attention metrics: low / out-of-stock **products** + damaged **stock**
+  /// qty, plus a donut of product stock health.
   Widget _buildStockSummaryWidget(
     BuildContext context,
     WidgetRef ref,
@@ -1192,15 +1194,15 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
   }) {
     final valueAsync = ref.watch(dashboardStockValueProvider);
     final breakdownAsync = ref.watch(dashboardStockBreakdownProvider);
-    final expiringAsync = ref.watch(
-        expiringBatchesStreamProvider(dashboardExpiringLotsDaysThreshold));
+    final damagedAsync = ref.watch(damagedStockSummaryProvider);
 
     return valueAsync.when(
       skipLoadingOnRefresh: true,
       data: (value) {
         final breakdown =
             breakdownAsync.value ?? const DashboardStockBreakdown();
-        final expiringCount = expiringAsync.value?.length ?? 0;
+        final damaged = damagedAsync.value;
+        final damagedQty = damaged?.quantity ?? 0;
         final color = AppColors.dashboardSectionColor;
 
         return _wrapCard(
@@ -1271,7 +1273,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                           theme: theme,
                           color: AppColors.warning,
                           icon: Icons.warning_amber_rounded,
-                          label: l10n.lowStockAlert,
+                          label: l10n.lowStockProducts,
                           value: '${breakdown.low}',
                         ),
                       ),
@@ -1279,37 +1281,21 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                       Expanded(
                         child: _buildSmallCountStatItem(
                           theme: theme,
-                          color: AppColors.warning,
-                          icon: Icons.hourglass_bottom_rounded,
-                          label: l10n.expiringLots,
-                          value: '$expiringCount',
+                          color: AppColors.expenseColor,
+                          icon: Icons.remove_shopping_cart_outlined,
+                          label: l10n.outOfStockProducts,
+                          value: '${breakdown.outOfStock}',
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildSmallCountStatItem(
-                          theme: theme,
-                          color: AppColors.expenseColor,
-                          icon: Icons.remove_shopping_cart_outlined,
-                          label: l10n.outOfStock,
-                          value: '${breakdown.outOfStock}',
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildSmallCountStatItem(
-                          theme: theme,
-                          color: color,
-                          icon: Icons.category_outlined,
-                          label: l10n.totalProducts,
-                          value: '${breakdown.total}',
-                        ),
-                      ),
-                    ],
+                  _buildSmallCountStatItem(
+                    theme: theme,
+                    color: AppColors.warning,
+                    icon: Icons.broken_image_outlined,
+                    label: l10n.damagedStock,
+                    value: AmountFormatter.formatQuantity(damagedQty),
                   ),
                   const SizedBox(height: 10),
                   _StockHealthDonut(
@@ -3681,6 +3667,12 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
       ('new_sale', l10n.newSale, Icons.point_of_sale_rounded),
       ('new_purchase', l10n.newPurchase, Icons.shopping_cart_outlined),
       ('products', l10n.products, Icons.inventory_2_outlined),
+      ('catalog', l10n.catalogs, Icons.price_change_outlined),
+      (
+        'production',
+        l10n.productionOrders,
+        Icons.precision_manufacturing_outlined
+      ),
       ('voice_add', l10n.voiceAdd, Icons.mic_none_rounded),
       ('add_transaction', l10n.add, Icons.add),
       if (!Platform.isWindows)
@@ -3992,6 +3984,40 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                   MaterialPageRoute(
                                     builder: (context) =>
                                         const ProductsListScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                          if (config.quickActionCodes != null &&
+                              config.quickActionCodes!.contains('catalog'))
+                            _QuickActionButton(
+                              icon: Icons.price_change_outlined,
+                              label: l10n.catalogs,
+                              gradient: AppColors.getPrimaryGradient(
+                                  AppColors.incomeColor),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const CatalogsListScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                          if (config.quickActionCodes != null &&
+                              config.quickActionCodes!.contains('production'))
+                            _QuickActionButton(
+                              icon: Icons.precision_manufacturing_outlined,
+                              label: l10n.productionOrders,
+                              gradient: AppColors.getPrimaryGradient(
+                                  AppColors.dashboardSectionColor),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const ProductionOrdersListScreen(),
                                   ),
                                 );
                               },
@@ -4628,7 +4654,7 @@ class _MonthBarChartBlock extends StatelessWidget {
   }
 }
 
-/// Donut chart + legend for the Stock Summary widget's stock-health split.
+/// Donut + legend: counts of **products** by stock health (not quantities).
 class _StockHealthDonut extends StatelessWidget {
   final DashboardStockBreakdown breakdown;
   final AppLocalizations l10n;
@@ -4702,32 +4728,47 @@ class _StockHealthDonut extends StatelessWidget {
       );
     }
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 56,
-          height: 56,
-          child: PieChart(
-            PieChartData(
-              sections: sections,
-              centerSpaceRadius: 14,
-              sectionsSpace: 2,
-            ),
+        Text(
+          l10n.productStockHealth,
+          style: theme.textTheme.labelSmall?.copyWith(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              legendRow(
-                  AppColors.incomeColor, l10n.healthyStock, breakdown.healthy),
-              legendRow(AppColors.warning, l10n.lowStockAlert, breakdown.low),
-              legendRow(AppColors.expenseColor, l10n.outOfStock,
-                  breakdown.outOfStock),
-            ],
-          ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            SizedBox(
+              width: 56,
+              height: 56,
+              child: PieChart(
+                PieChartData(
+                  sections: sections,
+                  centerSpaceRadius: 14,
+                  sectionsSpace: 2,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  legendRow(AppColors.incomeColor, l10n.healthyStock,
+                      breakdown.healthy),
+                  legendRow(AppColors.warning, l10n.lowStockProducts,
+                      breakdown.low),
+                  legendRow(AppColors.expenseColor, l10n.outOfStockProducts,
+                      breakdown.outOfStock),
+                ],
+              ),
+            ),
+          ],
         ),
       ],
     );
