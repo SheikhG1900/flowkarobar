@@ -2956,7 +2956,16 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                   child: whiteStat(
                                     key: const ValueKey(
                                         'net-worth-overview-account-balance'),
-                                    color: theme.colorScheme.primary,
+                                    // Frosted white chips need dark ink.
+                                    // Dark-theme primary is light-on-dark, so
+                                    // blend toward black for this chip only.
+                                    color: theme.brightness == Brightness.dark
+                                        ? Color.lerp(
+                                            theme.colorScheme.primary,
+                                            Colors.black,
+                                            0.52,
+                                          )!
+                                        : theme.colorScheme.primary,
                                     icon: Symbols.account_balance,
                                     label: l10n.netWorth,
                                     amount: accountBalance,

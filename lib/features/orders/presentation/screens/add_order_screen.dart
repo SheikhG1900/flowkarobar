@@ -269,8 +269,14 @@ class _OrderChargeLine {
 
 class AddOrderScreen extends ConsumerStatefulWidget {
   final String orderType;
+  /// When opened from a contact, pre-select that contact.
+  final String? initialContactUuid;
 
-  const AddOrderScreen({super.key, required this.orderType});
+  const AddOrderScreen({
+    super.key,
+    required this.orderType,
+    this.initialContactUuid,
+  });
 
   @override
   ConsumerState<AddOrderScreen> createState() => _AddOrderScreenState();
@@ -284,7 +290,7 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
   final List<_OrderLine> _lines = [];
   final List<_OrderChargeLine> _charges = [];
 
-  String? _contactUuid;
+  late String? _contactUuid;
   String? _accountUuid;
   /// User-selected sale catalog (must be an active catalog uuid).
   String? _saleCatalogUuid;
@@ -318,6 +324,12 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
       (_itemsNet + _taxAmount + _chargesTotal)
           .clamp(0, double.infinity)
           .toDouble();
+
+  @override
+  void initState() {
+    super.initState();
+    _contactUuid = widget.initialContactUuid;
+  }
 
   @override
   void dispose() {

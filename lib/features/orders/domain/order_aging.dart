@@ -133,3 +133,24 @@ AgingBreakdown computeOrderAging(
   }
   return breakdown;
 }
+
+/// Open orders whose balance falls in [bucket] for [orderType].
+List<Order> ordersInAgingBucket(
+  Iterable<Order> orders, {
+  required String orderType,
+  required AgingBucket bucket,
+  DateTime? asOf,
+}) {
+  final list = <Order>[];
+  for (final o in orders) {
+    if (!orderIsOpenTradeBalance(o, orderType: orderType)) continue;
+    if (agingBucketForOrder(o, asOf: asOf) != bucket) continue;
+    list.add(o);
+  }
+  list.sort((a, b) {
+    final aDue = a.dueDate ?? a.orderDate;
+    final bDue = b.dueDate ?? b.orderDate;
+    return aDue.compareTo(bDue);
+  });
+  return list;
+}

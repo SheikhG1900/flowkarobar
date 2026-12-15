@@ -186,6 +186,10 @@ class ContactDetailsScreen extends ConsumerWidget {
     final statsAsync = ref.watch(contactStatisticsProvider(contactUuid));
     final currencyAsync = ref.watch(currentCurrencyProvider);
     final currency = currencyAsync.value;
+    final contactOrders =
+        ref.watch(ordersForContactStreamProvider(contactUuid)).value ??
+            const <Order>[];
+    final dateFormat = ref.watch(userProfileProvider).dateFormat;
 
     if (currency == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -555,6 +559,9 @@ class ContactDetailsScreen extends ConsumerWidget {
                               accent: AppColors.receivableColor,
                               currency: currency,
                               icon: Icons.timelapse_outlined,
+                              orders: contactOrders,
+                              orderType: orderTypeSale,
+                              dateFormat: dateFormat,
                             ),
                           if (!stats.payableAging.isEmpty)
                             AgingBreakdownCard(
@@ -563,6 +570,9 @@ class ContactDetailsScreen extends ConsumerWidget {
                               accent: AppColors.payableColor,
                               currency: currency,
                               icon: Icons.hourglass_bottom_outlined,
+                              orders: contactOrders,
+                              orderType: orderTypePurchase,
+                              dateFormat: dateFormat,
                             ),
 
                           if (stats.totalReceivable + stats.totalReceived > 0 ||
@@ -1335,8 +1345,10 @@ class _ContactOrdersSection extends ConsumerWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) =>
-                              const AddOrderScreen(orderType: orderTypeSale),
+                          builder: (_) => AddOrderScreen(
+                            orderType: orderTypeSale,
+                            initialContactUuid: contactUuid,
+                          ),
                         ),
                       );
                     },
@@ -1350,8 +1362,10 @@ class _ContactOrdersSection extends ConsumerWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const AddOrderScreen(
-                              orderType: orderTypePurchase),
+                          builder: (_) => AddOrderScreen(
+                            orderType: orderTypePurchase,
+                            initialContactUuid: contactUuid,
+                          ),
                         ),
                       );
                     },

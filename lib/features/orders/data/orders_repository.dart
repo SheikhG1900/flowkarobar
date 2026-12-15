@@ -1649,7 +1649,37 @@ class OrdersRepository {
 
       // Keep amountPaid / paymentStatus / refundStatus in sync with txs.
       await _refreshOrderPaymentStatus(uuid);
+
+      // Sale ⇒ customer; purchase ⇒ supplier (additive flags, never clear).
+      final contactUuid =
+          order.contactUuid.present ? order.contactUuid.value : null;
+      if (contactUuid != null && contactUuid.isNotEmpty) {
+        await _ensureContactTradeRole(contactUuid, isSale: isSale);
+      }
     });
+  }
+
+  /// Marks contact as customer (sale) or supplier (purchase) if not already.
+  Future<void> _ensureContactTradeRole(
+    String contactUuid, {
+    required bool isSale,
+  }) async {
+    final contact = await (_db.select(_db.contacts)
+          ..where((c) => c.uuid.equals(contactUuid) & c.isDeleted.equals(false)))
+        .getSingleOrNull();
+    if (contact == null) return;
+    if (isSale && contact.isCustomer) return;
+    if (!isSale && contact.isSupplier) return;
+
+    await (_db.update(_db.contacts)..where((c) => c.uuid.equals(contactUuid)))
+        .write(
+      ContactsCompanion(
+        isCustomer: isSale ? const Value(true) : const Value.absent(),
+        isSupplier: isSale ? const Value.absent() : const Value(true),
+        isNotSynced: const Value(true),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
   }
 
   Future<void> _receiveRemainingPurchase({
