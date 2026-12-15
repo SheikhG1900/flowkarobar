@@ -22,6 +22,10 @@ class AgingBreakdownCard extends StatelessWidget {
   final List<Order>? orders;
   final String? orderType;
   final String? dateFormat;
+  /// When true, show total outstanding opposite the section title.
+  final bool showTotal;
+  /// When false, render only the strip + grid (e.g. under a dashboard hero).
+  final bool showSectionHeader;
 
   const AgingBreakdownCard({
     super.key,
@@ -33,6 +37,8 @@ class AgingBreakdownCard extends StatelessWidget {
     this.orders,
     this.orderType,
     this.dateFormat,
+    this.showTotal = false,
+    this.showSectionHeader = true,
   });
 
   static Color bucketColor(AgingBucket bucket, Color accent) {
@@ -245,63 +251,68 @@ class AgingBreakdownCard extends StatelessWidget {
       );
     }
 
+    final grid = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Thin proportion strip — secondary to the grid.
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: SizedBox(
+            height: 4,
+            child: Row(
+              textDirection: TextDirection.ltr,
+              children: [
+                for (final b in buckets)
+                  if (breakdown.amountFor(b) > 0.001)
+                    Expanded(
+                      flex: (breakdown.amountFor(b) * 1000)
+                          .round()
+                          .clamp(1, 1000000),
+                      child: ColoredBox(color: bucketColor(b, accent)),
+                    ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: cell(AgingBucket.current)),
+            const SizedBox(width: 8),
+            Expanded(child: cell(AgingBucket.d1to30)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: cell(AgingBucket.d31to60)),
+            const SizedBox(width: 8),
+            Expanded(child: cell(AgingBucket.d61to90)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: cell(AgingBucket.d90plus)),
+            const SizedBox(width: 8),
+            const Expanded(child: SizedBox.shrink()),
+          ],
+        ),
+      ],
+    );
+
+    if (!showSectionHeader) return grid;
+
     return FormSectionCard(
       title: title,
       icon: icon ?? Icons.timelapse_outlined,
       accentColor: accent,
+      subtitle: showTotal
+          ? AmountFormatter.formatWithCurrency(breakdown.total, currency)
+          : null,
       // Tighter top padding so title→grid gap matches other sections.
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Thin proportion strip — secondary to the grid.
-            ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: SizedBox(
-                height: 4,
-                child: Row(
-                  textDirection: TextDirection.ltr,
-                  children: [
-                    for (final b in buckets)
-                      if (breakdown.amountFor(b) > 0.001)
-                        Expanded(
-                          flex: (breakdown.amountFor(b) * 1000)
-                              .round()
-                              .clamp(1, 1000000),
-                          child: ColoredBox(color: bucketColor(b, accent)),
-                        ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(child: cell(AgingBucket.current)),
-                const SizedBox(width: 8),
-                Expanded(child: cell(AgingBucket.d1to30)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(child: cell(AgingBucket.d31to60)),
-                const SizedBox(width: 8),
-                Expanded(child: cell(AgingBucket.d61to90)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(child: cell(AgingBucket.d90plus)),
-                const SizedBox(width: 8),
-                const Expanded(child: SizedBox.shrink()),
-              ],
-            ),
-          ],
-        ),
-      ],
+      children: [grid],
     );
   }
 }

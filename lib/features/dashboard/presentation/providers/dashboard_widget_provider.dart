@@ -49,6 +49,8 @@ List<DashboardWidgetConfig> get defaultDashboardWidgetLayout => [
       const DashboardWidgetConfig(kind: DashboardWidgetKind.salesTrend),
       const DashboardWidgetConfig(kind: DashboardWidgetKind.purchasesTrend),
       const DashboardWidgetConfig(kind: DashboardWidgetKind.stockSummary),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.receivableAging),
+      const DashboardWidgetConfig(kind: DashboardWidgetKind.payableAging),
       const DashboardWidgetConfig(kind: DashboardWidgetKind.periodFilter),
     ];
 

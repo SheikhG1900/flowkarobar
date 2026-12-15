@@ -50,6 +50,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flowpaisa/features/accounts/presentation/widgets/account_slider.dart';
 import 'package:flowpaisa/features/accounts/presentation/widgets/account_card_background_patterns.dart';
 import 'package:flowpaisa/features/businesses/presentation/widgets/business_slider.dart';
+import 'package:flowpaisa/features/orders/domain/order_aging.dart';
 import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
 import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
 import 'package:flowpaisa/features/orders/domain/orders_list_filters.dart';
@@ -67,6 +68,7 @@ import 'package:flowpaisa/features/whatsapp/domain/deep_link_service.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/shared/models/date_range_state.dart';
+import 'package:flowpaisa/shared/widgets/aging_breakdown_card.dart';
 import 'package:flowpaisa/shared/widgets/date_range_selector.dart';
 import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
@@ -165,6 +167,34 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             currency,
             isSale: false,
             onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.receivableAging:
+        return wrapRemove(
+          _buildPortfolioAgingWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            isSale: true,
+            onRemove: () => _removeAt(ref, layoutIndex),
+            reorderKey: reorderKey,
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.payableAging:
+        return wrapRemove(
+          _buildPortfolioAgingWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            isSale: false,
+            onRemove: () => _removeAt(ref, layoutIndex),
+            reorderKey: reorderKey,
           ),
           () => _removeAt(ref, layoutIndex),
         );
@@ -2603,6 +2633,164 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                         ),
                       const SizedBox(height: 6),
                     ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+      loading: () => _buildCardPlaceholder(theme),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+
+  /// Portfolio aging across all contacts (open order balances by due bucket).
+  /// Hero total uses the same gradient language as income/expense summaries so
+  /// receivable vs payable aging is obvious at a glance.
+  Widget _buildPortfolioAgingWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency, {
+    required bool isSale,
+    required VoidCallback onRemove,
+    Key? reorderKey,
+  }) {
+    if (currency == null) return _buildCardPlaceholder(theme);
+
+    final ordersAsync = ref.watch(allOrdersStreamProvider);
+    final dateFormat = ref.watch(userProfileProvider).dateFormat;
+    final orderType = isSale ? orderTypeSale : orderTypePurchase;
+    final accent =
+        isSale ? AppColors.receivableColor : AppColors.payableColor;
+    final gradient =
+        isSale ? AppColors.receivableGradient : AppColors.payableGradient;
+    // Hero says Receivable/Payable — the aging grid below makes the type clear.
+    final title = isSale ? l10n.receivableTag : l10n.payableTag;
+    final icon =
+        isSale ? Icons.timelapse_outlined : Icons.hourglass_bottom_outlined;
+
+    return ordersAsync.when(
+      skipLoadingOnRefresh: true,
+      data: (orders) {
+        final breakdown = computeOrderAging(orders, orderType: orderType);
+        if (breakdown.isEmpty) return const SizedBox.shrink();
+
+        final totalStr =
+            AmountFormatter.formatWithCurrency(breakdown.total, currency);
+
+        return _wrapCard(
+          reorderKey: reorderKey,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Material(
+              color: theme.cardColor,
+              elevation: 1.5,
+              shadowColor: theme.shadowColor.withValues(alpha: 0.04),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: theme.dividerColor.withValues(alpha: 0.55),
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Gradient total header — watermark clipped to this band only.
+                  ClipRect(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(gradient: gradient),
+                      child: Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          // Smaller, end-side watermark (mirrors in RTL).
+                          accountCardDecorativeBackgroundIcon(
+                            icon,
+                            offset: -8,
+                            size: 88,
+                            opacity: 0.16,
+                            mirrorInRtl: true,
+                          ),
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onLongPress: () => _showSummaryActionsSheet(
+                                context,
+                                ref,
+                                onRemove,
+                                l10n,
+                              ),
+                              hoverColor: Colors.transparent,
+                              highlightColor: Colors.transparent,
+                              splashColor:
+                                  Colors.white.withValues(alpha: 0.06),
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(12, 12, 12, 14),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          icon,
+                                          color: Colors.white
+                                              .withValues(alpha: 0.9),
+                                          size: 14,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          title,
+                                          style: theme.textTheme.labelMedium
+                                              ?.copyWith(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.9),
+                                            fontWeight: FontWeight.w500,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      totalStr,
+                                      textDirection: TextDirection.ltr,
+                                      style: theme.textTheme.titleLarge
+                                          ?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 22,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                    child: AgingBreakdownCard(
+                      title: title,
+                      breakdown: breakdown,
+                      accent: accent,
+                      currency: currency,
+                      icon: icon,
+                      orders: orders,
+                      orderType: orderType,
+                      dateFormat: dateFormat,
+                      showTotal: false,
+                      showSectionHeader: false,
+                    ),
                   ),
                 ],
               ),

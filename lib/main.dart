@@ -1508,9 +1508,11 @@ class _DashboardTab extends ConsumerWidget {
       case DashboardWidgetKind.fulfillmentPurchases:
         return AppColors.expenseColor;
       case DashboardWidgetKind.receivablesSummary:
+      case DashboardWidgetKind.receivableAging:
       case DashboardWidgetKind.refundDue:
         return AppColors.receivableColor;
       case DashboardWidgetKind.payablesSummary:
+      case DashboardWidgetKind.payableAging:
         return AppColors.payableColor;
       case DashboardWidgetKind.netWorth:
       case DashboardWidgetKind.accountsSlider:
@@ -1660,6 +1662,16 @@ class _DashboardTab extends ConsumerWidget {
         Icons.call_received
       ),
       (DashboardWidgetKind.payablesSummary, l10n.payableTag, Icons.call_made),
+      (
+        DashboardWidgetKind.receivableAging,
+        l10n.receivableAging,
+        Icons.timelapse_outlined
+      ),
+      (
+        DashboardWidgetKind.payableAging,
+        l10n.payableAging,
+        Icons.hourglass_bottom_outlined
+      ),
       (
         DashboardWidgetKind.contactsSummary,
         l10n.contacts,

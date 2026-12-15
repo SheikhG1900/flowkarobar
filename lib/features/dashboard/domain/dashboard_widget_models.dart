@@ -9,6 +9,10 @@ enum DashboardWidgetKind {
   netCredit,
   receivablesSummary,
   payablesSummary,
+  /// Portfolio AR aging (all contacts' open SALE balances by due bucket).
+  receivableAging,
+  /// Portfolio AP aging (all contacts' open PURCHASE balances by due bucket).
+  payableAging,
   recentTransactions,
   contactsSummary,
   categoriesSummary,
