@@ -6,13 +6,13 @@ import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
 import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
 import 'package:flowpaisa/features/inventory/domain/order_costing.dart';
 import 'package:flowpaisa/features/orders/domain/bundle_pricing.dart';
+import 'package:flowpaisa/features/orders/domain/order_balance.dart';
 import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
 import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
 import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
 import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
 import 'package:flowpaisa/features/orders/domain/return_damaged_exception.dart';
-import 'package:rxdart/rxdart.dart';
 import 'package:uuid/uuid.dart';
 
 class OrdersRepository {
@@ -104,19 +104,18 @@ class OrdersRepository {
     return sum;
   }
 
-  /// Invoice total after goods-return credits.
+  /// Invoice total after goods-return credits (uses cached [Order.returnCredit]).
   Future<double> getEffectiveOrderTotal(String orderUuid) async {
     final order = await getOrder(orderUuid);
     if (order == null) return 0;
-    final credit = await getReturnCreditForOrder(orderUuid);
-    return (order.totalAmount - credit).clamp(0, double.infinity).toDouble();
+    return orderEffectiveTotal(order);
   }
 
   /// Amount still owed by the customer (sale) / to the supplier (purchase).
   Future<double> getBalanceDueForOrder(String orderUuid) async {
-    final paid = await getPaidAmountForOrder(orderUuid);
-    final effective = await getEffectiveOrderTotal(orderUuid);
-    return (effective - paid).clamp(0, double.infinity).toDouble();
+    final order = await getOrder(orderUuid);
+    if (order == null) return 0;
+    return orderBalanceDue(order);
   }
 
   /// Net cash still payable to the customer after returns (sale only).
@@ -124,10 +123,7 @@ class OrdersRepository {
   Future<double> getPayableToCustomerForOrder(String orderUuid) async {
     final order = await getOrder(orderUuid);
     if (order == null || order.orderType != 'SALE') return 0;
-    final paid = await getPaidAmountForOrder(orderUuid);
-    final refunded = await getCashRefundedForOrder(orderUuid);
-    final effective = await getEffectiveOrderTotal(orderUuid);
-    return (paid - refunded - effective).clamp(0, double.infinity).toDouble();
+    return orderRefundDue(order);
   }
 
   /// Net cash still receivable from the supplier after returns (purchase only).
@@ -135,53 +131,16 @@ class OrdersRepository {
   Future<double> getReceivableFromSupplierForOrder(String orderUuid) async {
     final order = await getOrder(orderUuid);
     if (order == null || order.orderType != 'PURCHASE') return 0;
-    final paid = await getPaidAmountForOrder(orderUuid);
-    final refunded = await getCashRefundedForOrder(orderUuid);
-    final effective = await getEffectiveOrderTotal(orderUuid);
-    return (paid - refunded - effective).clamp(0, double.infinity).toDouble();
+    return orderRefundDue(order);
   }
 
   /// Seller-dashboard aggregate: trade receivable/payable, refund-due, and
-  /// open-to-deliver/receive counts across the whole order book, computed in
-  /// bulk (no per-order N+1 queries). See [OrderDashboardMetrics].
+  /// open-to-deliver/receive counts across the whole order book from cached
+  /// order balance fields. See [OrderDashboardMetrics].
   Stream<OrderDashboardMetrics> watchOrderDashboardMetrics() {
-    final ordersStream = (_db.select(_db.orders)
-          ..where((o) => o.isDeleted.equals(false)))
-        .watch();
-    final returnsStream = watchAllReturns();
-    final paymentsStream = (_db.select(_db.transactions)
-          ..where((t) =>
-              t.orderUuid.isNotNull() &
-              t.isOrderCost.equals(false) &
-              t.isDeleted.equals(false) &
-              t.type.isIn(const ['CASH_IN', 'CASH_OUT'])))
-        .watch();
-
-    return Rx.combineLatest3(ordersStream, returnsStream, paymentsStream,
-        (orders, returns, payments) {
-      final creditByOrder = <String, double>{};
-      for (final r in returns) {
-        if (!OrderReturnDisposition.isClaimed(r.disposition)) continue;
-        creditByOrder[r.orderUuid] =
-            (creditByOrder[r.orderUuid] ?? 0) + r.totalRefundAmount;
-      }
-
-      final orderByUuid = {for (final o in orders) o.uuid: o};
-      final paidByOrder = <String, double>{};
-      final refundedByOrder = <String, double>{};
-      for (final t in payments) {
-        final uuid = t.orderUuid;
-        if (uuid == null) continue;
-        final order = orderByUuid[uuid];
-        if (order == null) continue;
-        final paymentType = order.orderType == 'SALE' ? 'CASH_IN' : 'CASH_OUT';
-        if (t.type == paymentType) {
-          paidByOrder[uuid] = (paidByOrder[uuid] ?? 0) + t.amount;
-        } else {
-          refundedByOrder[uuid] = (refundedByOrder[uuid] ?? 0) + t.amount;
-        }
-      }
-
+    return (_db.select(_db.orders)..where((o) => o.isDeleted.equals(false)))
+        .watch()
+        .map((orders) {
       var receivable = 0.0;
       var payable = 0.0;
       var refundDue = 0.0;
@@ -196,14 +155,9 @@ class OrdersRepository {
         // A cancelled order was never fulfilled or paid for — it has no
         // outstanding balance, refund-due, or open-to-deliver/receive
         // standing, so exclude it entirely from these aggregates.
-        if (o.deliveryStatus == 'CANCELLED') continue;
+        if (orderIsCancelled(o)) continue;
 
-        final credit = creditByOrder[o.uuid] ?? 0;
-        final effective =
-            (o.totalAmount - credit).clamp(0, double.infinity).toDouble();
-        final paid = paidByOrder[o.uuid] ?? 0;
-        final balanceDue =
-            (effective - paid).clamp(0, double.infinity).toDouble();
+        final balanceDue = orderBalanceDue(o);
         final isOverdue =
             balanceDue > 0 && o.dueDate != null && o.dueDate!.isBefore(now);
 
@@ -224,10 +178,7 @@ class OrdersRepository {
         }
 
         if (OrderRefundStatus.isDue(o.refundStatus)) {
-          final refunded = refundedByOrder[o.uuid] ?? 0;
-          final overpay = (paid - refunded - effective)
-              .clamp(0, double.infinity)
-              .toDouble();
+          final overpay = orderRefundDue(o);
           refundDue += overpay;
           refundDueCount++;
         }
@@ -448,23 +399,37 @@ class OrdersRepository {
     });
   }
 
+  /// Recompute cached balance fields + payment/refund status from transactions
+  /// and claimed returns (source of truth).
   Future<void> _refreshOrderPaymentStatus(String orderUuid) async {
     final order = await getOrder(orderUuid);
     if (order == null) return;
 
     final paid = await getPaidAmountForOrder(orderUuid);
-    final effective = await getEffectiveOrderTotal(orderUuid);
+    final refunded = await getCashRefundedForOrder(orderUuid);
+    final credit = await getReturnCreditForOrder(orderUuid);
+    final effective =
+        (order.totalAmount - credit).clamp(0, double.infinity).toDouble();
     final balanceDue = (effective - paid).clamp(0, double.infinity).toDouble();
+    final refundDue =
+        (paid - refunded - effective).clamp(0, double.infinity).toDouble();
     final status = balanceDue <= 0.001
         ? 'PAID'
         : paid <= 0
             ? 'UNPAID'
             : 'PARTIALLY_PAID';
-    final refundStatus = await _computeRefundStatus(order);
+    final refundStatus = refundDue > 0.001
+        ? OrderRefundStatus.due
+        : (refunded > 0.001
+            ? OrderRefundStatus.settled
+            : OrderRefundStatus.none);
 
     await (_db.update(_db.orders)..where((o) => o.uuid.equals(orderUuid)))
         .write(
       OrdersCompanion(
+        amountPaid: Value(paid),
+        amountRefunded: Value(refunded),
+        returnCredit: Value(credit),
         paymentStatus: Value(status),
         refundStatus: Value(refundStatus),
         isNotSynced: const Value(true),
@@ -473,20 +438,8 @@ class OrdersRepository {
     );
   }
 
-  /// [OrderRefundStatus]: DUE when reverse cash is open; SETTLED after payouts
-  /// cleared it; otherwise NONE.
-  Future<String> _computeRefundStatus(Order order) async {
-    final due = order.orderType == 'SALE'
-        ? await getPayableToCustomerForOrder(order.uuid)
-        : await getReceivableFromSupplierForOrder(order.uuid);
-    if (due > 0.001) return OrderRefundStatus.due;
-    final refunded = await getCashRefundedForOrder(order.uuid);
-    if (refunded > 0.001) return OrderRefundStatus.settled;
-    return OrderRefundStatus.none;
-  }
-
-  /// Recompute [refundStatus] (and payment status) for every non-deleted order.
-  /// Used after schema introduce / repair.
+  /// Recompute cached balance fields + payment/refund status for every
+  /// non-deleted order. Used after schema introduce / repair.
   Future<void> backfillRefundStatuses() async {
     final rows = await (_db.select(_db.orders)
           ..where((o) => o.isDeleted.equals(false)))
@@ -499,6 +452,9 @@ class OrdersRepository {
   /// Remaining amount that can still be allocated to this order (after return credits).
   /// When [excludingPaymentUuid] is set (correction), that payment's amount
   /// is treated as available again.
+  ///
+  /// Uses live transaction/return sums (not cached fields) so caps stay correct
+  /// inside a write transaction before [_refreshOrderPaymentStatus] runs.
   Future<double> maxPayableAmountForOrder(
     String orderUuid, {
     String? excludingPaymentUuid,
@@ -506,7 +462,9 @@ class OrdersRepository {
     final order = await getOrder(orderUuid);
     if (order == null) return 0;
     final paid = await getPaidAmountForOrder(orderUuid);
-    final effective = await getEffectiveOrderTotal(orderUuid);
+    final credit = await getReturnCreditForOrder(orderUuid);
+    final effective =
+        (order.totalAmount - credit).clamp(0, double.infinity).toDouble();
     var excluded = 0.0;
     if (excludingPaymentUuid != null) {
       final tx = await (_db.select(_db.transactions)
@@ -519,6 +477,16 @@ class OrdersRepository {
       excluded = tx?.amount ?? 0;
     }
     return (effective - (paid - excluded)).clamp(0, double.infinity).toDouble();
+  }
+
+  /// Live (uncached) reverse-cash still owed — for write-path caps.
+  Future<double> _liveRefundDueForOrder(Order order) async {
+    final paid = await getPaidAmountForOrder(order.uuid);
+    final refunded = await getCashRefundedForOrder(order.uuid);
+    final credit = await getReturnCreditForOrder(order.uuid);
+    final effective =
+        (order.totalAmount - credit).clamp(0, double.infinity).toDouble();
+    return (paid - refunded - effective).clamp(0, double.infinity).toDouble();
   }
 
   /// If [amount] is within 0.01 of [remaining] (currency rounding dust), use
@@ -549,7 +517,7 @@ class OrdersRepository {
         throw StateError('Cash refund-to-customer is only for sale orders');
       }
 
-      final maxAllowed = await getPayableToCustomerForOrder(orderUuid);
+      final maxAllowed = await _liveRefundDueForOrder(order);
       final payAmount = () {
         if (amount <= maxAllowed + 1e-9) return amount;
         if (amount - maxAllowed <= 0.01 + 1e-9) return maxAllowed;
@@ -602,7 +570,7 @@ class OrdersRepository {
         throw StateError('Supplier refund is only for purchase orders');
       }
 
-      final maxAllowed = await getReceivableFromSupplierForOrder(orderUuid);
+      final maxAllowed = await _liveRefundDueForOrder(order);
       final payAmount = () {
         if (amount <= maxAllowed + 1e-9) return amount;
         if (amount - maxAllowed <= 0.01 + 1e-9) return maxAllowed;
@@ -717,7 +685,7 @@ class OrdersRepository {
       final isCustomerRefund = isSale && payment.type == 'CASH_OUT';
       final double maxAllowed;
       if (isCustomerRefund) {
-        final payable = await getPayableToCustomerForOrder(orderUuid);
+        final payable = await _liveRefundDueForOrder(order);
         maxAllowed = payable + payment.amount;
       } else {
         maxAllowed = await maxPayableAmountForOrder(
@@ -1678,6 +1646,9 @@ class OrdersRepository {
               ),
             );
       }
+
+      // Keep amountPaid / paymentStatus / refundStatus in sync with txs.
+      await _refreshOrderPaymentStatus(uuid);
     });
   }
 

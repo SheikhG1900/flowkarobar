@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowpaisa/features/orders/domain/order_aging.dart';
+import 'package:flowpaisa/features/orders/domain/order_balance.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:uuid/uuid.dart';
 
@@ -186,65 +188,42 @@ class ContactsRepository {
             .getSingle()
             .then((row) => row.read(_database.transactions.uuid.count()) ?? 0);
 
-    // Get receivables count (PENDING only)
-    final receivablesCount = await (_database.selectOnly(_database.orders)
-          ..addColumns([_database.orders.uuid.count()])
-          ..where(_database.orders.contactUuid.equals(contactUuid) &
-              _database.orders.isDeleted.equals(false) &
-              _database.orders.orderType.equals('SALE') &
-              _database.orders.paymentStatus.equals('PAID').not()))
-        .getSingle()
-        .then((row) => row.read(_database.orders.uuid.count()) ?? 0);
+    // Order-derived AR/AP from cached amountPaid / returnCredit.
+    final orders = await (_database.select(_database.orders)
+          ..where((o) =>
+              o.contactUuid.equals(contactUuid) & o.isDeleted.equals(false)))
+        .get();
 
-    // Get payables count (PENDING only)
-    final payablesCount = await (_database.selectOnly(_database.orders)
-          ..addColumns([_database.orders.uuid.count()])
-          ..where(_database.orders.contactUuid.equals(contactUuid) &
-              _database.orders.isDeleted.equals(false) &
-              _database.orders.orderType.equals('PURCHASE') &
-              _database.orders.paymentStatus.equals('PAID').not()))
-        .getSingle()
-        .then((row) => row.read(_database.orders.uuid.count()) ?? 0);
+    var receivablesCount = 0;
+    var payablesCount = 0;
+    var totalReceivable = 0.0;
+    var totalPayable = 0.0;
+    var totalReceived = 0.0;
+    var totalPaid = 0.0;
+    var receivableAging = AgingBreakdown.empty;
+    var payableAging = AgingBreakdown.empty;
 
-    // Get total receivable amount
-    final totalReceivable = await (_database.selectOnly(_database.orders)
-          ..addColumns([_database.orders.totalAmount.sum()])
-          ..where(_database.orders.contactUuid.equals(contactUuid) &
-              _database.orders.isDeleted.equals(false) &
-              _database.orders.orderType.equals('SALE') &
-              _database.orders.paymentStatus.equals('PAID').not()))
-        .getSingle()
-        .then((row) => row.read(_database.orders.totalAmount.sum()) ?? 0.0);
-
-    // Get total payable amount
-    final totalPayable = await (_database.selectOnly(_database.orders)
-          ..addColumns([_database.orders.totalAmount.sum()])
-          ..where(_database.orders.contactUuid.equals(contactUuid) &
-              _database.orders.isDeleted.equals(false) &
-              _database.orders.orderType.equals('PURCHASE') &
-              _database.orders.paymentStatus.equals('PAID').not()))
-        .getSingle()
-        .then((row) => row.read(_database.orders.totalAmount.sum()) ?? 0.0);
-
-    // Get total received amount
-    final totalReceived = await (_database.selectOnly(_database.orders)
-          ..addColumns([_database.orders.totalAmount.sum()])
-          ..where(_database.orders.contactUuid.equals(contactUuid) &
-              _database.orders.isDeleted.equals(false) &
-              _database.orders.orderType.equals('SALE') &
-              _database.orders.paymentStatus.equals('PAID')))
-        .getSingle()
-        .then((row) => row.read(_database.orders.totalAmount.sum()) ?? 0.0);
-
-    // Get total paid amount
-    final totalPaid = await (_database.selectOnly(_database.orders)
-          ..addColumns([_database.orders.totalAmount.sum()])
-          ..where(_database.orders.contactUuid.equals(contactUuid) &
-              _database.orders.isDeleted.equals(false) &
-              _database.orders.orderType.equals('PURCHASE') &
-              _database.orders.paymentStatus.equals('PAID')))
-        .getSingle()
-        .then((row) => row.read(_database.orders.totalAmount.sum()) ?? 0.0);
+    for (final o in orders) {
+      if (orderIsCancelled(o)) continue;
+      if (o.orderType == 'SALE') {
+        final due = orderBalanceDue(o);
+        if (due > 0.001) {
+          receivablesCount++;
+          totalReceivable += due;
+          receivableAging =
+              receivableAging.add(agingBucketForOrder(o), due);
+        }
+        totalReceived += o.amountPaid;
+      } else if (o.orderType == 'PURCHASE') {
+        final due = orderBalanceDue(o);
+        if (due > 0.001) {
+          payablesCount++;
+          totalPayable += due;
+          payableAging = payableAging.add(agingBucketForOrder(o), due);
+        }
+        totalPaid += o.amountPaid;
+      }
+    }
 
     return ContactStatistics(
       contact: contact,
@@ -255,6 +234,8 @@ class ContactsRepository {
       totalPayable: totalPayable,
       totalReceived: totalReceived,
       totalPaid: totalPaid,
+      receivableAging: receivableAging,
+      payableAging: payableAging,
     );
   }
 
@@ -296,6 +277,8 @@ class ContactStatistics {
   final double totalPayable;
   final double totalReceived;
   final double totalPaid;
+  final AgingBreakdown receivableAging;
+  final AgingBreakdown payableAging;
 
   double get netBalance => totalReceivable - totalPayable;
 
@@ -308,5 +291,7 @@ class ContactStatistics {
     required this.totalPayable,
     this.totalReceived = 0.0,
     this.totalPaid = 0.0,
+    this.receivableAging = AgingBreakdown.empty,
+    this.payableAging = AgingBreakdown.empty,
   });
 }

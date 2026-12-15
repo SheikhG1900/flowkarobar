@@ -6680,7 +6680,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockValue => 'Stock Value';
 
   @override
-  String get recentOrders => 'Recent Orders';
+  String get recentOrders => 'Recent orders';
 
   @override
   String ordersCountLabel(int count) {
@@ -6751,4 +6751,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noOrdersFound => 'No orders found';
+
+  @override
+  String get aging => 'Aging';
+
+  @override
+  String get agingCurrent => 'Current';
+
+  @override
+  String get aging1to30 => '1–30 days';
+
+  @override
+  String get aging31to60 => '31–60 days';
+
+  @override
+  String get aging61to90 => '61–90 days';
+
+  @override
+  String get aging90Plus => '90+ days';
+
+  @override
+  String get receivableAging => 'Receivable aging';
+
+  @override
+  String get payableAging => 'Payable aging';
+
+  @override
+  String get openOrders => 'Open orders';
+
+  @override
+  String get viewAllOrders => 'View all';
+
+  @override
+  String get settlementProgress => 'Settlement progress';
 }

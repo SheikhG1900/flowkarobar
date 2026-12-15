@@ -10,8 +10,11 @@ import 'package:flowpaisa/shared/providers/database_provider.dart';
 import 'package:flowpaisa/shared/models/paginated_state.dart';
 
 // Repository provider
+// Legacy list adapter — prefer orders.
+// ignore: deprecated_member_use_from_same_package
 final receivablesRepositoryProvider = Provider<ReceivablesRepository>((ref) {
   final database = ref.watch(databaseProvider);
+  // ignore: deprecated_member_use_from_same_package
   return ReceivablesRepository(database);
 });
 

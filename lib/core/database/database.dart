@@ -7,6 +7,8 @@ import 'connection/connection.dart'
     if (dart.library.html) 'connection/web.dart'
     if (dart.library.js_interop) 'connection/web.dart';
 
+// ignore: deprecated_member_use_from_same_package
+// ignore: deprecated_member_use_from_same_package
 export 'package:flowpaisa/features/transactions/domain/models.dart' show Category, Payable, Receivable, Tag, TransactionSchedule, TransactionSchedulesCompanion, TransactionDocument, WhatsAppQueueData, CategoryExpense, MonthlyFinancials, ContactSummary, PayableReceivableTrend, SplitShare, PayablesCompanion, ReceivablesCompanion;
 
 part 'database.g.dart';
@@ -155,6 +157,14 @@ class Orders extends Table {
   /// NONE | DUE | SETTLED — reverse cash after claim/overpay (not invoice collection).
   TextColumn get refundStatus =>
       text().withDefault(const Constant('NONE'))();
+
+  /// Cached sum of collection txs (sale CASH_IN / purchase CASH_OUT). Source:
+  /// transactions; refreshed with payment/refund status.
+  RealColumn get amountPaid => real().withDefault(const Constant(0.0))();
+  /// Cached sum of reverse-cash txs (sale CASH_OUT / purchase CASH_IN).
+  RealColumn get amountRefunded => real().withDefault(const Constant(0.0))();
+  /// Cached sum of claimed goods-return credits (not cash).
+  RealColumn get returnCredit => real().withDefault(const Constant(0.0))();
   
   TextColumn get shippingProvider => text().nullable()();
   TextColumn get trackingNumber => text().nullable()();
@@ -989,7 +999,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? openConnection(fileName));
 
   @override
-  int get schemaVersion => 33;
+  int get schemaVersion => 34;
 
   // Compatibility getters and helpers for deprecated tables
   $ProductCategoriesTable get categories => productCategories;
@@ -1131,8 +1141,112 @@ class AppDatabase extends _$AppDatabase {
           if (from < 33) {
             await _migrateOrderRefundStatusToV33();
           }
+          if (from < 34) {
+            await _migrateOrderBalanceCachesToV34();
+          }
         },
       );
+
+  /// Cached amountPaid / amountRefunded / returnCredit on orders (AR/AP inputs).
+  Future<void> _migrateOrderBalanceCachesToV34() async {
+    for (final col in [
+      'amount_paid',
+      'amount_refunded',
+      'return_credit',
+    ]) {
+      try {
+        await customStatement(
+          'ALTER TABLE orders ADD COLUMN $col REAL NOT NULL DEFAULT 0.0',
+        );
+      } catch (e) {
+        if (kDebugMode) {
+          print('Database migrate v34 orders.$col skipped: $e');
+        }
+      }
+    }
+
+    // Backfill from transactions + claimed returns; also refresh payment_status.
+    try {
+      final orders = await customSelect(
+        'SELECT uuid, order_type, total_amount FROM orders '
+        'WHERE is_deleted = 0',
+      ).get();
+      for (final row in orders) {
+        final uuid = row.read<String>('uuid');
+        final orderType = row.read<String>('order_type');
+        final total = row.read<double>('total_amount');
+        final paymentType = orderType == 'SALE' ? 'CASH_IN' : 'CASH_OUT';
+        final refundType = orderType == 'SALE' ? 'CASH_OUT' : 'CASH_IN';
+
+        final credit = await customSelect(
+          'SELECT COALESCE(SUM(total_refund_amount), 0.0) AS c '
+          'FROM order_returns WHERE order_uuid = ? AND is_deleted = 0 '
+          "AND (disposition IS NULL OR disposition = '' "
+          "OR disposition = 'CLAIMED')",
+          variables: [Variable.withString(uuid)],
+          readsFrom: {orderReturns},
+        ).getSingle();
+        final paid = await customSelect(
+          'SELECT COALESCE(SUM(amount), 0.0) AS c FROM transactions '
+          'WHERE order_uuid = ? AND type = ? AND is_order_cost = 0 '
+          'AND is_deleted = 0',
+          variables: [
+            Variable.withString(uuid),
+            Variable.withString(paymentType),
+          ],
+          readsFrom: {transactions},
+        ).getSingle();
+        final refunded = await customSelect(
+          'SELECT COALESCE(SUM(amount), 0.0) AS c FROM transactions '
+          'WHERE order_uuid = ? AND type = ? AND is_order_cost = 0 '
+          'AND is_deleted = 0',
+          variables: [
+            Variable.withString(uuid),
+            Variable.withString(refundType),
+          ],
+          readsFrom: {transactions},
+        ).getSingle();
+
+        final creditAmt = credit.read<double>('c');
+        final paidAmt = paid.read<double>('c');
+        final refundedAmt = refunded.read<double>('c');
+        final effective =
+            (total - creditAmt).clamp(0, double.infinity).toDouble();
+        final balanceDue =
+            (effective - paidAmt).clamp(0, double.infinity).toDouble();
+        final refundDue = (paidAmt - refundedAmt - effective)
+            .clamp(0, double.infinity)
+            .toDouble();
+
+        final paymentStatus = balanceDue <= 0.001
+            ? 'PAID'
+            : paidAmt <= 0
+                ? 'UNPAID'
+                : 'PARTIALLY_PAID';
+        final refundStatus = refundDue > 0.001
+            ? 'DUE'
+            : (refundedAmt > 0.001 ? 'SETTLED' : 'NONE');
+
+        await customStatement(
+          'UPDATE orders SET amount_paid = ?, amount_refunded = ?, '
+          'return_credit = ?, payment_status = ?, refund_status = ? '
+          'WHERE uuid = ?',
+          [
+            paidAmt,
+            refundedAmt,
+            creditAmt,
+            paymentStatus,
+            refundStatus,
+            uuid,
+          ],
+        );
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('Database migrate v34 order balance backfill skipped: $e');
+      }
+    }
+  }
 
   /// Order-level reverse-cash status (NONE | DUE | SETTLED).
   Future<void> _migrateOrderRefundStatusToV33() async {

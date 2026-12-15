@@ -3,89 +3,86 @@ import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
 import 'package:flowpaisa/features/receivables/domain/models.dart';
 import 'package:flowpaisa/features/dashboard/domain/models.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:flowpaisa/features/orders/domain/order_balance.dart';
 import 'package:uuid/uuid.dart';
 
-/// Legacy "receivables" view, derived from unpaid SALE orders.
+/// Deprecated legacy Receivables UI adapter — **no receivables table**.
 ///
-/// ⚠️ Do NOT use `getTotalPendingReceivables` / `watchReceivableStats` (or
-/// the `ReceivableStats` they return) for any dashboard/financial-summary
-/// calculation — they sum each order's full `totalAmount`, not the actual
-/// outstanding balance (they ignore payments already made and goods-return
-/// credits), so they overstate receivables on any partially-paid order.
-///
-/// The correct, order-balance-aware source is
-/// `OrdersRepository.watchOrderDashboardMetrics()`
-/// (`orderDashboardMetricsProvider`), which nets out paid amounts and return
-/// credits. This repository otherwise still backs the Receivables list/detail
-/// screens (listing, not totals).
+/// Outstanding customer balances come from SALE [Order] rows using cached
+/// [Order.amountPaid] / [Order.returnCredit] (`orderBalanceDue`). Prefer order
+/// screens and `OrdersRepository.watchOrderDashboardMetrics()` for totals.
+@Deprecated(
+  'Receivables are order-derived. Prefer OrdersRepository / order balance fields.',
+)
 class ReceivablesRepository {
   final AppDatabase _database;
 
+  // ignore: deprecated_member_use_from_same_package
   ReceivablesRepository(this._database);
 
-  /// Watch all receivables
-  Stream<List<Receivable>> watchAllReceivables() {
-    return _database.select(_database.orders).watch().map((ordersList) {
-      return ordersList
-          .where((o) =>
-              o.orderType == 'SALE' &&
-              o.isDeleted == false &&
-              o.paymentStatus != 'PAID')
-          .map((o) => Receivable(
-                uuid: o.uuid,
-                contactUuid: o.contactUuid ?? '',
-                amount: o.totalAmount,
-                date: o.orderDate,
-                dueDate: o.dueDate ?? o.orderDate,
-                status: o.paymentStatus == 'UNPAID' ? 'PENDING' : 'PARTIAL',
-                description: o.notes,
-                isDeleted: o.isDeleted,
-                createdAt: o.createdAt,
-                updatedAt: o.updatedAt,
-              ))
-          .toList();
-    });
+  Receivable _toReceivable(Order o) {
+    final due = orderBalanceDue(o);
+    return Receivable(
+      uuid: o.uuid,
+      contactUuid: o.contactUuid ?? '',
+      amount: due,
+      date: o.orderDate,
+      dueDate: o.dueDate ?? o.orderDate,
+      status: o.paymentStatus == 'UNPAID'
+          ? 'PENDING'
+          : (due <= 0.001 ? 'PAID' : 'PARTIAL'),
+      description: o.notes,
+      isDeleted: o.isDeleted,
+      createdAt: o.createdAt,
+      updatedAt: o.updatedAt,
+    );
   }
 
-  /// Get total pending receivables
-  @Deprecated('Sums full order.totalAmount, ignoring payments/returns. Use '
-      'OrdersRepository.watchOrderDashboardMetrics().receivableFromCustomers '
-      '(orderDashboardMetricsProvider) instead.')
+  List<Receivable> _openFromOrders(Iterable<Order> orders) {
+    return orders
+        .where((o) => orderIsOpenTradeBalance(o, orderType: 'SALE'))
+        .map(_toReceivable)
+        .toList();
+  }
+
+  /// Watch all receivables (open sale order balances).
+  Stream<List<Receivable>> watchAllReceivables() {
+    return _database.select(_database.orders).watch().map(_openFromOrders);
+  }
+
+  @Deprecated(
+      'Use OrdersRepository.watchOrderDashboardMetrics().receivableFromCustomers')
   Future<double> getTotalPendingReceivables() async {
     final list = await watchAllReceivables().first;
     return list.fold<double>(0.0, (sum, r) => sum + r.amount);
   }
 
-  /// Watch receivable statistics for dashboard
-  @Deprecated('Sums full order.totalAmount, ignoring payments/returns. Use '
-      'OrdersRepository.watchOrderDashboardMetrics() '
-      '(orderDashboardMetricsProvider) instead.')
+  @Deprecated('Use OrdersRepository.watchOrderDashboardMetrics()')
   Stream<ReceivableStats> watchReceivableStats() {
     return watchAllReceivables().map((list) {
       double overall = 0.0;
       double overdue = 0.0;
       final now = DateTime.now();
+
       for (final r in list) {
         overall += r.amount;
         if (r.dueDate.isBefore(now)) {
           overdue += r.amount;
         }
       }
+
       return ReceivableStats(
         overall: overall,
-        month: overall, // estimate
+        month: overall,
         overdue: overdue,
       );
     });
   }
 
-  /// Watch receivables by status
   Stream<List<Receivable>> watchReceivablesByStatus(String status) {
     return watchAllReceivables();
   }
 
-  /// Watch receivables with contact information
   Stream<List<ReceivableWithContact>> watchReceivablesWithContacts() {
     return watchAllReceivables().asyncMap((receivables) async {
       final List<ReceivableWithContact> list = [];
@@ -102,13 +99,11 @@ class ReceivablesRepository {
     });
   }
 
-  /// Watch receivables with contact information filtered by status
   Stream<List<ReceivableWithContact>> watchReceivablesWithContactsByStatus(
       String status) {
     return watchReceivablesWithContacts();
   }
 
-  /// Watch single receivable with full details
   Stream<ReceivableWithLinkedData?> watchReceivableWithLinkedData(String uuid) {
     return Stream.fromFuture(getReceivableByUuid(uuid)).map((r) {
       if (r == null) return null;
@@ -118,13 +113,11 @@ class ReceivablesRepository {
     });
   }
 
-  /// Watch single receivable with linked data by UUID
   Stream<ReceivableWithLinkedData?> watchReceivableWithLinkedDataByUuid(
       String uuid) {
     return watchReceivableWithLinkedData(uuid);
   }
 
-  /// Watch overdue receivables with linked data
   Stream<List<ReceivableWithLinkedData>>
       watchReceivablesWithLinkedDataOverdue() {
     return watchReceivablesWithLinkedData('PENDING').map((list) {
@@ -133,7 +126,6 @@ class ReceivablesRepository {
     });
   }
 
-  /// Watch receivables with linked data
   Stream<List<ReceivableWithLinkedData>> watchReceivablesWithLinkedData(
       String status) {
     return watchAllReceivables().asyncMap((receivables) async {
@@ -154,7 +146,6 @@ class ReceivablesRepository {
     });
   }
 
-  /// Get total amount for filters
   Future<double> getTotalAmountForFilters(
       ReceivableFilters filters, String status) async {
     final list = await watchAllReceivables().first;
@@ -183,49 +174,38 @@ class ReceivablesRepository {
         .map((list) => list.skip(offset).take(limit).toList());
   }
 
-  /// Get receivable by UUID
   Future<Receivable?> getReceivableByUuid(String uuid) async {
     final order = await (_database.select(_database.orders)
           ..where((o) => o.uuid.equals(uuid)))
         .getSingleOrNull();
-    if (order == null) return null;
-    return Receivable(
-      uuid: order.uuid,
-      contactUuid: order.contactUuid ?? '',
-      amount: order.totalAmount,
-      date: order.orderDate,
-      dueDate: order.dueDate ?? order.orderDate,
-      status: order.paymentStatus == 'UNPAID' ? 'PENDING' : 'PARTIAL',
-      description: order.notes,
-      isDeleted: order.isDeleted,
-      createdAt: order.createdAt,
-      updatedAt: order.updatedAt,
-    );
+    if (order == null || order.orderType != 'SALE' || order.isDeleted) {
+      return null;
+    }
+    return _toReceivable(order);
   }
 
-  /// Create receivable
+  @Deprecated('Create a SALE order instead')
   Future<String> createReceivable(dynamic companion) async {
     return const Uuid().v4();
   }
 
-  /// Update receivable
+  @Deprecated('Update the SALE order instead')
   Future<bool> updateReceivable(Receivable receivable) async {
     return true;
   }
 
-  /// Delete receivable
+  @Deprecated('Soft-delete / cancel the SALE order instead')
   Future<int> deleteReceivable(String uuid) async {
     return 1;
   }
 
-  /// Settle receivable
+  @Deprecated('Record a payment on the SALE order instead')
   Future<void> settleReceivable(
       String uuid, double amount, String accountUuid, DateTime date,
       {String? notes}) async {
     // Legacy bridge
   }
 
-  /// Get outstanding receivables for a contact
   Future<List<Receivable>> getReceivablesForContact(String contactUuid) async {
     final orders = await (_database.select(_database.orders)
           ..where((o) =>
@@ -233,20 +213,7 @@ class ReceivablesRepository {
               o.orderType.equals('SALE') &
               o.isDeleted.equals(false)))
         .get();
-    return orders
-        .map((o) => Receivable(
-              uuid: o.uuid,
-              contactUuid: o.contactUuid ?? '',
-              amount: o.totalAmount,
-              date: o.orderDate,
-              dueDate: o.dueDate ?? o.orderDate,
-              status: o.paymentStatus == 'UNPAID' ? 'PENDING' : 'PARTIAL',
-              description: o.notes,
-              isDeleted: o.isDeleted,
-              createdAt: o.createdAt,
-              updatedAt: o.updatedAt,
-            ))
-        .toList();
+    return _openFromOrders(orders);
   }
 
   Future<List<Receivable>> getPendingReceivablesForContactOrderedForSettlement(
@@ -254,6 +221,7 @@ class ReceivablesRepository {
     return getReceivablesForContact(contactUuid);
   }
 
+  @Deprecated('Record a payment on the SALE order instead')
   Future<void> markAsReceived(String uuid,
       {Value<String?> accountUuid = const Value.absent()}) async {
     // Legacy bridge
@@ -261,53 +229,17 @@ class ReceivablesRepository {
 
   Future<List<Receivable>> getOverdueReceivables() async {
     final now = DateTime.now();
-    final orders = await (_database.select(_database.orders)
-          ..where((o) =>
-              o.orderType.equals('SALE') &
-              o.dueDate.isSmallerThanValue(now) &
-              o.paymentStatus.equals('UNPAID') &
-              o.isDeleted.equals(false)))
-        .get();
-    return orders
-        .map((o) => Receivable(
-              uuid: o.uuid,
-              contactUuid: o.contactUuid ?? '',
-              amount: o.totalAmount,
-              date: o.orderDate,
-              dueDate: o.dueDate ?? o.orderDate,
-              status: 'PENDING',
-              description: o.notes,
-              isDeleted: o.isDeleted,
-              createdAt: o.createdAt,
-              updatedAt: o.updatedAt,
-            ))
-        .toList();
+    final list = await watchAllReceivables().first;
+    return list.where((r) => r.dueDate.isBefore(now)).toList();
   }
 
   Future<List<Receivable>> getUpcomingReceivables({int days = 1}) async {
     final now = DateTime.now();
     final limitDate = now.add(Duration(days: days));
-    final orders = await (_database.select(_database.orders)
-          ..where((o) =>
-              o.orderType.equals('SALE') &
-              o.dueDate.isBiggerOrEqualValue(now) &
-              o.dueDate.isSmallerThanValue(limitDate) &
-              o.paymentStatus.equals('UNPAID') &
-              o.isDeleted.equals(false)))
-        .get();
-    return orders
-        .map((o) => Receivable(
-              uuid: o.uuid,
-              contactUuid: o.contactUuid ?? '',
-              amount: o.totalAmount,
-              date: o.orderDate,
-              dueDate: o.dueDate ?? o.orderDate,
-              status: 'PENDING',
-              description: o.notes,
-              isDeleted: o.isDeleted,
-              createdAt: o.createdAt,
-              updatedAt: o.updatedAt,
-            ))
+    final list = await watchAllReceivables().first;
+    return list
+        .where((r) =>
+            !r.dueDate.isBefore(now) && r.dueDate.isBefore(limitDate))
         .toList();
   }
 

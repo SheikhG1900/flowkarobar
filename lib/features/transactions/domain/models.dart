@@ -319,6 +319,8 @@ class Category {
   }
 }
 
+/// Legacy DTO for the Payables list UI. **Not a DB table** — amounts are
+/// order-derived balance due. Prefer [Order] + `orderBalanceDue`.
 class Payable {
   final String uuid;
   final String contactUuid;
@@ -382,6 +384,8 @@ class Payable {
   }
 }
 
+/// Legacy DTO for the Receivables list UI. **Not a DB table** — amounts are
+/// order-derived balance due. Prefer [Order] + `orderBalanceDue`.
 class Receivable {
   final String uuid;
   final String contactUuid;
@@ -497,6 +501,9 @@ class TransactionSchedulesCompanion {
   const TransactionSchedulesCompanion();
 }
 
+/// Deprecated insert companion for the removed payables table. Prefer creating
+/// a PURCHASE [Order].
+@Deprecated('Payables table removed — create a PURCHASE order instead')
 class PayablesCompanion {
   final Value<String> contactUuid;
   final Value<double> amount;
@@ -523,6 +530,9 @@ class PayablesCompanion {
   });
 }
 
+/// Deprecated insert companion for the removed receivables table. Prefer
+/// creating a SALE [Order].
+@Deprecated('Receivables table removed — create a SALE order instead')
 class ReceivablesCompanion {
   final Value<String> contactUuid;
   final Value<double> amount;

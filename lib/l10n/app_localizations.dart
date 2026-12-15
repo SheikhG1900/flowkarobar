@@ -12255,7 +12255,7 @@ abstract class AppLocalizations {
   /// No description provided for @recentOrders.
   ///
   /// In en, this message translates to:
-  /// **'Recent Orders'**
+  /// **'Recent orders'**
   String get recentOrders;
 
   /// No description provided for @ordersCountLabel.
@@ -12389,6 +12389,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No orders found'**
   String get noOrdersFound;
+
+  /// No description provided for @aging.
+  ///
+  /// In en, this message translates to:
+  /// **'Aging'**
+  String get aging;
+
+  /// No description provided for @agingCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get agingCurrent;
+
+  /// No description provided for @aging1to30.
+  ///
+  /// In en, this message translates to:
+  /// **'1–30 days'**
+  String get aging1to30;
+
+  /// No description provided for @aging31to60.
+  ///
+  /// In en, this message translates to:
+  /// **'31–60 days'**
+  String get aging31to60;
+
+  /// No description provided for @aging61to90.
+  ///
+  /// In en, this message translates to:
+  /// **'61–90 days'**
+  String get aging61to90;
+
+  /// No description provided for @aging90Plus.
+  ///
+  /// In en, this message translates to:
+  /// **'90+ days'**
+  String get aging90Plus;
+
+  /// No description provided for @receivableAging.
+  ///
+  /// In en, this message translates to:
+  /// **'Receivable aging'**
+  String get receivableAging;
+
+  /// No description provided for @payableAging.
+  ///
+  /// In en, this message translates to:
+  /// **'Payable aging'**
+  String get payableAging;
+
+  /// No description provided for @openOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Open orders'**
+  String get openOrders;
+
+  /// No description provided for @viewAllOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get viewAllOrders;
+
+  /// No description provided for @settlementProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Settlement progress'**
+  String get settlementProgress;
 }
 
 class _AppLocalizationsDelegate

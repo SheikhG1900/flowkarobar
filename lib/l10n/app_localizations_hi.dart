@@ -6766,4 +6766,37 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get noOrdersFound => 'कोई ऑर्डर नहीं मिला';
+
+  @override
+  String get aging => 'बकाया अवधि';
+
+  @override
+  String get agingCurrent => 'चालू';
+
+  @override
+  String get aging1to30 => '1–30 दिन';
+
+  @override
+  String get aging31to60 => '31–60 दिन';
+
+  @override
+  String get aging61to90 => '61–90 दिन';
+
+  @override
+  String get aging90Plus => '90+ दिन';
+
+  @override
+  String get receivableAging => 'वसूली की अवधि';
+
+  @override
+  String get payableAging => 'देय की अवधि';
+
+  @override
+  String get openOrders => 'खुले ऑर्डर';
+
+  @override
+  String get viewAllOrders => 'सभी देखें';
+
+  @override
+  String get settlementProgress => 'निपटान प्रगति';
 }

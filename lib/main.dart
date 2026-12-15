@@ -2885,7 +2885,7 @@ class _DashboardHeader extends ConsumerWidget {
                                     Transform.translate(
                                       offset: const Offset(-4, 0),
                                       child: Text(
-                                        'lowpaisa',
+                                        AppConstants.appWordmarkTail,
                                         style: theme.textTheme.displaySmall
                                             ?.copyWith(
                                           fontSize: 22,
@@ -3029,7 +3029,7 @@ class _DashboardHeader extends ConsumerWidget {
                         Transform.translate(
                           offset: const Offset(-2, 0),
                           child: Text(
-                            'lowpaisa',
+                            AppConstants.appWordmarkTail,
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,

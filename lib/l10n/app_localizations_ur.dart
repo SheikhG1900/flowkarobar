@@ -6771,4 +6771,37 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get noOrdersFound => 'کوئی آرڈر نہیں ملا';
+
+  @override
+  String get aging => 'واجب الادا عمر';
+
+  @override
+  String get agingCurrent => 'موجودہ';
+
+  @override
+  String get aging1to30 => '1–30 دن';
+
+  @override
+  String get aging31to60 => '31–60 دن';
+
+  @override
+  String get aging61to90 => '61–90 دن';
+
+  @override
+  String get aging90Plus => '90+ دن';
+
+  @override
+  String get receivableAging => 'وصولی کی عمر';
+
+  @override
+  String get payableAging => 'ادائیگی کی عمر';
+
+  @override
+  String get openOrders => 'کھلے آرڈرز';
+
+  @override
+  String get viewAllOrders => 'سب دیکھیں';
+
+  @override
+  String get settlementProgress => 'تصفیہ کی پیش رفت';
 }

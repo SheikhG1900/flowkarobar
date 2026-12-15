@@ -8,12 +8,6 @@ import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/contacts/data/contact_bulk_settlement_service.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
 import 'package:flowpaisa/features/contacts/presentation/screens/add_contact_screen.dart';
-import 'package:flowpaisa/features/payables/domain/models.dart';
-import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
-import 'package:flowpaisa/features/payables/presentation/screens/payables_list_screen.dart';
-import 'package:flowpaisa/features/receivables/domain/models.dart';
-import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
-import 'package:flowpaisa/features/receivables/presentation/screens/receivables_list_screen.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
@@ -24,24 +18,166 @@ import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/core/database/database.dart' show Account;
 import 'package:flowpaisa/features/accounts/presentation/widgets/account_picker.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/transactions_list_screen.dart';
+import 'package:flowpaisa/features/orders/domain/order_balance.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/features/orders/presentation/screens/order_detail_screen.dart';
 import 'package:flowpaisa/features/orders/presentation/screens/add_order_screen.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-
-// Provider to get transactions for a contact
-// Note: We'll fetch this from the database directly in a future iteration
-// For now, we'll just show the stats
+import 'package:flowpaisa/shared/widgets/aging_breakdown_card.dart';
+import 'package:flowpaisa/shared/widgets/form_section_card.dart';
+import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
+import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
 
 class ContactDetailsScreen extends ConsumerWidget {
   final String contactUuid;
 
   const ContactDetailsScreen({super.key, required this.contactUuid});
+
+  void _showOpenOrdersSheet(
+    BuildContext context,
+    WidgetRef ref, {
+    required String orderType,
+    required String title,
+    required Color color,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return Consumer(
+          builder: (context, sheetRef, _) {
+            final l10n = AppLocalizations.of(context)!;
+            final theme = Theme.of(context);
+            final currency = sheetRef.watch(currentCurrencyProvider).value;
+            final dateFormat = sheetRef.watch(userProfileProvider).dateFormat;
+            final ordersAsync =
+                sheetRef.watch(ordersForContactStreamProvider(contactUuid));
+
+            return DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.55,
+              minChildSize: 0.35,
+              maxChildSize: 0.9,
+              builder: (context, scrollController) {
+                return Column(
+                  children: [
+                    const SizedBox(height: 8),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.onSurfaceVariant
+                            .withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      child: Row(
+                        children: [
+                          Icon(Icons.receipt_long, color: color, size: 22),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              title,
+                              style: theme.textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: ordersAsync.when(
+                        data: (orders) {
+                          final open = orders
+                              .where((o) => orderIsOpenTradeBalance(
+                                    o,
+                                    orderType: orderType,
+                                  ))
+                              .toList();
+                          if (open.isEmpty) {
+                            return Center(
+                              child: Text(
+                                l10n.noOrdersFound,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            );
+                          }
+                          return ListView.separated(
+                            controller: scrollController,
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                            itemCount: open.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              final order = open[index];
+                              final due = orderBalanceDue(order);
+                              return ListTile(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  side: BorderSide(
+                                    color: theme.dividerColor
+                                        .withValues(alpha: 0.5),
+                                  ),
+                                ),
+                                title: Text(order.orderNumber),
+                                subtitle: Text(
+                                  AppDateFormatter.formatDate(
+                                    order.dueDate ?? order.orderDate,
+                                    pattern: dateFormat,
+                                  ),
+                                ),
+                                trailing: Text(
+                                  currency != null
+                                      ? AmountFormatter.formatWithCurrency(
+                                          due, currency)
+                                      : due.toStringAsFixed(2),
+                                  textDirection: TextDirection.ltr,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: color,
+                                  ),
+                                ),
+                                onTap: () {
+                                  Navigator.pop(sheetContext);
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => OrderDetailScreen(
+                                          orderUuid: order.uuid),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          );
+                        },
+                        loading: () =>
+                            const Center(child: CircularProgressIndicator()),
+                        error: (_, __) =>
+                            Center(child: Text(l10n.errorOccurred(''))),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,103 +189,6 @@ class ContactDetailsScreen extends ConsumerWidget {
 
     if (currency == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-
-    void showContactNavigationSheet({
-      required String title,
-      required Color color,
-      required IconData icon,
-      required String specificLabel,
-      required IconData specificIcon,
-      required VoidCallback onSpecific,
-      required String transactionStatusCode,
-    }) {
-      showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: Colors.transparent,
-        builder: (sheetContext) => Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            bottom: MediaQuery.of(sheetContext).padding.bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurfaceVariant
-                      .withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(icon, color: color, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    title,
-                    style: theme.textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // Transactions option
-              _ContactNavTile(
-                icon: Icons.receipt_long,
-                color: theme.colorScheme.primary,
-                label: l10n.transactions,
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  ref
-                      .read(transactionsPaginatedProvider.notifier)
-                      .applyFilters(
-                        TransactionFilters(
-                          contactUuids: [contactUuid],
-                          statusCodes: [transactionStatusCode],
-                        ),
-                      );
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const TransactionsListScreen(),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 8),
-              // Receivable / Payable specific option
-              _ContactNavTile(
-                icon: specificIcon,
-                color: color,
-                label: specificLabel,
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  onSpecific();
-                },
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      );
     }
 
     return Scaffold(
@@ -241,32 +280,16 @@ class ContactDetailsScreen extends ConsumerWidget {
                                 alignment: WrapAlignment.center,
                                 children: [
                                   if (contact.isCustomer)
-                                    Chip(
-                                      visualDensity: VisualDensity.compact,
-                                      avatar: Icon(
-                                        Icons.person_outline,
-                                        size: 16,
-                                        color: AppColors.receivableColor,
-                                      ),
-                                      label: Text(l10n.customer),
-                                      side: BorderSide(
-                                        color: AppColors.receivableColor
-                                            .withValues(alpha: 0.4),
-                                      ),
+                                    _ContactRoleChip(
+                                      label: l10n.customer,
+                                      icon: Icons.person_outline,
+                                      color: AppColors.receivableColor,
                                     ),
                                   if (contact.isSupplier)
-                                    Chip(
-                                      visualDensity: VisualDensity.compact,
-                                      avatar: Icon(
-                                        Icons.storefront_outlined,
-                                        size: 16,
-                                        color: AppColors.payableColor,
-                                      ),
-                                      label: Text(l10n.supplier),
-                                      side: BorderSide(
-                                        color: AppColors.payableColor
-                                            .withValues(alpha: 0.4),
-                                      ),
+                                    _ContactRoleChip(
+                                      label: l10n.supplier,
+                                      icon: Icons.storefront_outlined,
+                                      color: AppColors.payableColor,
                                     ),
                                 ],
                               ),
@@ -434,6 +457,7 @@ class ContactDetailsScreen extends ConsumerWidget {
                               netBalance.abs(),
                               currency,
                             ),
+                            textDirection: TextDirection.ltr,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 32,
@@ -479,7 +503,6 @@ class ContactDetailsScreen extends ConsumerWidget {
                           // Stats Row
                           Row(
                             children: [
-                              // Receivable Stats
                               Expanded(
                                 child: _buildStatCard(
                                   context,
@@ -489,11 +512,18 @@ class ContactDetailsScreen extends ConsumerWidget {
                                   color: AppColors.receivableColor,
                                   icon: Icons.arrow_downward,
                                   currency: currency,
-                                  onTap: () {},
+                                  onTap: stats.totalReceivable > 0.001
+                                      ? () => _showOpenOrdersSheet(
+                                            context,
+                                            ref,
+                                            orderType: orderTypeSale,
+                                            title: l10n.openOrders,
+                                            color: AppColors.receivableColor,
+                                          )
+                                      : null,
                                 ),
                               ),
-                              const SizedBox(width: 16),
-                              // Payable Stats
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: _buildStatCard(
                                   context,
@@ -503,41 +533,72 @@ class ContactDetailsScreen extends ConsumerWidget {
                                   color: AppColors.payableColor,
                                   icon: Icons.arrow_upward,
                                   currency: currency,
-                                  onTap: () {},
+                                  onTap: stats.totalPayable > 0.001
+                                      ? () => _showOpenOrdersSheet(
+                                            context,
+                                            ref,
+                                            orderType: orderTypePurchase,
+                                            title: l10n.openOrders,
+                                            color: AppColors.payableColor,
+                                          )
+                                      : null,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 24),
-                          _ContactOrdersSection(contactUuid: contactUuid),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 8),
 
-                          // Progress Bars
-                          if (stats.totalReceivable + stats.totalReceived >
-                              0) ...[
-                            _buildProgressBar(
-                              context,
-                              title: l10n.receivedTag,
-                              completedAmount: stats.totalReceived,
-                              totalAmount:
-                                  stats.totalReceivable + stats.totalReceived,
-                              color: AppColors.receivableColor,
+                          if (!stats.receivableAging.isEmpty)
+                            AgingBreakdownCard(
+                              title: l10n.receivableAging,
+                              breakdown: stats.receivableAging,
+                              accent: AppColors.receivableColor,
                               currency: currency,
+                              icon: Icons.timelapse_outlined,
                             ),
-                            const SizedBox(height: 16),
-                          ],
+                          if (!stats.payableAging.isEmpty)
+                            AgingBreakdownCard(
+                              title: l10n.payableAging,
+                              breakdown: stats.payableAging,
+                              accent: AppColors.payableColor,
+                              currency: currency,
+                              icon: Icons.hourglass_bottom_outlined,
+                            ),
 
-                          if (stats.totalPayable + stats.totalPaid > 0) ...[
-                            _buildProgressBar(
-                              context,
-                              title: l10n.paidTag,
-                              completedAmount: stats.totalPaid,
-                              totalAmount: stats.totalPayable + stats.totalPaid,
-                              color: AppColors.payableColor,
-                              currency: currency,
+                          if (stats.totalReceivable + stats.totalReceived > 0 ||
+                              stats.totalPayable + stats.totalPaid > 0)
+                            FormSectionCard(
+                              title: l10n.settlementProgress,
+                              icon: Icons.pie_chart_outline,
+                              accentColor: theme.colorScheme.primary,
+                              children: [
+                                if (stats.totalReceivable +
+                                        stats.totalReceived >
+                                    0) ...[
+                                  _buildProgressBar(
+                                    context,
+                                    title: l10n.receivedTag,
+                                    completedAmount: stats.totalReceived,
+                                    totalAmount: stats.totalReceivable +
+                                        stats.totalReceived,
+                                    color: AppColors.receivableColor,
+                                    currency: currency,
+                                  ),
+                                  if (stats.totalPayable + stats.totalPaid > 0)
+                                    const SizedBox(height: 12),
+                                ],
+                                if (stats.totalPayable + stats.totalPaid > 0)
+                                  _buildProgressBar(
+                                    context,
+                                    title: l10n.paidTag,
+                                    completedAmount: stats.totalPaid,
+                                    totalAmount:
+                                        stats.totalPayable + stats.totalPaid,
+                                    color: AppColors.payableColor,
+                                    currency: currency,
+                                  ),
+                              ],
                             ),
-                            const SizedBox(height: 16),
-                          ],
 
                           // Bulk process / pay / receive button
                           ...() {
@@ -548,24 +609,15 @@ class ContactDetailsScreen extends ConsumerWidget {
                             }
 
                             final bool isPremium = PremiumGate.isPremium(ref);
-                            final bool isNetReceivable = netBalance >= 0;
-                            final Color buttonColor = netBalance > 0
-                                ? AppColors.receivableColor
-                                : netBalance < 0
-                                    ? AppColors.payableColor
-                                    : theme.colorScheme.primary;
 
                             String label;
                             if (netBalance > 0) {
-                              // Net receivable
                               label =
                                   '${l10n.bulkReceiveInBulk} ($totalPendingCount)';
                             } else if (netBalance < 0) {
-                              // Net payable
                               label =
                                   '${l10n.bulkPayInBulk} ($totalPendingCount)';
                             } else {
-                              // Zero balance -> just process outstanding items
                               label =
                                   '${l10n.bulkProcessInBulk} ($totalPendingCount)';
                             }
@@ -599,8 +651,6 @@ class ContactDetailsScreen extends ConsumerWidget {
                                       );
                                       return;
                                     }
-
-                                    // If balance is zero, we still show the sheet for account selection
                                     _showBulkSettleSheet(
                                       context,
                                       ref,
@@ -609,70 +659,57 @@ class ContactDetailsScreen extends ConsumerWidget {
                                   },
                                 ),
                               ),
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 10),
                             ];
                           }(),
 
-                          // Info Section
-                          if (contact.email != null ||
-                              contact.notes != null) ...[
-                            Text(
-                              l10n.information,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Container(
-                              decoration: BoxDecoration(
-                                color: theme.cardColor,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                    color: theme.dividerColor
-                                        .withValues(alpha: 0.5)),
-                              ),
-                              child: Column(
-                                children: [
-                                  if (contact.email != null &&
-                                      contact.email!.isNotEmpty)
-                                    ListTile(
-                                      leading: Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: theme.colorScheme
-                                              .surfaceContainerHighest,
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        child: const Icon(Icons.email_outlined,
-                                            size: 20),
+                          _ContactOrdersSection(contactUuid: contactUuid),
+
+                          if ((contact.email != null &&
+                                  contact.email!.isNotEmpty) ||
+                              (contact.notes != null &&
+                                  contact.notes!.isNotEmpty))
+                            FormSectionCard(
+                              title: l10n.information,
+                              icon: Icons.info_outline,
+                              children: [
+                                if (contact.email != null &&
+                                    contact.email!.isNotEmpty)
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: theme.colorScheme
+                                            .surfaceContainerHighest,
+                                        borderRadius: BorderRadius.circular(8),
                                       ),
-                                      title: Text(contact.email!),
-                                      subtitle: Text(l10n.emailLabel),
+                                      child: const Icon(Icons.email_outlined,
+                                          size: 20),
                                     ),
-                                  if (contact.notes != null &&
-                                      contact.notes!.isNotEmpty)
-                                    ListTile(
-                                      leading: Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: theme.colorScheme
-                                              .surfaceContainerHighest,
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        child: const Icon(
-                                            Icons.note_alt_outlined,
-                                            size: 20),
+                                    title: Text(contact.email!),
+                                    subtitle: Text(l10n.emailLabel),
+                                  ),
+                                if (contact.notes != null &&
+                                    contact.notes!.isNotEmpty)
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: theme.colorScheme
+                                            .surfaceContainerHighest,
+                                        borderRadius: BorderRadius.circular(8),
                                       ),
-                                      title: Text(contact.notes!),
-                                      subtitle: Text(l10n.notesLabel),
+                                      child: const Icon(Icons.note_alt_outlined,
+                                          size: 20),
                                     ),
-                                ],
-                              ),
+                                    title: Text(contact.notes!),
+                                    subtitle: Text(l10n.notesLabel),
+                                  ),
+                              ],
                             ),
-                          ],
-                          const SizedBox(height: 80), // Bottom padding
+                          const SizedBox(height: 80),
                         ],
                       ),
                     ),
@@ -784,6 +821,7 @@ class ContactDetailsScreen extends ConsumerWidget {
                 amount,
                 currency,
               ),
+              textDirection: TextDirection.ltr,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -792,7 +830,7 @@ class ContactDetailsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${count} ${l10n.pending}',
+              '$count ${l10n.pending}',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -1263,58 +1301,6 @@ class _BulkSettleSheetContentState extends State<_BulkSettleSheetContent> {
 }
 }
 
-class _ContactNavTile extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String label;
-  final VoidCallback onTap;
-
-  const _ContactNavTile({
-    required this.icon,
-    required this.color,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.dividerColor),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                label,
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
-              ),
-            ),
-            Icon(Icons.chevron_right,
-                color: theme.colorScheme.onSurfaceVariant),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _ContactOrdersSection extends ConsumerWidget {
   final String contactUuid;
 
@@ -1328,130 +1314,243 @@ class _ContactOrdersSection extends ConsumerWidget {
     final currency = ref.watch(currentCurrencyProvider).value;
     final dateFormat = ref.watch(userProfileProvider).dateFormat;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.orders,
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
+    return FormSectionCard(
+      title: l10n.recentOrders,
+      icon: Icons.shopping_bag_outlined,
+      accentColor: theme.colorScheme.primary,
+      trailing: TextButton.icon(
+        onPressed: () {
+          showModalBottomSheet<void>(
+            context: context,
+            builder: (ctx) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.point_of_sale_rounded,
+                        color: AppColors.incomeColor),
+                    title: Text(l10n.newSale),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const AddOrderScreen(orderType: orderTypeSale),
+                        ),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.shopping_cart_outlined,
+                        color: AppColors.expenseColor),
+                    title: Text(l10n.newPurchase),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AddOrderScreen(
+                              orderType: orderTypePurchase),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
-            TextButton.icon(
-              onPressed: () {
-                showModalBottomSheet<void>(
-                  context: context,
-                  builder: (ctx) => SafeArea(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ListTile(
-                          leading: Icon(Icons.point_of_sale_rounded,
-                              color: AppColors.incomeColor),
-                          title: Text(l10n.newSale),
-                          onTap: () {
-                            Navigator.pop(ctx);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const AddOrderScreen(
-                                    orderType: orderTypeSale),
-                              ),
-                            );
-                          },
-                        ),
-                        ListTile(
-                          leading: Icon(Icons.shopping_cart_outlined,
-                              color: AppColors.expenseColor),
-                          title: Text(l10n.newPurchase),
-                          onTap: () {
-                            Navigator.pop(ctx);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const AddOrderScreen(
-                                    orderType: orderTypePurchase),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(l10n.add),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
+          );
+        },
+        icon: const Icon(Icons.add, size: 18),
+        label: Text(l10n.add),
+      ),
+      children: [
         ordersAsync.when(
           data: (orders) {
             if (orders.isEmpty) {
-              return Text(
-                l10n.noSalesYet,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  l10n.noOrdersFound,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               );
             }
+            final visible = orders.take(8).toList();
             return Column(
-              children: orders.take(10).map((order) {
-                final isSale = order.orderType == orderTypeSale;
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: (isSale
-                              ? AppColors.incomeColor
-                              : AppColors.expenseColor)
-                          .withValues(alpha: 0.15),
-                      child: Icon(
-                        isSale
-                            ? Icons.point_of_sale_rounded
-                            : Icons.shopping_cart_outlined,
-                        color: isSale
-                            ? AppColors.incomeColor
-                            : AppColors.expenseColor,
-                        size: 20,
-                      ),
-                    ),
-                    title: Text(order.orderNumber),
-                    subtitle: Text(
-                      '${isSale ? l10n.sale : l10n.purchase} · ${AppDateFormatter.formatDate(order.orderDate, pattern: dateFormat)}',
-                    ),
-                    trailing: Text(
-                      currency != null
-                          ? AmountFormatter.formatWithCurrency(
-                              order.totalAmount, currency)
-                          : order.totalAmount.toStringAsFixed(2),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: isSale
-                            ? AppColors.incomeColor
-                            : AppColors.expenseColor,
-                      ),
-                    ),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            OrderDetailScreen(orderUuid: order.uuid),
-                      ),
-                    ),
+              children: [
+                for (final order in visible) ...[
+                  _ContactOrderTile(
+                    order: order,
+                    currency: currency,
+                    dateFormat: dateFormat,
                   ),
-                );
-              }).toList(),
+                  if (order != visible.last) const SizedBox(height: 8),
+                ],
+              ],
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          ),
           error: (_, __) => const SizedBox.shrink(),
         ),
       ],
+    );
+  }
+}
+
+class _ContactOrderTile extends StatelessWidget {
+  final Order order;
+  final AppCurrency? currency;
+  final String dateFormat;
+
+  const _ContactOrderTile({
+    required this.order,
+    required this.currency,
+    required this.dateFormat,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isSale = order.orderType == orderTypeSale;
+    final accent =
+        isSale ? AppColors.receivableColor : AppColors.payableColor;
+    final due = orderBalanceDue(order);
+    final showDue = due > 0.001;
+
+    return HoverBorderCard(
+      accent: accent,
+      borderRadius: 14,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => OrderDetailScreen(orderUuid: order.uuid),
+        ),
+      ),
+      child: Row(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: accent.withValues(alpha: 0.15),
+                child: Icon(
+                  isSale
+                      ? Icons.point_of_sale_rounded
+                      : Icons.shopping_cart_outlined,
+                  color: accent,
+                  size: 20,
+                ),
+              ),
+              if (order.isNotSynced)
+                const Positioned(
+                  right: -2,
+                  top: -2,
+                  child: PendingSyncCornerBadge(iconSize: 10),
+                ),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  order.orderNumber,
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${isSale ? l10n.sale : l10n.purchase} · ${AppDateFormatter.formatDate(order.orderDate, pattern: dateFormat)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                if (showDue) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    '${l10n.balanceDue}: ${currency != null ? AmountFormatter.formatWithCurrency(due, currency!) : due.toStringAsFixed(2)}',
+                    textDirection: TextDirection.ltr,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                currency != null
+                    ? AmountFormatter.formatWithCurrency(
+                        order.totalAmount, currency!)
+                    : order.totalAmount.toStringAsFixed(2),
+                textDirection: TextDirection.ltr,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: accent,
+                ),
+              ),
+              const SizedBox(height: 4),
+              OrderStatusChip(
+                label: paymentStatusLabel(l10n, order.paymentStatus),
+                color: paymentStatusColor(order.orderType, order.paymentStatus),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Customer / supplier role tag with light-mode-friendly contrast.
+class _ContactRoleChip extends StatelessWidget {
+  const _ContactRoleChip({
+    required this.label,
+    required this.icon,
+    required this.color,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isLight = theme.brightness == Brightness.light;
+    // Amber (payable) washes out on light surfaces — darken ink for labels.
+    final ink = isLight
+        ? Color.lerp(color, Colors.black, 0.28)!
+        : color;
+
+    return Chip(
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      backgroundColor: ink.withValues(alpha: isLight ? 0.14 : 0.22),
+      avatar: Icon(icon, size: 16, color: ink),
+      label: Text(
+        label,
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: ink,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      side: BorderSide(color: ink.withValues(alpha: isLight ? 0.55 : 0.45)),
     );
   }
 }

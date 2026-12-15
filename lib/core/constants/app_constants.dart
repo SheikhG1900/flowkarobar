@@ -1,6 +1,8 @@
 class AppConstants {
   // App Info
   static const String appName = 'FlowKarobar';
+  /// Text shown next to the "F" logo mark (F + this = [appName]).
+  static const String appWordmarkTail = 'lowKarobar';
   static const String packageName = 'com.flowkarobar.app';
   static const String deepLinkScheme = 'flowkarobar';
 

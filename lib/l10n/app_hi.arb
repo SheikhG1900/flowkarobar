@@ -2665,5 +2665,17 @@
   "purchasesTrend": "खरीद रुझान",
   "dayTotal": "दिन का कुल",
   "runningTotal": "संचयी कुल",
-  "noOrdersFound": "कोई ऑर्डर नहीं मिला"
+  "noOrdersFound": "कोई ऑर्डर नहीं मिला",
+  "aging": "बकाया अवधि",
+  "agingCurrent": "चालू",
+  "aging1to30": "1–30 दिन",
+  "aging31to60": "31–60 दिन",
+  "aging61to90": "61–90 दिन",
+  "aging90Plus": "90+ दिन",
+  "receivableAging": "वसूली की अवधि",
+  "payableAging": "देय की अवधि",
+  "openOrders": "खुले ऑर्डर",
+  "recentOrders": "हाल के ऑर्डर",
+  "viewAllOrders": "सभी देखें",
+  "settlementProgress": "निपटान प्रगति"
 }

@@ -2665,5 +2665,17 @@
   "purchasesTrend": "خریداری کا رجحان",
   "dayTotal": "دن کا کل",
   "runningTotal": "مجموعی کل",
-  "noOrdersFound": "کوئی آرڈر نہیں ملا"
+  "noOrdersFound": "کوئی آرڈر نہیں ملا",
+  "aging": "واجب الادا عمر",
+  "agingCurrent": "موجودہ",
+  "aging1to30": "1–30 دن",
+  "aging31to60": "31–60 دن",
+  "aging61to90": "61–90 دن",
+  "aging90Plus": "90+ دن",
+  "receivableAging": "وصولی کی عمر",
+  "payableAging": "ادائیگی کی عمر",
+  "openOrders": "کھلے آرڈرز",
+  "recentOrders": "حالیہ آرڈرز",
+  "viewAllOrders": "سب دیکھیں",
+  "settlementProgress": "تصفیہ کی پیش رفت"
 }
