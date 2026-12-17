@@ -2678,122 +2678,23 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
         final breakdown = computeOrderAging(orders, orderType: orderType);
         if (breakdown.isEmpty) return const SizedBox.shrink();
 
-        final totalStr =
-            AmountFormatter.formatWithCurrency(breakdown.total, currency);
-
         return _wrapCard(
           reorderKey: reorderKey,
           child: Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Material(
-              color: theme.cardColor,
-              elevation: 1.5,
-              shadowColor: theme.shadowColor.withValues(alpha: 0.04),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: theme.dividerColor.withValues(alpha: 0.55),
-                ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Gradient total header — watermark clipped to this band only.
-                  ClipRect(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(gradient: gradient),
-                      child: Stack(
-                        clipBehavior: Clip.hardEdge,
-                        children: [
-                          // Smaller, end-side watermark (mirrors in RTL).
-                          accountCardDecorativeBackgroundIcon(
-                            icon,
-                            offset: -8,
-                            size: 88,
-                            opacity: 0.16,
-                            mirrorInRtl: true,
-                          ),
-                          Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onLongPress: () => _showSummaryActionsSheet(
-                                context,
-                                ref,
-                                onRemove,
-                                l10n,
-                              ),
-                              hoverColor: Colors.transparent,
-                              highlightColor: Colors.transparent,
-                              splashColor:
-                                  Colors.white.withValues(alpha: 0.06),
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.fromLTRB(12, 12, 12, 14),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          icon,
-                                          color: Colors.white
-                                              .withValues(alpha: 0.9),
-                                          size: 14,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          title,
-                                          style: theme.textTheme.labelMedium
-                                              ?.copyWith(
-                                            color: Colors.white
-                                                .withValues(alpha: 0.9),
-                                            fontWeight: FontWeight.w500,
-                                            fontSize: 11,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      totalStr,
-                                      textDirection: TextDirection.ltr,
-                                      style: theme.textTheme.titleLarge
-                                          ?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 22,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                    child: AgingBreakdownCard(
-                      title: title,
-                      breakdown: breakdown,
-                      accent: accent,
-                      currency: currency,
-                      icon: icon,
-                      orders: orders,
-                      orderType: orderType,
-                      dateFormat: dateFormat,
-                      showTotal: false,
-                      showSectionHeader: false,
-                    ),
-                  ),
-                ],
-              ),
+            child: AgingBreakdownCard(
+              title: title,
+              breakdown: breakdown,
+              accent: accent,
+              currency: currency,
+              icon: icon,
+              orders: orders,
+              orderType: orderType,
+              dateFormat: dateFormat,
+              heroHeader: true,
+              heroGradient: gradient,
+              onHeroLongPress: () =>
+                  _showSummaryActionsSheet(context, ref, onRemove, l10n),
             ),
           ),
         );

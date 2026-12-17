@@ -37,148 +37,6 @@ class ContactDetailsScreen extends ConsumerWidget {
 
   const ContactDetailsScreen({super.key, required this.contactUuid});
 
-  void _showOpenOrdersSheet(
-    BuildContext context,
-    WidgetRef ref, {
-    required String orderType,
-    required String title,
-    required Color color,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) {
-        return Consumer(
-          builder: (context, sheetRef, _) {
-            final l10n = AppLocalizations.of(context)!;
-            final theme = Theme.of(context);
-            final currency = sheetRef.watch(currentCurrencyProvider).value;
-            final dateFormat = sheetRef.watch(userProfileProvider).dateFormat;
-            final ordersAsync =
-                sheetRef.watch(ordersForContactStreamProvider(contactUuid));
-
-            return DraggableScrollableSheet(
-              expand: false,
-              initialChildSize: 0.55,
-              minChildSize: 0.35,
-              maxChildSize: 0.9,
-              builder: (context, scrollController) {
-                return Column(
-                  children: [
-                    const SizedBox(height: 8),
-                    Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.onSurfaceVariant
-                            .withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                      child: Row(
-                        children: [
-                          Icon(Icons.receipt_long, color: color, size: 22),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              title,
-                              style: theme.textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: ordersAsync.when(
-                        data: (orders) {
-                          final open = orders
-                              .where((o) => orderIsOpenTradeBalance(
-                                    o,
-                                    orderType: orderType,
-                                  ))
-                              .toList();
-                          if (open.isEmpty) {
-                            return Center(
-                              child: Text(
-                                l10n.noOrdersFound,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            );
-                          }
-                          return ListView.separated(
-                            controller: scrollController,
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                            itemCount: open.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (context, index) {
-                              final order = open[index];
-                              final due = orderBalanceDue(order);
-                              return ListTile(
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  side: BorderSide(
-                                    color: theme.dividerColor
-                                        .withValues(alpha: 0.5),
-                                  ),
-                                ),
-                                title: Text(order.orderNumber),
-                                subtitle: Text(
-                                  AppDateFormatter.formatDate(
-                                    order.dueDate ?? order.orderDate,
-                                    pattern: dateFormat,
-                                  ),
-                                ),
-                                trailing: Text(
-                                  currency != null
-                                      ? AmountFormatter.formatWithCurrency(
-                                          due, currency)
-                                      : due.toStringAsFixed(2),
-                                  textDirection: TextDirection.ltr,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: color,
-                                  ),
-                                ),
-                                onTap: () {
-                                  Navigator.pop(sheetContext);
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => OrderDetailScreen(
-                                          orderUuid: order.uuid),
-                                    ),
-                                  );
-                                },
-                              );
-                            },
-                          );
-                        },
-                        loading: () =>
-                            const Center(child: CircularProgressIndicator()),
-                        error: (_, __) =>
-                            Center(child: Text(l10n.errorOccurred(''))),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            );
-          },
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -504,76 +362,74 @@ class ContactDetailsScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Stats Row
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildStatCard(
-                                  context,
-                                  title: l10n.toCollect,
-                                  amount: stats.totalReceivable,
-                                  count: stats.receivablesCount,
-                                  color: AppColors.receivableColor,
-                                  icon: Icons.arrow_downward,
-                                  currency: currency,
-                                  onTap: stats.totalReceivable > 0.001
-                                      ? () => _showOpenOrdersSheet(
-                                            context,
-                                            ref,
+                          if (!stats.receivableAging.isEmpty ||
+                              !stats.payableAging.isEmpty) ...[
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final receivableCard =
+                                    !stats.receivableAging.isEmpty
+                                        ? AgingBreakdownCard(
+                                            title: l10n.receivableTag,
+                                            breakdown: stats.receivableAging,
+                                            accent: AppColors.receivableColor,
+                                            currency: currency,
+                                            icon: Icons.timelapse_outlined,
+                                            orders: contactOrders,
                                             orderType: orderTypeSale,
-                                            title: l10n.openOrders,
-                                            color: AppColors.receivableColor,
+                                            dateFormat: dateFormat,
+                                            heroHeader: true,
+                                            heroGradient:
+                                                AppColors.receivableGradient,
                                           )
-                                      : null,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: _buildStatCard(
-                                  context,
-                                  title: l10n.toPay,
-                                  amount: stats.totalPayable,
-                                  count: stats.payablesCount,
-                                  color: AppColors.payableColor,
-                                  icon: Icons.arrow_upward,
-                                  currency: currency,
-                                  onTap: stats.totalPayable > 0.001
-                                      ? () => _showOpenOrdersSheet(
-                                            context,
-                                            ref,
-                                            orderType: orderTypePurchase,
-                                            title: l10n.openOrders,
-                                            color: AppColors.payableColor,
-                                          )
-                                      : null,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
+                                        : null;
+                                final payableCard = !stats.payableAging.isEmpty
+                                    ? AgingBreakdownCard(
+                                        title: l10n.payableTag,
+                                        breakdown: stats.payableAging,
+                                        accent: AppColors.payableColor,
+                                        currency: currency,
+                                        icon: Icons.hourglass_bottom_outlined,
+                                        orders: contactOrders,
+                                        orderType: orderTypePurchase,
+                                        dateFormat: dateFormat,
+                                        heroHeader: true,
+                                        heroGradient:
+                                            AppColors.payableGradient,
+                                      )
+                                    : null;
 
-                          if (!stats.receivableAging.isEmpty)
-                            AgingBreakdownCard(
-                              title: l10n.receivableAging,
-                              breakdown: stats.receivableAging,
-                              accent: AppColors.receivableColor,
-                              currency: currency,
-                              icon: Icons.timelapse_outlined,
-                              orders: contactOrders,
-                              orderType: orderTypeSale,
-                              dateFormat: dateFormat,
+                                final sideBySide = constraints.maxWidth >= 640 &&
+                                    receivableCard != null &&
+                                    payableCard != null;
+
+                                if (sideBySide) {
+                                  return Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(child: receivableCard),
+                                      const SizedBox(width: 12),
+                                      Expanded(child: payableCard),
+                                    ],
+                                  );
+                                }
+
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (receivableCard != null) ...[
+                                      receivableCard,
+                                      if (payableCard != null)
+                                        const SizedBox(height: 8),
+                                    ],
+                                    if (payableCard != null) payableCard,
+                                  ],
+                                );
+                              },
                             ),
-                          if (!stats.payableAging.isEmpty)
-                            AgingBreakdownCard(
-                              title: l10n.payableAging,
-                              breakdown: stats.payableAging,
-                              accent: AppColors.payableColor,
-                              currency: currency,
-                              icon: Icons.hourglass_bottom_outlined,
-                              orders: contactOrders,
-                              orderType: orderTypePurchase,
-                              dateFormat: dateFormat,
-                            ),
+                            const SizedBox(height: 8),
+                          ],
 
                           if (stats.totalReceivable + stats.totalReceived > 0 ||
                               stats.totalPayable + stats.totalPaid > 0)
@@ -769,85 +625,6 @@ class ContactDetailsScreen extends ConsumerWidget {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildStatCard(
-    BuildContext context, {
-    required String title,
-    required double amount,
-    required int count,
-    required Color color,
-    required IconData icon,
-    required AppCurrency currency,
-    VoidCallback? onTap,
-  }) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(icon, size: 16, color: color),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              AmountFormatter.formatWithCurrency(
-                amount,
-                currency,
-              ),
-              textDirection: TextDirection.ltr,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '$count ${l10n.pending}',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -1504,7 +1281,8 @@ class _ContactOrderTile extends StatelessWidget {
             ),
           ),
           Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 currency != null

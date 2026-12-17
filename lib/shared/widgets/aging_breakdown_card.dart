@@ -3,13 +3,14 @@ import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
+import 'package:flowpaisa/features/accounts/presentation/widgets/account_card_background_patterns.dart';
 import 'package:flowpaisa/features/orders/domain/order_aging.dart';
 import 'package:flowpaisa/features/orders/domain/order_balance.dart';
 import 'package:flowpaisa/features/orders/presentation/screens/order_detail_screen.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 
-/// Elegant aging report: 2-column label/value grid.
+/// Aging report card: optional gradient hero total + bucket grid.
 ///
 /// When [orders] + [orderType] are provided, non-empty buckets open a sheet of
 /// matching open orders (tappable → order detail).
@@ -22,10 +23,15 @@ class AgingBreakdownCard extends StatelessWidget {
   final List<Order>? orders;
   final String? orderType;
   final String? dateFormat;
-  /// When true, show total outstanding opposite the section title.
+  /// When true (and not [heroHeader]), show total opposite the section title.
   final bool showTotal;
-  /// When false, render only the strip + grid (e.g. under a dashboard hero).
+  /// When false, render only the strip + grid.
   final bool showSectionHeader;
+  /// Gradient hero total on top of the same card (dashboard / contact style).
+  final bool heroHeader;
+  /// Gradient for [heroHeader]; defaults from [accent] family.
+  final LinearGradient? heroGradient;
+  final VoidCallback? onHeroLongPress;
 
   const AgingBreakdownCard({
     super.key,
@@ -39,6 +45,9 @@ class AgingBreakdownCard extends StatelessWidget {
     this.dateFormat,
     this.showTotal = false,
     this.showSectionHeader = true,
+    this.heroHeader = false,
+    this.heroGradient,
+    this.onHeroLongPress,
   });
 
   static Color bucketColor(AgingBucket bucket, Color accent) {
@@ -220,10 +229,7 @@ class AgingBreakdownCard extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (breakdown.isEmpty) return const SizedBox.shrink();
-
+  Widget _buildGrid(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final isLight = theme.brightness == Brightness.light;
@@ -251,10 +257,9 @@ class AgingBreakdownCard extends StatelessWidget {
       );
     }
 
-    final grid = Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Thin proportion strip — secondary to the grid.
         ClipRRect(
           borderRadius: BorderRadius.circular(999),
           child: SizedBox(
@@ -300,7 +305,114 @@ class AgingBreakdownCard extends StatelessWidget {
         ),
       ],
     );
+  }
 
+  Widget _buildHeroCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final headerIcon = icon ?? Icons.timelapse_outlined;
+    final gradient = heroGradient ??
+        LinearGradient(
+          colors: [accent, accent.withValues(alpha: 0.82)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        );
+    final totalStr =
+        AmountFormatter.formatWithCurrency(breakdown.total, currency);
+
+    return Material(
+      color: theme.cardColor,
+      elevation: 1.5,
+      shadowColor: theme.shadowColor.withValues(alpha: 0.04),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: theme.dividerColor.withValues(alpha: 0.55),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRect(
+            child: DecoratedBox(
+              decoration: BoxDecoration(gradient: gradient),
+              child: Stack(
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  accountCardDecorativeBackgroundIcon(
+                    headerIcon,
+                    offset: -8,
+                    size: 88,
+                    opacity: 0.16,
+                    mirrorInRtl: true,
+                  ),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onLongPress: onHeroLongPress,
+                      hoverColor: Colors.transparent,
+                      highlightColor: Colors.transparent,
+                      splashColor: Colors.white.withValues(alpha: 0.06),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  headerIcon,
+                                  color: Colors.white.withValues(alpha: 0.9),
+                                  size: 14,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  title,
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.9),
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              totalStr,
+                              textDirection: TextDirection.ltr,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 22,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            child: _buildGrid(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (breakdown.isEmpty) return const SizedBox.shrink();
+
+    if (heroHeader) return _buildHeroCard(context);
+
+    final grid = _buildGrid(context);
     if (!showSectionHeader) return grid;
 
     return FormSectionCard(
@@ -310,7 +422,6 @@ class AgingBreakdownCard extends StatelessWidget {
       subtitle: showTotal
           ? AmountFormatter.formatWithCurrency(breakdown.total, currency)
           : null,
-      // Tighter top padding so title→grid gap matches other sections.
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
       children: [grid],
     );
