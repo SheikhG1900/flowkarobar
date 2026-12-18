@@ -421,7 +421,7 @@ class HomeScreen extends ConsumerStatefulWidget {
       ThemeData theme,
       AppLocalizations l10n) async {
     final actions = [
-      ('order_actions', l10n.orders, Icons.add),
+      ('order_actions', l10n.createHub, Icons.add_circle_outline),
       ('new_sale', l10n.newSale, Icons.point_of_sale_rounded),
       ('new_purchase', l10n.newPurchase, Icons.shopping_cart_outlined),
       ('orders', l10n.orders, Icons.receipt_long),
@@ -433,7 +433,6 @@ class HomeScreen extends ConsumerStatefulWidget {
         Icons.precision_manufacturing_outlined
       ),
       ('voice_add', l10n.voiceAdd, Icons.mic_none_rounded),
-      ('add_transaction', l10n.add, Icons.add),
       if (!Platform.isWindows)
         ('scan_receipt', l10n.scan, Icons.document_scanner_outlined),
       (
@@ -444,6 +443,7 @@ class HomeScreen extends ConsumerStatefulWidget {
       ('contacts', l10n.contacts, Icons.people_outline_rounded),
       ('categories', l10n.categories, Icons.category_outlined),
       ('analytics', l10n.analytics, Icons.bar_chart_rounded),
+      ('add_transaction', l10n.addTransaction, Icons.swap_vert_rounded),
       ('user_guide', l10n.userGuide, Icons.help_outline_rounded),
       ('app_tour', l10n.appTour, Icons.tour_outlined),
     ];
@@ -459,11 +459,23 @@ class HomeScreen extends ConsumerStatefulWidget {
           children: [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(
-                l10n.quickActions,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+              child: Column(
+                children: [
+                  Text(
+                    l10n.quickActions,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.createHubPickerHint,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
             Flexible(
@@ -473,6 +485,9 @@ class HomeScreen extends ConsumerStatefulWidget {
                   return ListTile(
                     leading: Icon(e.$3),
                     title: Text(e.$2),
+                    subtitle: e.$1 == 'order_actions'
+                        ? Text(l10n.createHubDesc)
+                        : null,
                     trailing:
                         currentCode == e.$1 ? const Icon(Icons.check) : null,
                     onTap: () {
@@ -1046,13 +1061,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             MaterialPageRoute(builder: (_) => const AnalyticsScreen()));
         break;
       case 'add_transaction':
-        icon = Icons.add;
+        icon = Icons.swap_vert_rounded;
         onTap = () => Navigator.push(context,
             MaterialPageRoute(builder: (_) => const AddTransactionScreen()));
         break;
       case 'order_actions':
       default:
-        icon = Icons.add;
+        icon = Icons.add_circle_outline;
         onTap = () => showOrderActionSheet(context, ref);
         break;
     }
@@ -1289,7 +1304,7 @@ class _DashboardTab extends ConsumerWidget {
       ThemeData theme,
       AppLocalizations l10n) async {
     final actions = [
-      ('order_actions', l10n.orders, Icons.add),
+      ('order_actions', l10n.createHub, Icons.add_circle_outline),
       ('new_sale', l10n.newSale, Icons.point_of_sale_rounded),
       ('new_purchase', l10n.newPurchase, Icons.shopping_cart_outlined),
       ('orders', l10n.orders, Icons.receipt_long),
@@ -1301,7 +1316,6 @@ class _DashboardTab extends ConsumerWidget {
         Icons.precision_manufacturing_outlined
       ),
       ('voice_add', l10n.voiceAdd, Icons.mic_none_rounded),
-      ('add_transaction', l10n.add, Icons.add),
       if (!Platform.isWindows)
         ('scan_receipt', l10n.scan, Icons.document_scanner_outlined),
       (
@@ -1312,6 +1326,7 @@ class _DashboardTab extends ConsumerWidget {
       ('contacts', l10n.contacts, Icons.people_outline_rounded),
       ('categories', l10n.categories, Icons.category_outlined),
       ('analytics', l10n.analytics, Icons.bar_chart_rounded),
+      ('add_transaction', l10n.addTransaction, Icons.swap_vert_rounded),
       ('user_guide', l10n.userGuide, Icons.help_outline_rounded),
       ('app_tour', l10n.appTour, Icons.tour_outlined),
     ];
@@ -1327,11 +1342,23 @@ class _DashboardTab extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(
-                l10n.quickActions,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+              child: Column(
+                children: [
+                  Text(
+                    l10n.quickActions,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.createHubPickerHint,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
             Flexible(
@@ -1341,6 +1368,9 @@ class _DashboardTab extends ConsumerWidget {
                   return ListTile(
                     leading: Icon(e.$3),
                     title: Text(e.$2),
+                    subtitle: e.$1 == 'order_actions'
+                        ? Text(l10n.createHubDesc)
+                        : null,
                     trailing:
                         currentCode == e.$1 ? const Icon(Icons.check) : null,
                     onTap: () {
@@ -2559,13 +2589,13 @@ class _DashboardTab extends ConsumerWidget {
             MaterialPageRoute(builder: (_) => const AnalyticsScreen()));
         break;
       case 'add_transaction':
-        icon = Icons.add;
+        icon = Icons.swap_vert_rounded;
         onTap = () => Navigator.push(context,
             MaterialPageRoute(builder: (_) => const AddTransactionScreen()));
         break;
       case 'order_actions':
       default:
-        icon = Icons.add;
+        icon = Icons.add_circle_outline;
         onTap = () => showOrderActionSheet(context, ref);
         break;
     }

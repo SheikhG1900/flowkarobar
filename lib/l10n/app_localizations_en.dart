@@ -1017,6 +1017,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newReturn => 'New Return';
 
   @override
+  String get createHub => 'Create';
+
+  @override
+  String get createHubTitle => 'Create';
+
+  @override
+  String get createHubDesc => 'Sale, purchase, payment, and more';
+
+  @override
+  String get createHubOther => 'Other';
+
+  @override
+  String get createHubCashEntryHint => 'Income, expense, or cash entry';
+
+  @override
+  String get createHubPickerHint =>
+      'Long-press the center button anytime to change this';
+
+  @override
   String get comingSoon => 'Coming soon';
 
   @override
@@ -3405,7 +3424,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourQuickActionsDesc =>
-      'Quick access to add transactions, scan receipts, manage receivables/payables, view analytics, and more';
+      'Use the center button to create a sale, purchase, or payment. Long-press to choose another quick action';
 
   @override
   String get tourRecentTransactionsTitle => 'Recent Transactions';
@@ -6034,7 +6053,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showQuickActionButtonDesc =>
-      'Display the center button in the bottom bar';
+      'Display the center Create button in the bottom bar';
 
   @override
   String get showDashboardWidgetArea => 'Show Dashboard Widgets';

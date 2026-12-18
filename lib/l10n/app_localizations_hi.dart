@@ -1020,6 +1020,25 @@ class AppLocalizationsHi extends AppLocalizations {
   String get newReturn => 'नई वापसी';
 
   @override
+  String get createHub => 'बनाएँ';
+
+  @override
+  String get createHubTitle => 'बनाएँ';
+
+  @override
+  String get createHubDesc => 'बिक्री, खरीद, भुगतान और अधिक';
+
+  @override
+  String get createHubOther => 'अन्य';
+
+  @override
+  String get createHubCashEntryHint => 'आय, व्यय या नकद प्रविष्टि';
+
+  @override
+  String get createHubPickerHint =>
+      'इसे बदलने के लिए केंद्र बटन को देर तक दबाएँ';
+
+  @override
   String get comingSoon => 'जल्द आ रहा है';
 
   @override
@@ -3413,7 +3432,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get tourQuickActionsDesc =>
-      'लेन-देन जोड़ने, रसीद स्कैन करने, प्राप्य/देय राशि प्रबंधित करने, एनालिटिक्स देखने और अधिक के लिए त्वरित पहुंच';
+      'केंद्र बटन से बिक्री, खरीद या भुगतान बनाएँ। कोई और त्वरित कार्य चुनने के लिए देर तक दबाएँ';
 
   @override
   String get tourRecentTransactionsTitle => 'हाल की लेन-देन';
@@ -6045,7 +6064,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get showQuickActionButtonDesc =>
-      'नीचे की पट्टी में केंद्र बटन प्रदर्शित करें';
+      'नीचे की पट्टी में केंद्र बनाएँ बटन प्रदर्शित करें';
 
   @override
   String get showDashboardWidgetArea => 'डैशबोर्ड विजेट दिखाएं';

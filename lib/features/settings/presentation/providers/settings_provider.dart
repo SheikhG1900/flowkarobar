@@ -349,7 +349,7 @@ class BottomBarQuickActionNotifier extends Notifier<String> {
   String build() {
     _repository = ref.watch(userPreferencesRepositoryProvider);
     _loadAction();
-    return 'order_actions'; // Default: Sale / Purchase / Payment sheet
+    return 'order_actions'; // Default: Finflow create hub
   }
 
   Future<void> _loadAction() async {

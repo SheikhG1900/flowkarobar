@@ -1019,6 +1019,25 @@ class AppLocalizationsUr extends AppLocalizations {
   String get newReturn => 'نئی واپسی';
 
   @override
+  String get createHub => 'بنائیں';
+
+  @override
+  String get createHubTitle => 'بنائیں';
+
+  @override
+  String get createHubDesc => 'فروخت، خریداری، ادائیگی اور مزید';
+
+  @override
+  String get createHubOther => 'دیگر';
+
+  @override
+  String get createHubCashEntryHint => 'آمدنی، خرچ یا نقد اندراج';
+
+  @override
+  String get createHubPickerHint =>
+      'اسے تبدیل کرنے کے لیے مرکزی بٹن کو دیر تک دبائیں';
+
+  @override
   String get comingSoon => 'جلد آ رہا ہے';
 
   @override
@@ -3415,7 +3434,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get tourQuickActionsDesc =>
-      'لین دین شامل کرنے، رسید اسکین کرنے، وصولی/واجب الادا رقوم کا انتظام کرنے، تجزیات دیکھنے اور مزید کے لیے فوری رسائی';
+      'مرکزی بٹن سے فروخت، خریداری یا ادائیگی بنائیں۔ کوئی اور فوری کارروائی چننے کے لیے دیر تک دبائیں';
 
   @override
   String get tourRecentTransactionsTitle => 'حالیہ لین دین';
@@ -6050,7 +6069,8 @@ class AppLocalizationsUr extends AppLocalizations {
   String get showQuickActionButton => 'فوری کارروائی کا بٹن دکھائیں';
 
   @override
-  String get showQuickActionButtonDesc => 'نیچے والی پٹی میں مرکزی بٹن دکھائیں';
+  String get showQuickActionButtonDesc =>
+      'نیچے والی پٹی میں مرکزی بنائیں بٹن دکھائیں';
 
   @override
   String get showDashboardWidgetArea => 'ڈیش بورڈ ویجٹ دکھائیں';

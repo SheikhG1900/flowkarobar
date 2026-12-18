@@ -1966,6 +1966,42 @@ abstract class AppLocalizations {
   /// **'New Return'**
   String get newReturn;
 
+  /// No description provided for @createHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get createHub;
+
+  /// No description provided for @createHubTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get createHubTitle;
+
+  /// No description provided for @createHubDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale, purchase, payment, and more'**
+  String get createHubDesc;
+
+  /// No description provided for @createHubOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get createHubOther;
+
+  /// No description provided for @createHubCashEntryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Income, expense, or cash entry'**
+  String get createHubCashEntryHint;
+
+  /// No description provided for @createHubPickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press the center button anytime to change this'**
+  String get createHubPickerHint;
+
   /// No description provided for @comingSoon.
   ///
   /// In en, this message translates to:
@@ -6350,7 +6386,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourQuickActionsDesc.
   ///
   /// In en, this message translates to:
-  /// **'Quick access to add transactions, scan receipts, manage receivables/payables, view analytics, and more'**
+  /// **'Use the center button to create a sale, purchase, or payment. Long-press to choose another quick action'**
   String get tourQuickActionsDesc;
 
   /// No description provided for @tourRecentTransactionsTitle.
@@ -11097,7 +11133,7 @@ abstract class AppLocalizations {
   /// No description provided for @showQuickActionButtonDesc.
   ///
   /// In en, this message translates to:
-  /// **'Display the center button in the bottom bar'**
+  /// **'Display the center Create button in the bottom bar'**
   String get showQuickActionButtonDesc;
 
   /// No description provided for @showDashboardWidgetArea.

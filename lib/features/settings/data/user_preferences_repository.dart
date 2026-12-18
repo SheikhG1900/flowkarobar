@@ -410,7 +410,8 @@ class UserPreferencesRepository {
   // Bottom Bar Quick Action
   Future<String> getBottomBarQuickAction() async {
     final value = await getPreference(keyBottomBarQuickAction);
-    return value ?? 'add_transaction'; // Default to Add Transaction
+    // Finflow create hub (sale / purchase / payment), not cashbook add-transaction.
+    return value ?? 'order_actions';
   }
 
   Future<void> setBottomBarQuickAction(String actionCode) async {
