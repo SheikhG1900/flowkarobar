@@ -2895,6 +2895,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restorePurchases => 'Restore Purchases';
 
   @override
+  String get redeemLicense => 'Redeem license';
+
+  @override
+  String get redeemLicenseTitle => 'Redeem premium license';
+
+  @override
+  String get redeemLicenseHint => 'Paste the license code or JSON you received';
+
+  @override
+  String get redeemLicenseSuccess => 'Premium unlocked with license';
+
+  @override
+  String get importLicenseFile => 'Import license file';
+
+  @override
+  String get licenseInvalid => 'Invalid or corrupted license';
+
+  @override
+  String get licenseExpired => 'This license has expired';
+
+  @override
+  String get licenseWrongDevice => 'This license is locked to another device';
+
+  @override
+  String get generateTesterLicense => 'Generate tester license';
+
+  @override
+  String get testerLicenseCopied =>
+      'Tester license copied — share the file or code';
+
+  @override
   String get premiumBenefitsNote =>
       'Unlock all premium features with your chosen plan. Choose Lifetime for permanent access!';
 

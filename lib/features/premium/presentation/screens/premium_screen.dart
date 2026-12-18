@@ -1,17 +1,22 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/premium/data/premium_repository.dart';
+import 'package:flowpaisa/features/premium/domain/premium_license.dart';
 import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:flowpaisa/shared/widgets/premium_badge.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/widgets/app_floating_action_button.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 class PremiumScreen extends ConsumerStatefulWidget {
   const PremiumScreen({super.key});
@@ -54,6 +59,10 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
     // Listen for errors and notifications
     ref.listen(premiumProvider, (previous, next) {
       if (next.error != null && next.error != previous?.error) {
+        // License redeem errors are toasted from the redeem/import flows.
+        if (PremiumLicenseError.values.any((e) => e.name == next.error)) {
+          return;
+        }
         if (next.error == 'No purchases found') {
           ToastUtils.showInfoToast(context, ref, l10n.noPurchasesFound);
         } else {
@@ -64,14 +73,29 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
 
     return Scaffold(
       floatingActionButton: kDebugMode
-          ? AppFloatingActionButton(
-              onPressed: () {
-                ref.read(premiumProvider.notifier).togglePremium();
-                ToastUtils.showInfoToast(context, ref, l10n.toggledDebugMode);
-              },
-              label: Text(l10n.debugToggleMode),
-              icon: const Icon(Icons.developer_mode),
-              backgroundColor: Colors.grey[800],
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                _PremiumDebugCapsule(
+                  icon: Icons.vpn_key_outlined,
+                  label: l10n.generateTesterLicense,
+                  color: Colors.indigo.shade800,
+                  onPressed: () =>
+                      _generateAndShareTesterLicense(context, l10n),
+                ),
+                const SizedBox(height: 10),
+                _PremiumDebugCapsule(
+                  icon: Icons.developer_mode,
+                  label: l10n.debugToggleMode,
+                  color: Colors.grey.shade800,
+                  onPressed: () {
+                    ref.read(premiumProvider.notifier).togglePremium();
+                    ToastUtils.showInfoToast(
+                        context, ref, l10n.toggledDebugMode);
+                  },
+                ),
+              ],
             )
           : null,
       body: CustomScrollView(
@@ -382,6 +406,22 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                           label: Text(l10n.restorePurchases),
                         ),
                       ],
+
+                    // Offline tester license (no Play Store / Drive required)
+                    TextButton.icon(
+                      onPressed: premiumState.isLoading
+                          ? null
+                          : () => _showRedeemLicenseDialog(context, l10n),
+                      icon: const Icon(Icons.key_outlined),
+                      label: Text(l10n.redeemLicense),
+                    ),
+                    TextButton.icon(
+                      onPressed: premiumState.isLoading
+                          ? null
+                          : () => _importLicenseFromFile(context, l10n),
+                      icon: const Icon(Icons.file_open_outlined),
+                      label: Text(l10n.importLicenseFile),
+                    ),
                     const SizedBox(height: 16),
 
                     // Benefits Note
@@ -573,6 +613,118 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  String _licenseErrorMessage(AppLocalizations l10n, Object error) {
+    if (error is PremiumLicenseException) {
+      switch (error.error) {
+        case PremiumLicenseError.expired:
+          return l10n.licenseExpired;
+        case PremiumLicenseError.wrongDevice:
+          return l10n.licenseWrongDevice;
+        case PremiumLicenseError.invalid:
+        case PremiumLicenseError.invalidSignature:
+          return l10n.licenseInvalid;
+      }
+    }
+    return l10n.licenseInvalid;
+  }
+
+  Future<void> _showRedeemLicenseDialog(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    final controller = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.redeemLicenseTitle),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 4,
+          decoration: InputDecoration(
+            hintText: l10n.redeemLicenseHint,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: Text(l10n.redeemLicense),
+          ),
+        ],
+      ),
+    );
+    if (code == null || code.isEmpty || !mounted) return;
+    try {
+      await ref.read(premiumProvider.notifier).redeemLicenseCode(code);
+      if (!mounted) return;
+      ToastUtils.showSuccessToast(context, ref, l10n.redeemLicenseSuccess);
+    } catch (e) {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, _licenseErrorMessage(l10n, e));
+    }
+  }
+
+  Future<void> _importLicenseFromFile(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['json', 'txt', 'fppremium'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty || !mounted) return;
+      final file = result.files.first;
+      final content = file.bytes != null
+          ? utf8.decode(file.bytes!)
+          : (file.path != null ? await File(file.path!).readAsString() : null);
+      if (content == null || content.trim().isEmpty) {
+        ToastUtils.showErrorToast(context, ref, l10n.licenseInvalid);
+        return;
+      }
+      await ref.read(premiumProvider.notifier).importLicenseFileContent(content);
+      if (!mounted) return;
+      ToastUtils.showSuccessToast(context, ref, l10n.redeemLicenseSuccess);
+    } on PremiumLicenseException catch (e) {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, _licenseErrorMessage(l10n, e));
+    } catch (_) {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(context, ref, l10n.licenseInvalid);
+    }
+  }
+
+  Future<void> _generateAndShareTesterLicense(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    final license =
+        ref.read(premiumProvider.notifier).createTesterLicense();
+    await Clipboard.setData(ClipboardData(text: license.code));
+
+    final dir = await getTemporaryDirectory();
+    final file = File(
+      '${dir.path}/flowkarobar_tester_license_${license.expiry.toIso8601String().split('T').first}.json',
+    );
+    await file.writeAsString(license.json);
+
+    if (!mounted) return;
+    ToastUtils.showSuccessToast(context, ref, l10n.testerLicenseCopied);
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path)],
+        text: '${l10n.generateTesterLicense}\n${license.code}',
+        subject: l10n.generateTesterLicense,
       ),
     );
   }
@@ -901,6 +1053,61 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Compact pill button for debug-only premium tools (avoids FAB label overflow).
+class _PremiumDebugCapsule extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onPressed;
+
+  const _PremiumDebugCapsule({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final maxWidth = MediaQuery.sizeOf(context).width * 0.72;
+    return Material(
+      color: color,
+      elevation: 4,
+      shadowColor: color.withValues(alpha: 0.45),
+      shape: const StadiumBorder(),
+      child: InkWell(
+        onTap: onPressed,
+        customBorder: const StadiumBorder(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: Colors.white),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -2899,6 +2899,37 @@ class AppLocalizationsHi extends AppLocalizations {
   String get restorePurchases => 'खरीद बहाल करें';
 
   @override
+  String get redeemLicense => 'लाइसेंस रिडीम करें';
+
+  @override
+  String get redeemLicenseTitle => 'प्रीमियम लाइसेंस रिडीम करें';
+
+  @override
+  String get redeemLicenseHint => 'प्राप्त लाइसेंस कोड या JSON पेस्ट करें';
+
+  @override
+  String get redeemLicenseSuccess => 'लाइसेंस से प्रीमियम अनलॉक हो गया';
+
+  @override
+  String get importLicenseFile => 'लाइसेंस फ़ाइल आयात करें';
+
+  @override
+  String get licenseInvalid => 'अमान्य या दूषित लाइसेंस';
+
+  @override
+  String get licenseExpired => 'यह लाइसेंस समाप्त हो चुका है';
+
+  @override
+  String get licenseWrongDevice => 'यह लाइसेंस किसी अन्य डिवाइस के लिए है';
+
+  @override
+  String get generateTesterLicense => 'टेस्टर लाइसेंस बनाएँ';
+
+  @override
+  String get testerLicenseCopied =>
+      'टेस्टर लाइसेंस कॉपी हो गया — फ़ाइल या कोड साझा करें';
+
+  @override
   String get premiumBenefitsNote =>
       'अपने चुने हुए प्लान के साथ सभी प्रीमियम सुविधाओं को अनलॉक करें। स्थायी पहुंच के लिए लाइफटाइम चुनें!';
 

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:flowpaisa/features/backup/presentation/providers/backup_provider.dart';
 import 'package:flowpaisa/features/premium/data/premium_repository.dart';
+import 'package:flowpaisa/features/premium/domain/premium_license.dart';
 import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
 
 // Repository Provider
@@ -374,11 +375,13 @@ class PremiumNotifier extends Notifier<PremiumState> {
       return;
     }
 
-    // Only native subscribers can generate and upload premium tokens.
-    // Cross-platform consumers should never generate/upload tokens.
-    if (state.subscriptionType == 'cross_platform') {
+    // Only native store subscribers can generate/upload premium tokens.
+    // Tester / Drive consumers should never generate/upload tokens.
+    if (state.subscriptionType == 'cross_platform' ||
+        state.subscriptionType == 'tester') {
       if (kDebugMode) {
-        print('PremiumNotifier: Skip token generation for cross-platform subscriber.');
+        print(
+            'PremiumNotifier: Skip token generation for ${state.subscriptionType} subscriber.');
       }
       return;
     }
@@ -427,28 +430,12 @@ class PremiumNotifier extends Notifier<PremiumState> {
     try {
       final deviceId = await _getDeviceId();
       final expiry = DateTime.now().add(const Duration(days: 15));
-      final issuedAt = DateTime.now();
-
-      final payload = {
-        'deviceId': deviceId,
-        'expiry': expiry.toIso8601String(),
-        'issuedAt': issuedAt.toIso8601String(),
-        'version': 1,
-      };
-
-      final payloadString = json.encode(payload);
-
-      // Simple signing (HMAC-SHA256)
-      const secret = 'flowpaisa_premium_secret_2026';
-      final hmac = Hmac(sha256, utf8.encode(secret));
-      final signature = hmac.convert(utf8.encode(payloadString));
-
-      final tokenData = {
-        'payload': payload,
-        'signature': signature.toString(),
-      };
-
-      final token = base64Url.encode(utf8.encode(json.encode(tokenData)));
+      final tokenData = PremiumLicense.createLicenseMap(
+        expiry: expiry,
+        deviceId: deviceId,
+        kind: 'subscriber',
+      );
+      final token = PremiumLicense.encodeCode(tokenData);
 
       // 1. Try to upload to Google Drive first for cross-platform verification
       try {
@@ -499,6 +486,75 @@ class PremiumNotifier extends Notifier<PremiumState> {
       return windowsInfo.deviceId;
     }
     return 'unknown_device';
+  }
+
+  /// Redeem a pasted license code (base64url) or raw signed JSON.
+  /// Does not require Google Drive.
+  Future<void> redeemLicenseCode(String raw) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final deviceId = await _getDeviceId();
+      final map = PremiumLicense.decodeCode(raw);
+      final expiry = PremiumLicense.validate(
+        map,
+        currentDeviceId: deviceId,
+      );
+      await _applyOfflineLicense(map, expiry);
+      state = state.copyWith(isLoading: false);
+    } on PremiumLicenseException catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        error: e.error.name,
+      );
+      rethrow;
+    } on FormatException {
+      state = state.copyWith(
+        isLoading: false,
+        error: PremiumLicenseError.invalid.name,
+      );
+      throw PremiumLicenseException.invalid;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      rethrow;
+    }
+  }
+
+  /// Import a local license file body (JSON). Same validation as redeem.
+  Future<void> importLicenseFileContent(String content) =>
+      redeemLicenseCode(content);
+
+  Future<void> _applyOfflineLicense(
+    Map<String, dynamic> tokenData,
+    DateTime expiry,
+  ) async {
+    final payload = Map<String, dynamic>.from(
+      tokenData['payload'] as Map,
+    );
+    final kind = payload['kind'] as String? ?? 'tester';
+    final subscriptionType =
+        kind == 'cross_platform' ? 'cross_platform' : 'tester';
+    final token = PremiumLicense.encodeCode(tokenData);
+
+    await _repository.setPremiumStatus(true);
+    await _repository.setSubscriptionType(subscriptionType);
+    await _repository.setExpiryDate(expiry);
+    await _repository.setPremiumToken(token, expiry);
+
+    state = state.copyWith(
+      isPremium: true,
+      subscriptionType: subscriptionType,
+      expiryDate: expiry,
+      premiumToken: token,
+      premiumTokenExpiry: expiry,
+      error: null,
+    );
+  }
+
+  /// Debug / internal: create a shareable tester license (any device).
+  ({String code, String json, DateTime expiry}) createTesterLicense({
+    Duration validFor = const Duration(days: 30),
+  }) {
+    return PremiumLicense.createTesterLicense(validFor: validFor);
   }
 }
 

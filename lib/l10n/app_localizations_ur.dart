@@ -2898,6 +2898,37 @@ class AppLocalizationsUr extends AppLocalizations {
   String get restorePurchases => 'خریداری بحال کریں';
 
   @override
+  String get redeemLicense => 'لائسنس ریڈیم کریں';
+
+  @override
+  String get redeemLicenseTitle => 'پریمیم لائسنس ریڈیم کریں';
+
+  @override
+  String get redeemLicenseHint => 'موصولہ لائسنس کوڈ یا JSON چسپاں کریں';
+
+  @override
+  String get redeemLicenseSuccess => 'لائسنس سے پریمیم ان لاک ہو گیا';
+
+  @override
+  String get importLicenseFile => 'لائسنس فائل درآمد کریں';
+
+  @override
+  String get licenseInvalid => 'غلط یا خراب لائسنس';
+
+  @override
+  String get licenseExpired => 'یہ لائسنس ختم ہو چکا ہے';
+
+  @override
+  String get licenseWrongDevice => 'یہ لائسنس کسی اور ڈیوائس کے لیے ہے';
+
+  @override
+  String get generateTesterLicense => 'ٹیسٹر لائسنس بنائیں';
+
+  @override
+  String get testerLicenseCopied =>
+      'ٹیسٹر لائسنس کاپی ہو گیا — فائل یا کوڈ شیئر کریں';
+
+  @override
   String get premiumBenefitsNote =>
       'اپنے منتخب کردہ پلان کے ساتھ تمام پریمیم فیچرز ان لاک کریں۔ مستقل رسائی کے لیے لائف ٹائم منتخب کریں!';
 

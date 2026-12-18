@@ -5423,6 +5423,66 @@ abstract class AppLocalizations {
   /// **'Restore Purchases'**
   String get restorePurchases;
 
+  /// No description provided for @redeemLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'Redeem license'**
+  String get redeemLicense;
+
+  /// No description provided for @redeemLicenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Redeem premium license'**
+  String get redeemLicenseTitle;
+
+  /// No description provided for @redeemLicenseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the license code or JSON you received'**
+  String get redeemLicenseHint;
+
+  /// No description provided for @redeemLicenseSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium unlocked with license'**
+  String get redeemLicenseSuccess;
+
+  /// No description provided for @importLicenseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Import license file'**
+  String get importLicenseFile;
+
+  /// No description provided for @licenseInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid or corrupted license'**
+  String get licenseInvalid;
+
+  /// No description provided for @licenseExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This license has expired'**
+  String get licenseExpired;
+
+  /// No description provided for @licenseWrongDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This license is locked to another device'**
+  String get licenseWrongDevice;
+
+  /// No description provided for @generateTesterLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate tester license'**
+  String get generateTesterLicense;
+
+  /// No description provided for @testerLicenseCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Tester license copied — share the file or code'**
+  String get testerLicenseCopied;
+
   /// No description provided for @premiumBenefitsNote.
   ///
   /// In en, this message translates to:

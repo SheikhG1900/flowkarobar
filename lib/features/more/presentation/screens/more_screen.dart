@@ -19,6 +19,7 @@ import 'package:flowpaisa/features/settings/presentation/screens/operating_defau
 import 'package:flowpaisa/features/settings/presentation/screens/profile_screen.dart';
 import 'package:flowpaisa/features/settings/presentation/screens/theme_selector_screen.dart';
 import 'package:flowpaisa/features/settings/presentation/screens/user_guide_screen.dart';
+import 'package:flowpaisa/features/transactions/presentation/screens/transactions_list_screen.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 
 class MoreScreen extends ConsumerWidget {
@@ -34,6 +35,12 @@ class MoreScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           _SectionHeader(title: l10n.manage),
+          _MoreTile(
+            icon: Icons.receipt_long_outlined,
+            color: AppColors.transactionsSectionColor,
+            title: l10n.transactions,
+            screen: const TransactionsListScreen(),
+          ),
           _MoreTile(
             icon: Icons.people_outline,
             color: AppColors.receivableColor,
