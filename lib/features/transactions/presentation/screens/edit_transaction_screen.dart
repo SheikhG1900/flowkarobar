@@ -1338,19 +1338,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.help_outline),
-            tooltip: l10n.scenarioHelpTitle,
-            onPressed: () {
-              showTransactionScenarioPicker(context,
-                  onScenarioSelected: (type, relationship) {
-                setState(() {
-                  _selectedType = type;
-                  _paidRelationship = relationship;
-                });
-              });
-            },
-          ),
           if (isSplitted)
             TextButton.icon(
               onPressed: () {
@@ -1371,35 +1358,12 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            if (!_isGroupSplit) ...[
-              FloatingActionButton.small(
-                heroTag: 'edit_schedule_fab',
-                tooltip: l10n.schedule,
-                backgroundColor:
-                    isExpense ? AppColors.expenseColor : AppColors.incomeColor,
-                foregroundColor: Colors.white,
-                onPressed: _isLoading
-                    ? null
-                    : (scheduleLimitsAsync.asData?.value != null &&
-                            !scheduleLimitsAsync.asData!.value.canAdd)
-                        ? () => PremiumGate.showPremiumDialog(context)
-                        : _scheduleTransaction,
-                child: const Icon(Icons.schedule),
-              ),
-              const SizedBox(height: 8),
-            ],
-            _EditFabChip(
-              label: _isLoading ? l10n.updating : l10n.updateTransaction,
-              icon: _isLoading ? null : Icons.check,
-              isLoading: _isLoading,
-              color: isExpense ? AppColors.expenseColor : AppColors.incomeColor,
-              onPressed: _isLoading ? null : _updateTransaction,
-            ),
-          ],
+        child: _EditFabChip(
+          label: _isLoading ? l10n.updating : l10n.updateTransaction,
+          icon: _isLoading ? null : Icons.check,
+          isLoading: _isLoading,
+          color: isExpense ? AppColors.expenseColor : AppColors.incomeColor,
+          onPressed: _isLoading ? null : _updateTransaction,
         ),
       ),
       body: Container(
@@ -2164,7 +2128,7 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
               ),
               const SizedBox(height: 16),
 
-              // More Options
+              // Advanced: personal lending / split / schedule (collapsed by default)
               TxMoreOptionsSection(
                 isExpanded: _isMoreOptionsExpanded,
                 onToggle: () => setState(
@@ -2187,6 +2151,28 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
                   _groupShares = [];
                 }),
                 showSplitButton: !isSplitted,
+                showScheduleButton: true,
+                onScheduleTap: () {
+                  if (_isLoading) return;
+                  if (scheduleLimitsAsync.asData?.value != null &&
+                      !scheduleLimitsAsync.asData!.value.canAdd) {
+                    PremiumGate.showPremiumDialog(context);
+                    return;
+                  }
+                  _scheduleTransaction();
+                },
+                onScenarioHelpTap: () {
+                  showTransactionScenarioPicker(context,
+                      onScenarioSelected: (type, relationship) {
+                    setState(() {
+                      _selectedType = type;
+                      _paidRelationship = relationship;
+                      if (!_isMoreOptionsExpanded) {
+                        _isMoreOptionsExpanded = true;
+                      }
+                    });
+                  });
+                },
               ),
 
               const SizedBox(height: 16),

@@ -1821,63 +1821,22 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.pop(context),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.help_outline),
-            tooltip: l10n.scenarioHelpTitle,
-            onPressed: () {
-              showTransactionScenarioPicker(context,
-                  onScenarioSelected: (type, relationship) {
-                setState(() {
-                  _selectedType = type;
-                  _paidRelationship = relationship;
-                  _createLinkedEntry = relationship != null;
-                });
-              });
-            },
-          ),
-        ],
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            // Schedule button — icon only
-            if (!_isGroupSplit) ...[
-              FloatingActionButton.small(
-                heroTag: 'schedule_fab',
-                tooltip: l10n.schedule,
-                backgroundColor:
-                    isExpense ? AppColors.expenseColor : AppColors.incomeColor,
-                foregroundColor: Colors.white,
-                onPressed: _isLoading
-                    ? null
-                    : (scheduleLimitsAsync.asData?.value != null &&
-                            !scheduleLimitsAsync.asData!.value.canAdd)
-                        ? () => PremiumGate.showPremiumDialog(context)
-                        : _scheduleTransaction,
-                child: const Icon(Icons.schedule),
-              ),
-              const SizedBox(height: 8),
-            ],
-            // Save chip
-            _FabChip(
-              label: _isLoading ? l10n.saving : l10n.save,
-              icon: _isLoading
-                  ? null
-                  : (_isDuplicate ||
-                          (limitsAsync.asData?.value != null &&
-                              !limitsAsync.asData!.value.canAdd))
-                      ? Icons.lock
-                      : Icons.check,
-              isLoading: _isLoading,
-              color: isExpense ? AppColors.expenseColor : AppColors.incomeColor,
-              onPressed: (_isLoading || _isDuplicate) ? null : _saveTransaction,
-            ),
-          ],
+        child: _FabChip(
+          label: _isLoading ? l10n.saving : l10n.save,
+          icon: _isLoading
+              ? null
+              : (_isDuplicate ||
+                      (limitsAsync.asData?.value != null &&
+                          !limitsAsync.asData!.value.canAdd))
+                  ? Icons.lock
+                  : Icons.check,
+          isLoading: _isLoading,
+          color: isExpense ? AppColors.expenseColor : AppColors.incomeColor,
+          onPressed: (_isLoading || _isDuplicate) ? null : _saveTransaction,
         ),
       ),
       body: Container(
@@ -2707,7 +2666,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               ),
               const SizedBox(height: 16),
 
-              // More Options (collapsible — relationship cards, due date, split)
+              // Advanced: personal lending / split / schedule (collapsed by default)
               TxMoreOptionsSection(
                 isExpanded: _isMoreOptionsExpanded,
                 onToggle: () => setState(
@@ -2767,6 +2726,29 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   _groupShares = [];
                 }),
                 showSplitButton: widget.initialExternalLinkId == null,
+                showScheduleButton: true,
+                onScheduleTap: () {
+                  if (_isLoading) return;
+                  if (scheduleLimitsAsync.asData?.value != null &&
+                      !scheduleLimitsAsync.asData!.value.canAdd) {
+                    PremiumGate.showPremiumDialog(context);
+                    return;
+                  }
+                  _scheduleTransaction();
+                },
+                onScenarioHelpTap: () {
+                  showTransactionScenarioPicker(context,
+                      onScenarioSelected: (type, relationship) {
+                    setState(() {
+                      _selectedType = type;
+                      _paidRelationship = relationship;
+                      _createLinkedEntry = relationship != null;
+                      if (!_isMoreOptionsExpanded) {
+                        _isMoreOptionsExpanded = true;
+                      }
+                    });
+                  });
+                },
               ),
 
               // Countdown badge
@@ -3230,7 +3212,8 @@ class _FabChip extends StatelessWidget {
   }
 }
 
-/// Collapsible "More Options" section with relationship cards, due date, and split.
+/// Collapsible advanced section: personal lending, due date, split, schedule.
+/// Kept off the primary create path (trade credit lives on sales/purchases).
 class TxMoreOptionsSection extends StatelessWidget {
   final bool isExpanded;
   final VoidCallback onToggle;
@@ -3248,6 +3231,9 @@ class TxMoreOptionsSection extends StatelessWidget {
   final VoidCallback onSplitTap;
   final VoidCallback onClearSplit;
   final bool showSplitButton;
+  final bool showScheduleButton;
+  final VoidCallback? onScheduleTap;
+  final VoidCallback? onScenarioHelpTap;
 
   const TxMoreOptionsSection({
     required this.isExpanded,
@@ -3266,6 +3252,9 @@ class TxMoreOptionsSection extends StatelessWidget {
     required this.onSplitTap,
     required this.onClearSplit,
     required this.showSplitButton,
+    this.showScheduleButton = false,
+    this.onScheduleTap,
+    this.onScenarioHelpTap,
   });
 
   @override
@@ -3311,16 +3300,28 @@ class TxMoreOptionsSection extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    l10n.moreOptions,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: isExpanded
-                          ? (isExpense
-                              ? AppColors.expenseColor
-                              : AppColors.incomeColor)
-                          : theme.colorScheme.onSurface,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.moreOptions,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: isExpanded
+                              ? (isExpense
+                                  ? AppColors.expenseColor
+                                  : AppColors.incomeColor)
+                              : theme.colorScheme.onSurface,
+                        ),
+                      ),
+                      if (!isExpanded)
+                        Text(
+                          l10n.moreOptionsHint,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 if (paidRelationship != null)
@@ -3382,6 +3383,15 @@ class TxMoreOptionsSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    l10n.moreOptionsLendingNote,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
                 // Three relationship cards — combined group
                 if (isExpense) ...[
                   RelationshipButtonGroup(
@@ -3530,6 +3540,60 @@ class TxMoreOptionsSection extends StatelessWidget {
                         ],
                       ),
                     ),
+                  ),
+                ],
+
+                // Schedule (demoted from primary FAB)
+                if (showScheduleButton &&
+                    onScheduleTap != null &&
+                    !isGroupSplit) ...[
+                  const SizedBox(height: 12),
+                  InkWell(
+                    onTap: onScheduleTap,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: theme.cardColor,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.dividerColor),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.schedule, color: theme.hintColor),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n.schedule,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  l10n.moreOptionsScheduleHint,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.chevron_right, color: theme.hintColor),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+
+                if (onScenarioHelpTap != null) ...[
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: onScenarioHelpTap,
+                    icon: const Icon(Icons.help_outline, size: 18),
+                    label: Text(l10n.scenarioHelpTitle),
                   ),
                 ],
               ],

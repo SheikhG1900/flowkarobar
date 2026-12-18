@@ -1032,7 +1032,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get createHubOther => 'अन्य';
 
   @override
-  String get createHubCashEntryHint => 'आय, व्यय या नकद प्रविष्टि';
+  String get createHubCashEntryHint =>
+      'आय या व्यय (उधार और शेड्यूल अधिक विकल्प में)';
 
   @override
   String get createHubPickerHint =>
@@ -5927,6 +5928,17 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get moreOptions => 'अधिक विकल्प';
+
+  @override
+  String get moreOptionsHint => 'उधार, स्प्लिट बिल, शेड्यूल';
+
+  @override
+  String get moreOptionsLendingNote =>
+      'व्यापार क्रेडिट के लिए अवैतनिक बिक्री या खरीद उपयोग करें। ये विकल्प व्यक्तिगत उधार और आवर्ती नकद प्रविष्टियों के लिए हैं।';
+
+  @override
+  String get moreOptionsScheduleHint =>
+      'इस नकद प्रविष्टि को शेड्यूल पर दोहराएँ';
 
   @override
   String get processed => 'संसाधित';

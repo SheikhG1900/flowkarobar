@@ -1031,7 +1031,8 @@ class AppLocalizationsUr extends AppLocalizations {
   String get createHubOther => 'دیگر';
 
   @override
-  String get createHubCashEntryHint => 'آمدنی، خرچ یا نقد اندراج';
+  String get createHubCashEntryHint =>
+      'آمدنی یا خرچ (قرض اور شیڈول مزید اختیارات میں)';
 
   @override
   String get createHubPickerHint =>
@@ -5933,6 +5934,16 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get moreOptions => 'مزید اختیارات';
+
+  @override
+  String get moreOptionsHint => 'قرض، اسپلٹ بل، شیڈول';
+
+  @override
+  String get moreOptionsLendingNote =>
+      'تجارتی کریڈٹ کے لیے غیر ادا شدہ فروخت یا خریداری استعمال کریں۔ یہ اختیارات ذاتی قرض اور بار بار ہونے والے نقد اندراجات کے لیے ہیں۔';
+
+  @override
+  String get moreOptionsScheduleHint => 'اس نقد اندراج کو شیڈول پر دہرائیں';
 
   @override
   String get processed => 'مکمل';

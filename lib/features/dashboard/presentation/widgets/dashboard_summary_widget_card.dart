@@ -3761,6 +3761,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
       ThemeData theme,
       DashboardWidgetConfig config,
       int layoutIndex) async {
+    // Trade create first; cash entry / legacy AR-AP lists last (demoted).
     final actions = [
       ('new_sale', l10n.newSale, Icons.point_of_sale_rounded),
       ('new_purchase', l10n.newPurchase, Icons.shopping_cart_outlined),
@@ -3772,7 +3773,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
         Icons.precision_manufacturing_outlined
       ),
       ('voice_add', l10n.voiceAdd, Icons.mic_none_rounded),
-      ('add_transaction', l10n.add, Icons.add),
       if (!Platform.isWindows)
         ('scan_receipt', l10n.scan, Icons.document_scanner_outlined),
       (
@@ -3781,6 +3781,9 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
         Platform.isWindows ? Icons.account_balance : Icons.account_balance
       ),
       ('contacts', l10n.contacts, Icons.people_outline_rounded),
+      ('categories', l10n.categories, Icons.category_outlined),
+      ('analytics', l10n.analytics, Icons.bar_chart_rounded),
+      ('add_transaction', l10n.addTransaction, Icons.swap_vert_rounded),
       (
         'receivables',
         l10n.receivableTag,
@@ -3789,8 +3792,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             : Icons.account_balance_wallet
       ),
       ('payables', l10n.payables, Icons.payment_outlined),
-      ('categories', l10n.categories, Icons.category_outlined),
-      ('analytics', l10n.analytics, Icons.bar_chart_rounded),
       ('user_guide', l10n.userGuide, Icons.help_outline_rounded),
       ('app_tour', l10n.appTour, Icons.tour_outlined),
     ];

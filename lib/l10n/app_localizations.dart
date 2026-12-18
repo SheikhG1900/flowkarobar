@@ -1993,7 +1993,7 @@ abstract class AppLocalizations {
   /// No description provided for @createHubCashEntryHint.
   ///
   /// In en, this message translates to:
-  /// **'Income, expense, or cash entry'**
+  /// **'Income or expense (lending & schedules in More options)'**
   String get createHubCashEntryHint;
 
   /// No description provided for @createHubPickerHint.
@@ -10877,6 +10877,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More Options'**
   String get moreOptions;
+
+  /// No description provided for @moreOptionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lending, split bill, schedules'**
+  String get moreOptionsHint;
+
+  /// No description provided for @moreOptionsLendingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'For trade credit, use unpaid sales or purchases. These options are for personal lending and recurring cash entries.'**
+  String get moreOptionsLendingNote;
+
+  /// No description provided for @moreOptionsScheduleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat this cash entry on a schedule'**
+  String get moreOptionsScheduleHint;
 
   /// No description provided for @processed.
   ///

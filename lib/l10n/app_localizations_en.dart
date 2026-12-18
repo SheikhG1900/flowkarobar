@@ -1029,7 +1029,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createHubOther => 'Other';
 
   @override
-  String get createHubCashEntryHint => 'Income, expense, or cash entry';
+  String get createHubCashEntryHint =>
+      'Income or expense (lending & schedules in More options)';
 
   @override
   String get createHubPickerHint =>
@@ -5916,6 +5917,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moreOptions => 'More Options';
+
+  @override
+  String get moreOptionsHint => 'Lending, split bill, schedules';
+
+  @override
+  String get moreOptionsLendingNote =>
+      'For trade credit, use unpaid sales or purchases. These options are for personal lending and recurring cash entries.';
+
+  @override
+  String get moreOptionsScheduleHint => 'Repeat this cash entry on a schedule';
 
   @override
   String get processed => 'Processed';
