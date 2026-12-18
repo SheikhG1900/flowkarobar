@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/features/businesses/domain/models/business.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
+import 'package:flowpaisa/features/businesses/domain/business_color_palette.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
 import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
@@ -25,27 +26,6 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
   late String _selectedColor;
   late String _selectedIcon;
   bool _isLoading = false;
-
-  final List<List<String>> _colorVariants = [
-    ['#90CAF9', '#2196F3', '#1976D2', '#0D47A1'], // Blue variants
-    ['#80DEEA', '#00BCD4', '#0097A7', '#006064'], // Cyan variants
-    ['#80CBC4', '#009688', '#00796B', '#004D40'], // Teal variants
-    ['#A5D6A7', '#4CAF50', '#388E3C', '#1B5E20'], // Green variants
-    ['#C5E1A5', '#8BC34A', '#689F38', '#33691E'], // Light Green variants
-    ['#E6EE9C', '#CDDC39', '#AFB42B', '#827717'], // Lime variants
-    ['#FFF59D', '#FFEB3B', '#FBC02D', '#F57F17'], // Yellow variants
-    ['#FFE082', '#FFC107', '#FFA000', '#FF6F00'], // Amber variants
-    ['#FFCC80', '#FF9800', '#F57C00', '#E65100'], // Orange variants
-    ['#FFAB91', '#FF5722', '#E64A19', '#BF360C'], // Deep Orange variants
-    ['#EF9A9A', '#F44336', '#D32F2F', '#B71C1C'], // Red variants
-    ['#F48FB1', '#E91E63', '#C2185B', '#880E4F'], // Pink variants
-    ['#CE93D8', '#9C27B0', '#7B1FA2', '#4A148C'], // Purple variants
-    ['#B39DDB', '#673AB7', '#512DA8', '#311B92'], // Deep Purple variants
-    ['#9FA8DA', '#3F51B5', '#303F9F', '#1A237E'], // Indigo variants
-    ['#BCAAA4', '#795548', '#5D4037', '#3E2723'], // Brown variants
-    ['#B0BEC5', '#607D8B', '#455A64', '#263238'], // Blue Grey variants
-    ['#EEEEEE', '#9E9E9E', '#616161', '#212121'], // Grey variants
-  ];
 
   final List<IconData> _businessIcons = [
     Symbols.business_center,
@@ -74,7 +54,8 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.business?.name ?? '');
-    _selectedColor = widget.business?.colorCode ?? _colorVariants[0][0];
+    _selectedColor =
+        widget.business?.colorCode ?? BusinessColorPalette.variants[0][0];
 
     String initialIcon = widget.business?.iconCodePoint ??
         Symbols.business_center.codePoint.toString();
@@ -239,17 +220,19 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
                 height: 210,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: _colorVariants.length,
+                  itemCount: BusinessColorPalette.variants.length,
                   separatorBuilder: (context, index) =>
                       const SizedBox(width: 16),
                   itemBuilder: (context, index) {
-                    final variants = _colorVariants[index];
+                    final variants = BusinessColorPalette.variants[index];
                     return Column(
                       mainAxisSize: MainAxisSize.min,
                       children: variants.map((colorHex) {
-                        final color =
-                            Color(int.parse(colorHex.replaceAll('#', '0xFF')));
-                        final isSelected = _selectedColor == colorHex;
+                        final color = BusinessColorPalette.parse(colorHex);
+                        final isSelected = BusinessColorPalette.sameHex(
+                          _selectedColor,
+                          colorHex,
+                        );
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: InkWell(

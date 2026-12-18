@@ -112,18 +112,42 @@ class OrdersRepository {
   }
 
   /// Amount still owed by the customer (sale) / to the supplier (purchase).
+  ///
+  /// Uses live payment + return-credit sums (not cached [Order.amountPaid]) so
+  /// values stay correct after bulk settlement and other external writes.
   Future<double> getBalanceDueForOrder(String orderUuid) async {
     final order = await getOrder(orderUuid);
     if (order == null) return 0;
-    return orderBalanceDue(order);
+    final paid = await getPaidAmountForOrder(orderUuid);
+    final credit = await getReturnCreditForOrder(orderUuid);
+    final effective =
+        (order.totalAmount - credit).clamp(0, double.infinity).toDouble();
+    return (effective - paid).clamp(0, double.infinity).toDouble();
+  }
+
+  /// Re-emits whenever order-linked payment txs change, with the live paid sum.
+  Stream<double> watchPaidAmountForOrder(String orderUuid) {
+    return watchPaymentsForOrder(orderUuid)
+        .asyncMap((_) => getPaidAmountForOrder(orderUuid));
+  }
+
+  /// Re-emits whenever payments (or the order row) change, with live balance due.
+  Stream<double> watchBalanceDueForOrder(String orderUuid) {
+    return watchPaymentsForOrder(orderUuid)
+        .asyncMap((_) => getBalanceDueForOrder(orderUuid));
   }
 
   /// Net cash still payable to the customer after returns (sale only).
-  /// `paid − cashRefunded − effectiveTotal`.
+  /// `paid − cashRefunded − effectiveTotal` (live sums).
   Future<double> getPayableToCustomerForOrder(String orderUuid) async {
     final order = await getOrder(orderUuid);
     if (order == null || order.orderType != 'SALE') return 0;
-    return orderRefundDue(order);
+    final paid = await getPaidAmountForOrder(orderUuid);
+    final refunded = await getCashRefundedForOrder(orderUuid);
+    final credit = await getReturnCreditForOrder(orderUuid);
+    final effective =
+        (order.totalAmount - credit).clamp(0, double.infinity).toDouble();
+    return (paid - refunded - effective).clamp(0, double.infinity).toDouble();
   }
 
   /// Net cash still receivable from the supplier after returns (purchase only).
@@ -131,7 +155,12 @@ class OrdersRepository {
   Future<double> getReceivableFromSupplierForOrder(String orderUuid) async {
     final order = await getOrder(orderUuid);
     if (order == null || order.orderType != 'PURCHASE') return 0;
-    return orderRefundDue(order);
+    final paid = await getPaidAmountForOrder(orderUuid);
+    final refunded = await getCashRefundedForOrder(orderUuid);
+    final credit = await getReturnCreditForOrder(orderUuid);
+    final effective =
+        (order.totalAmount - credit).clamp(0, double.infinity).toDouble();
+    return (paid - refunded - effective).clamp(0, double.infinity).toDouble();
   }
 
   /// Seller-dashboard aggregate: trade receivable/payable, refund-due, and
@@ -1294,10 +1323,25 @@ class OrdersRepository {
         .watch();
   }
 
+  Future<List<Order>> getOrdersForContact(String contactUuid) {
+    return (_db.select(_db.orders)
+          ..where((o) =>
+              o.contactUuid.equals(contactUuid) & o.isDeleted.equals(false))
+          ..orderBy([(o) => OrderingTerm.desc(o.orderDate)]))
+        .get();
+  }
+
   Future<Order?> getOrder(String uuid) {
     return (_db.select(_db.orders)
           ..where((o) => o.uuid.equals(uuid) & o.isDeleted.equals(false)))
         .getSingleOrNull();
+  }
+
+  Stream<Order?> watchOrder(String uuid) {
+    return (_db.select(_db.orders)
+          ..where((o) => o.uuid.equals(uuid) & o.isDeleted.equals(false)))
+        .watch()
+        .map((rows) => rows.isEmpty ? null : rows.first);
   }
 
   /// True when nothing has happened on this order yet, checked against the

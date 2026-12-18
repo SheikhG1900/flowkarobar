@@ -188,7 +188,8 @@ class ContactsRepository {
             .getSingle()
             .then((row) => row.read(_database.transactions.uuid.count()) ?? 0);
 
-    // Order-derived AR/AP from cached amountPaid / returnCredit.
+    // Order-derived AR/AP from live payment sums (not only cached amountPaid),
+    // so bulk settlement and other external writes stay accurate.
     final orders = await (_database.select(_database.orders)
           ..where((o) =>
               o.contactUuid.equals(contactUuid) & o.isDeleted.equals(false)))
@@ -205,23 +206,27 @@ class ContactsRepository {
 
     for (final o in orders) {
       if (orderIsCancelled(o)) continue;
+      final paid = await _livePaidAmountForOrder(o);
+      final credit = o.returnCredit;
+      final effective =
+          (o.totalAmount - credit).clamp(0, double.infinity).toDouble();
+      final due = (effective - paid).clamp(0, double.infinity).toDouble();
+
       if (o.orderType == 'SALE') {
-        final due = orderBalanceDue(o);
         if (due > 0.001) {
           receivablesCount++;
           totalReceivable += due;
           receivableAging =
               receivableAging.add(agingBucketForOrder(o), due);
         }
-        totalReceived += o.amountPaid;
+        totalReceived += paid;
       } else if (o.orderType == 'PURCHASE') {
-        final due = orderBalanceDue(o);
         if (due > 0.001) {
           payablesCount++;
           totalPayable += due;
           payableAging = payableAging.add(agingBucketForOrder(o), due);
         }
-        totalPaid += o.amountPaid;
+        totalPaid += paid;
       }
     }
 
@@ -239,12 +244,26 @@ class ContactsRepository {
     );
   }
 
+  /// Live payment total for an order (sale = CASH_IN, purchase = CASH_OUT).
+  Future<double> _livePaidAmountForOrder(Order order) async {
+    final paymentType = order.orderType == 'SALE' ? 'CASH_IN' : 'CASH_OUT';
+    return (_database.selectOnly(_database.transactions)
+          ..addColumns([_database.transactions.amount.sum()])
+          ..where(_database.transactions.orderUuid.equals(order.uuid) &
+              _database.transactions.type.equals(paymentType) &
+              _database.transactions.isOrderCost.equals(false) &
+              _database.transactions.isDeleted.equals(false)))
+        .getSingle()
+        .then((row) => row.read(_database.transactions.amount.sum()) ?? 0.0);
+  }
+
   /// Watch contact statistics (reactive version)
   Stream<ContactStatistics> watchContactStatistics(String contactUuid) {
-    return Rx.combineLatest2(
+    return Rx.combineLatest3(
       watchContactByUuid(contactUuid),
       _database.select(_database.orders).watch(),
-      (contact, orders) => contact,
+      _database.select(_database.transactions).watch(),
+      (contact, orders, txs) => contact,
     ).asyncMap((contact) async {
       if (contact == null) {
         throw Exception('Contact not found');

@@ -2828,7 +2828,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get featureBulkSettlementDesc =>
-      'Settle multiple receivables or payables in one go. Mark many entries as paid or received at once.';
+      'Settle open sale and purchase balances for a contact in one go. Optionally offset both sides, then apply cash to the net.';
 
   @override
   String get premiumPlan => 'Premium Plan';
@@ -4332,6 +4332,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bulkProcessInBulk => 'Process in bulk';
+
+  @override
+  String get bulkOffsetOpenPurchases => 'Also offset open purchases';
+
+  @override
+  String get bulkOffsetOpenSales => 'Also offset open sales';
+
+  @override
+  String get bulkOffsetOppositeHint =>
+      'Clear the other side first, then apply this amount to the remaining balance.';
+
+  @override
+  String get bulkSettlementAccountHint =>
+      'Payments and offsets are recorded against this account.';
+
+  @override
+  String get bulkSettlementCompleted => 'Bulk settlement completed';
 
   @override
   String get cannotRestoreActiveCashbook =>
@@ -6784,4 +6801,198 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settlementProgress => 'Settlement progress';
+
+  @override
+  String get appearanceCustomization => 'Appearance';
+
+  @override
+  String get appearanceCustomizationSubtitle =>
+      'Money, surfaces, modules, and theme';
+
+  @override
+  String get appearanceCustomizationDesc =>
+      'Customize money colors, surfaces, main-tab and feature module colors, and Advanced ColorScheme roles. Light and dark modes can use different colors. Module colors are independent of your business accent — change the accent from the live preview header. Changes apply instantly.';
+
+  @override
+  String get appearanceCashbookColor => 'Business accent';
+
+  @override
+  String get appearanceCashbookColorDesc =>
+      'Header gradient and theme primary for this business. One color for light and dark.';
+
+  @override
+  String get appearanceCashbookColorFromTheme => 'From current theme';
+
+  @override
+  String get appearanceBackground => 'Background';
+
+  @override
+  String get appearanceCard => 'Card';
+
+  @override
+  String get appearanceText => 'Text';
+
+  @override
+  String get appearanceTextSecondary => 'Secondary text';
+
+  @override
+  String get appearancePreviewTitle => 'Live preview';
+
+  @override
+  String get appearanceAccent => 'Accent';
+
+  @override
+  String get appearanceModules => 'Modules';
+
+  @override
+  String get appearanceModulesDesc =>
+      'Bottom task bar and module chrome colors';
+
+  @override
+  String get appearanceModulesShell => 'Main tabs';
+
+  @override
+  String get appearanceModulesFeatures => 'Features';
+
+  @override
+  String get appearanceAdvanced => 'Advanced';
+
+  @override
+  String get appearanceAdvancedDesc =>
+      'Material ColorScheme roles (primary, secondary, surfaces, outlines, and on-colors)';
+
+  @override
+  String get appearanceSchemePrimary => 'Primary';
+
+  @override
+  String get appearanceSchemeOnPrimary => 'On primary';
+
+  @override
+  String get appearanceSchemePrimaryContainer => 'Primary container';
+
+  @override
+  String get appearanceSchemeOnPrimaryContainer => 'On primary container';
+
+  @override
+  String get appearanceSchemeSecondary => 'Secondary';
+
+  @override
+  String get appearanceSchemeOnSecondary => 'On secondary';
+
+  @override
+  String get appearanceSchemeSecondaryContainer => 'Secondary container';
+
+  @override
+  String get appearanceSchemeOnSecondaryContainer => 'On secondary container';
+
+  @override
+  String get appearanceSchemeSurface => 'Surface';
+
+  @override
+  String get appearanceSchemeOnSurface => 'On surface';
+
+  @override
+  String get appearanceSchemeSurfaceContainerHighest =>
+      'Surface container (highest)';
+
+  @override
+  String get appearanceSchemeOnSurfaceVariant => 'On surface variant';
+
+  @override
+  String get appearanceSchemeOutline => 'Outline';
+
+  @override
+  String get appearanceSchemeOutlineVariant => 'Outline variant';
+
+  @override
+  String get appearancePresets => 'Presets';
+
+  @override
+  String get appearancePresetsDesc =>
+      'Shared on this device — apply the same look to any business';
+
+  @override
+  String get appearanceSavePreset => 'Save as preset';
+
+  @override
+  String get appearanceSavePresetTitle => 'Save appearance preset';
+
+  @override
+  String get appearanceSavePresetHint => 'Preset name';
+
+  @override
+  String get appearancePresetSaved => 'Preset saved';
+
+  @override
+  String get appearancePresetApplied => 'Preset applied';
+
+  @override
+  String get appearancePresetDeleted => 'Preset deleted';
+
+  @override
+  String get appearancePresetUpdated => 'Preset updated';
+
+  @override
+  String get appearancePresetUpdate => 'Update preset';
+
+  @override
+  String appearancePresetUpdateConfirm(String name) {
+    return 'Replace \"$name\" with your current appearance and business accent?';
+  }
+
+  @override
+  String get appearancePresetDelete => 'Delete preset';
+
+  @override
+  String appearancePresetDeleteConfirm(String name) {
+    return 'Delete preset \"$name\"? This cannot be undone.';
+  }
+
+  @override
+  String get appearancePresetNameRequired => 'Enter a name for this preset';
+
+  @override
+  String get appearancePresetBuiltIn => 'Built-in';
+
+  @override
+  String get appearancePresetOceanMist => 'Ocean Mist';
+
+  @override
+  String get appearancePresetMidnightGraphite => 'Midnight Graphite';
+
+  @override
+  String get appearancePresetForestLedger => 'Forest Ledger';
+
+  @override
+  String get appearancePresetRoseGold => 'Rose Gold';
+
+  @override
+  String get appearancePresetArcticMinimal => 'Arctic Minimal';
+
+  @override
+  String get appearancePresetObsidianGray => 'Obsidian Gray';
+
+  @override
+  String get appearanceResetMode => 'Reset this mode';
+
+  @override
+  String get appearanceResetAll => 'Reset all colors';
+
+  @override
+  String get appearancePickLightSafe =>
+      'Colors that stay readable on light backgrounds';
+
+  @override
+  String get appearancePickDarkSafe =>
+      'Colors that stay readable on dark backgrounds';
+
+  @override
+  String get appearancePickHue => 'Color';
+
+  @override
+  String get appearancePickShade => 'Shade';
+
+  @override
+  String get appearancePickShadeHint =>
+      'Includes nearby colors on the ribbon (previous and next)';
 }

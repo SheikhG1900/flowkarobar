@@ -20,7 +20,21 @@ import 'package:material_symbols_icons/symbols.dart';
 const _uncategorizedFilter = '__uncategorized__';
 
 class SellingProductsListScreen extends ConsumerStatefulWidget {
-  const SellingProductsListScreen({super.key});
+  /// When false, renders list body only (for embedding under Stock tabs).
+  final bool showAppBar;
+  final bool showFab;
+  final bool showSearch;
+
+  /// Used when [showSearch] is false (shared search from parent).
+  final String externalSearchQuery;
+
+  const SellingProductsListScreen({
+    super.key,
+    this.showAppBar = true,
+    this.showFab = true,
+    this.showSearch = true,
+    this.externalSearchQuery = '',
+  });
 
   @override
   ConsumerState<SellingProductsListScreen> createState() =>
@@ -41,6 +55,9 @@ class _SellingProductsListScreenState
     super.dispose();
   }
 
+  String get _effectiveQuery =>
+      widget.showSearch ? _query : widget.externalSearchQuery;
+
   List<SellingProduct> _filtered(List<SellingProduct> all) {
     Iterable<SellingProduct> items = all;
     final filter = _categoryFilter;
@@ -50,7 +67,7 @@ class _SellingProductsListScreenState
       items = items.where((p) => p.categoryUuid == filter);
     }
 
-    final q = _query.trim().toLowerCase();
+    final q = _effectiveQuery.trim().toLowerCase();
     if (q.isNotEmpty) {
       items = items.where((p) {
         final name = p.name.toLowerCase();
@@ -78,48 +95,35 @@ class _SellingProductsListScreenState
     final async = ref.watch(sellingProductsStreamProvider);
     final categoriesAsync = ref.watch(productCategoriesStreamProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.sellingProducts),
-      ),
-      floatingActionButton: AppFloatingActionButton(
-        heroTag: 'selling_products_fab',
-        backgroundColor: accent,
-        foregroundColor: Colors.white,
-        tooltip: l10n.newSellingProduct,
-        onPressed: () => _openEditor(),
-        child: const Icon(Icons.add),
-      ),
-      body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(l10n.errorOccurred(e.toString()))),
-        data: (all) {
-          if (all.isEmpty) {
-            return OrderEmptyState(
-              icon: Icons.sell_outlined,
-              message: l10n.noSellingProductsYet,
-              color: accent,
-            );
-          }
+    final body = async.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text(l10n.errorOccurred(e.toString()))),
+      data: (all) {
+        if (all.isEmpty) {
+          return OrderEmptyState(
+            icon: Icons.sell_outlined,
+            message: l10n.noSellingProductsYet,
+            color: accent,
+          );
+        }
 
-          final categories =
-              categoriesAsync.value ?? const <ProductCategory>[];
-          final usedCategoryIds = all
-              .map((p) => p.categoryUuid)
-              .whereType<String>()
-              .toSet();
-          final chipCategories = categories
-              .where((c) => usedCategoryIds.contains(c.uuid))
-              .toList()
-            ..sort(
-              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-            );
-          final hasUncategorized = all.any((p) => p.categoryUuid == null);
-          final items = _filtered(all);
+        final categories =
+            categoriesAsync.value ?? const <ProductCategory>[];
+        final usedCategoryIds =
+            all.map((p) => p.categoryUuid).whereType<String>().toSet();
+        final chipCategories = categories
+            .where((c) => usedCategoryIds.contains(c.uuid))
+            .toList()
+          ..sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
+        final hasUncategorized = all.any((p) => p.categoryUuid == null);
+        final items = _filtered(all);
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.showSearch)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: TextField(
@@ -145,75 +149,95 @@ class _SellingProductsListScreenState
                   ),
                 ),
               ),
-              if (chipCategories.isNotEmpty || hasUncategorized)
-                _CategoryFilterBar(
-                  allLabel: l10n.all,
-                  uncategorizedLabel: l10n.uncategorized,
-                  categories: chipCategories,
-                  showUncategorized: hasUncategorized,
-                  selected: _categoryFilter,
-                  onSelected: (value) =>
-                      setState(() => _categoryFilter = value),
-                ),
-              Expanded(
-                child: items.isEmpty
-                    ? Center(
-                        child: Text(
-                          l10n.noResultsFound,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      )
-                    : LayoutBuilder(
-                        builder: (context, constraints) {
-                          final columns = constraints.maxWidth >= 720 ? 2 : 1;
-                          final rowCount = (items.length / columns).ceil();
-                          return ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
-                            itemCount: rowCount,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (context, rowIndex) {
-                              final start = rowIndex * columns;
-                              Widget cardAt(int index) {
-                                final sp = items[index];
-                                return _SellingProductCard(
-                                  sellingProduct: sp,
-                                  onEdit: () =>
-                                      _openEditor(existingUuid: sp.uuid),
-                                );
-                              }
-
-                              if (columns == 1) {
-                                return cardAt(start);
-                              }
-
-                              return IntrinsicHeight(
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    for (var i = 0; i < columns; i++) ...[
-                                      if (i > 0) const SizedBox(width: 12),
-                                      Expanded(
-                                        child: start + i < items.length
-                                            ? cardAt(start + i)
-                                            : const SizedBox.shrink(),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              );
-                            },
-                          );
-                        },
-                      ),
+            if (chipCategories.isNotEmpty || hasUncategorized)
+              _CategoryFilterBar(
+                allLabel: l10n.all,
+                uncategorizedLabel: l10n.uncategorized,
+                categories: chipCategories,
+                showUncategorized: hasUncategorized,
+                selected: _categoryFilter,
+                onSelected: (value) =>
+                    setState(() => _categoryFilter = value),
               ),
-            ],
-          );
-        },
-      ),
+            Expanded(
+              child: items.isEmpty
+                  ? Center(
+                      child: Text(
+                        l10n.noResultsFound,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        final columns = constraints.maxWidth >= 720 ? 2 : 1;
+                        final rowCount = (items.length / columns).ceil();
+                        return ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                          itemCount: rowCount,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, rowIndex) {
+                            final start = rowIndex * columns;
+                            Widget cardAt(int index) {
+                              final sp = items[index];
+                              return _SellingProductCard(
+                                sellingProduct: sp,
+                                onEdit: () =>
+                                    _openEditor(existingUuid: sp.uuid),
+                              );
+                            }
+
+                            if (columns == 1) {
+                              return cardAt(start);
+                            }
+
+                            return IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.stretch,
+                                children: [
+                                  for (var i = 0; i < columns; i++) ...[
+                                    if (i > 0) const SizedBox(width: 12),
+                                    Expanded(
+                                      child: start + i < items.length
+                                          ? cardAt(start + i)
+                                          : const SizedBox.shrink(),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!widget.showAppBar && !widget.showFab) {
+      return body;
+    }
+
+    return Scaffold(
+      appBar: widget.showAppBar
+          ? AppBar(title: Text(l10n.sellingProducts))
+          : null,
+      floatingActionButton: widget.showFab
+          ? AppFloatingActionButton(
+              heroTag: 'selling_products_fab',
+              backgroundColor: accent,
+              foregroundColor: Colors.white,
+              tooltip: l10n.newSellingProduct,
+              onPressed: () => _openEditor(),
+              child: const Icon(Icons.add),
+            )
+          : null,
+      body: body,
     );
   }
 }

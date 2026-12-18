@@ -22,12 +22,27 @@ class AppColors {
     end: Alignment.bottomRight,
   );
 
-  // Transaction Type Gradients
-  static const incomeGradient = LinearGradient(
-    colors: [Color(0xFF10B981), Color(0xFF059669)], // Green shades
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  // Transaction Type Gradients — derived from Appearance-aware solid colors
+  // (used by Net Income / Net Expense rows, share cards, type toggles, etc.)
+  static LinearGradient get incomeGradient => _moneyGradient(incomeColor);
+
+  static LinearGradient get expenseGradient => _moneyGradient(expenseColor);
+
+  static LinearGradient get receivableGradient =>
+      _moneyGradient(receivableColor);
+
+  static LinearGradient get payableGradient => _moneyGradient(payableColor);
+
+  static LinearGradient _moneyGradient(Color color) {
+    return LinearGradient(
+      colors: [
+        color,
+        Color.lerp(color, Colors.black, 0.22) ?? color,
+      ],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+  }
 
   // Transaction Type Gradients
   static const successGradient = LinearGradient(
@@ -53,30 +68,6 @@ class AppColors {
       Color.fromARGB(255, 90, 0, 0),
       Color.fromARGB(255, 170, 40, 40)
     ], // Darker Red shades for better text readability
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const expenseGradient = LinearGradient(
-    colors: [
-      Color(0xFFFF9A76),
-      Color(0xFFFF7043)
-    ], // Warm Orange (softer, less shocking)
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const receivableGradient = LinearGradient(
-    colors: [
-      Color(0xFF00ACC1),
-      Color(0xFF0288D1)
-    ], // Darker Cyan to Darker Sky Blue
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const payableGradient = LinearGradient(
-    colors: [Color(0xFFFBBF24), Color(0xFFF59E0B)], // Yellow to Amber
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -117,25 +108,39 @@ class AppColors {
   static const successGreen = Color(0xFF10B981);
   static const warningOrange = Color(0xFFFF9A76);
 
-  // Light Mode Colors
-  static const lightBackground = Color(0xFFF8FAFC);
-  static const lightCard = Colors.white;
+  // Light Mode Colors — defaults (overridable via Appearance)
+  static const defaultLightBackground = Color(0xFFF8FAFC);
+  static const defaultLightCard = Colors.white;
   static const lightCardElevated = Color(0xFFFCFCFC); // Slightly elevated
   static const lightSurface = Color(0xFFF1F5F9); // Tinted surface
-  static const lightText = Color(0xFF1E293B);
-  static const lightTextSecondary = Color(0xFF64748B);
+  static const defaultLightText = Color(0xFF1E293B);
+  static const defaultLightTextSecondary = Color(0xFF64748B);
   static const lightBorder = Color(0xFFE2E8F0);
   static const lightDivider = Color(0xFFF1F5F9);
 
-  // Dark Mode Colors (Navy-based from Wortek)
-  static const darkBackground = Color(0xFF0A0E27); // Deep navy
-  static const darkCard = Color(0xFF1A1F3A); // Lighter navy
+  static Color get lightBackground =>
+      _appearanceLightBackground ?? defaultLightBackground;
+  static Color get lightCard => _appearanceLightCard ?? defaultLightCard;
+  static Color get lightText => _appearanceLightText ?? defaultLightText;
+  static Color get lightTextSecondary =>
+      _appearanceLightTextSecondary ?? defaultLightTextSecondary;
+
+  // Dark Mode Colors (Navy-based from Wortek) — defaults (overridable)
+  static const defaultDarkBackground = Color(0xFF0A0E27); // Deep navy
+  static const defaultDarkCard = Color(0xFF1A1F3A); // Lighter navy
   static const darkCardElevated = Color(0xFF242B47); // More elevated
   static const darkSurface = Color(0xFF151933);
-  static const darkText = Color(0xFFF1F5F9);
-  static const darkTextSecondary = Color(0xFF94A3B8);
+  static const defaultDarkText = Color(0xFFF1F5F9);
+  static const defaultDarkTextSecondary = Color(0xFF94A3B8);
   static const darkBorder = Color(0xFF334155);
   static const darkDivider = Color(0xFF1E293B);
+
+  static Color get darkBackground =>
+      _appearanceDarkBackground ?? defaultDarkBackground;
+  static Color get darkCard => _appearanceDarkCard ?? defaultDarkCard;
+  static Color get darkText => _appearanceDarkText ?? defaultDarkText;
+  static Color get darkTextSecondary =>
+      _appearanceDarkTextSecondary ?? defaultDarkTextSecondary;
 
   // Semantic Colors
   static const success = Color(0xFF10B981);
@@ -147,12 +152,102 @@ class AppColors {
   static const info = Color(0xFF22D3EE);
   static const infoLight = Color(0xFF7DD3FC);
 
-  // Transaction Type Colors (for icons and indicators)
-  static const incomeColor = Color(0xFF10B981);
-  static const expenseColor =
+  // Transaction Type Colors — defaults (overridable via Appearance customization)
+  static const defaultIncomeColor = Color(0xFF10B981);
+  static const defaultExpenseColor =
       Color(0xFFFF7043); // Warm orange instead of shocking pink
-  static const receivableColor = Color(0xFF00ACC1); // Darker Cyan
-  static const payableColor = Color(0xFFFBBF24); // Amber
+  static const defaultReceivableColor = Color(0xFF00ACC1); // Darker Cyan
+  static const defaultPayableColor = Color(0xFFFBBF24); // Amber
+
+  /// Effective income color (custom appearance or default).
+  static Color get incomeColor => _appearanceIncome ?? defaultIncomeColor;
+
+  /// Effective expense color (custom appearance or default).
+  static Color get expenseColor => _appearanceExpense ?? defaultExpenseColor;
+
+  /// Effective receivable color (custom appearance or default).
+  static Color get receivableColor =>
+      _appearanceReceivable ?? defaultReceivableColor;
+
+  /// Effective payable color (custom appearance or default).
+  static Color get payableColor => _appearancePayable ?? defaultPayableColor;
+
+  // Bound from appearance prefs when resolved.
+  static Color? _appearanceIncome;
+  static Color? _appearanceExpense;
+  static Color? _appearanceReceivable;
+  static Color? _appearancePayable;
+  static Color? _appearanceLightBackground;
+  static Color? _appearanceDarkBackground;
+  static Color? _appearanceLightCard;
+  static Color? _appearanceDarkCard;
+  static Color? _appearanceLightText;
+  static Color? _appearanceDarkText;
+  static Color? _appearanceLightTextSecondary;
+  static Color? _appearanceDarkTextSecondary;
+  static Color? _appearanceDashboard;
+  static Color? _appearanceOrders;
+  static Color? _appearanceStock;
+  static Color? _appearanceMore;
+  static Color? _appearanceTransactions;
+  static Color? _appearanceContacts;
+  static Color? _appearanceAccounts;
+  static Color? _appearanceAnalytics;
+  static Color? _appearanceCatalogs;
+  static Color? _appearanceCategories;
+  static Color? _appearanceProduction;
+
+  /// Apply runtime appearance overrides (called from app root on rebuild).
+  /// Surface light/dark are bound together so both themes stay correct.
+  static void bindAppearanceOverrides({
+    Color? income,
+    Color? expense,
+    Color? receivable,
+    Color? payable,
+    Color? lightBackground,
+    Color? darkBackground,
+    Color? lightCard,
+    Color? darkCard,
+    Color? lightText,
+    Color? darkText,
+    Color? lightTextSecondary,
+    Color? darkTextSecondary,
+    Color? dashboard,
+    Color? orders,
+    Color? stock,
+    Color? more,
+    Color? transactions,
+    Color? contacts,
+    Color? accounts,
+    Color? analytics,
+    Color? catalogs,
+    Color? categories,
+    Color? production,
+  }) {
+    _appearanceIncome = income;
+    _appearanceExpense = expense;
+    _appearanceReceivable = receivable;
+    _appearancePayable = payable;
+    _appearanceLightBackground = lightBackground;
+    _appearanceDarkBackground = darkBackground;
+    _appearanceLightCard = lightCard;
+    _appearanceDarkCard = darkCard;
+    _appearanceLightText = lightText;
+    _appearanceDarkText = darkText;
+    _appearanceLightTextSecondary = lightTextSecondary;
+    _appearanceDarkTextSecondary = darkTextSecondary;
+    _appearanceDashboard = dashboard;
+    _appearanceOrders = orders;
+    _appearanceStock = stock;
+    _appearanceMore = more;
+    _appearanceTransactions = transactions;
+    _appearanceContacts = contacts;
+    _appearanceAccounts = accounts;
+    _appearanceAnalytics = analytics;
+    _appearanceCatalogs = catalogs;
+    _appearanceCategories = categories;
+    _appearanceProduction = production;
+  }
 
   /// [FilledButton] for marking a linked payable as paid (transaction details, split list, etc.).
   static ButtonStyle transactionMarkAsPaidFilledStyle() =>
@@ -162,51 +257,112 @@ class AppColors {
   static ButtonStyle transactionMarkAsReceivedFilledStyle() =>
       FilledButton.styleFrom(backgroundColor: receivableColor);
 
-  // Section Colors (for FABs, tabs, and quick actions)
-  static const dashboardSectionColor = Color(0xFF00B8E6); // Darker Cyan
-  static const transactionsSectionColor =
+  // Section Colors — defaults (overridable via Appearance Modules)
+  static const defaultDashboardSectionColor = Color(0xFF00B8E6); // Cyan
+  static const defaultOrdersSectionColor = Color(0xFF10B981); // Emerald
+  static const defaultStockSectionColor = Color(0xFFFF7043); // Warm orange
+  static const defaultMoreSectionColor = Color(0xFF64748B); // Slate Gray
+  static const defaultTransactionsSectionColor =
       Color(0xFF0099CC); // Darker Electric Blue
-  static const receivablesSectionColor = Color(0xFF00ACC1); // Darker Cyan
-  static const payablesSectionColor = Color(0xFFFBBF24); // Amber
-  static const analyticsSectionColor = Color(0xFF8B5CF6); // Purple
-  static const settingsSectionColor = Color(0xFF64748B); // Slate Gray
+  static const defaultContactsSectionColor = Color(0xFF6366F1); // Indigo
+  static const defaultAccountsSectionColor = Color(0xFF0D9488); // Teal
+  static const defaultAnalyticsSectionColor = Color(0xFF8B5CF6); // Purple
+  static const defaultCatalogsSectionColor = Color(0xFFEC4899); // Pink
+  static const defaultCategoriesSectionColor = Color(0xFFF97316); // Orange
+  static const defaultProductionSectionColor = Color(0xFFA16207); // Amber brown
 
-  // Section Gradients
-  static const dashboardSectionGradient = LinearGradient(
-    colors: [Color(0xFF006699), Color(0xFF00B8E6)], // Primary gradient
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  /// Shell: Dashboard (nav, FABs, quick actions).
+  static Color get dashboardSectionColor =>
+      _appearanceDashboard ?? defaultDashboardSectionColor;
 
-  static const transactionsSectionGradient = LinearGradient(
-    colors: [Color(0xFF006699), Color(0xFF00B8E6)], // Primary gradient
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  /// Shell: Orders tab.
+  static Color get ordersSectionColor =>
+      _appearanceOrders ?? defaultOrdersSectionColor;
 
-  static const receivablesSectionGradient = LinearGradient(
-    colors: [Color(0xFF0288D1), Color(0xFF00ACC1)], // Cyan gradient
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  /// Shell: Stock tab.
+  static Color get stockSectionColor =>
+      _appearanceStock ?? defaultStockSectionColor;
 
-  static const payablesSectionGradient = LinearGradient(
-    colors: [Color(0xFFFBBF24), Color(0xFFF59E0B)], // Amber gradient
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  /// Shell: More tab.
+  static Color get moreSectionColor =>
+      _appearanceMore ?? defaultMoreSectionColor;
 
-  static const analyticsSectionGradient = LinearGradient(
-    colors: [Color(0xFF8B5CF6), Color(0xFF7C3AED)], // Purple gradient
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  /// Alias for [moreSectionColor] (legacy name).
+  static Color get settingsSectionColor => moreSectionColor;
 
-  static const settingsSectionGradient = LinearGradient(
-    colors: [Color(0xFF64748B), Color(0xFF475569)], // Gray gradient
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  /// Feature: Transactions module.
+  static Color get transactionsSectionColor =>
+      _appearanceTransactions ?? defaultTransactionsSectionColor;
+
+  /// Feature: Contacts module.
+  static Color get contactsSectionColor =>
+      _appearanceContacts ?? defaultContactsSectionColor;
+
+  /// Feature: Accounts module.
+  static Color get accountsSectionColor =>
+      _appearanceAccounts ?? defaultAccountsSectionColor;
+
+  /// Feature: Analytics module.
+  static Color get analyticsSectionColor =>
+      _appearanceAnalytics ?? defaultAnalyticsSectionColor;
+
+  /// Feature: Catalogs (products/materials) module.
+  static Color get catalogsSectionColor =>
+      _appearanceCatalogs ?? defaultCatalogsSectionColor;
+
+  /// Feature: Categories module.
+  static Color get categoriesSectionColor =>
+      _appearanceCategories ?? defaultCategoriesSectionColor;
+
+  /// Feature: Production module.
+  static Color get productionSectionColor =>
+      _appearanceProduction ?? defaultProductionSectionColor;
+
+  /// Section accent — follows Appearance receivable color.
+  static Color get receivablesSectionColor => receivableColor;
+
+  /// Section accent — follows Appearance payable color.
+  static Color get payablesSectionColor => payableColor;
+
+  // Section Gradients — derived from Appearance-aware section colors
+  static LinearGradient get dashboardSectionGradient =>
+      _moneyGradient(dashboardSectionColor);
+
+  static LinearGradient get ordersSectionGradient =>
+      _moneyGradient(ordersSectionColor);
+
+  static LinearGradient get stockSectionGradient =>
+      _moneyGradient(stockSectionColor);
+
+  static LinearGradient get moreSectionGradient =>
+      _moneyGradient(moreSectionColor);
+
+  static LinearGradient get settingsSectionGradient => moreSectionGradient;
+
+  static LinearGradient get transactionsSectionGradient =>
+      _moneyGradient(transactionsSectionColor);
+
+  static LinearGradient get contactsSectionGradient =>
+      _moneyGradient(contactsSectionColor);
+
+  static LinearGradient get accountsSectionGradient =>
+      _moneyGradient(accountsSectionColor);
+
+  static LinearGradient get analyticsSectionGradient =>
+      _moneyGradient(analyticsSectionColor);
+
+  static LinearGradient get catalogsSectionGradient =>
+      _moneyGradient(catalogsSectionColor);
+
+  static LinearGradient get categoriesSectionGradient =>
+      _moneyGradient(categoriesSectionColor);
+
+  static LinearGradient get productionSectionGradient =>
+      _moneyGradient(productionSectionColor);
+
+  static LinearGradient get receivablesSectionGradient => receivableGradient;
+
+  static LinearGradient get payablesSectionGradient => payableGradient;
 
   // Gradient overlays for glassmorphism
   static LinearGradient glassGradient(bool isDark) {

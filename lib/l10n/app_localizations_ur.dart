@@ -2831,7 +2831,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get featureBulkSettlementDesc =>
-      'ایک ہی بار میں متعدد وصولی یا ادائیگی کو سیٹل کریں۔ بہت سی انٹریوں کو ایک بار میں ادا شدہ یا وصول شدہ کے طور پر نشان زد کریں۔';
+      'ایک رابطے کی کھلی فروخت اور خریداری بیلنس ایک ساتھ سیٹل کریں۔ اختیاری طور پر دونوں طرف آف سیٹ کریں، پھر خالص رقم نقد لگائیں۔';
 
   @override
   String get premiumPlan => 'پریمیم پلان';
@@ -4344,6 +4344,23 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get bulkProcessInBulk => 'بلک میں پروسیس کریں';
+
+  @override
+  String get bulkOffsetOpenPurchases => 'کھلی خریداریاں بھی آف سیٹ کریں';
+
+  @override
+  String get bulkOffsetOpenSales => 'کھلی فروخت بھی آف سیٹ کریں';
+
+  @override
+  String get bulkOffsetOppositeHint =>
+      'پہلے دوسری طرف صاف کریں، پھر باقی بیلنس پر یہ رقم لگائیں۔';
+
+  @override
+  String get bulkSettlementAccountHint =>
+      'ادائیگیاں اور آف سیٹ اسی اکاؤنٹ پر درج ہوں گے۔';
+
+  @override
+  String get bulkSettlementCompleted => 'بلک سیٹلمنٹ مکمل ہو گیا';
 
   @override
   String get cannotRestoreActiveCashbook =>
@@ -6804,4 +6821,196 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get settlementProgress => 'تصفیہ کی پیش رفت';
+
+  @override
+  String get appearanceCustomization => 'ظاہری شکل';
+
+  @override
+  String get appearanceCustomizationSubtitle => 'پیسے، سطح، ماڈیولز اور تھیم';
+
+  @override
+  String get appearanceCustomizationDesc =>
+      'پیسے کے رنگ، سطح، مرکزی ٹیبز اور فیچر ماڈیولز کے رنگ، اور Advanced ColorScheme رولز حسبِ ضرورت بنائیں۔ لائٹ اور ڈارک موڈ مختلف رنگ استعمال کر سکتے ہیں۔ ماڈیول رنگ آپ کے کاروبار کے ایکسینٹ سے آزاد ہیں — ایکسینٹ لائیو پیش منظر ہیڈر سے تبدیل کریں۔ تبدیلیاں فوراً لاگو ہوتی ہیں۔';
+
+  @override
+  String get appearanceCashbookColor => 'کاروبار ایکسینٹ';
+
+  @override
+  String get appearanceCashbookColorDesc =>
+      'اس کاروبار کے لیے ہیڈر گریڈینٹ اور تھیم پرائمری۔ لائٹ اور ڈارک دونوں کے لیے ایک رنگ۔';
+
+  @override
+  String get appearanceCashbookColorFromTheme => 'موجودہ تھیم سے';
+
+  @override
+  String get appearanceBackground => 'پس منظر';
+
+  @override
+  String get appearanceCard => 'کارڈ';
+
+  @override
+  String get appearanceText => 'متن';
+
+  @override
+  String get appearanceTextSecondary => 'ثانوی متن';
+
+  @override
+  String get appearancePreviewTitle => 'لائیو پیش منظر';
+
+  @override
+  String get appearanceAccent => 'ایکسینٹ';
+
+  @override
+  String get appearanceModules => 'ماڈیولز';
+
+  @override
+  String get appearanceModulesDesc => 'باٹم ٹاسک بار اور ماڈیول کروم رنگ';
+
+  @override
+  String get appearanceModulesShell => 'مرکزی ٹیبز';
+
+  @override
+  String get appearanceModulesFeatures => 'فیچرز';
+
+  @override
+  String get appearanceAdvanced => 'ایڈوانسڈ';
+
+  @override
+  String get appearanceAdvancedDesc =>
+      'Material ColorScheme رولز (primary، secondary، سطحیں، آؤٹ لائنز، اور on-رنگ)';
+
+  @override
+  String get appearanceSchemePrimary => 'Primary';
+
+  @override
+  String get appearanceSchemeOnPrimary => 'On primary';
+
+  @override
+  String get appearanceSchemePrimaryContainer => 'Primary container';
+
+  @override
+  String get appearanceSchemeOnPrimaryContainer => 'On primary container';
+
+  @override
+  String get appearanceSchemeSecondary => 'Secondary';
+
+  @override
+  String get appearanceSchemeOnSecondary => 'On secondary';
+
+  @override
+  String get appearanceSchemeSecondaryContainer => 'Secondary container';
+
+  @override
+  String get appearanceSchemeOnSecondaryContainer => 'On secondary container';
+
+  @override
+  String get appearanceSchemeSurface => 'سطح (Surface)';
+
+  @override
+  String get appearanceSchemeOnSurface => 'سطح پر رنگ (On surface)';
+
+  @override
+  String get appearanceSchemeSurfaceContainerHighest =>
+      'سطح کنٹینر – سب سے اونچا (Surface container highest)';
+
+  @override
+  String get appearanceSchemeOnSurfaceVariant =>
+      'سطح ویریئنٹ پر رنگ (On surface variant)';
+
+  @override
+  String get appearanceSchemeOutline => 'آؤٹ لائن (Outline)';
+
+  @override
+  String get appearanceSchemeOutlineVariant =>
+      'آؤٹ لائن ویریئنٹ (Outline variant)';
+
+  @override
+  String get appearancePresets => 'پری سیٹس';
+
+  @override
+  String get appearancePresetsDesc =>
+      'اس ڈیوائس پر مشترکہ — کسی بھی کاروبار پر وہی شکل لگائیں';
+
+  @override
+  String get appearanceSavePreset => 'پری سیٹ کے طور پر محفوظ کریں';
+
+  @override
+  String get appearanceSavePresetTitle => 'ظاہری شکل پری سیٹ محفوظ کریں';
+
+  @override
+  String get appearanceSavePresetHint => 'پری سیٹ کا نام';
+
+  @override
+  String get appearancePresetSaved => 'پری سیٹ محفوظ ہو گیا';
+
+  @override
+  String get appearancePresetApplied => 'پری سیٹ لاگو ہو گیا';
+
+  @override
+  String get appearancePresetDeleted => 'پری سیٹ حذف ہو گیا';
+
+  @override
+  String get appearancePresetUpdated => 'پری سیٹ اپ ڈیٹ ہو گیا';
+
+  @override
+  String get appearancePresetUpdate => 'پری سیٹ اپ ڈیٹ کریں';
+
+  @override
+  String appearancePresetUpdateConfirm(String name) {
+    return '\"$name\" کو اپنی موجودہ ظاہری شکل اور کاروبار ایکسینٹ سے بدل دیں؟';
+  }
+
+  @override
+  String get appearancePresetDelete => 'پری سیٹ حذف کریں';
+
+  @override
+  String appearancePresetDeleteConfirm(String name) {
+    return 'پری سیٹ \"$name\" حذف کریں؟ یہ واپس نہیں ہو سکتا۔';
+  }
+
+  @override
+  String get appearancePresetNameRequired => 'اس پری سیٹ کا نام درج کریں';
+
+  @override
+  String get appearancePresetBuiltIn => 'بلٹ اِن';
+
+  @override
+  String get appearancePresetOceanMist => 'اوشن مسٹ';
+
+  @override
+  String get appearancePresetMidnightGraphite => 'مڈنائٹ گریفائٹ';
+
+  @override
+  String get appearancePresetForestLedger => 'فارسٹ لیجر';
+
+  @override
+  String get appearancePresetRoseGold => 'روز گولڈ';
+
+  @override
+  String get appearancePresetArcticMinimal => 'آرکٹک منیمل';
+
+  @override
+  String get appearancePresetObsidianGray => 'آبسیڈین گرے';
+
+  @override
+  String get appearanceResetMode => 'اس موڈ کو ری سیٹ کریں';
+
+  @override
+  String get appearanceResetAll => 'تمام رنگ ری سیٹ کریں';
+
+  @override
+  String get appearancePickLightSafe => 'لائٹ پس منظر پر پڑھنے کے قابل رنگ';
+
+  @override
+  String get appearancePickDarkSafe => 'ڈارک پس منظر پر پڑھنے کے قابل رنگ';
+
+  @override
+  String get appearancePickHue => 'رنگ';
+
+  @override
+  String get appearancePickShade => 'شیڈ';
+
+  @override
+  String get appearancePickShadeHint =>
+      'ربن پر قریبی رنگ بھی شامل (پچھلا اور اگلا)';
 }

@@ -104,9 +104,15 @@ class Business {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    return other is Business && other.id == id;
+    return other is Business &&
+        other.id == id &&
+        other.name == name &&
+        other.colorCode == colorCode &&
+        other.iconCodePoint == iconCodePoint &&
+        other.dbPath == dbPath;
   }
 
   @override
-  int get hashCode => id.hashCode;
+  int get hashCode =>
+      Object.hash(id, name, colorCode, iconCodePoint, dbPath);
 }

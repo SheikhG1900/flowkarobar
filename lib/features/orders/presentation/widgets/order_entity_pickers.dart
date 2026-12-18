@@ -17,12 +17,13 @@ import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/widgets/entity_picker_sheet.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-Color parseCategoryColor(String? hex, [Color fallback = AppColors.expenseColor]) {
-  if (hex == null || hex.isEmpty) return fallback;
+Color parseCategoryColor(String? hex, [Color? fallback]) {
+  final resolvedFallback = fallback ?? AppColors.expenseColor;
+  if (hex == null || hex.isEmpty) return resolvedFallback;
   try {
     return Color(int.parse(hex.replaceAll('#', '0xFF')));
   } catch (_) {
-    return fallback;
+    return resolvedFallback;
   }
 }
 

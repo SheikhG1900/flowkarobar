@@ -622,7 +622,7 @@ class _AddPayableScreenState extends ConsumerState<AddPayableScreen> {
                                     },
                               selected: _selectedContactUuid == contact.uuid,
                               trailing: _selectedContactUuid == contact.uuid
-                                  ? const Icon(Icons.check_circle,
+                                  ? Icon(Icons.check_circle,
                                       color: AppColors.payableColor)
                                   : null,
                             ),
@@ -1073,7 +1073,7 @@ class _AddPayableScreenState extends ConsumerState<AddPayableScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child:
-                      const Icon(Icons.payment, color: AppColors.expenseColor),
+                      Icon(Icons.payment, color: AppColors.expenseColor),
                 ),
               ),
 

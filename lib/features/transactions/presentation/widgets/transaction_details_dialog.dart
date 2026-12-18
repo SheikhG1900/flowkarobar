@@ -3264,7 +3264,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
     final isDarkMode = theme.brightness == Brightness.dark;
     final isPending = payable.status == 'PENDING';
     final isOverdue = isPending && payable.dueDate != null && payable.dueDate!.isBefore(DateTime.now());
-    const color = AppColors.payableColor;
+    final color = AppColors.payableColor;
 
     return Container(
       key: const ValueKey('tx-details-linked-payable-card'),
@@ -3297,7 +3297,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
                   color: color.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.call_made, size: 20, color: color),
+                child: Icon(Icons.call_made, size: 20, color: color),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -3588,7 +3588,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
     final isDarkMode = theme.brightness == Brightness.dark;
     final isPending = receivable.status == 'PENDING';
     final isOverdue = isPending && receivable.dueDate != null && receivable.dueDate!.isBefore(DateTime.now());
-    const color = AppColors.receivableColor;
+    final color = AppColors.receivableColor;
 
     return Container(
       key: const ValueKey('tx-details-linked-receivable-card'),
@@ -3621,7 +3621,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
                   color: color.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.call_received, size: 20, color: color),
+                child: Icon(Icons.call_received, size: 20, color: color),
               ),
               const SizedBox(width: 12),
               Expanded(

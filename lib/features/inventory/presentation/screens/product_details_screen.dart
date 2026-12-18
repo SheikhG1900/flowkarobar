@@ -2836,7 +2836,7 @@ class _DamagedLotLossesSheet extends ConsumerWidget {
                         ),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.receipt_long_outlined,
                               color: AppColors.expenseColor,
                             ),

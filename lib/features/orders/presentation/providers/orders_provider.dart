@@ -112,13 +112,13 @@ final orderReceiptsStreamProvider =
 });
 
 final singleOrderProvider =
-    FutureProvider.family<Order?, String>((ref, orderUuid) {
-  return ref.watch(ordersRepositoryProvider).getOrder(orderUuid);
+    StreamProvider.family<Order?, String>((ref, orderUuid) {
+  return ref.watch(ordersRepositoryProvider).watchOrder(orderUuid);
 });
 
 final orderPaidAmountProvider =
-    FutureProvider.family<double, String>((ref, orderUuid) {
-  return ref.watch(ordersRepositoryProvider).getPaidAmountForOrder(orderUuid);
+    StreamProvider.family<double, String>((ref, orderUuid) {
+  return ref.watch(ordersRepositoryProvider).watchPaidAmountForOrder(orderUuid);
 });
 
 final orderReturnCreditProvider =
@@ -134,8 +134,10 @@ final orderCashRefundedProvider =
 });
 
 final orderBalanceDueProvider =
-    FutureProvider.family<double, String>((ref, orderUuid) {
-  return ref.watch(ordersRepositoryProvider).getBalanceDueForOrder(orderUuid);
+    StreamProvider.family<double, String>((ref, orderUuid) {
+  return ref
+      .watch(ordersRepositoryProvider)
+      .watchBalanceDueForOrder(orderUuid);
 });
 
 final orderPayableToCustomerProvider =

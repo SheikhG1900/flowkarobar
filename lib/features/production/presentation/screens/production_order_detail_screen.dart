@@ -323,7 +323,7 @@ class _ProductionOrderDetailScreenState
                     ),
                     children: [
                       if (!inputsAsync.hasValue)
-                        const _SectionPlaceholder(accent: AppColors.expenseColor)
+                        _SectionPlaceholder(accent: AppColors.expenseColor)
                       else if (inputs.isEmpty)
                         Text(
                           l10n.noResultsFound,
@@ -406,7 +406,7 @@ class _ProductionOrderDetailScreenState
                     ),
                     children: [
                       if (!chargesAsync.hasValue)
-                        const _SectionPlaceholder(
+                        _SectionPlaceholder(
                             accent: AppColors.payableColor)
                       else if (charges.isEmpty)
                         Text(
@@ -461,7 +461,7 @@ class _ProductionOrderDetailScreenState
                     ),
                     children: [
                       if (!outputsAsync.hasValue)
-                        const _SectionPlaceholder(
+                        _SectionPlaceholder(
                             accent: AppColors.incomeColor)
                       else if (outputs.isEmpty)
                         Text(

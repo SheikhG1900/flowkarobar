@@ -12,6 +12,7 @@ import 'package:flowpaisa/features/notifications/presentation/screens/notificati
 import 'package:flowpaisa/features/premium/presentation/screens/premium_screen.dart';
 import 'package:flowpaisa/features/currencies/presentation/screens/currencies_list_screen.dart';
 import 'package:flowpaisa/features/settings/presentation/screens/about_screen.dart';
+import 'package:flowpaisa/features/settings/presentation/screens/appearance_customization_screen.dart';
 import 'package:flowpaisa/features/settings/presentation/screens/font_selector_screen.dart';
 import 'package:flowpaisa/features/settings/presentation/screens/language_selector_screen.dart';
 import 'package:flowpaisa/features/settings/presentation/screens/operating_defaults_screen.dart';
@@ -118,6 +119,12 @@ class MoreScreen extends ConsumerWidget {
             color: AppColors.settingsSectionColor,
             title: l10n.theme,
             screen: const ThemeSelectorScreen(),
+          ),
+          _MoreTile(
+            icon: Icons.palette_outlined,
+            color: AppColors.settingsSectionColor,
+            title: l10n.appearanceCustomization,
+            screen: const AppearanceCustomizationScreen(),
           ),
           _MoreTile(
             icon: Icons.backup_outlined,

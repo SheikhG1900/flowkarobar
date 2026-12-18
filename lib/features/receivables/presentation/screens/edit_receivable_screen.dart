@@ -298,7 +298,7 @@ class _EditReceivableScreenState extends ConsumerState<EditReceivableScreen> {
                             },
                             selected: _selectedContactUuid == contact.uuid,
                             trailing: _selectedContactUuid == contact.uuid
-                                ? const Icon(Icons.check_circle,
+                                ? Icon(Icons.check_circle,
                                     color: AppColors.receivableColor)
                                 : null,
                           );
@@ -706,7 +706,7 @@ class _EditReceivableScreenState extends ConsumerState<EditReceivableScreen> {
                     color: AppColors.incomeColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.monetization_on,
+                  child: Icon(Icons.monetization_on,
                       color: AppColors.incomeColor),
                 ),
               ),

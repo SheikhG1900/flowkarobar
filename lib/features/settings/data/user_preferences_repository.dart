@@ -13,6 +13,8 @@ class UserPreferencesRepository {
   // Preference Keys
   static const String keyLanguage = 'language';
   static const String keyThemeMode = 'theme_mode';
+  /// JSON of `AppearanceColors` (per business DB, premium).
+  static const String keyAppearanceColors = 'appearance_colors';
   static const String keyCurrency = 'currency';
   /// UUID of selected row in [AppCurrencies] (same key as [currency_provider]).
   static const String keySelectedCurrencyId = 'selected_currency_id';
@@ -130,6 +132,18 @@ class UserPreferencesRepository {
   Future<void> setThemeMode(String mode) async {
     // mode can be 'light', 'dark', or 'system'
     await setPreference(keyThemeMode, mode);
+  }
+
+  /// Appearance color customization JSON (premium, per business).
+  Future<String?> getAppearanceColorsJson() =>
+      getPreference(keyAppearanceColors);
+
+  Future<void> setAppearanceColorsJson(String json) async {
+    await setPreference(keyAppearanceColors, json);
+  }
+
+  Future<void> clearAppearanceColors() async {
+    await deletePreference(keyAppearanceColors);
   }
 
   // Currency Preference

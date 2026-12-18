@@ -181,8 +181,10 @@ class BusinessNotifier extends Notifier<List<Business>> {
 
   Future<void> updateBusiness(Business updated) async {
     final newList = state.map((c) => c.id == updated.id ? updated : c).toList();
-    await _saveBusinesses(newList);
+    // Update in-memory first so Appearance / theme watchers rebuild immediately
+    // (do not wait on disk I/O).
     state = newList;
+    await _saveBusinesses(newList);
   }
 
   Future<void> addBusinessFromCloud(Business business) async {

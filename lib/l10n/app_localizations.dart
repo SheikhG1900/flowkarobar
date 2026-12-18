@@ -5300,7 +5300,7 @@ abstract class AppLocalizations {
   /// No description provided for @featureBulkSettlementDesc.
   ///
   /// In en, this message translates to:
-  /// **'Settle multiple receivables or payables in one go. Mark many entries as paid or received at once.'**
+  /// **'Settle open sale and purchase balances for a contact in one go. Optionally offset both sides, then apply cash to the net.'**
   String get featureBulkSettlementDesc;
 
   /// No description provided for @premiumPlan.
@@ -8002,6 +8002,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Process in bulk'**
   String get bulkProcessInBulk;
+
+  /// No description provided for @bulkOffsetOpenPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Also offset open purchases'**
+  String get bulkOffsetOpenPurchases;
+
+  /// No description provided for @bulkOffsetOpenSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Also offset open sales'**
+  String get bulkOffsetOpenSales;
+
+  /// No description provided for @bulkOffsetOppositeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the other side first, then apply this amount to the remaining balance.'**
+  String get bulkOffsetOppositeHint;
+
+  /// No description provided for @bulkSettlementAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments and offsets are recorded against this account.'**
+  String get bulkSettlementAccountHint;
+
+  /// No description provided for @bulkSettlementCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk settlement completed'**
+  String get bulkSettlementCompleted;
 
   /// No description provided for @cannotRestoreActiveCashbook.
   ///
@@ -12455,6 +12485,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settlement progress'**
   String get settlementProgress;
+
+  /// No description provided for @appearanceCustomization.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearanceCustomization;
+
+  /// No description provided for @appearanceCustomizationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Money, surfaces, modules, and theme'**
+  String get appearanceCustomizationSubtitle;
+
+  /// No description provided for @appearanceCustomizationDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize money colors, surfaces, main-tab and feature module colors, and Advanced ColorScheme roles. Light and dark modes can use different colors. Module colors are independent of your business accent — change the accent from the live preview header. Changes apply instantly.'**
+  String get appearanceCustomizationDesc;
+
+  /// No description provided for @appearanceCashbookColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Business accent'**
+  String get appearanceCashbookColor;
+
+  /// No description provided for @appearanceCashbookColorDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Header gradient and theme primary for this business. One color for light and dark.'**
+  String get appearanceCashbookColorDesc;
+
+  /// No description provided for @appearanceCashbookColorFromTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'From current theme'**
+  String get appearanceCashbookColorFromTheme;
+
+  /// No description provided for @appearanceBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get appearanceBackground;
+
+  /// No description provided for @appearanceCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get appearanceCard;
+
+  /// No description provided for @appearanceText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get appearanceText;
+
+  /// No description provided for @appearanceTextSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary text'**
+  String get appearanceTextSecondary;
+
+  /// No description provided for @appearancePreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live preview'**
+  String get appearancePreviewTitle;
+
+  /// No description provided for @appearanceAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent'**
+  String get appearanceAccent;
+
+  /// No description provided for @appearanceModules.
+  ///
+  /// In en, this message translates to:
+  /// **'Modules'**
+  String get appearanceModules;
+
+  /// No description provided for @appearanceModulesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom task bar and module chrome colors'**
+  String get appearanceModulesDesc;
+
+  /// No description provided for @appearanceModulesShell.
+  ///
+  /// In en, this message translates to:
+  /// **'Main tabs'**
+  String get appearanceModulesShell;
+
+  /// No description provided for @appearanceModulesFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Features'**
+  String get appearanceModulesFeatures;
+
+  /// No description provided for @appearanceAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get appearanceAdvanced;
+
+  /// No description provided for @appearanceAdvancedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Material ColorScheme roles (primary, secondary, surfaces, outlines, and on-colors)'**
+  String get appearanceAdvancedDesc;
+
+  /// No description provided for @appearanceSchemePrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get appearanceSchemePrimary;
+
+  /// No description provided for @appearanceSchemeOnPrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'On primary'**
+  String get appearanceSchemeOnPrimary;
+
+  /// No description provided for @appearanceSchemePrimaryContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary container'**
+  String get appearanceSchemePrimaryContainer;
+
+  /// No description provided for @appearanceSchemeOnPrimaryContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'On primary container'**
+  String get appearanceSchemeOnPrimaryContainer;
+
+  /// No description provided for @appearanceSchemeSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary'**
+  String get appearanceSchemeSecondary;
+
+  /// No description provided for @appearanceSchemeOnSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'On secondary'**
+  String get appearanceSchemeOnSecondary;
+
+  /// No description provided for @appearanceSchemeSecondaryContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary container'**
+  String get appearanceSchemeSecondaryContainer;
+
+  /// No description provided for @appearanceSchemeOnSecondaryContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'On secondary container'**
+  String get appearanceSchemeOnSecondaryContainer;
+
+  /// No description provided for @appearanceSchemeSurface.
+  ///
+  /// In en, this message translates to:
+  /// **'Surface'**
+  String get appearanceSchemeSurface;
+
+  /// No description provided for @appearanceSchemeOnSurface.
+  ///
+  /// In en, this message translates to:
+  /// **'On surface'**
+  String get appearanceSchemeOnSurface;
+
+  /// No description provided for @appearanceSchemeSurfaceContainerHighest.
+  ///
+  /// In en, this message translates to:
+  /// **'Surface container (highest)'**
+  String get appearanceSchemeSurfaceContainerHighest;
+
+  /// No description provided for @appearanceSchemeOnSurfaceVariant.
+  ///
+  /// In en, this message translates to:
+  /// **'On surface variant'**
+  String get appearanceSchemeOnSurfaceVariant;
+
+  /// No description provided for @appearanceSchemeOutline.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline'**
+  String get appearanceSchemeOutline;
+
+  /// No description provided for @appearanceSchemeOutlineVariant.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline variant'**
+  String get appearanceSchemeOutlineVariant;
+
+  /// No description provided for @appearancePresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get appearancePresets;
+
+  /// No description provided for @appearancePresetsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared on this device — apply the same look to any business'**
+  String get appearancePresetsDesc;
+
+  /// No description provided for @appearanceSavePreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as preset'**
+  String get appearanceSavePreset;
+
+  /// No description provided for @appearanceSavePresetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save appearance preset'**
+  String get appearanceSavePresetTitle;
+
+  /// No description provided for @appearanceSavePresetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset name'**
+  String get appearanceSavePresetHint;
+
+  /// No description provided for @appearancePresetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset saved'**
+  String get appearancePresetSaved;
+
+  /// No description provided for @appearancePresetApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset applied'**
+  String get appearancePresetApplied;
+
+  /// No description provided for @appearancePresetDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset deleted'**
+  String get appearancePresetDeleted;
+
+  /// No description provided for @appearancePresetUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset updated'**
+  String get appearancePresetUpdated;
+
+  /// No description provided for @appearancePresetUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update preset'**
+  String get appearancePresetUpdate;
+
+  /// No description provided for @appearancePresetUpdateConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace \"{name}\" with your current appearance and business accent?'**
+  String appearancePresetUpdateConfirm(String name);
+
+  /// No description provided for @appearancePresetDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete preset'**
+  String get appearancePresetDelete;
+
+  /// No description provided for @appearancePresetDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete preset \"{name}\"? This cannot be undone.'**
+  String appearancePresetDeleteConfirm(String name);
+
+  /// No description provided for @appearancePresetNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name for this preset'**
+  String get appearancePresetNameRequired;
+
+  /// No description provided for @appearancePresetBuiltIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in'**
+  String get appearancePresetBuiltIn;
+
+  /// No description provided for @appearancePresetOceanMist.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean Mist'**
+  String get appearancePresetOceanMist;
+
+  /// No description provided for @appearancePresetMidnightGraphite.
+  ///
+  /// In en, this message translates to:
+  /// **'Midnight Graphite'**
+  String get appearancePresetMidnightGraphite;
+
+  /// No description provided for @appearancePresetForestLedger.
+  ///
+  /// In en, this message translates to:
+  /// **'Forest Ledger'**
+  String get appearancePresetForestLedger;
+
+  /// No description provided for @appearancePresetRoseGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Rose Gold'**
+  String get appearancePresetRoseGold;
+
+  /// No description provided for @appearancePresetArcticMinimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Arctic Minimal'**
+  String get appearancePresetArcticMinimal;
+
+  /// No description provided for @appearancePresetObsidianGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Obsidian Gray'**
+  String get appearancePresetObsidianGray;
+
+  /// No description provided for @appearanceResetMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset this mode'**
+  String get appearanceResetMode;
+
+  /// No description provided for @appearanceResetAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset all colors'**
+  String get appearanceResetAll;
+
+  /// No description provided for @appearancePickLightSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors that stay readable on light backgrounds'**
+  String get appearancePickLightSafe;
+
+  /// No description provided for @appearancePickDarkSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors that stay readable on dark backgrounds'**
+  String get appearancePickDarkSafe;
+
+  /// No description provided for @appearancePickHue.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get appearancePickHue;
+
+  /// No description provided for @appearancePickShade.
+  ///
+  /// In en, this message translates to:
+  /// **'Shade'**
+  String get appearancePickShade;
+
+  /// No description provided for @appearancePickShadeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes nearby colors on the ribbon (previous and next)'**
+  String get appearancePickShadeHint;
 }
 
 class _AppLocalizationsDelegate

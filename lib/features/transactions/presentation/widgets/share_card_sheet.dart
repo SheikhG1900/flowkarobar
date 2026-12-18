@@ -1137,7 +1137,7 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
                               color: AppColors.payableColor.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Row(
+                            child: Row(
                               children: [
                                 Icon(Icons.star_rounded, size: 10, color: AppColors.payableColor),
                                 SizedBox(width: 2),
@@ -1190,7 +1190,7 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
                               color: AppColors.payableColor.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Row(
+                            child: Row(
                               children: [
                                 Icon(Icons.star_rounded, size: 10, color: AppColors.payableColor),
                                 SizedBox(width: 2),
@@ -1243,7 +1243,7 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
                               color: AppColors.payableColor.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Row(
+                            child: Row(
                               children: [
                                 Icon(Icons.star_rounded, size: 10, color: AppColors.payableColor),
                                 SizedBox(width: 2),

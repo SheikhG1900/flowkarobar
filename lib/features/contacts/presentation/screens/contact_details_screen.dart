@@ -1,5 +1,4 @@
 import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/shared/widgets/gradient_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
@@ -30,6 +29,7 @@ import 'package:flowpaisa/features/settings/presentation/providers/settings_prov
 import 'package:flowpaisa/shared/widgets/aging_breakdown_card.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
+import 'package:flowpaisa/shared/widgets/ltr_number_field.dart';
 import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
 
 class ContactDetailsScreen extends ConsumerWidget {
@@ -328,26 +328,94 @@ class ContactDetailsScreen extends ConsumerWidget {
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              netBalance == 0
-                                  ? l10n.settled
-                                  : (isPositive
-                                      ? l10n.receivable
-                                      : l10n.payable),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
+                          Builder(
+                            builder: (context) {
+                              final pendingCount = stats.receivablesCount +
+                                  stats.payablesCount;
+                              if (pendingCount <= 0) {
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        Colors.white.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    l10n.settled,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                );
+                              }
+
+                              final String label;
+                              final IconData icon;
+                              if (netBalance > 0) {
+                                label =
+                                    '${l10n.bulkReceiveInBulk} ($pendingCount)';
+                                icon = Icons.download_done;
+                              } else if (netBalance < 0) {
+                                label =
+                                    '${l10n.bulkPayInBulk} ($pendingCount)';
+                                icon = Icons.upload;
+                              } else {
+                                label =
+                                    '${l10n.bulkProcessInBulk} ($pendingCount)';
+                                icon = Icons.swap_horizontal_circle;
+                              }
+
+                              return Material(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(12),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () {
+                                    if (!PremiumGate.isPremium(ref)) {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              const PremiumScreen(),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    _showBulkSettleSheet(
+                                      context,
+                                      ref,
+                                      netBalance,
+                                      totalReceivable: stats.totalReceivable,
+                                      totalPayable: stats.totalPayable,
+                                    );
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14, vertical: 8),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(icon,
+                                            size: 16, color: Colors.white),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          label,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),
@@ -466,69 +534,6 @@ class ContactDetailsScreen extends ConsumerWidget {
                               ],
                             ),
 
-                          // Bulk process / pay / receive button
-                          ...() {
-                            final totalPendingCount =
-                                stats.receivablesCount + stats.payablesCount;
-                            if (totalPendingCount <= 0) {
-                              return const <Widget>[];
-                            }
-
-                            final bool isPremium = PremiumGate.isPremium(ref);
-
-                            String label;
-                            if (netBalance > 0) {
-                              label =
-                                  '${l10n.bulkReceiveInBulk} ($totalPendingCount)';
-                            } else if (netBalance < 0) {
-                              label =
-                                  '${l10n.bulkPayInBulk} ($totalPendingCount)';
-                            } else {
-                              label =
-                                  '${l10n.bulkProcessInBulk} ($totalPendingCount)';
-                            }
-
-                            final IconData icon = netBalance > 0
-                                ? Icons.download_done
-                                : netBalance < 0
-                                    ? Icons.upload
-                                    : Icons.swap_horizontal_circle;
-
-                            return <Widget>[
-                              SizedBox(
-                                width: double.infinity,
-                                child: GradientButton(
-                                  foreColor: Colors.white,
-                                  label: label,
-                                  icon: icon,
-                                  gradient: netBalance > 0
-                                      ? AppColors.receivableGradient
-                                      : netBalance < 0
-                                          ? AppColors.payableGradient
-                                          : AppColors.primaryGradient,
-                                  onPressed: () async {
-                                    if (!isPremium) {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              const PremiumScreen(),
-                                        ),
-                                      );
-                                      return;
-                                    }
-                                    _showBulkSettleSheet(
-                                      context,
-                                      ref,
-                                      netBalance,
-                                    );
-                                  },
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                            ];
-                          }(),
-
                           _ContactOrdersSection(contactUuid: contactUuid),
 
                           if ((contact.email != null &&
@@ -593,11 +598,16 @@ class ContactDetailsScreen extends ConsumerWidget {
   }
 
   Future<void> _showBulkSettleSheet(
-      BuildContext context, WidgetRef ref, double netBalance) async {
+    BuildContext context,
+    WidgetRef ref,
+    double netBalance, {
+    required double totalReceivable,
+    required double totalPayable,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
     final isNetReceivable = netBalance >= 0;
     final absNet = netBalance.abs();
-    final service = ref.read(contactBulkSettlementServiceProvider);
+    final canOffset = totalReceivable > 0.001 && totalPayable > 0.001;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -618,7 +628,7 @@ class ContactDetailsScreen extends ConsumerWidget {
               contactUuid: contactUuid,
               absNet: absNet,
               isNetReceivable: isNetReceivable,
-              service: service,
+              canOffset: canOffset,
               l10n: l10n,
               ref: ref,
             ),
@@ -842,7 +852,7 @@ class _BulkSettleSheetContent extends StatefulWidget {
     required this.contactUuid,
     required this.absNet,
     required this.isNetReceivable,
-    required this.service,
+    required this.canOffset,
     required this.l10n,
     required this.ref,
   });
@@ -850,7 +860,7 @@ class _BulkSettleSheetContent extends StatefulWidget {
   final String contactUuid;
   final double absNet;
   final bool isNetReceivable;
-  final ContactBulkSettlementService service;
+  final bool canOffset;
   final AppLocalizations l10n;
   final WidgetRef ref;
 
@@ -863,6 +873,8 @@ class _BulkSettleSheetContentState extends State<_BulkSettleSheetContent> {
   late final TextEditingController _amountController;
   double _currentAmount = 0.0;
   Account? _selectedAccount;
+  bool _offsetOpposite = false;
+  bool _submitting = false;
 
   double get _remainingAmount {
     final remaining = widget.absNet - _currentAmount;
@@ -872,7 +884,6 @@ class _BulkSettleSheetContentState extends State<_BulkSettleSheetContent> {
   @override
   void initState() {
     super.initState();
-    // Start with empty amount; user can enter or use "Settle All"
     _amountController = TextEditingController();
   }
 
@@ -880,6 +891,65 @@ class _BulkSettleSheetContentState extends State<_BulkSettleSheetContent> {
   void dispose() {
     _amountController.dispose();
     super.dispose();
+  }
+
+  Future<void> _confirm() async {
+    final accountUuid = _selectedAccount?.uuid;
+    if (accountUuid == null || accountUuid.isEmpty) {
+      ToastUtils.showErrorToast(
+        context,
+        widget.ref,
+        widget.l10n.selectAccount,
+      );
+      return;
+    }
+
+    setState(() => _submitting = true);
+    try {
+      final service =
+          widget.ref.read(contactBulkSettlementServiceProvider);
+      if (widget.absNet == 0) {
+        await service.settleAll(
+          widget.contactUuid,
+          accountUuid: accountUuid,
+        );
+      } else {
+        final raw = _amountController.text.trim();
+        final parsed = double.tryParse(raw) ?? 0;
+        if (parsed <= 0) {
+          ToastUtils.showErrorToast(
+            context,
+            widget.ref,
+            widget.l10n.errorOccurred('Invalid amount'),
+          );
+          return;
+        }
+        final cash = parsed > widget.absNet ? widget.absNet : parsed;
+        await service.settleAmount(
+          widget.contactUuid,
+          cash,
+          isNetReceivable: widget.isNetReceivable,
+          offsetOpposite: widget.canOffset && _offsetOpposite,
+          accountUuid: accountUuid,
+        );
+      }
+      if (!mounted) return;
+      ToastUtils.showSuccessToast(
+        context,
+        widget.ref,
+        widget.l10n.bulkSettlementCompleted,
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ToastUtils.showErrorToast(
+        context,
+        widget.ref,
+        widget.l10n.errorOccurred(e.toString()),
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -892,6 +962,12 @@ class _BulkSettleSheetContentState extends State<_BulkSettleSheetContent> {
       return const SizedBox.shrink();
     }
 
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final affix = AmountFormatter.currencyAffix(
+      currency.symbol,
+      isRtl: isRtl,
+    );
+
     return SafeArea(
       top: false,
       child: Padding(
@@ -900,193 +976,185 @@ class _BulkSettleSheetContentState extends State<_BulkSettleSheetContent> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                widget.absNet == 0
-                    ? widget.l10n.bulkProcessInBulk
-                    : widget.isNetReceivable
-                        ? widget.l10n.receivable
-                        : widget.l10n.payable,
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          // Remaining net balance summary
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: widget.isNetReceivable
-                  ? AppColors.receivableGradient
-                  : AppColors.payableGradient,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  widget.l10n.remainingNetBalance,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
+                Expanded(
+                  child: Text(
+                    widget.absNet == 0
+                        ? widget.l10n.bulkProcessInBulk
+                        : widget.isNetReceivable
+                            ? widget.l10n.receivable
+                            : widget.l10n.payable,
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
-                  textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  AmountFormatter.formatWithCurrency(
-                    _remainingAmount,
-                    currency,
-                  ),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  textAlign: TextAlign.center,
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: _submitting ? null : () => Navigator.pop(context),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 16),
-          if (widget.absNet > 0) ...[
-            Builder(
-              builder: (context) {
-                final isRtl =
-                    Directionality.of(context) == TextDirection.rtl;
-                final affix = AmountFormatter.currencyAffix(
-                  currency.symbol,
-                  isRtl: isRtl,
-                );
-                return TextField(
-                  controller: _amountController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true),
-                  decoration: InputDecoration(
-                    labelText: widget.l10n.amount,
-                    prefixText: affix.prefixText,
-                    suffixText: affix.suffixText,
-                    border: const OutlineInputBorder(),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: widget.isNetReceivable
+                    ? AppColors.receivableGradient
+                    : AppColors.payableGradient,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    widget.l10n.remainingNetBalance,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  onChanged: (value) {
-                    final parsed = double.tryParse(value.trim()) ?? 0;
-                    setState(() {
-                      _currentAmount = parsed;
-                    });
-                  },
-                );
-              },
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () {
-                  setState(() {
-                    _currentAmount = widget.absNet;
-                    _amountController.text =
-                        widget.absNet.toStringAsFixed(currency.decimalPlaces);
-                  });
-                },
-                child: Text(widget.l10n.settleAll),
+                  const SizedBox(height: 6),
+                  Text(
+                    AmountFormatter.formatWithCurrency(
+                      _remainingAmount,
+                      currency,
+                    ),
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  if (widget.absNet > 0) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: _submitting
+                          ? null
+                          : () {
+                              setState(() {
+                                _currentAmount = widget.absNet;
+                                _amountController.text = widget.absNet
+                                    .toStringAsFixed(currency.decimalPlaces);
+                              });
+                            },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white70),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: Text(widget.l10n.settleAll),
+                    ),
+                  ],
+                ],
               ),
             ),
-          ],
-
-          // Account picker
-          const SizedBox(height: 12),
-          Text(
-            widget.l10n.settlementAccount,
-            style: theme.textTheme.labelMedium,
-          ),
-          const SizedBox(height: 6),
-          AccountPickerField(
-            selectedAccount: _selectedAccount,
-            excludeCreditCard: widget.isNetReceivable,
-            onChanged: (acc) => setState(() => _selectedAccount = acc),
-            label: widget.l10n.settlementAccount,
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(Icons.info_outline, size: 14, color: Colors.grey),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  widget.l10n.accountPickerInfoMessage,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.grey,
+            const SizedBox(height: 16),
+            if (widget.absNet > 0) ...[
+              LtrNumberField(
+                controller: _amountController,
+                decoration: InputDecoration(
+                  labelText: widget.l10n.amount,
+                  prefixText: affix.prefixText,
+                  suffixText: affix.suffixText,
+                  border: const OutlineInputBorder(),
+                  filled: true,
+                ),
+                onChanged: (value) {
+                  final parsed = double.tryParse(value.trim()) ?? 0;
+                  setState(() => _currentAmount = parsed);
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (widget.canOffset && widget.absNet > 0) ...[
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
+                child: SwitchListTile(
+                  contentPadding: const EdgeInsetsDirectional.only(
+                    start: 12,
+                    end: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  value: _offsetOpposite,
+                  onChanged: _submitting
+                      ? null
+                      : (v) => setState(() => _offsetOpposite = v),
+                  title: Text(
+                    widget.isNetReceivable
+                        ? widget.l10n.bulkOffsetOpenPurchases
+                        : widget.l10n.bulkOffsetOpenSales,
+                  ),
+                  subtitle: Text(
+                    widget.l10n.bulkOffsetOppositeHint,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
+              const SizedBox(height: 4),
             ],
-          ),
-
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: () async {
-                try {
-                  if (widget.absNet == 0) {
-                    await widget.service.settleAll(
-                      widget.contactUuid,
-                      outgoingAccountUuid: _selectedAccount?.uuid,
-                      incomingAccountUuid: _selectedAccount?.uuid,
-                    );
-                  } else {
-                    final raw = _amountController.text.trim();
-                    final parsed = double.tryParse(raw) ?? 0;
-                    if (parsed <= 0) {
-                      ToastUtils.showErrorToast(
-                        context,
-                        widget.ref,
-                        widget.l10n.errorOccurred('Invalid amount'),
-                      );
-                      return;
-                    }
-                    await widget.service.settleAmount(
-                      widget.contactUuid,
-                      parsed,
-                      isNetReceivable: widget.isNetReceivable,
-                      outgoingAccountUuid: _selectedAccount?.uuid,
-                      incomingAccountUuid: _selectedAccount?.uuid,
-                    );
-                  }
-                  if (mounted) {
-                    Navigator.pop(context);
-                  }
-                } catch (e) {
-                  if (mounted) {
-                    Navigator.pop(context);
-                  }
-                  if (context.mounted) {
-                    ToastUtils.showErrorToast(
-                      context,
-                      widget.ref,
-                      widget.l10n.errorOccurred(e.toString()),
-                    );
-                  }
-                }
-              },
-              child: Text(widget.l10n.confirm),
+            const SizedBox(height: 8),
+            AccountPickerField(
+              selectedAccount: _selectedAccount,
+              excludeCreditCard: widget.isNetReceivable,
+              onChanged: (acc) => setState(() => _selectedAccount = acc),
+              label: widget.l10n.settlementAccount,
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 14,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    widget.l10n.bulkSettlementAccountHint,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _submitting ? null : _confirm,
+                child: _submitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(widget.l10n.confirm),
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
-}
+
 
 class _ContactOrdersSection extends ConsumerWidget {
   final String contactUuid;

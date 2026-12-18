@@ -42,6 +42,7 @@ import 'package:flowpaisa/features/settings/presentation/screens/dev_screen.dart
 import 'package:flowpaisa/features/settings/presentation/screens/profile_screen.dart';
 import 'package:flowpaisa/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:flowpaisa/features/notifications/presentation/providers/notification_provider.dart';
+import 'package:flowpaisa/features/settings/presentation/providers/appearance_provider.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowpaisa/features/messages/presentation/screens/message_templates_screen.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/export_screen.dart';
@@ -216,6 +217,9 @@ class _FlowpaisaAppState extends ConsumerState<FlowpaisaApp>
     final currentLocale = ref.watch(languageProvider);
     final currentFont = ref.watch(currentFontProvider);
     final currentThemeMode = ref.watch(themeModeProvider);
+    // Bind money/surface/module appearance overrides for AppColors getters.
+    ref.watch(resolvedAppearanceColorsProvider);
+    final appearanceOverrides = ref.watch(appearanceColorsProvider);
     final activeCashbook = ref.watch(activeBusinessProvider);
     final activeColor = activeCashbook.color;
     final onboardingCompleted = ref.watch(onboardingCompletedProvider);
@@ -347,11 +351,59 @@ class _FlowpaisaAppState extends ConsumerState<FlowpaisaApp>
       theme: AppTheme.lightTheme(currentLocale.languageCode, currentFont,
           primaryColor: activeColor,
           letterSpacing: letterSpacing,
-          lineSpacing: lineSpacing),
+          lineSpacing: lineSpacing,
+          schemePrimary: appearanceOverrides.schemePrimaryLight,
+          schemeOnPrimary: appearanceOverrides.schemeOnPrimaryLight,
+          schemePrimaryContainer:
+              appearanceOverrides.schemePrimaryContainerLight,
+          schemeOnPrimaryContainer:
+              appearanceOverrides.schemeOnPrimaryContainerLight,
+          schemeSecondary: appearanceOverrides.schemeSecondaryLight,
+          schemeOnSecondary: appearanceOverrides.schemeOnSecondaryLight,
+          schemeSecondaryContainer:
+              appearanceOverrides.schemeSecondaryContainerLight,
+          schemeOnSecondaryContainer:
+              appearanceOverrides.schemeOnSecondaryContainerLight,
+          schemeSurface:
+              appearanceOverrides.schemeSurfaceLight,
+          schemeOnSurface:
+              appearanceOverrides.schemeOnSurfaceLight,
+          schemeSurfaceContainerHighest:
+              appearanceOverrides.schemeSurfaceContainerHighestLight,
+          schemeOnSurfaceVariant:
+              appearanceOverrides.schemeOnSurfaceVariantLight,
+          schemeOutline:
+              appearanceOverrides.schemeOutlineLight,
+          schemeOutlineVariant:
+              appearanceOverrides.schemeOutlineVariantLight),
       darkTheme: AppTheme.darkTheme(currentLocale.languageCode, currentFont,
           primaryColor: activeColor,
           letterSpacing: letterSpacing,
-          lineSpacing: lineSpacing),
+          lineSpacing: lineSpacing,
+          schemePrimary: appearanceOverrides.schemePrimaryDark,
+          schemeOnPrimary: appearanceOverrides.schemeOnPrimaryDark,
+          schemePrimaryContainer:
+              appearanceOverrides.schemePrimaryContainerDark,
+          schemeOnPrimaryContainer:
+              appearanceOverrides.schemeOnPrimaryContainerDark,
+          schemeSecondary: appearanceOverrides.schemeSecondaryDark,
+          schemeOnSecondary: appearanceOverrides.schemeOnSecondaryDark,
+          schemeSecondaryContainer:
+              appearanceOverrides.schemeSecondaryContainerDark,
+          schemeOnSecondaryContainer:
+              appearanceOverrides.schemeOnSecondaryContainerDark,
+          schemeSurface:
+              appearanceOverrides.schemeSurfaceDark,
+          schemeOnSurface:
+              appearanceOverrides.schemeOnSurfaceDark,
+          schemeSurfaceContainerHighest:
+              appearanceOverrides.schemeSurfaceContainerHighestDark,
+          schemeOnSurfaceVariant:
+              appearanceOverrides.schemeOnSurfaceVariantDark,
+          schemeOutline:
+              appearanceOverrides.schemeOutlineDark,
+          schemeOutlineVariant:
+              appearanceOverrides.schemeOutlineVariantDark),
       themeMode: currentThemeMode,
 
       // Home
@@ -529,13 +581,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final activeCashbook = ref.watch(activeBusinessProvider);
     switch (index) {
       case 0: // Home
-        return activeCashbook.foreColor(context);
+        return AppColors.dashboardSectionColor;
       case 1: // Orders
-        return AppColors.incomeColor;
+        return AppColors.ordersSectionColor;
       case 2: // Stock
-        return AppColors.expenseColor;
+        return AppColors.stockSectionColor;
       case 3: // More
-        return AppColors.settingsSectionColor;
+        return AppColors.moreSectionColor;
       default:
         return activeCashbook.color;
     }
