@@ -1,0 +1,43 @@
+---
+description: Mobile home shell bottom insets — task bar + system nav (MediaQuery)
+alwaysApply: true
+---
+
+# Shell bottom insets (mobile nav / task bar)
+
+Home mobile `Scaffold` uses `extendBody: true` with a ~80px `BottomAppBar`. That draws tab bodies **under** the task bar and **zeros** `MediaQuery.padding.bottom` for Dashboard / Orders / Stock / More. System gesture/3-button nav still lives in `MediaQuery.viewPadding.bottom`.
+
+Canonical helpers: `lib/shared/widgets/shell_bottom_fab_inset.dart` (`ShellBottomFabInset`, `ShellFabPadding`).
+
+## When adding or changing a home-tab screen
+
+- **FAB** on Orders / Stock (or any new shell tab with a FAB): wrap with `ShellFabPadding` — never rely on `MediaQuery.padding.bottom` alone under `extendBody`.
+- **List / scroll bottom padding** on those tabs: use `16 + ShellFabPadding.clearanceOf(context)` (or equivalent), not a hard-coded `88`.
+- **Do not** inflate `MediaQuery.padding` for the whole shell *and* also use `ShellFabPadding` with the full shell height — that double-lifts FABs. FAB clearance = `ShellFabPadding`; lists use `clearanceOf`.
+
+```dart
+floatingActionButton: ShellFabPadding(
+  child: AppFloatingActionButton(/* ... */),
+),
+
+// List content
+padding: EdgeInsets.fromLTRB(
+  16, 8, 16, 16 + ShellFabPadding.clearanceOf(context),
+),
+```
+
+`ShellFabPadding.clearanceOf` = shell task-bar height + **missing** system nav (`viewPadding.bottom - padding.bottom` when padding was stripped). Outside the shell it returns `0`.
+
+## Pushed routes / sheets (not shell tabs)
+
+- Prefer `SafeArea` / `useSafeArea: true` for sheets and bottom bars.
+- For manual insets, prefer **`MediaQuery.viewPaddingOf(context).bottom`** when content must clear the system nav even if a parent stripped `padding`.
+- Do **not** add the shell’s fake `+ 80` on pushed routes (Accounts, detail, add/edit) — the home task bar is covered.
+
+## Anti-patterns
+
+- ❌ FAB under shell tabs without `ShellFabPadding`
+- ❌ Hard-coded list `bottom: 88` (misses device nav height)
+- ❌ `MediaQuery.padding.bottom` alone on shell-tab body content
+- ❌ Restoring shell height into `MediaQuery.padding` while also padding the FAB by the same shell height
+- ❌ `padding.bottom + 80` on a **pushed** full-screen route

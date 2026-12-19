@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Feature consistency checklist
 
-Use when adding or changing a **screen, entity, or CRUD flow**. Complements `app-rule.mdc` (theme/format/l10n) and `sync-features.mdc` (cloud sync). Prefer existing shared widgets over new one-offs.
+Use when adding or changing a **screen, entity, or CRUD flow**. Complements `app-rule.mdc` (theme/format/l10n), `sync-features.mdc` (cloud sync), and `shell-bottom-insets.mdc` (mobile task bar + system nav). Prefer existing shared widgets over new one-offs.
 
 ## Backend / domain
 
@@ -24,7 +24,7 @@ Use when adding or changing a **screen, entity, or CRUD flow**. Complements `app
 - Pending sync: `PendingSyncCornerBadge` when `isNotSynced` — **on the leading icon/avatar** when the row has one; otherwise trailing (see `sync-features.mdc`).
 - Empty states: reuse existing empty-state pattern (e.g. `OrderEmptyState`), not a one-off column of text.
 - Destructive swipe/delete: `SwipeableListItem` where lists already use it.
-- FAB: `AppFloatingActionButton` with a unique `heroTag` per screen.
+- FAB: `AppFloatingActionButton` with a unique `heroTag` per screen. Home-tab FABs / list bottoms: follow **`shell-bottom-insets.mdc`** (`ShellFabPadding`).
 - Standalone routes need an **AppBar** (or parent tab with back); embedded tab bodies use `showAppBar: false` / equivalent.
 - **AppBar trailing inset:** rely on theme `AppBarTheme.actionsPadding` (`EdgeInsetsDirectional.only(end: 8)` in `app_theme.dart`). Do **not** add end `SizedBox` / manual `actionsPadding` on normal screens. **Exception:** dashboard `SliverAppBar` keeps `actionsPadding: EdgeInsets.zero`.
 

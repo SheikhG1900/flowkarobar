@@ -84,6 +84,7 @@ import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/shared/widgets/entrance_animation.dart';
 import 'package:flowpaisa/shared/widgets/rolling_amount.dart';
 import 'package:flowpaisa/shared/widgets/app_loading_indicator.dart';
+import 'package:flowpaisa/shared/widgets/shell_bottom_fab_inset.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flowpaisa/features/transactions/data/schedule_scheduler.dart';
@@ -518,6 +519,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Keeps tab bodies alive when LayoutBuilder swaps mobile ↔ desktop chrome.
   final GlobalKey _homeContentKey = GlobalKey();
 
+  /// Mobile bottom task bar height ([BottomAppBar]); used to clear tab FABs.
+  static const double _kShellBottomBarHeight = 80;
+
   /// Hold dimmed UI while the new cashbook DB and dashboard providers repopulate.
   static const Duration _businessSwitchHold = Duration(milliseconds: 1200);
 
@@ -688,6 +692,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth < 600) {
+            // extendBody draws tab bodies under the BottomAppBar and zeros
+            // MediaQuery.padding.bottom. Publish shell inset so tab FABs /
+            // lists can clear the task bar + system nav via ShellFabPadding.
+            final shellContent = ShellBottomFabInset(
+              height: _kShellBottomBarHeight,
+              child: homeContent,
+            );
             // Mobile Layout — dull + loading overlay while switching cashbooks
             return Stack(
               children: [
@@ -696,7 +707,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   opacity: _isSwitchingBusiness ? 0.3 : 1.0,
                   child: IgnorePointer(
                     ignoring: _isSwitchingBusiness,
-                    child: homeContent,
+                    child: shellContent,
                   ),
                 ),
                 if (_isSwitchingBusiness)
@@ -795,7 +806,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                 return BottomAppBar(
                   padding: EdgeInsets.zero,
-                  height: 80,
+                  height: _kShellBottomBarHeight,
                   notchMargin: 8.0,
                   shape:
                       showQuickButton ? const CircularNotchedRectangle() : null,

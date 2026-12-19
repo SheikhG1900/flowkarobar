@@ -23,6 +23,7 @@ import 'package:flowpaisa/shared/widgets/app_floating_action_button.dart';
 import 'package:flowpaisa/shared/widgets/date_range_selector.dart';
 import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
 import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
+import 'package:flowpaisa/shared/widgets/shell_bottom_fab_inset.dart';
 
 class OrdersListScreen extends ConsumerStatefulWidget {
   final int initialTab;
@@ -244,13 +245,15 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen>
           final index = _tabController.index;
           if (index > 1) return const SizedBox.shrink();
           final orderType = index == 0 ? orderTypeSale : orderTypePurchase;
-          return AppFloatingActionButton(
-            heroTag: 'orders_fab',
-            backgroundColor: orderTypeColor(orderType),
-            foregroundColor: Colors.white,
-            tooltip: index == 0 ? l10n.newSale : l10n.newPurchase,
-            onPressed: () => _openAddOrder(orderType),
-            child: const Icon(Icons.add),
+          return ShellFabPadding(
+            child: AppFloatingActionButton(
+              heroTag: 'orders_fab',
+              backgroundColor: orderTypeColor(orderType),
+              foregroundColor: Colors.white,
+              tooltip: index == 0 ? l10n.newSale : l10n.newPurchase,
+              onPressed: () => _openAddOrder(orderType),
+              child: const Icon(Icons.add),
+            ),
           );
         },
       ),
@@ -294,7 +297,12 @@ class _OrdersTab extends ConsumerWidget {
           );
         }
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            8,
+            16,
+            16 + ShellFabPadding.clearanceOf(context),
+          ),
           itemCount: filtered.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, index) {

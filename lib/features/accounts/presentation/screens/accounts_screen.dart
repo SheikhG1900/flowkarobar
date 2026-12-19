@@ -115,7 +115,9 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
           return ListView(
             padding: EdgeInsets.only(
               top: 16,
-              bottom: MediaQuery.of(context).padding.bottom + 80,
+              // Prefer viewPadding: system nav stays here even when a parent
+              // Scaffold(extendBody) zeros MediaQuery.padding.bottom.
+              bottom: MediaQuery.viewPaddingOf(context).bottom + 16,
             ),
             children: [
               // Net Worth summary card

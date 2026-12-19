@@ -16,6 +16,7 @@ import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/widgets/app_floating_action_button.dart';
 import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
 import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
+import 'package:flowpaisa/shared/widgets/shell_bottom_fab_inset.dart';
 import 'package:flowpaisa/shared/widgets/swipeable_list_item.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -230,7 +231,12 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen>
                       ),
                     )
                   : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        8,
+                        16,
+                        16 + ShellFabPadding.clearanceOf(context),
+                      ),
                       itemCount: entries.length,
                       itemBuilder: (context, index) {
                         final entry = entries[index];
@@ -370,19 +376,21 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen>
           ),
         ],
       ),
-      floatingActionButton: AppFloatingActionButton(
-        heroTag: 'stock_list_fab',
-        backgroundColor: onSellingTab ? accent : null,
-        foregroundColor: onSellingTab ? Colors.white : null,
-        tooltip: onSellingTab ? l10n.newSellingProduct : l10n.addProduct,
-        onPressed: () {
-          if (onSellingTab) {
-            _openSellingEditor();
-          } else {
-            _openEditor();
-          }
-        },
-        child: const Icon(Icons.add),
+      floatingActionButton: ShellFabPadding(
+        child: AppFloatingActionButton(
+          heroTag: 'stock_list_fab',
+          backgroundColor: onSellingTab ? accent : null,
+          foregroundColor: onSellingTab ? Colors.white : null,
+          tooltip: onSellingTab ? l10n.newSellingProduct : l10n.addProduct,
+          onPressed: () {
+            if (onSellingTab) {
+              _openSellingEditor();
+            } else {
+              _openEditor();
+            }
+          },
+          child: const Icon(Icons.add),
+        ),
       ),
     );
   }
