@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:flowpaisa/core/utils/category_helper.dart';
 import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
@@ -7,16 +6,14 @@ import 'package:flowpaisa/features/transactions/presentation/widgets/transaction
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_related_section.dart';
 import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/edit_split_transaction_screen.dart';
-import 'package:flowpaisa/features/payables/presentation/widgets/payable_details_dialog.dart';
-import 'package:flowpaisa/features/receivables/presentation/widgets/receivable_details_dialog.dart';
 import 'package:flowpaisa/features/contacts/presentation/screens/contact_details_screen.dart';
 import 'package:flowpaisa/features/categories/presentation/screens/category_details_screen.dart';
 import 'package:flowpaisa/features/accounts/presentation/screens/account_detail_screen.dart';
 import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
 import 'package:flowpaisa/features/messages/presentation/providers/message_template_provider.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/core/utils/localization_helper.dart';
 import 'package:flowpaisa/core/utils/icon_helper.dart';
+import 'package:flowpaisa/core/utils/localization_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
@@ -38,8 +35,6 @@ import 'package:flowpaisa/features/transactions/presentation/utils/split_share_s
 import 'package:flowpaisa/features/transactions/presentation/widgets/linked_settlement_account_sheet.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/tag_selection_sheet.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
-import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
 import 'package:flowpaisa/features/whatsapp/presentation/providers/whatsapp_provider.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flutter/foundation.dart' hide Category;
@@ -105,8 +100,6 @@ class TransactionDetailsDialog extends ConsumerWidget {
         final transaction = item.transaction;
         final category = item.category;
         final contact = item.contact;
-        final linkedPayable = item.linkedPayable;
-        final linkedReceivable = item.linkedReceivable;
         final isExpense = transactionIsCashOutflow(transaction.type);
 
         if (currency == null) {
@@ -125,8 +118,6 @@ class TransactionDetailsDialog extends ConsumerWidget {
               transaction: transaction,
               category: category,
               contact: contact,
-              linkedPayable: linkedPayable,
-              linkedReceivable: linkedReceivable,
               isExpense: isExpense,
               currency: currency,
               group: group,
@@ -167,8 +158,6 @@ class TransactionDetailsDialog extends ConsumerWidget {
     required Transaction transaction,
     required Category? category,
     required Contact? contact,
-    required Payable? linkedPayable,
-    required Receivable? linkedReceivable,
     required bool isExpense,
     required AppCurrency currency,
     required List<TransactionWithDetails> group,
@@ -179,7 +168,6 @@ class TransactionDetailsDialog extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final pr = transaction.paidRelationship;
     String displayDesc = '';
     if (transaction.description != null &&
         transaction.description!.isNotEmpty) {
@@ -311,47 +299,6 @@ class TransactionDetailsDialog extends ConsumerWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      if (transaction.paidRelationship != null) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          key: const ValueKey('tx-details-status-badge'),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            key: const ValueKey('tx-details-status-row'),
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (item.isLinkedEntryMarked)
-                                const Icon(
-                                  key: ValueKey('tx-details-status-icon'),
-                                  Icons.check_circle,
-                                  size: 16,
-                                  color: Colors.white,
-                                ),
-                              if (item.isLinkedEntryMarked)
-                                const SizedBox(width: 6),
-                              Text(
-                                key: const ValueKey('tx-details-status-text'),
-                                _getStatusLabel(
-                                    context,
-                                    transaction.paidRelationship!,
-                                    item.isLinkedEntryMarked,
-                                    isExpense: isExpense,
-                                ),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
                       if (transaction.isNotSynced == true) ...[
                         const SizedBox(height: 12),
                         Container(
@@ -479,7 +426,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
                                   transaction,
                                   contact,
                                   category,
-                                  item.isLinkedEntryMarked,
+                                  transaction.processedDate != null,
                                   currencyOverride: capturedCurrency,
                                   userProfileOverride: capturedUserProfile,
                                   transactionServiceOverride: capturedTransactionService,
@@ -496,20 +443,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
                               icon: const Icon(Icons.copy, color: Colors.white, size: 22),
                               tooltip: l10n.duplicate,
                               onPressed: () {
-                                int dueDateOffset = 0;
-                                if (linkedPayable?.dueDate != null) {
-                                  dueDateOffset = linkedPayable!.dueDate!
-                                      .difference(transaction.date)
-                                      .inDays;
-                                } else if (linkedReceivable?.dueDate != null) {
-                                  dueDateOffset = linkedReceivable!.dueDate!
-                                      .difference(transaction.date)
-                                      .inDays;
-                                }
                                 final now = DateTime.now();
-                                final initialDueDate = dueDateOffset != 0
-                                    ? now.add(Duration(days: dueDateOffset))
-                                    : null;
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -518,20 +452,22 @@ class TransactionDetailsDialog extends ConsumerWidget {
                                       initialDate: now,
                                       initialDescription: transaction.description,
                                       initialType: transaction.type,
-                                      initialRelationship: transaction.paidRelationship,
+                                      initialRelationship:
+                                          transaction.processedDate == null
+                                              ? 'WILL_RECEIVE'
+                                              : null,
                                       initialCategoryName: category?.name,
                                       initialCategoryColor: category?.color,
                                       initialCategoryIcon: category?.icon,
                                       initialContactName: contact?.name,
                                       initialContactPhone: contact?.phone,
                                       initialAccountUuid: item.account?.uuid,
-                                      initialDueDate: initialDueDate,
                                     ),
                                   ),
                                 );
                               },
                             ),
-                          if (!item.isLinkedEntryMarked && transaction.isAutoGenerated != true)
+                          if (transaction.isAutoGenerated != true)
                             IconButton(
                               key: const ValueKey('tx-details-edit-btn'),
                               icon: const Icon(Icons.edit, color: Colors.white, size: 22),
@@ -550,7 +486,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
                                 );
                               },
                             ),
-                          if (!item.isLinkedEntryMarked && transaction.isAutoGenerated != true)
+                          if (transaction.isAutoGenerated != true)
                             IconButton(
                               key: const ValueKey('tx-details-delete-btn'),
                               icon: const Icon(Icons.delete, color: Colors.white, size: 22),
@@ -630,70 +566,8 @@ class TransactionDetailsDialog extends ConsumerWidget {
 
             TransactionRelatedSection(transactionUuid: transaction.uuid),
 
-            if (linkedPayable != null) ...[
-              Material(
-                key: const ValueKey('tx-details-payable-material'),
-                color: Colors.transparent,
-                child: InkWell(
-                  key: const ValueKey('tx-details-payable-inkwell'),
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (context) => PayableDetailsDialog(
-                        payableUuid: linkedPayable.uuid,
-                      ),
-                    );
-                  },
-                  child: _buildLinkedPayableCard(
-                    context,
-                    ref,
-                    linkedPayable,
-                    item,
-                    transaction,
-                    currency,
-                    contact: contact as Contact?,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            if (linkedReceivable != null) ...[
-              Material(
-                key: const ValueKey('tx-details-receivable-material'),
-                color: Colors.transparent,
-                child: InkWell(
-                  key: const ValueKey('tx-details-receivable-inkwell'),
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (context) => ReceivableDetailsDialog(
-                        receivableUuid: linkedReceivable.uuid,
-                      ),
-                    );
-                  },
-                  child: _buildLinkedReceivableCard(
-                    context,
-                    ref,
-                    linkedReceivable,
-                    item,
-                    transaction,
-                    currency,
-                    contact: contact as Contact?,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            if (linkedPayable == null &&
-                linkedReceivable == null &&
-                pr != null &&
-                (pr == 'PAID_FOR' ||
-                    pr == 'WILL_RECEIVE' ||
-                    pr == 'PAID_BY' ||
-                    pr == 'RECEIVED_FROM')) ...[
-              _buildTxRelationshipCard(
+            if (transaction.processedDate != null) ...[
+              _buildTxProcessedCard(
                 context,
                 theme,
                 l10n,
@@ -701,75 +575,8 @@ class TransactionDetailsDialog extends ConsumerWidget {
                 transaction,
                 currency,
                 item,
-                isReceivable: pr == 'PAID_FOR' || pr == 'WILL_RECEIVE',
+                isExpense: isExpense,
                 contact: contact as Contact?,
-              ),
-              const SizedBox(height: 16),
-            ],
-            if (pr == 'PROCESSED') ...[
-              Column(
-                key: const ValueKey('tx-details-processed-col'),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildTxProcessedCard(
-                    context,
-                    theme,
-                    l10n,
-                    ref,
-                    transaction,
-                    currency,
-                    item,
-                    isExpense: isExpense,
-                    contact: contact as Contact?,
-                  ),
-                  if (transaction.processedDate == null &&
-                      linkedPayable == null &&
-                      linkedReceivable == null) ...[
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        key: const ValueKey('tx-details-mark-processed-btn'),
-                        onPressed: () async {
-                          final choice = await resolveSettlementAccountChoice(
-                            context,
-                            ref,
-                            isPayable: isExpense,
-                            initialAccount: item.account,
-                            transactionForAccountDefault: transaction,
-                          );
-                          if (choice == null) return;
-
-                          try {
-                            if (!choice.keepTransactionAccount) {
-                              await ref
-                                  .read(transactionServiceProvider)
-                                  .updateTransactionAccount(transaction.uuid, choice.accountUuid);
-                            }
-                            await ref
-                                .read(transactionServiceProvider)
-                                .markAsProcessed(transaction.uuid);
-                            if (context.mounted) {
-                              Navigator.pop(context);
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              ToastUtils.showErrorToast(
-                                  context, ref, l10n.errorOccurred(e.toString()));
-                            }
-                          }
-                        },
-                        icon: const Icon(Icons.check_circle),
-                        label: Text(
-                          isExpense ? l10n.markAsPaid : l10n.markAsReceived,
-                        ),
-                        style: isExpense
-                            ? AppColors.transactionMarkAsPaidFilledStyle()
-                            : AppColors.transactionMarkAsReceivedFilledStyle(),
-                      ),
-                    ),
-                  ],
-                ],
               ),
               const SizedBox(height: 16),
             ],
@@ -985,7 +792,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
                     label: l10n.date,
                     value: AppDateFormatter.formatDate(transaction.date,
                         pattern: ref.watch(userProfileProvider).dateFormat),
-                    trailing: (!item.isLinkedEntryMarked && transaction.isAutoGenerated != true)
+                    trailing: (transaction.isAutoGenerated != true)
                         ? IconButton(
                             icon: const Icon(Icons.edit_outlined, size: 20),
                             onPressed: () => _changeDate(context, ref, item),
@@ -1020,10 +827,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
                           transaction.processedDate!,
                           pattern: ref.watch(userProfileProvider).dateFormat),
                     ),
-                  if (transaction.processedDate == null &&
-                      linkedPayable == null &&
-                      linkedReceivable == null &&
-                      pr != 'PROCESSED') ...[
+                  if (transaction.processedDate == null) ...[
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       key: const ValueKey('tx-details-mark-processed-outlined-btn'),
@@ -1159,13 +963,11 @@ class TransactionDetailsDialog extends ConsumerWidget {
                 l10n,
                 transaction.description!,
                 currency,
-                onEdit: !item.isLinkedEntryMarked &&
-                        transaction.isAutoGenerated != true
+                onEdit: transaction.isAutoGenerated != true
                     ? () => _editTabularDetails(context, ref, item, currency)
                     : null,
               ),
-            ] else if (!item.isLinkedEntryMarked &&
-                transaction.isAutoGenerated != true) ...[
+            ] else if (transaction.isAutoGenerated != true) ...[
               const SizedBox(height: 16),
               _buildAddItemizedDetailsButton(context, ref, item, currency, theme, l10n),
             ],
@@ -1200,32 +1002,6 @@ class TransactionDetailsDialog extends ConsumerWidget {
                         transaction.isScheduled.toString()),
                     _buildDebugInfo(context, "Is Not Synced",
                         transaction.isNotSynced.toString()),
-                    if (linkedPayable != null) ...[
-                      const SizedBox(height: 12),
-                      const Text("Linked Payable:",
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 12)),
-                      _buildDebugInfo(context, "UUID", linkedPayable.uuid),
-                      _buildDebugInfo(context, "External Link ID",
-                          linkedPayable.externalLinkId ?? "None"),
-                      _buildDebugInfo(context, "Is Scheduled",
-                          linkedPayable.isScheduled.toString()),
-                      _buildDebugInfo(context, "Is Not Synced",
-                          linkedPayable.isNotSynced.toString()),
-                    ],
-                    if (linkedReceivable != null) ...[
-                      const SizedBox(height: 12),
-                      const Text("Linked Receivable:",
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 12)),
-                      _buildDebugInfo(context, "UUID", linkedReceivable.uuid),
-                      _buildDebugInfo(context, "External Link ID",
-                          linkedReceivable.externalLinkId ?? "None"),
-                      _buildDebugInfo(context, "Is Scheduled",
-                          linkedReceivable.isScheduled.toString()),
-                      _buildDebugInfo(context, "Is Not Synced",
-                          linkedReceivable.isNotSynced.toString()),
-                    ],
                   ],
                 ),
               ),
@@ -1244,8 +1020,6 @@ class TransactionDetailsDialog extends ConsumerWidget {
               double totalAmount = 0;
               double processedAmount = 0;
               double pendingAmount = 0;
-              double settledAmount = 0;
-              String? relationship;
 
               for (final item in related) {
                 final amt = item.transaction.amount;
@@ -1255,169 +1029,47 @@ class TransactionDetailsDialog extends ConsumerWidget {
                 } else {
                   pendingAmount += amt;
                 }
-                if (item.isLinkedEntryMarked) {
-                  settledAmount += amt;
-                }
-                relationship ??= item.transaction.paidRelationship;
               }
-
-              final isReceivableScenario =
-                  relationship == 'PAID_FOR' || relationship == 'WILL_RECEIVE';
-              final isPayableScenario =
-                  relationship == 'PAID_BY' || relationship == 'RECEIVED_FROM';
-              final isLinked = isReceivableScenario || isPayableScenario;
-              final isMobilePortrait = MediaQuery.of(context).size.width < 600 &&
-                  MediaQuery.of(context).orientation == Orientation.portrait;
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 8),
-                  // Summary Row
-                  if (isLinked)
-                    isMobilePortrait
-                        ? Column(
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _buildSummaryTile(
-                                      context,
-                                      label: l10n.totalAmount,
-                                      amount: totalAmount,
-                                      color: isExpense
-                                          ? AppColors.expenseColor
-                                          : AppColors.incomeColor,
-                                      currency: currency,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: _buildSummaryTile(
-                                      context,
-                                      label: isExpense ? l10n.statusPaid : l10n.statusReceived,
-                                      amount: processedAmount,
-                                      color: AppColors.success,
-                                      currency: currency,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _buildSummaryTile(
-                                      context,
-                                      label: isExpense ? l10n.statusReceived : l10n.statusPaid,
-                                      amount: settledAmount,
-                                      color: isExpense
-                                          ? AppColors.incomeColor
-                                          : AppColors.expenseColor,
-                                      currency: currency,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: _buildSummaryTile(
-                                      context,
-                                      label: isExpense
-                                          ? l10n.receivableTag
-                                          : l10n.payableTag,
-                                      amount: (processedAmount - settledAmount).abs(),
-                                      color: AppColors.payableColor,
-                                      currency: currency,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              Expanded(
-                                child: _buildSummaryTile(
-                                  context,
-                                  label: l10n.totalAmount,
-                                  amount: totalAmount,
-                                  color: isExpense
-                                      ? AppColors.expenseColor
-                                      : AppColors.incomeColor,
-                                  currency: currency,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: _buildSummaryTile(
-                                  context,
-                                  label: isExpense ? l10n.statusPaid : l10n.statusReceived,
-                                  amount: processedAmount,
-                                  color: AppColors.success,
-                                  currency: currency,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: _buildSummaryTile(
-                                  context,
-                                  label: isExpense ? l10n.statusReceived : l10n.statusPaid,
-                                  amount: settledAmount,
-                                  color: isExpense
-                                      ? AppColors.incomeColor
-                                      : AppColors.expenseColor,
-                                  currency: currency,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: _buildSummaryTile(
-                                  context,
-                                  label: isExpense
-                                      ? l10n.receivableTag
-                                      : l10n.payableTag,
-                                  amount: (processedAmount - settledAmount).abs(),
-                                  color: AppColors.payableColor,
-                                  currency: currency,
-                                ),
-                              ),
-                            ],
-                          )
-                  else
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildSummaryTile(
-                            context,
-                            label: l10n.totalAmount,
-                            amount: totalAmount,
-                            color: isExpense
-                                ? AppColors.expenseColor
-                                : AppColors.incomeColor,
-                            currency: currency,
-                          ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildSummaryTile(
+                          context,
+                          label: l10n.totalAmount,
+                          amount: totalAmount,
+                          color: isExpense
+                              ? AppColors.expenseColor
+                              : AppColors.incomeColor,
+                          currency: currency,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildSummaryTile(
-                            context,
-                            label: isExpense ? l10n.statusPaid : l10n.statusReceived,
-                            amount: processedAmount,
-                            color: AppColors.success,
-                            currency: currency,
-                          ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSummaryTile(
+                          context,
+                          label: isExpense ? l10n.statusPaid : l10n.statusReceived,
+                          amount: processedAmount,
+                          color: AppColors.success,
+                          currency: currency,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildSummaryTile(
-                            context,
-                            label: l10n.statusPending,
-                            amount: pendingAmount,
-                            color: AppColors.payableColor,
-                            currency: currency,
-                          ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSummaryTile(
+                          context,
+                          label: l10n.statusPending,
+                          amount: pendingAmount,
+                          color: AppColors.payableColor,
+                          currency: currency,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 16),
                   ...sortedRelated.where((relItem) => relItem.transaction.isAutoGenerated != true).map((relItem) {
                       final isCurrent = relItem.transaction.uuid == transaction.uuid;
@@ -1521,14 +1173,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
                 for (final sibling in group) {
                   final amt = sibling.transaction.amount;
                   totalAmount += amt;
-                  final linkedPayable = sibling.linkedPayable;
-                  final linkedReceivable = sibling.linkedReceivable;
-                  final isSettled = linkedPayable != null
-                      ? (linkedPayable.status == 'PAID')
-                      : linkedReceivable != null
-                          ? (linkedReceivable.status == 'RECEIVED')
-                          : (sibling.transaction.processedDate != null);
-                  if (isSettled) {
+                  if (sibling.transaction.processedDate != null) {
                     settledAmount += amt;
                   } else {
                     pendingAmount += amt;
@@ -1614,41 +1259,24 @@ class TransactionDetailsDialog extends ConsumerWidget {
                       final isCurrent = sibling.transaction.uuid == transaction.uuid;
                       final isUserShare = sibling.transaction.contactUuid == null;
                       final label = isUserShare ? l10n.me : (sibling.contact?.name ?? '');
-                      final linkedPayable = sibling.linkedPayable;
-                      final linkedReceivable = sibling.linkedReceivable;
-                      final isSettled = linkedPayable != null
-                          ? (linkedPayable.status == 'PAID')
-                          : linkedReceivable != null
-                              ? (linkedReceivable.status == 'RECEIVED')
-                              : (sibling.transaction.processedDate != null);
-                      final settledLineLabel = splitShareSettledStatusLabel(l10n, linkedPayable, linkedReceivable);
-                      final canMarkPaid = linkedPayable != null && linkedPayable.status == 'PENDING';
-                      final canMarkReceived = linkedReceivable != null && linkedReceivable.status == 'PENDING';
+                      final isSettled = sibling.transaction.processedDate != null;
+                      final settledLineLabel = isSettled
+                          ? splitShareSettledStatusLabel(
+                              l10n, sibling.transaction.type)
+                          : null;
+                      final canMarkProcessed = !isSettled &&
+                          sibling.transaction.isAutoGenerated != true;
+                      final siblingIsExpense =
+                          transactionIsCashOutflow(sibling.transaction.type);
 
-                      // Determine status chip text and color
                       final String? chipText;
                       final Color? chipColor;
                       if (isSettled) {
-                        if (linkedPayable != null) {
-                          chipText = l10n.paid;
-                          chipColor = AppColors.success;
-                        } else if (linkedReceivable != null) {
-                          chipText = l10n.receivedLabel;
-                          chipColor = AppColors.success;
-                        } else {
-                          chipText = l10n.statusCompleted;
-                          chipColor = AppColors.success;
-                        }
-                      } else if (sibling.transaction.paidRelationship != null) {
-                        chipText = LocalizationHelper.localizeRelationshipShort(
-                          l10n,
-                          sibling.transaction.paidRelationship!,
-                          isExpense: sibling.transaction.type == 'EXPENSE',
-                        );
-                        chipColor = AppColors.getRelationshipColor(sibling.transaction.paidRelationship!);
+                        chipText = settledLineLabel ?? l10n.statusCompleted;
+                        chipColor = AppColors.success;
                       } else {
-                        chipText = null;
-                        chipColor = null;
+                        chipText = l10n.statusPending;
+                        chipColor = AppColors.payableColor;
                       }
 
                       // Determine contact/label color for avatar background
@@ -1819,25 +1447,22 @@ class TransactionDetailsDialog extends ConsumerWidget {
                                       ),
                                     ],
                                   ),
-                                  if (canMarkPaid || canMarkReceived) ...[
+                                  if (canMarkProcessed) ...[
                                     const SizedBox(height: 12),
                                     SizedBox(
                                       width: double.infinity,
                                       height: 38,
                                       child: FilledButton.icon(
-                                        onPressed: () async {
-                                          if (canMarkPaid) {
-                                            await markAsPaid(context, ref, linkedPayable.uuid, sibling);
-                                          } else if (canMarkReceived) {
-                                            await markAsReceived(context, ref, linkedReceivable.uuid, sibling);
-                                          }
-                                        },
+                                        onPressed: () =>
+                                            markShareAsProcessed(context, ref, sibling),
                                         icon: const Icon(Icons.check_circle, size: 16),
                                         label: Text(
-                                          canMarkPaid ? l10n.markAsPaid : l10n.markAsReceived,
+                                          siblingIsExpense
+                                              ? l10n.markAsPaid
+                                              : l10n.markAsReceived,
                                           style: const TextStyle(fontSize: 12),
                                         ),
-                                        style: canMarkPaid
+                                        style: siblingIsExpense
                                             ? AppColors.transactionMarkAsPaidFilledStyle()
                                             : AppColors.transactionMarkAsReceivedFilledStyle(),
                                       ),
@@ -2072,250 +1697,6 @@ class TransactionDetailsDialog extends ConsumerWidget {
     );
   }
 
-  /// Schedule details–style receivable / payable card.
-  static Widget _buildTxRelationshipCard(
-    BuildContext context,
-    ThemeData theme,
-    AppLocalizations l10n,
-    WidgetRef ref,
-    dynamic transaction,
-    dynamic currency,
-    TransactionWithDetails item, {
-    required bool isReceivable,
-    Contact? contact,
-  }) {
-    final isDarkMode = theme.brightness == Brightness.dark;
-    final color = isReceivable
-        ? AppColors.receivableColor
-        : AppColors.payableColor;
-    final label = isReceivable ? l10n.receivable : l10n.payable;
-    final keyPrefix = isReceivable ? 'receivable' : 'payable';
-    final isPending = !(item.isLinkedEntryMarked ?? false);
-
-    return Container(
-      key: ValueKey('tx-details-$keyPrefix-card'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDarkMode ? theme.cardColor : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.25), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: isDarkMode ? 0.12 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        key: ValueKey('tx-details-$keyPrefix-column'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            key: ValueKey('tx-details-$keyPrefix-header'),
-            children: [
-              Container(
-                key: ValueKey('tx-details-$keyPrefix-icon-container'),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  isReceivable ? Icons.call_received : Icons.call_made,
-                  size: 20,
-                  color: color,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      key: ValueKey('tx-details-$keyPrefix-label'),
-                      label,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: isPending
-                      ? Colors.amber.withValues(alpha: 0.12)
-                      : AppColors.successGreen.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isPending
-                        ? Colors.amber.withValues(alpha: 0.3)
-                        : AppColors.successGreen.withValues(alpha: 0.3),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Icon(
-                      isPending ? Icons.schedule_rounded : Icons.check_circle_rounded,
-                      color: isPending ? (Colors.amber[800] ?? Colors.amber) : AppColors.successGreen,
-                      size: 14,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      isPending ? l10n.pending : (isReceivable ? l10n.received : l10n.paid),
-                      style: TextStyle(
-                        color: isPending ? (Colors.amber[800] ?? Colors.amber) : AppColors.successGreen,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        height: 1.1,
-                        leadingDistribution: TextLeadingDistribution.even,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (contact != null) ...[
-            const SizedBox(height: 16),
-            Divider(color: theme.dividerColor.withValues(alpha: 0.4), height: 1),
-            const SizedBox(height: 14),
-            Container(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.getContactColor(contact.name).withValues(alpha: 0.35),
-                  width: 1,
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  InkWell(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ContactDetailsScreen(
-                            contactUuid: contact.uuid,
-                          ),
-                        ),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      key: ValueKey('tx-details-$keyPrefix-contact-avatar'),
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        gradient: AppColors.getContactGradient(contact.name),
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        contact.name.isNotEmpty
-                            ? contact.name[0].toUpperCase()
-                            : '?',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: InkWell(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => ContactDetailsScreen(
-                              contactUuid: contact.uuid,
-                            ),
-                          ),
-                        );
-                      },
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            key: ValueKey('tx-details-$keyPrefix-contact-name'),
-                            contact.name,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (contact.phone != null) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              key: ValueKey('tx-details-$keyPrefix-contact-phone-text'),
-                              contact.phone!,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (transaction.isAutoGenerated != true)
-                    IconButton(
-                      key: ValueKey('tx-details-$keyPrefix-message-btn'),
-                      onPressed: () {
-                        ShareHelper.shareTransaction(
-                          context,
-                          ref,
-                          transaction,
-                          contact,
-                          item.category,
-                          item.isLinkedEntryMarked,
-                          currencyOverride: currency,
-                          userProfileOverride: ref.read(userProfileProvider),
-                          transactionServiceOverride:
-                              ref.read(transactionServiceProvider),
-                          whatsAppServiceOverride:
-                              ref.read(whatsAppServiceProvider),
-                          templateServiceOverride:
-                              ref.read(messageTemplateServiceProvider),
-                          languageOverride: getCurrentLanguageCode(ref),
-                          forceSystemShare: true,
-                        );
-                      },
-                      icon: const Icon(Icons.chat, color: Color(0xFF25D366), size: 20),
-                      tooltip: l10n.sendMessage,
-                      style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xFF25D366).withValues(alpha: 0.12),
-                        padding: const EdgeInsets.all(8),
-                        minimumSize: const Size(36, 36),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   static Widget _buildTxProcessedCard(
     BuildContext context,
     ThemeData theme,
@@ -2513,7 +1894,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
                       transaction,
                       contact,
                       item.category,
-                      item.isLinkedEntryMarked,
+                      transaction.processedDate != null,
                       currencyOverride: currency,
                       userProfileOverride: ref.read(userProfileProvider),
                       transactionServiceOverride:
@@ -3054,117 +2435,6 @@ class TransactionDetailsDialog extends ConsumerWidget {
     );
   }
 
-  static Widget _buildSplitSummaryCard(BuildContext context,
-      List<TransactionWithDetails> group, dynamic currency,
-      {bool embedded = false}) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-
-    double totalAmount = 0;
-    double paidAmount = 0;
-    double receivedAmount = 0;
-    double pendingAmount = 0;
-    bool hasPayables = false;
-    bool hasReceivables = false;
-
-    for (final item in group) {
-      totalAmount += item.transaction.amount;
-      if (item.linkedPayable != null) {
-        hasPayables = true;
-        if (item.linkedPayable!.status == 'PAID') {
-          paidAmount += item.transaction.amount;
-        } else {
-          pendingAmount += item.transaction.amount;
-        }
-      } else if (item.linkedReceivable != null) {
-        hasReceivables = true;
-        if (item.linkedReceivable!.status == 'RECEIVED') {
-          receivedAmount += item.transaction.amount;
-        } else {
-          pendingAmount += item.transaction.amount;
-        }
-      }
-    }
-
-    final inner = Column(
-      key: const ValueKey('tx-details-split-summary-inner'),
-      children: [
-        Row(
-          key: const ValueKey('tx-details-split-summary-top-row'),
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            _buildSummaryMiniItem(context, l10n.totalAmount, totalAmount,
-                currency, theme.colorScheme.primary),
-            _buildSummaryMiniItem(
-                context,
-                l10n.balance,
-                totalAmount - paidAmount - receivedAmount,
-                currency,
-                theme.colorScheme.secondary),
-          ],
-        ),
-        Divider(
-          key: const ValueKey('tx-details-split-summary-divider'),
-          height: embedded ? 22 : 24,
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-        ),
-        Row(
-          key: const ValueKey('tx-details-split-summary-bottom-row'),
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            if (hasPayables)
-              _buildSummaryMiniItem(context, l10n.paid, paidAmount, currency,
-                  AppColors.expenseColor),
-            if (hasReceivables)
-              _buildSummaryMiniItem(context, l10n.received, receivedAmount,
-                  currency, AppColors.incomeColor),
-            _buildSummaryMiniItem(context, l10n.pending, pendingAmount,
-                currency, Colors.orange),
-          ],
-        ),
-      ],
-    );
-
-    if (embedded) {
-      return inner;
-    }
-
-    return Container(
-      key: const ValueKey('tx-details-split-summary-container'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(16),
-        border:
-            Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.1)),
-      ),
-      child: inner,
-    );
-  }
-
-  static Widget _buildSummaryMiniItem(BuildContext context, String label,
-      double amount, dynamic currency, Color color) {
-    final theme = Theme.of(context);
-    return Column(
-      key: ValueKey('mini-item-$label'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(key: ValueKey('mini-item-label-$label'), label, style: theme.textTheme.labelSmall),
-        const SizedBox(height: 2),
-        Text(
-          key: ValueKey('mini-item-amount-$label'),
-          AmountFormatter.formatWithCurrency(
-              amount, currency),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
-        ),
-      ],
-    );
-  }
-
   static Widget _buildDebugInfo(
       BuildContext context, String label, String value) {
     final theme = Theme.of(context);
@@ -3253,679 +2523,6 @@ class TransactionDetailsDialog extends ConsumerWidget {
     );
   }
 
-  static Widget _buildLinkedPayableCard(
-    BuildContext context,
-    WidgetRef ref,
-    dynamic payable,
-    TransactionWithDetails item,
-    dynamic transaction,
-    dynamic currency, {
-    Contact? contact,
-  }) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final isDarkMode = theme.brightness == Brightness.dark;
-    final isPending = payable.status == 'PENDING';
-    final isOverdue = isPending && payable.dueDate != null && payable.dueDate!.isBefore(DateTime.now());
-    final color = AppColors.payableColor;
-
-    return Container(
-      key: const ValueKey('tx-details-linked-payable-card'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDarkMode ? theme.cardColor : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.25), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: isDarkMode ? 0.12 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        key: const ValueKey('tx-details-linked-payable-column'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            key: const ValueKey('tx-details-linked-payable-header'),
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                key: const ValueKey('tx-details-linked-payable-icon-container'),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.call_made, size: 20, color: color),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      key: const ValueKey('tx-details-linked-payable-label'),
-                      l10n.payable,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                    if (payable.dueDate != null || payable.paidDate != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        payable.paidDate != null
-                            ? l10n.paidOn(AppDateFormatter.formatDate(payable.paidDate!,
-                                pattern: ref.watch(userProfileProvider).dateFormat))
-                            : l10n.dueAt(AppDateFormatter.formatDate(payable.dueDate!,
-                                pattern: ref.watch(userProfileProvider).dateFormat)),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: payable.paidDate != null
-                              ? AppColors.successGreen
-                              : (isOverdue
-                                  ? Colors.red
-                                  : theme.colorScheme.onSurfaceVariant),
-                          fontSize: 11,
-                          fontWeight: isPending ? FontWeight.w500 : null,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: !isPending
-                      ? AppColors.successGreen.withValues(alpha: 0.12)
-                      : (isOverdue
-                          ? Colors.red.withValues(alpha: 0.12)
-                          : Colors.amber.withValues(alpha: 0.12)),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: !isPending
-                        ? AppColors.successGreen.withValues(alpha: 0.3)
-                        : (isOverdue
-                            ? Colors.red.withValues(alpha: 0.3)
-                            : Colors.amber.withValues(alpha: 0.3)),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Icon(
-                      !isPending
-                          ? Icons.check_circle_rounded
-                          : (isOverdue ? Icons.error_outline_rounded : Icons.schedule_rounded),
-                      color: !isPending
-                          ? AppColors.successGreen
-                          : (isOverdue ? Colors.red : (Colors.amber[800] ?? Colors.amber)),
-                      size: 14,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      !isPending
-                          ? l10n.paid
-                          : (isOverdue ? l10n.overdue : l10n.pending),
-                      style: TextStyle(
-                        color: !isPending
-                            ? AppColors.successGreen
-                            : (isOverdue ? Colors.red : (Colors.amber[800] ?? Colors.amber)),
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        height: 1.1,
-                        leadingDistribution: TextLeadingDistribution.even,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (contact != null) ...[
-            const SizedBox(height: 16),
-            Divider(color: theme.dividerColor.withValues(alpha: 0.4), height: 1),
-            const SizedBox(height: 14),
-            Container(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.getContactColor(contact.name).withValues(alpha: 0.35),
-                  width: 1,
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  InkWell(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ContactDetailsScreen(
-                            contactUuid: contact.uuid,
-                          ),
-                        ),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      key: const ValueKey('tx-details-linked-payable-contact-avatar'),
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        gradient: AppColors.getContactGradient(contact.name),
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        contact.name.isNotEmpty
-                            ? contact.name[0].toUpperCase()
-                            : '?',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: InkWell(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => ContactDetailsScreen(
-                              contactUuid: contact.uuid,
-                            ),
-                          ),
-                        );
-                      },
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  key: const ValueKey('tx-details-linked-payable-contact-name'),
-                                  contact.name,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                if (contact.phone != null) ...[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    contact.phone!,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          ref.watch(contactStatisticsProvider(contact.uuid)).when(
-                            skipLoadingOnRefresh: true,
-                            skipLoadingOnReload: true,
-                            data: (stats) {
-                              final formattedBalance = AmountFormatter.formatWithCurrency(
-                                stats.netBalance.abs(),
-                                ref.read(currentCurrencyProvider).value,
-                              );
-                              final balanceLabel = stats.netBalance >= 0 ? l10n.netReceivable : l10n.netPayable;
-                              final balanceColor = stats.netBalance >= 0 ? AppColors.receivableColor : AppColors.payableColor;
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    balanceLabel,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                      fontSize: 10,
-                                    ),
-                                  ),
-                                  Text(
-                                    formattedBalance,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: balanceColor,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                            loading: () => const SizedBox.shrink(),
-                            error: (_, __) => const SizedBox.shrink(),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (transaction.isAutoGenerated != true)
-                    IconButton(
-                      key: const ValueKey('tx-details-linked-payable-message-btn'),
-                      onPressed: () {
-                        ShareHelper.sharePayable(
-                          context,
-                          ref,
-                          payable,
-                          contact,
-                          currencyOverride: currency,
-                          userProfileOverride: ref.read(userProfileProvider),
-                          transactionServiceOverride:
-                              ref.read(transactionServiceProvider),
-                          whatsAppServiceOverride:
-                              ref.read(whatsAppServiceProvider),
-                          templateServiceOverride:
-                              ref.read(messageTemplateServiceProvider),
-                          languageOverride: getCurrentLanguageCode(ref),
-                          forceSystemShare: true,
-                          transactionDescriptionOverride: transaction.description,
-                        );
-                      },
-                      icon: const Icon(Icons.chat, color: Color(0xFF25D366), size: 20),
-                      tooltip: l10n.sendMessage,
-                      style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xFF25D366).withValues(alpha: 0.12),
-                        padding: const EdgeInsets.all(8),
-                        minimumSize: const Size(36, 36),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-          if (isPending) ...[
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                key: const ValueKey('tx-details-linked-payable-mark-paid-btn'),
-                onPressed: () => _markAsPaid(context, ref, payable.uuid, item),
-                icon: const Icon(Icons.check_circle),
-                label: Text(l10n.markAsPaid),
-                style: AppColors.transactionMarkAsPaidFilledStyle(),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  static Widget _buildLinkedReceivableCard(
-    BuildContext context,
-    WidgetRef ref,
-    dynamic receivable,
-    TransactionWithDetails item,
-    dynamic transaction,
-    dynamic currency, {
-    Contact? contact,
-  }) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final isDarkMode = theme.brightness == Brightness.dark;
-    final isPending = receivable.status == 'PENDING';
-    final isOverdue = isPending && receivable.dueDate != null && receivable.dueDate!.isBefore(DateTime.now());
-    final color = AppColors.receivableColor;
-
-    return Container(
-      key: const ValueKey('tx-details-linked-receivable-card'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDarkMode ? theme.cardColor : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.25), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: isDarkMode ? 0.12 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        key: const ValueKey('tx-details-linked-receivable-column'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            key: const ValueKey('tx-details-linked-receivable-header'),
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                key: const ValueKey('tx-details-linked-receivable-icon-container'),
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.call_received, size: 20, color: color),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      key: const ValueKey('tx-details-linked-receivable-label'),
-                      l10n.receivable,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                    if (receivable.dueDate != null || receivable.receivedDate != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        receivable.receivedDate != null
-                            ? l10n.receivedOn(AppDateFormatter.formatDate(receivable.receivedDate!,
-                                pattern: ref.watch(userProfileProvider).dateFormat))
-                            : l10n.dueAt(AppDateFormatter.formatDate(receivable.dueDate!,
-                                pattern: ref.watch(userProfileProvider).dateFormat)),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: receivable.receivedDate != null
-                              ? AppColors.successGreen
-                              : (isOverdue
-                                  ? Colors.red
-                                  : theme.colorScheme.onSurfaceVariant),
-                          fontSize: 11,
-                          fontWeight: isPending ? FontWeight.w500 : null,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: !isPending
-                      ? AppColors.successGreen.withValues(alpha: 0.12)
-                      : (isOverdue
-                          ? Colors.red.withValues(alpha: 0.12)
-                          : Colors.amber.withValues(alpha: 0.12)),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: !isPending
-                        ? AppColors.successGreen.withValues(alpha: 0.3)
-                        : (isOverdue
-                            ? Colors.red.withValues(alpha: 0.3)
-                            : Colors.amber.withValues(alpha: 0.3)),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Icon(
-                      !isPending
-                          ? Icons.check_circle_rounded
-                          : (isOverdue ? Icons.error_outline_rounded : Icons.schedule_rounded),
-                      color: !isPending
-                          ? AppColors.successGreen
-                          : (isOverdue ? Colors.red : (Colors.amber[800] ?? Colors.amber)),
-                      size: 14,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      !isPending
-                          ? l10n.received
-                          : (isOverdue ? l10n.overdue : l10n.pending),
-                      style: TextStyle(
-                        color: !isPending
-                            ? AppColors.successGreen
-                            : (isOverdue ? Colors.red : (Colors.amber[800] ?? Colors.amber)),
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        height: 1.1,
-                        leadingDistribution: TextLeadingDistribution.even,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (contact != null) ...[
-            const SizedBox(height: 16),
-            Divider(color: theme.dividerColor.withValues(alpha: 0.4), height: 1),
-            const SizedBox(height: 14),
-            Container(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.getContactColor(contact.name).withValues(alpha: 0.35),
-                  width: 1,
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  InkWell(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ContactDetailsScreen(
-                            contactUuid: contact.uuid,
-                          ),
-                        ),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      key: const ValueKey('tx-details-linked-receivable-contact-avatar'),
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        gradient: AppColors.getContactGradient(contact.name),
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        contact.name.isNotEmpty
-                            ? contact.name[0].toUpperCase()
-                            : '?',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: InkWell(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => ContactDetailsScreen(
-                              contactUuid: contact.uuid,
-                            ),
-                          ),
-                        );
-                      },
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  key: const ValueKey('tx-details-linked-receivable-contact-name'),
-                                  contact.name,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                if (contact.phone != null) ...[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    contact.phone!,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          ref.watch(contactStatisticsProvider(contact.uuid)).when(
-                            skipLoadingOnRefresh: true,
-                            skipLoadingOnReload: true,
-                            data: (stats) {
-                              final formattedBalance = AmountFormatter.formatWithCurrency(
-                                stats.netBalance.abs(),
-                                ref.read(currentCurrencyProvider).value,
-                              );
-                              final balanceLabel = stats.netBalance >= 0 ? l10n.netReceivable : l10n.netPayable;
-                              final balanceColor = stats.netBalance >= 0 ? AppColors.receivableColor : AppColors.payableColor;
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    balanceLabel,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                      fontSize: 10,
-                                    ),
-                                  ),
-                                  Text(
-                                    formattedBalance,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: balanceColor,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                            loading: () => const SizedBox.shrink(),
-                            error: (_, __) => const SizedBox.shrink(),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (transaction.isAutoGenerated != true)
-                    IconButton(
-                      key: const ValueKey('tx-details-linked-receivable-message-btn'),
-                      onPressed: () {
-                        ShareHelper.shareReceivable(
-                          context,
-                          ref,
-                          receivable,
-                          contact,
-                          currencyOverride: currency,
-                          userProfileOverride: ref.read(userProfileProvider),
-                          transactionServiceOverride:
-                              ref.read(transactionServiceProvider),
-                          whatsAppServiceOverride:
-                              ref.read(whatsAppServiceProvider),
-                          templateServiceOverride:
-                              ref.read(messageTemplateServiceProvider),
-                          languageOverride: getCurrentLanguageCode(ref),
-                          forceSystemShare: true,
-                          transactionDescriptionOverride: transaction.description,
-                        );
-                      },
-                      icon: const Icon(Icons.chat, color: Color(0xFF25D366), size: 20),
-                      tooltip: l10n.sendMessage,
-                      style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xFF25D366).withValues(alpha: 0.12),
-                        padding: const EdgeInsets.all(8),
-                        minimumSize: const Size(36, 36),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-          if (isPending) ...[
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                key: const ValueKey('tx-details-linked-receivable-mark-received-btn'),
-                onPressed: () =>
-                    _markAsReceived(context, ref, receivable.uuid, item),
-                icon: const Icon(Icons.check_circle),
-                label: Text(l10n.markAsReceived),
-                style: AppColors.transactionMarkAsReceivedFilledStyle(),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  static String _getStatusLabel(
-    BuildContext context,
-    String relationship,
-    bool isMarked, {
-    required bool isExpense,
-  }) {
-    final l10n = AppLocalizations.of(context)!;
-    if (isMarked) {
-      switch (relationship.toUpperCase()) {
-        case 'PAID_FOR':
-        case 'WILL_RECEIVE':
-          return l10n.receivedTag;
-        case 'PAID_BY':
-        case 'RECEIVED_FROM':
-          return l10n.paidTag;
-      }
-    }
-    return LocalizationHelper.localizeRelationshipShort(
-      l10n,
-      relationship,
-      isExpense: isExpense,
-    );
-  }
-
   static Future<void> _markAsReviewed(
       BuildContext context, WidgetRef ref, String uuid) async {
     try {
@@ -3987,9 +2584,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
                 categoryUuid: item.transaction.categoryUuid,
                 contactUuid: item.transaction.contactUuid,
                 accountUuid: item.transaction.accountUuid,
-                paidRelationship: item.transaction.paidRelationship,
-                dueDate: item.linkedPayable?.dueDate ??
-                    item.linkedReceivable?.dueDate,
+                isPending: item.transaction.processedDate == null,
               );
 
           if (context.mounted) {
@@ -4330,113 +2925,37 @@ class TransactionDetailsDialog extends ConsumerWidget {
     }
   }
 
-  static Future<void> markAsPaid(BuildContext context, WidgetRef ref,
-      String payableUuid, TransactionWithDetails item) async {
-    return _markAsPaid(context, ref, payableUuid, item);
-  }
-
-  static Future<void> markAsReceived(BuildContext context, WidgetRef ref,
-      String receivableUuid, TransactionWithDetails item) async {
-    return _markAsReceived(context, ref, receivableUuid, item);
-  }
-
-  static Future<void> _markAsPaid(BuildContext context, WidgetRef ref,
-      String payableUuid, TransactionWithDetails item) async {
+  static Future<void> markShareAsProcessed(
+    BuildContext context,
+    WidgetRef ref,
+    TransactionWithDetails item,
+  ) async {
     final l10n = AppLocalizations.of(context)!;
+    final isExpense = transactionIsCashOutflow(item.transaction.type);
     final choice = await resolveSettlementAccountChoice(
       context,
       ref,
-      isPayable: true,
+      isPayable: isExpense,
       initialAccount: item.account,
       transactionForAccountDefault: item.transaction,
     );
     if (choice == null) return;
 
     try {
-      final repository = ref.read(payablesRepositoryProvider);
-      await repository.markAsPaid(
-        payableUuid,
-        accountUuid: choice.keepTransactionAccount
-            ? const Value.absent()
-            : Value(choice.accountUuid),
-      );
-
-      if (context.mounted) {
-        final activeColor = ref.read(activeBusinessProvider).color;
-        final currency = ref.read(currentCurrencyProvider).value!;
-        final userProfile = ref.read(userProfileProvider);
-        final transactionService = ref.read(transactionServiceProvider);
-        final whatsAppService = ref.read(whatsAppServiceProvider);
-
-        ToastUtils.showSuccessToast(context, ref, l10n.markedAsPaid,
-            color: activeColor);
-
-        // Transaction is the parent of this linked payable
-        final transaction = item.transaction;
-        final contact = item.contact;
-        final category = item.category;
-
-        final capturedCurrency = currency;
-        final capturedUserProfile = userProfile;
-        final capturedTransactionService = transactionService;
-        final capturedWhatsAppService = whatsAppService;
-        final capturedTemplateService =
-            ref.read(messageTemplateServiceProvider);
-        final capturedLanguage = getCurrentLanguageCode(ref);
-        final capturedContainer = ProviderScope.containerOf(context);
+      if (!choice.keepTransactionAccount) {
+        await ref
+            .read(transactionServiceProvider)
+            .updateTransactionAccount(item.transaction.uuid, choice.accountUuid);
       }
-    } catch (e) {
+      await ref
+          .read(transactionServiceProvider)
+          .markAsProcessed(item.transaction.uuid);
       if (context.mounted) {
-        ToastUtils.showErrorToast(
-            context, ref, l10n.errorOccurred(e.toString()));
-      }
-    }
-  }
-
-  static Future<void> _markAsReceived(BuildContext context, WidgetRef ref,
-      String receivableUuid, TransactionWithDetails item) async {
-    final l10n = AppLocalizations.of(context)!;
-    final choice = await resolveSettlementAccountChoice(
-      context,
-      ref,
-      isPayable: false,
-      initialAccount: item.account,
-      transactionForAccountDefault: item.transaction,
-    );
-    if (choice == null) return;
-
-    try {
-      final repository = ref.read(receivablesRepositoryProvider);
-      await repository.markAsReceived(
-        receivableUuid,
-        accountUuid: choice.keepTransactionAccount
-            ? const Value.absent()
-            : Value(choice.accountUuid),
-      );
-
-      if (context.mounted) {
-        final activeColor = ref.read(activeBusinessProvider).color;
-        final currency = ref.read(currentCurrencyProvider).value!;
-        final userProfile = ref.read(userProfileProvider);
-        final transactionService = ref.read(transactionServiceProvider);
-        final whatsAppService = ref.read(whatsAppServiceProvider);
-
-        ToastUtils.showSuccessToast(context, ref, l10n.markedAsReceived,
-            color: activeColor);
-
-        // Transaction is the parent of this linked receivable
-        final transaction = item.transaction;
-        final contact = item.contact;
-        final category = item.category;
-
-        final capturedCurrency = currency;
-        final capturedUserProfile = userProfile;
-        final capturedTransactionService = transactionService;
-        final capturedWhatsAppService = whatsAppService;
-        final capturedTemplateService =
-            ref.read(messageTemplateServiceProvider);
-        final capturedLanguage = getCurrentLanguageCode(ref);
-        final capturedContainer = ProviderScope.containerOf(context);
+        ToastUtils.showSuccessToast(
+          context,
+          ref,
+          isExpense ? l10n.markedAsPaid : l10n.markedAsReceived,
+        );
       }
     } catch (e) {
       if (context.mounted) {

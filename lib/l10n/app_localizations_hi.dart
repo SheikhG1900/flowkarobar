@@ -5961,15 +5961,24 @@ class AppLocalizationsHi extends AppLocalizations {
   String get moreOptions => 'अधिक विकल्प';
 
   @override
-  String get moreOptionsHint => 'उधार, स्प्लिट बिल, शेड्यूल';
+  String get moreOptionsHint => 'स्थगित भुगतान, स्प्लिट बिल, शेड्यूल';
 
   @override
   String get moreOptionsLendingNote =>
-      'व्यापार क्रेडिट के लिए अवैतनिक बिक्री या खरीद उपयोग करें। ये विकल्प व्यक्तिगत उधार और आवर्ती नकद प्रविष्टियों के लिए हैं।';
+      'व्यापार क्रेडिट के लिए अवैतनिक बिक्री या खरीद उपयोग करें। ये विकल्प स्थगित भुगतान, स्प्लिट बिल और आवर्ती नकद प्रविष्टियों के लिए हैं।';
 
   @override
   String get moreOptionsScheduleHint =>
       'इस नकद प्रविष्टि को शेड्यूल पर दोहराएँ';
+
+  @override
+  String get deferredPayment => 'स्थगित';
+
+  @override
+  String get deferredPaymentExpenseSubtitle => 'बाद में भुगतान करें';
+
+  @override
+  String get deferredPaymentIncomeSubtitle => 'बाद में प्राप्त करें';
 
   @override
   String get processed => 'संसाधित';

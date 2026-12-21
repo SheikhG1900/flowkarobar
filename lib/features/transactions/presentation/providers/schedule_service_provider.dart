@@ -199,22 +199,6 @@ class ScheduleService {
       debugPrint('Generated transaction ID: $transactionUuid');
     }
 
-    // Calculate dynamic due date based on offset if available
-    DateTime? calculatedDueDate;
-    if (schedule.dueDateOffset != null) {
-      calculatedDueDate = date.add(Duration(days: schedule.dueDateOffset!));
-    } else {
-      calculatedDueDate = schedule.dueDate;
-    }
-
-    // Translate 'PROCESSED' (schedule-only workaround) to null relationship + not pending
-    final scheduleRelationship = schedule.paidRelationship;
-    final effectiveRelationship = scheduleRelationship == 'PROCESSED'
-        ? null
-        : scheduleRelationship;
-    final isPendingTx = effectiveRelationship == 'PAID_BY' ||
-        effectiveRelationship == 'WILL_RECEIVE';
-
     await transactionService.createTransaction(
       amount: schedule.amount,
       type: schedule.type,
@@ -223,9 +207,6 @@ class ScheduleService {
       categoryUuid: schedule.categoryUuid,
       contactUuid: schedule.contactUuid,
       accountUuid: schedule.accountUuid,
-      paidRelationship: effectiveRelationship,
-      isPending: isPendingTx,
-      dueDate: calculatedDueDate,
     ).catchError((e) {
       final errorStr = e.toString();
       if (errorStr.contains('1555') || errorStr.contains('UNIQUE constraint failed')) {

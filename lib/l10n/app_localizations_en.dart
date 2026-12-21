@@ -5950,14 +5950,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreOptions => 'More Options';
 
   @override
-  String get moreOptionsHint => 'Lending, split bill, schedules';
+  String get moreOptionsHint => 'Deferred payment, split bill, schedules';
 
   @override
   String get moreOptionsLendingNote =>
-      'For trade credit, use unpaid sales or purchases. These options are for personal lending and recurring cash entries.';
+      'For trade credit, use unpaid sales or purchases. These options are for deferred payments, split bills, and recurring cash entries.';
 
   @override
   String get moreOptionsScheduleHint => 'Repeat this cash entry on a schedule';
+
+  @override
+  String get deferredPayment => 'Deferred';
+
+  @override
+  String get deferredPaymentExpenseSubtitle => 'Pay later';
+
+  @override
+  String get deferredPaymentIncomeSubtitle => 'Receive later';
 
   @override
   String get processed => 'Processed';

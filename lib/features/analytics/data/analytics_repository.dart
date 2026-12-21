@@ -1,6 +1,5 @@
 import 'package:drift/drift.dart';
 import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/orders/domain/order_balance.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -146,7 +145,7 @@ class AnalyticsRepository {
   /// Financial summary for the transaction list's current filters.
   ///
   /// Cash rows use `CASH_IN` / `CASH_OUT` (legacy `INCOME` / `EXPENSE` still
-  /// count). Trade payable/receivable come from open purchase/sale balances.
+  /// count).
   Stream<FinancialSummary> watchFinancialSummaryForTransactionFilters(
       TransactionFilters filters) {
     final totalIncome = _isExpenseTypeFilter(filters.type)
@@ -156,21 +155,12 @@ class AnalyticsRepository {
         ? Stream.value(0.0)
         : _watchTransactionSumByFilter(filters, _expenseTypes);
 
-    final skipTradeBalances =
-        filters.accountUuids != null && filters.accountUuids!.isNotEmpty;
-    final tradeBalances = skipTradeBalances
-        ? Stream.value((payable: 0.0, receivable: 0.0))
-        : _watchTradeBalancesForFilters(filters);
-
-    return Rx.combineLatest3(
+    return Rx.combineLatest2(
       totalIncome,
       totalExpense,
-      tradeBalances,
-      (income, expense, balances) => FinancialSummary(
+      (income, expense) => FinancialSummary(
         totalIncome: income,
         totalExpense: expense,
-        totalPayable: balances.payable,
-        totalReceivable: balances.receivable,
         netBalance: income - expense,
       ),
     );
@@ -296,108 +286,5 @@ class AnalyticsRepository {
     return query
         .watchSingle()
         .map((row) => row.read(_database.transactions.amount.sum()) ?? 0.0);
-  }
-
-  Stream<({double payable, double receivable})>
-      _watchTradeBalancesForFilters(TransactionFilters filters) {
-    return _database.select(_database.orders).watch().asyncMap((orders) async {
-      final statuses = filters.statusCodes;
-      final hasStatusFilter = statuses != null && statuses.isNotEmpty;
-      final includePayable =
-          !hasStatusFilter || statuses.contains('PAYABLE');
-      final includeReceivable =
-          !hasStatusFilter || statuses.contains('RECEIVABLE');
-
-      Set<String>? categoryOrderUuids;
-      if (filters.categoryUuids != null &&
-          filters.categoryUuids!.isNotEmpty) {
-        categoryOrderUuids =
-            await _orderUuidsMatchingCategories(filters.categoryUuids!);
-      }
-
-      var payable = 0.0;
-      var receivable = 0.0;
-      for (final order in orders) {
-        if (!_orderMatchesTradeFilters(order, filters, categoryOrderUuids)) {
-          continue;
-        }
-        final due = orderBalanceDue(order);
-        if (includePayable &&
-            orderIsOpenTradeBalance(order, orderType: 'PURCHASE')) {
-          payable += due;
-        }
-        if (includeReceivable &&
-            orderIsOpenTradeBalance(order, orderType: 'SALE')) {
-          receivable += due;
-        }
-      }
-      return (payable: payable, receivable: receivable);
-    });
-  }
-
-  bool _orderMatchesTradeFilters(
-    Order order,
-    TransactionFilters filters,
-    Set<String>? categoryOrderUuids,
-  ) {
-    if (order.isDeleted || orderIsCancelled(order)) return false;
-
-    if (filters.startDate != null) {
-      final startDate = DateTime(filters.startDate!.year,
-          filters.startDate!.month, filters.startDate!.day, 0, 0, 0);
-      if (order.orderDate.isBefore(startDate)) return false;
-    }
-    if (filters.endDate != null) {
-      final endDate = DateTime(filters.endDate!.year, filters.endDate!.month,
-          filters.endDate!.day, 23, 59, 59);
-      if (order.orderDate.isAfter(endDate)) return false;
-    }
-    if (filters.contactUuids != null && filters.contactUuids!.isNotEmpty) {
-      if (order.contactUuid == null ||
-          !filters.contactUuids!.contains(order.contactUuid)) {
-        return false;
-      }
-    }
-    if (categoryOrderUuids != null &&
-        !categoryOrderUuids.contains(order.uuid)) {
-      return false;
-    }
-    if (filters.minAmount != null || filters.maxAmount != null) {
-      final due = orderBalanceDue(order);
-      if (filters.minAmount != null && due < filters.minAmount!) return false;
-      if (filters.maxAmount != null && due > filters.maxAmount!) return false;
-    }
-    return true;
-  }
-
-  Future<Set<String>> _orderUuidsMatchingCategories(
-      List<String> categoryUuids) async {
-    final containsUncategorized = categoryUuids.contains('uncategorized');
-    final validCategoryUuids =
-        categoryUuids.where((id) => id != 'uncategorized').toList();
-
-    final query = _database.select(_database.orderItems).join([
-      leftOuterJoin(
-        _database.products,
-        _database.products.uuid.equalsExp(_database.orderItems.productUuid),
-      ),
-    ])
-      ..where(_database.orderItems.isDeleted.equals(false));
-
-    final rows = await query.get();
-    final matches = <String>{};
-    for (final row in rows) {
-      final item = row.readTable(_database.orderItems);
-      final product = row.readTableOrNull(_database.products);
-      final categoryUuid = product?.categoryUuid;
-      final uncategorized = categoryUuid == null || categoryUuid.isEmpty;
-      if (uncategorized && containsUncategorized) {
-        matches.add(item.orderUuid);
-      } else if (categoryUuid != null &&
-          validCategoryUuids.contains(categoryUuid)) {
-        matches.add(item.orderUuid);
-      }
-    }
-    return matches;
   }
 }

@@ -10941,13 +10941,13 @@ abstract class AppLocalizations {
   /// No description provided for @moreOptionsHint.
   ///
   /// In en, this message translates to:
-  /// **'Lending, split bill, schedules'**
+  /// **'Deferred payment, split bill, schedules'**
   String get moreOptionsHint;
 
   /// No description provided for @moreOptionsLendingNote.
   ///
   /// In en, this message translates to:
-  /// **'For trade credit, use unpaid sales or purchases. These options are for personal lending and recurring cash entries.'**
+  /// **'For trade credit, use unpaid sales or purchases. These options are for deferred payments, split bills, and recurring cash entries.'**
   String get moreOptionsLendingNote;
 
   /// No description provided for @moreOptionsScheduleHint.
@@ -10955,6 +10955,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Repeat this cash entry on a schedule'**
   String get moreOptionsScheduleHint;
+
+  /// No description provided for @deferredPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Deferred'**
+  String get deferredPayment;
+
+  /// No description provided for @deferredPaymentExpenseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay later'**
+  String get deferredPaymentExpenseSubtitle;
+
+  /// No description provided for @deferredPaymentIncomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive later'**
+  String get deferredPaymentIncomeSubtitle;
 
   /// No description provided for @processed.
   ///

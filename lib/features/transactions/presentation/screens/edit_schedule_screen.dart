@@ -7,10 +7,7 @@ import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/schedule_service_provider.dart';
 import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:flowpaisa/features/accounts/presentation/widgets/account_picker.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/add_transaction_screen.dart'
-    show TxMoreOptionsSection;
 import 'package:flowpaisa/features/transactions/presentation/widgets/schedule_selection_drawer.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_scenario_picker.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
@@ -56,9 +53,6 @@ class _EditScheduleScreenState extends ConsumerState<EditScheduleScreen> {
   Account? _selectedAccount;
   String? _selectedCategoryUuid;
   String? _selectedContactUuid;
-  String? _paidRelationship;
-  bool _isMoreOptionsExpanded = false;
-  DateTime? _dueDate;
   DateTime? _startDate;
   DateTime? _endDate;
 
@@ -87,9 +81,6 @@ class _EditScheduleScreenState extends ConsumerState<EditScheduleScreen> {
     _selectedContact = null; 
     _selectedCategoryUuid = widget.schedule.categoryUuid; // Initialize UUID immediately
     _selectedContactUuid = widget.schedule.contactUuid;   // Initialize UUID immediately
-    // Show actual stored value; null = no relationship selected
-    _paidRelationship = widget.schedule.paidRelationship;
-    _dueDate = widget.schedule.dueDate;
     _startDate = widget.schedule.startDate;
     _endDate = widget.schedule.endDate;
     _scheduleType = widget.schedule.scheduleType ?? 'DAILY';
@@ -198,17 +189,6 @@ class _EditScheduleScreenState extends ConsumerState<EditScheduleScreen> {
       final catUuid = _selectedCategory?.uuid ?? _selectedCategoryUuid;
       final conUuid = _selectedContact?.uuid ?? _selectedContactUuid;
 
-      // Calculate dueDateOffset if both dates are available
-      int? dueDateOffset;
-      if (_dueDate != null) {
-        // Use startDate if available as the reference, otherwise use current date as a fallback
-        // since schedules are template-based.
-        final referenceDate = _startDate ?? DateTime.now();
-        final refDate = DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
-        final dDate = DateTime(_dueDate!.year, _dueDate!.month, _dueDate!.day);
-        dueDateOffset = dDate.difference(refDate).inDays;
-      }
-
       await scheduleService.updateSchedule(
         widget.schedule.uuid,
         amount: Value(amount),
@@ -217,9 +197,6 @@ class _EditScheduleScreenState extends ConsumerState<EditScheduleScreen> {
         categoryUuid: Value(catUuid),
         contactUuid: Value(conUuid),
         accountUuid: Value(_selectedAccount?.uuid),
-        paidRelationship: Value(_paidRelationship),
-        dueDate: Value(_dueDate),
-        dueDateOffset: Value(dueDateOffset),
         scheduleType: Value(_scheduleType),
         selectedDaysOfWeek: Value(_selectedDaysOfWeek),
         selectedDaysOfMonth: Value(_selectedDaysOfMonth),
@@ -275,105 +252,6 @@ class _EditScheduleScreenState extends ConsumerState<EditScheduleScreen> {
     if (picked != null) {
       setState(() {
         _endDate = picked;
-      });
-    }
-  }
-
-  void _showRelativeDateDialog() {
-    final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.customRange),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.enterDaysFromStart),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: l10n.daysHint,
-                suffixText: l10n.daysSuffix,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final days = int.tryParse(controller.text);
-              if (days != null) {
-                final referenceDate = _startDate ?? DateTime.now();
-                setState(() {
-                  _dueDate = referenceDate.add(Duration(days: days));
-                });
-                Navigator.pop(context);
-              }
-            },
-            child: Text(l10n.confirm),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _selectDueDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _dueDate ?? DateTime.now().add(const Duration(days: 30)),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
-
-    if (picked != null) {
-      setState(() {
-        _dueDate = picked;
-      });
-    }
-  }
-
-  Future<void> _handleRelationshipChange(String? value) async {
-    final l10n = AppLocalizations.of(context)!;
-    // Same behavior as add/edit transaction: PROCESSED toggle, deselect Receivable/Payable
-    if (value == 'PROCESSED') {
-      setState(() {
-        _paidRelationship =
-            _paidRelationship == 'PROCESSED' ? null : 'PROCESSED';
-        _dueDate = null;
-      });
-      return;
-    }
-    if (_paidRelationship == value) {
-      setState(() {
-        _paidRelationship = null;
-        _dueDate = null;
-      });
-    } else {
-      if (_selectedContact == null) {
-        await _showContactPicker();
-        if (_selectedContact == null) {
-          if (mounted) {
-            ToastUtils.showErrorToast(
-              context,
-              ref,
-              l10n.pleaseSelectContactRelationship,
-            );
-          }
-          return;
-        }
-      }
-      setState(() {
-        _paidRelationship = value;
       });
     }
   }
@@ -608,21 +486,7 @@ class _EditScheduleScreenState extends ConsumerState<EditScheduleScreen> {
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.pop(context),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.help_outline),
-            tooltip: l10n.scenarioHelpTitle,
-            onPressed: () {
-              showTransactionScenarioPicker(context,
-                  onScenarioSelected: (type, relationship) {
-                setState(() {
-                  _selectedType = type;
-                  _paidRelationship = relationship;
-                });
-              });
-            },
-          ),
-        ],
+        actions: const [],
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: _ScheduleFabChip(
@@ -736,14 +600,6 @@ class _EditScheduleScreenState extends ConsumerState<EditScheduleScreen> {
                       onTap: () {
                         setState(() {
                           _selectedType = 'EXPENSE';
-                          if (_paidRelationship == 'WILL_RECEIVE') {
-                            _paidRelationship = 'PAID_FOR';
-                          } else if (_paidRelationship == 'RECEIVED_FROM') {
-                            _paidRelationship = 'PAID_BY';
-                          } else {
-                            _paidRelationship = 'PROCESSED';
-                            _dueDate = null;
-                          }
                         });
                       },
                     ),
@@ -758,14 +614,6 @@ class _EditScheduleScreenState extends ConsumerState<EditScheduleScreen> {
                       onTap: () {
                         setState(() {
                           _selectedType = 'INCOME';
-                          if (_paidRelationship == 'PAID_FOR') {
-                            _paidRelationship = 'WILL_RECEIVE';
-                          } else if (_paidRelationship == 'PAID_BY') {
-                            _paidRelationship = 'RECEIVED_FROM';
-                          } else {
-                            _paidRelationship = 'PROCESSED';
-                            _dueDate = null;
-                          }
                         });
                       },
                     ),
@@ -938,9 +786,6 @@ class _EditScheduleScreenState extends ConsumerState<EditScheduleScreen> {
                             setState(() {
                               _selectedContact = null;
                               _selectedContactUuid = null;
-                              // Clear relationship when contact is removed
-                              _paidRelationship = 'PROCESSED';
-                              _dueDate = null;
                             });
                           },
                         )
@@ -1256,67 +1101,6 @@ class _EditScheduleScreenState extends ConsumerState<EditScheduleScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // More Options (same as add/edit transaction)
-              TxMoreOptionsSection(
-                isExpanded: _isMoreOptionsExpanded,
-                onToggle: () => setState(
-                    () => _isMoreOptionsExpanded = !_isMoreOptionsExpanded),
-                selectedType: _selectedType,
-                paidRelationship: _paidRelationship,
-                onRelationshipChange: _handleRelationshipChange,
-                dueDate: _dueDate,
-                selectedDate: _startDate ?? DateTime.now(),
-                onDueDateTap: () async {
-                  showModalBottomSheet(
-                    context: context,
-                    builder: (context) => SafeArea(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ListTile(
-                            leading: const Icon(Icons.calendar_today),
-                            title: Text(l10n.pickActualDate),
-                            onTap: () {
-                              Navigator.pop(context);
-                              _selectDueDate();
-                            },
-                          ),
-                          ListTile(
-                            leading: const Icon(Icons.timer),
-                            title: Text(l10n.relativeDateAfterXDays("X")),
-                            onTap: () {
-                              Navigator.pop(context);
-                              _showRelativeDateDialog();
-                            },
-                          ),
-                          if (_dueDate != null)
-                            ListTile(
-                              leading: const Icon(Icons.clear,
-                                  color: Colors.red),
-                              title: Text(l10n.clearData,
-                                  style: const TextStyle(color: Colors.red)),
-                              onTap: () {
-                                setState(() => _dueDate = null);
-                                Navigator.pop(context);
-                              },
-                            ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-                onClearDueDate: () => setState(() => _dueDate = null),
-                isGroupSplit: false,
-                groupSharesCount: 0,
-                myShareAmount: null,
-                isSplitMode: false,
-                onSplitTap: () {},
-                onClearSplit: () {},
-                showSplitButton: false,
-              ),
-
               const SizedBox(height: 100),
             ],
           ),

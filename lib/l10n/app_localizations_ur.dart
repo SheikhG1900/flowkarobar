@@ -5967,14 +5967,23 @@ class AppLocalizationsUr extends AppLocalizations {
   String get moreOptions => 'مزید اختیارات';
 
   @override
-  String get moreOptionsHint => 'قرض، اسپلٹ بل، شیڈول';
+  String get moreOptionsHint => 'مؤخر ادائیگی، اسپلٹ بل، شیڈول';
 
   @override
   String get moreOptionsLendingNote =>
-      'تجارتی کریڈٹ کے لیے غیر ادا شدہ فروخت یا خریداری استعمال کریں۔ یہ اختیارات ذاتی قرض اور بار بار ہونے والے نقد اندراجات کے لیے ہیں۔';
+      'تجارتی کریڈٹ کے لیے غیر ادا شدہ فروخت یا خریداری استعمال کریں۔ یہ اختیارات مؤخر ادائیگی، اسپلٹ بل اور بار بار ہونے والے نقد اندراجات کے لیے ہیں۔';
 
   @override
   String get moreOptionsScheduleHint => 'اس نقد اندراج کو شیڈول پر دہرائیں';
+
+  @override
+  String get deferredPayment => 'مؤخر';
+
+  @override
+  String get deferredPaymentExpenseSubtitle => 'بعد میں ادائیگی کریں';
+
+  @override
+  String get deferredPaymentIncomeSubtitle => 'بعد میں وصول کریں';
 
   @override
   String get processed => 'مکمل';

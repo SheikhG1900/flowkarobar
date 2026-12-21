@@ -642,8 +642,7 @@ class TransactionsRepository {
       query.where(tagExpr);
     }
 
-    // Status-based filters: PAID / RECEIVED / PAYABLE / RECEIVABLE / AUTO /
-    // SCHEDULED / PROCESSED / NOT_PROCESSED
+    // Status-based filters: AUTO / SCHEDULED / PROCESSED / NOT_PROCESSED / CHANGES
     bool hasNotProcessedFilter = false;
     if (filters.statusCodes != null && filters.statusCodes!.isNotEmpty) {
       final statuses = filters.statusCodes!;
@@ -674,20 +673,6 @@ class TransactionsRepository {
       }
       if (has('CHANGES')) {
         final expr = _database.transactions.isNotSynced.equals(true);
-        statusExpr = statusExpr == null ? expr : (statusExpr | expr);
-      }
-
-      // Payable side (payables linked to this transaction)
-      // PAID_BY / RECEIVED_FROM => Payable side
-      if (has('PAID') || has('PAYABLE')) {
-        const expr = Constant(false);
-        statusExpr = statusExpr == null ? expr : (statusExpr | expr);
-      }
-
-      // Receivable side (receivables linked to this transaction)
-      // PAID_FOR / WILL_RECEIVE => Receivable side
-      if (has('RECEIVED') || has('RECEIVABLE')) {
-        const expr = Constant(false);
         statusExpr = statusExpr == null ? expr : (statusExpr | expr);
       }
 
@@ -792,8 +777,7 @@ class TransactionsRepository {
       query.where(tagExpr);
     }
 
-    // Status-based filters: PAID / RECEIVED / PAYABLE / RECEIVABLE / AUTO /
-    // SCHEDULED / PROCESSED / NOT_PROCESSED
+    // Status-based filters: AUTO / SCHEDULED / PROCESSED / NOT_PROCESSED / CHANGES
     bool hasNotProcessedFilter = false;
     if (filters.statusCodes != null && filters.statusCodes!.isNotEmpty) {
       final statuses = filters.statusCodes!;
@@ -822,16 +806,6 @@ class TransactionsRepository {
       }
       if (has('CHANGES')) {
         final expr = _database.transactions.isNotSynced.equals(true);
-        statusExpr = statusExpr == null ? expr : (statusExpr | expr);
-      }
-
-      if (has('PAID') || has('PAYABLE')) {
-        const expr = Constant(false);
-        statusExpr = statusExpr == null ? expr : (statusExpr | expr);
-      }
-
-      if (has('RECEIVED') || has('RECEIVABLE')) {
-        const expr = Constant(false);
         statusExpr = statusExpr == null ? expr : (statusExpr | expr);
       }
 

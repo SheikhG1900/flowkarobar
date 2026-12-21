@@ -44,7 +44,6 @@ import 'package:flowpaisa/features/transactions/presentation/widgets/transaction
 import 'package:flowpaisa/features/transactions/presentation/providers/schedule_service_provider.dart';
 import 'package:flowpaisa/shared/widgets/amount_calculator_sheet.dart';
 import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/relationship_button.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/split_bill_multi_contact_picker_sheet.dart';
 import 'package:flowpaisa/features/accounts/presentation/widgets/account_picker.dart';
 import 'package:flowpaisa/shared/widgets/voice_input_button.dart';
@@ -104,7 +103,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   String _selectedType = 'EXPENSE';
   DateTime _selectedDate = DateTime.now();
-  DateTime? _dueDate;
   bool _isLoading = false;
   bool _isDuplicate = false;
 
@@ -117,26 +115,15 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   // Linked transaction fields
   String? _selectedContactUuid;
 
-  /// UI: `'PROCESSED'` = Processed selected; `null` = none (pending / no processedDate);
-  /// otherwise `'PAID_FOR'|'PAID_BY'|'RECEIVED_FROM'|'WILL_RECEIVE'`.
-  String? _paidRelationship = 'PROCESSED';
-  bool _createLinkedEntry = false;
+  /// Immediate settlement: `processedDate` is set on save.
+  bool _isProcessed = true;
 
   // Account & processing state
   Account? _selectedAccount;
   final List<AttachmentItem> _attachments = [];
 
-  /// Value persisted on the transaction (`'PROCESSED'` is never stored).
-  String? get _paidRelationshipForDb =>
-      _paidRelationship == 'PROCESSED' ? null : _paidRelationship;
-
   /// `true` → `processedDate` stays null on save.
-  bool get _saveIsPending {
-    final r = _paidRelationship;
-    if (r == null) return true;
-    if (r == 'PROCESSED') return false;
-    return r == 'PAID_BY' || r == 'WILL_RECEIVE';
-  }
+  bool get _saveIsPending => !_isProcessed;
 
   // More Options section
   bool _isMoreOptionsExpanded = false;
@@ -199,15 +186,9 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     if (widget.initialType != null) {
       _selectedType = widget.initialType!;
     }
-    if (widget.initialRelationship != null) {
-      _paidRelationship = widget.initialRelationship;
-      _createLinkedEntry = true;
-      // For Paid For and Paid By, we should only populate dueDate if it's explicitly provided
-      // and NOT fallback to transaction date or current date, as those relationships
-      // don't always imply a future due date like "Will Receive" does.
-      _dueDate = widget.initialDueDate;
-    } else if (widget.initialDueDate != null) {
-      _dueDate = widget.initialDueDate;
+    if (widget.initialRelationship == 'PAID_BY' ||
+        widget.initialRelationship == 'WILL_RECEIVE') {
+      _isProcessed = false;
     }
 
     if (widget.initialImagePath != null) {
@@ -273,8 +254,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             onScenarioSelected: (type, relationship) {
           setState(() {
             _selectedType = type;
-            _paidRelationship = relationship;
-            _createLinkedEntry = relationship != null;
+            _isProcessed = relationship != 'PAID_BY' &&
+                relationship != 'WILL_RECEIVE';
           });
         });
         if (!mounted) return;
@@ -446,16 +427,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             : _descriptionController.text;
       }
 
-      // Calculate dueDateOffset if both dates are available
-      int? dueDateOffset;
-      if (_dueDate != null) {
-        // Normalize dates to midnight for accurate day difference
-        final txDate = DateTime(
-            _selectedDate.year, _selectedDate.month, _selectedDate.day);
-        final dDate = DateTime(_dueDate!.year, _dueDate!.month, _dueDate!.day);
-        dueDateOffset = dDate.difference(txDate).inDays;
-      }
-
       await scheduleService.createSchedule(
         amount: amount,
         type: _selectedType,
@@ -463,9 +434,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         categoryUuid: _selectedCategory?.uuid ?? _selectedCategoryUuid,
         contactUuid: _selectedContact?.uuid ?? _selectedContactUuid,
         accountUuid: _selectedAccount?.uuid,
-        paidRelationship: _paidRelationship,
-        dueDate: _dueDate,
-        dueDateOffset: dueDateOffset,
         scheduleType: result.scheduleType,
         selectedDaysOfWeek: result.selectedDaysOfWeek,
         selectedDaysOfMonth: result.selectedDaysOfMonth,
@@ -519,15 +487,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       return;
     }
 
-    if (!_isGroupSplit && _createLinkedEntry && _selectedContact == null) {
-      ToastUtils.showErrorToast(
-        context,
-        ref,
-        l10n.pleaseSelectContactLinked,
-      );
-      return;
-    }
-
     // Show negative balance warning for CASH accounts (non-blocking)
     if (_selectedAccount != null &&
         _selectedType == 'EXPENSE' &&
@@ -567,8 +526,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           description: description,
           categoryUuid: _selectedCategory?.uuid,
           accountUuid: _selectedAccount?.uuid,
-          paidRelationship: _paidRelationshipForDb,
-          dueDate: _dueDate,
         );
       } else {
         // Create transaction and get the ID
@@ -579,9 +536,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           description: description,
           contactUuid: _selectedContactUuid,
           categoryUuid: _selectedCategory?.uuid,
-          paidRelationship: _paidRelationshipForDb,
-          createLinkedEntry: _createLinkedEntry,
-          dueDate: _dueDate,
           externalLinkId: widget.initialExternalLinkId,
           myShareAmount: _myShareAmount,
           isSplitMode: _isSplitMode,
@@ -639,9 +593,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           ToastUtils.showSuccessToast(
             context,
             ref,
-            _createLinkedEntry
-                ? l10n.transactionLinkedAdded
-                : l10n.transactionAdded,
+            l10n.transactionAdded,
             actionLabel: l10n.open,
             onActionPressed: (snackContext) {
               showDialog(
@@ -700,68 +652,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     if (picked != null) {
       setState(() {
         _selectedDate = picked;
-      });
-    }
-  }
-
-  void _showRelativeDateDialog() {
-    final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.customRange),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.enterDaysFromTransaction),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: l10n.daysHint,
-                suffixText: l10n.daysSuffix,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final days = int.tryParse(controller.text);
-              if (days != null) {
-                setState(() {
-                  _dueDate = _selectedDate.add(Duration(days: days));
-                });
-                Navigator.pop(context);
-              }
-            },
-            child: Text(l10n.confirm),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _selectDueDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _dueDate ?? DateTime.now().add(const Duration(days: 30)),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
-
-    if (picked != null) {
-      setState(() {
-        _dueDate = picked;
       });
     }
   }
@@ -1254,46 +1144,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _handleRelationshipChange(String? value) async {
-    // Processed card — UI sentinel `'PROCESSED'` (toggle off → `null`, processedDate null)
-    if (value == 'PROCESSED') {
-      setState(() {
-        _paidRelationship =
-            _paidRelationship == 'PROCESSED' ? null : 'PROCESSED';
-        _createLinkedEntry = false;
-        _dueDate = null;
-        _myShareAmount = null;
-      });
-      return;
-    }
-    if (_paidRelationship == value) {
-      // Tapping the active Receivable/Payable card deselects — no relationship
-      setState(() {
-        _paidRelationship = null;
-        _createLinkedEntry = false;
-        _dueDate = null;
-        _myShareAmount = null;
-      });
-    } else {
-      if (_selectedContact == null) {
-        final contact = await _showContactPicker();
-        if (contact != null) {
-          setState(() {
-            _paidRelationship = value;
-            _createLinkedEntry = true;
-            _selectedContact = contact;
-            _selectedContactUuid = contact.uuid;
-          });
-        }
-      } else {
-        setState(() {
-          _paidRelationship = value;
-          _createLinkedEntry = true;
-        });
-      }
-    }
   }
 
   void _showGroupSplitDialog() {
@@ -1999,15 +1849,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       onTap: () {
                         setState(() {
                           _selectedType = 'EXPENSE';
-                          if (_paidRelationship == 'WILL_RECEIVE') {
-                            _paidRelationship = 'PAID_FOR';
-                          } else if (_paidRelationship == 'RECEIVED_FROM') {
-                            _paidRelationship = 'PAID_BY';
-                          } else {
-                            _paidRelationship = 'PROCESSED';
-                            _createLinkedEntry = false;
-                            _dueDate = null;
-                          }
                         });
                       },
                     ),
@@ -2022,15 +1863,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       onTap: () {
                         setState(() {
                           _selectedType = 'INCOME';
-                          if (_paidRelationship == 'PAID_FOR') {
-                            _paidRelationship = 'WILL_RECEIVE';
-                          } else if (_paidRelationship == 'PAID_BY') {
-                            _paidRelationship = 'RECEIVED_FROM';
-                          } else {
-                            _paidRelationship = 'PROCESSED';
-                            _createLinkedEntry = false;
-                            _dueDate = null;
-                          }
                         });
                       },
                     ),
@@ -2451,9 +2283,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                             setState(() {
                               _selectedContact = null;
                               _selectedContactUuid = null;
-                              _paidRelationship = 'PROCESSED';
-                              _createLinkedEntry = false;
-                              _dueDate = null;
                             });
                           },
                         ),
@@ -2672,50 +2501,9 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                 onToggle: () => setState(
                     () => _isMoreOptionsExpanded = !_isMoreOptionsExpanded),
                 selectedType: _selectedType,
-                paidRelationship: _paidRelationship,
-                onRelationshipChange: _handleRelationshipChange,
-                dueDate: _dueDate,
-                selectedDate: _selectedDate,
-                onDueDateTap: () async {
-                  await showModalBottomSheet(
-                    context: context,
-                    builder: (context) => SafeArea(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ListTile(
-                            leading: const Icon(Icons.calendar_today),
-                            title: Text(l10n.pickActualDate),
-                            onTap: () {
-                              Navigator.pop(context);
-                              _selectDueDate();
-                            },
-                          ),
-                          ListTile(
-                            leading: const Icon(Icons.timer),
-                            title: Text(l10n.relativeDateAfterXDays("X")),
-                            onTap: () {
-                              Navigator.pop(context);
-                              _showRelativeDateDialog();
-                            },
-                          ),
-                          if (_dueDate != null)
-                            ListTile(
-                              leading:
-                                  const Icon(Icons.clear, color: Colors.red),
-                              title: Text(l10n.clearData,
-                                  style: const TextStyle(color: Colors.red)),
-                              onTap: () {
-                                setState(() => _dueDate = null);
-                                Navigator.pop(context);
-                              },
-                            ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-                onClearDueDate: () => setState(() => _dueDate = null),
+                isProcessed: _isProcessed,
+                onProcessedChange: (processed) =>
+                    setState(() => _isProcessed = processed),
                 isGroupSplit: _isGroupSplit,
                 groupSharesCount: _groupShares.length,
                 myShareAmount: _myShareAmount,
@@ -2735,19 +2523,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                     return;
                   }
                   _scheduleTransaction();
-                },
-                onScenarioHelpTap: () {
-                  showTransactionScenarioPicker(context,
-                      onScenarioSelected: (type, relationship) {
-                    setState(() {
-                      _selectedType = type;
-                      _paidRelationship = relationship;
-                      _createLinkedEntry = relationship != null;
-                      if (!_isMoreOptionsExpanded) {
-                        _isMoreOptionsExpanded = true;
-                      }
-                    });
-                  });
                 },
               ),
 
@@ -3212,18 +2987,13 @@ class _FabChip extends StatelessWidget {
   }
 }
 
-/// Collapsible advanced section: personal lending, due date, split, schedule.
-/// Kept off the primary create path (trade credit lives on sales/purchases).
+/// Collapsible advanced section: immediate vs deferred payment, split, schedule.
 class TxMoreOptionsSection extends StatelessWidget {
   final bool isExpanded;
   final VoidCallback onToggle;
   final String selectedType;
-  final String? paidRelationship;
-  final Future<void> Function(String?) onRelationshipChange;
-  final DateTime? dueDate;
-  final DateTime selectedDate;
-  final Future<void> Function() onDueDateTap;
-  final VoidCallback onClearDueDate;
+  final bool isProcessed;
+  final ValueChanged<bool> onProcessedChange;
   final bool isGroupSplit;
   final int groupSharesCount;
   final double? myShareAmount;
@@ -3233,18 +3003,13 @@ class TxMoreOptionsSection extends StatelessWidget {
   final bool showSplitButton;
   final bool showScheduleButton;
   final VoidCallback? onScheduleTap;
-  final VoidCallback? onScenarioHelpTap;
 
   const TxMoreOptionsSection({
     required this.isExpanded,
     required this.onToggle,
     required this.selectedType,
-    required this.paidRelationship,
-    required this.onRelationshipChange,
-    required this.dueDate,
-    required this.selectedDate,
-    required this.onDueDateTap,
-    required this.onClearDueDate,
+    required this.isProcessed,
+    required this.onProcessedChange,
     required this.isGroupSplit,
     required this.groupSharesCount,
     required this.myShareAmount,
@@ -3254,7 +3019,6 @@ class TxMoreOptionsSection extends StatelessWidget {
     required this.showSplitButton,
     this.showScheduleButton = false,
     this.onScheduleTap,
-    this.onScenarioHelpTap,
   });
 
   @override
@@ -3324,40 +3088,28 @@ class TxMoreOptionsSection extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (paidRelationship != null)
-                  Builder(builder: (context) {
-                    final isReceivable = paidRelationship == 'PAID_FOR' ||
-                        paidRelationship == 'WILL_RECEIVE';
-                    final isPayable = paidRelationship == 'PAID_BY' ||
-                        paidRelationship == 'RECEIVED_FROM';
-                    final badgeColor = isReceivable
-                        ? AppColors.receivableColor
-                        : isPayable
-                            ? AppColors.payableColor
-                            : (isExpense
-                                ? AppColors.expenseColor
-                                : AppColors.incomeColor);
-
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: badgeColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _relationshipLabel(
-                          paidRelationship!,
-                          l10n,
-                          isExpense,
-                        ),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: badgeColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    );
-                  }),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: (isExpense
+                            ? AppColors.expenseColor
+                            : AppColors.incomeColor)
+                        .withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    isProcessed
+                        ? (isExpense ? l10n.markAsPaid : l10n.markAsReceived)
+                        : l10n.deferredPayment,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: isExpense
+                          ? AppColors.expenseColor
+                          : AppColors.incomeColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 8),
                 AnimatedRotation(
                   duration: const Duration(milliseconds: 200),
@@ -3383,103 +3135,27 @@ class TxMoreOptionsSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(
-                    l10n.moreOptionsLendingNote,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                _PaymentTimingCard(
+                  label: isExpense ? l10n.markAsPaid : l10n.markAsReceived,
+                  subtitle: isExpense
+                      ? l10n.processedImmediately
+                      : l10n.receivedImmediately,
+                  icon: Icons.check_circle_outline,
+                  selected: isProcessed,
+                  onTap: () => onProcessedChange(true),
                 ),
-                // Three relationship cards — combined group
-                if (isExpense) ...[
-                  RelationshipButtonGroup(
-                    top: RelationshipButtonData(
-                      label: l10n.markAsPaid,
-                      subtitle: l10n.processedImmediately,
-                      icon: Icons.check_circle_outline,
-                      isSelected: paidRelationship == 'PROCESSED',
-                      gradient: LinearGradient(colors: [
-                        theme.colorScheme.primary.withValues(alpha: 0.8),
-                        theme.colorScheme.primary,
-                      ]),
-                      color: theme.colorScheme.primary,
-                      foreColor: theme.colorScheme.onPrimary,
-                      onTap: () => onRelationshipChange('PROCESSED'),
-                    ),
-                    middle: RelationshipButtonData(
-                      label: l10n.receivable,
-                      subtitle: l10n.paidForSubtitle,
-                      icon: Icons.account_balance_wallet,
-                      isSelected: paidRelationship == 'PAID_FOR',
-                      gradient: AppColors.receivableGradient,
-                      color: AppColors.receivableColor,
-                      onTap: () => onRelationshipChange('PAID_FOR'),
-                    ),
-                    bottom: RelationshipButtonData(
-                      label: l10n.payable,
-                      subtitle: l10n.paidBySubtitle,
-                      icon: Icons.person_outline,
-                      isSelected: paidRelationship == 'PAID_BY',
-                      gradient: AppColors.payableGradient,
-                      color: AppColors.payableColor,
-                      onTap: () => onRelationshipChange('PAID_BY'),
-                    ),
-                  ),
-                ] else ...[
-                  RelationshipButtonGroup(
-                    top: RelationshipButtonData(
-                      label: l10n.markAsReceived,
-                      subtitle: l10n.receivedImmediately,
-                      icon: Icons.check_circle_outline,
-                      isSelected: paidRelationship == 'PROCESSED',
-                      gradient: LinearGradient(colors: [
-                        theme.colorScheme.primary.withValues(alpha: 0.8),
-                        theme.colorScheme.primary,
-                      ]),
-                      color: theme.colorScheme.primary,
-                      foreColor: theme.colorScheme.onPrimary,
-                      onTap: () => onRelationshipChange('PROCESSED'),
-                    ),
-                    middle: RelationshipButtonData(
-                      label: l10n.receivable,
-                      subtitle: l10n.willReceiveSubtitle,
-                      icon: Icons.schedule,
-                      isSelected: paidRelationship == 'WILL_RECEIVE',
-                      gradient: AppColors.receivableGradient,
-                      color: AppColors.receivableColor,
-                      onTap: () => onRelationshipChange('WILL_RECEIVE'),
-                    ),
-                    bottom: RelationshipButtonData(
-                      label: l10n.payable,
-                      subtitle: l10n.receivedFromSubtitle,
-                      icon: Icons.download,
-                      isSelected: paidRelationship == 'RECEIVED_FROM',
-                      gradient: AppColors.payableGradient,
-                      color: AppColors.payableColor,
-                      onTap: () => onRelationshipChange('RECEIVED_FROM'),
-                    ),
-                  ),
-                ],
+                const SizedBox(height: 8),
+                _PaymentTimingCard(
+                  label: l10n.deferredPayment,
+                  subtitle: isExpense
+                      ? l10n.deferredPaymentExpenseSubtitle
+                      : l10n.deferredPaymentIncomeSubtitle,
+                  icon: Icons.schedule,
+                  selected: !isProcessed,
+                  onTap: () => onProcessedChange(false),
+                ),
 
-                // Due Date (Receivable / Payable only — not Processed)
-                if (paidRelationship != null &&
-                    paidRelationship != 'PROCESSED') ...[
-                  const SizedBox(height: 12),
-                  TxDueDateRow(
-                    paidRelationship: paidRelationship,
-                    dueDate: dueDate,
-                    selectedDate: selectedDate,
-                    onTap: onDueDateTap,
-                    onClear: onClearDueDate,
-                  ),
-                ],
-
-                // Split Bill (only if contact relationship and button enabled)
-                if (paidRelationship != null &&
-                    paidRelationship != 'PROCESSED' &&
-                    showSplitButton) ...[
+                if (showSplitButton) ...[
                   const SizedBox(height: 12),
                   InkWell(
                     onTap: onSplitTap,
@@ -3588,14 +3264,6 @@ class TxMoreOptionsSection extends StatelessWidget {
                   ),
                 ],
 
-                if (onScenarioHelpTap != null) ...[
-                  const SizedBox(height: 8),
-                  TextButton.icon(
-                    onPressed: onScenarioHelpTap,
-                    icon: const Icon(Icons.help_outline, size: 18),
-                    label: Text(l10n.scenarioHelpTitle),
-                  ),
-                ],
               ],
             ),
           ),
@@ -3603,124 +3271,64 @@ class TxMoreOptionsSection extends StatelessWidget {
       ],
     );
   }
-
-  static String _relationshipLabel(
-    String rel,
-    AppLocalizations l10n,
-    bool isExpense,
-  ) {
-    switch (rel) {
-      case 'PROCESSED':
-        return isExpense ? l10n.markAsPaid : l10n.markAsReceived;
-      case 'PAID_FOR':
-      case 'WILL_RECEIVE':
-        return l10n.receivable;
-      case 'PAID_BY':
-      case 'RECEIVED_FROM':
-        return l10n.payable;
-      default:
-        return rel;
-    }
-  }
 }
 
-class TxDueDateRow extends StatelessWidget {
-  final String? paidRelationship;
-  final DateTime? dueDate;
-  final DateTime selectedDate;
-  final Future<void> Function() onTap;
-  final VoidCallback onClear;
+class _PaymentTimingCard extends StatelessWidget {
+  final String label;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
 
-  const TxDueDateRow({
-    required this.paidRelationship,
-    required this.dueDate,
-    required this.selectedDate,
+  const _PaymentTimingCard({
+    required this.label,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
     required this.onTap,
-    required this.onClear,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-
-    String dateStr = l10n.notSet;
-    String? relativeStr;
-
-    if (dueDate != null) {
-      dateStr = '${dueDate!.day}/${dueDate!.month}/${dueDate!.year}';
-      final txDate =
-          DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
-      final dDate = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
-      final offset = dDate.difference(txDate).inDays;
-      if (offset == 0) {
-        relativeStr = l10n.sameDay;
-      } else if (offset > 0) {
-        relativeStr = l10n.inDays(offset);
-      } else {
-        relativeStr = l10n.daysAgoRelative(offset.abs());
-      }
-    }
-
+    final color = theme.colorScheme.primary;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
+          color: selected ? color.withValues(alpha: 0.1) : theme.cardColor,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: theme.dividerColor),
+          border: Border.all(
+            color: selected ? color : theme.dividerColor,
+          ),
         ),
         child: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                gradient: paidRelationship == 'PAID_FOR' ||
-                        paidRelationship == 'WILL_RECEIVE'
-                    ? AppColors.receivableGradient
-                    : AppColors.payableGradient,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.event_available,
-                  color: Colors.white, size: 20),
-            ),
-            const SizedBox(width: 16),
+            Icon(icon, color: selected ? color : theme.hintColor),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.dueDateOptional,
+                    label,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    dateStr,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (relativeStr != null)
-                    Text(
-                      relativeStr,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
                 ],
               ),
             ),
-            if (dueDate != null)
-              GestureDetector(
-                onTap: onClear,
-                child: const Icon(Icons.clear, size: 20),
-              ),
-            const Icon(Icons.arrow_forward_ios, size: 16),
+            if (selected)
+              Icon(Icons.check_circle, color: color, size: 20),
           ],
         ),
       ),

@@ -38,8 +38,6 @@ class _ShareRow {
   bool isUser;
   bool isLocked;
   bool isProcessed;
-  Payable? linkedPayable;
-  Receivable? linkedReceivable;
   final TextEditingController amountController;
   final TextEditingController percentController;
 
@@ -52,8 +50,6 @@ class _ShareRow {
     required this.isUser,
     this.isLocked = false,
     this.isProcessed = false,
-    this.linkedPayable,
-    this.linkedReceivable,
   })  : amountController = TextEditingController(text: amount.toStringAsFixed(2)),
         percentController = TextEditingController(text: percentage.toStringAsFixed(1));
 
@@ -96,11 +92,9 @@ class _EditSplitTransactionScreenState
   final _totalAmountController = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
-  DateTime? _dueDate;
   bool _isLoading = false;
   bool _isTotalLocked = true;
   Category? _selectedCategory;
-  String? _paidRelationship;
   String? _selectedType;
 
   // Tabular Description fields
@@ -138,26 +132,15 @@ class _EditSplitTransactionScreenState
     } else {
       _descriptionController.text = t.description ?? '';
     }
-    _paidRelationship = t.paidRelationship;
-    if (t.linkedPayableUuid != null || t.linkedReceivableUuid != null) {
-      if (first.linkedPayable != null && first.linkedPayable!.dueDate != null) {
-        _dueDate = first.linkedPayable!.dueDate;
-      } else if (first.linkedReceivable != null &&
-          first.linkedReceivable!.dueDate != null) {
-        _dueDate = first.linkedReceivable!.dueDate;
-      }
-    }
-
     final totalAmount = group.fold<double>(0, (sum, e) => sum + e.transaction.amount);
     _totalAmountController.text = totalAmount.toStringAsFixed(2);
 
     _rows = group.map((e) {
       final isUser = e.transaction.contactUuid == null;
-      final isSettled = e.linkedPayable?.status == 'PAID' ||
-          e.linkedReceivable?.status == 'RECEIVED';
+      final isSettled = e.transaction.processedDate != null;
       final amount = e.transaction.amount;
       final percent = totalAmount > 0 ? (amount / totalAmount) * 100 : 0.0;
-      
+
       return _ShareRow(
         transactionUuid: e.transaction.uuid,
         contactUuid: e.transaction.contactUuid,
@@ -167,8 +150,6 @@ class _EditSplitTransactionScreenState
         isUser: isUser,
         isLocked: false,
         isProcessed: isSettled,
-        linkedPayable: e.linkedPayable,
-        linkedReceivable: e.linkedReceivable,
       );
     }).toList();
   }
@@ -639,36 +620,6 @@ class _EditSplitTransactionScreenState
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      // Due Date
-                      if (_paidRelationship != null)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: (_paidRelationship == 'PAID_FOR' ||
-                                      _paidRelationship == 'WILL_RECEIVE'
-                                  ? AppColors.receivableColor
-                                  : AppColors.payableColor)
-                                  .withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              Icons.event_available,
-                              color: _paidRelationship == 'PAID_FOR' ||
-                                      _paidRelationship == 'WILL_RECEIVE'
-                                  ? AppColors.receivableColor
-                                  : AppColors.payableColor,
-                            ),
-                          ),
-                          title: Text(l10n.dueDate),
-                          subtitle: Text(_dueDate != null
-                              ? AppDateFormatter.formatDate(_dueDate!)
-                              : l10n.notSet),
-                          onTap: _selectDueDate,
-                        ),
                       const SizedBox(height: 24),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -825,11 +776,7 @@ class _EditSplitTransactionScreenState
   ) {
     final label = row.isUser ? l10n.me : (row.contact?.name ?? l10n.selectContact);
     final settledBadgeLabel = row.isProcessed
-        ? splitShareSettledStatusLabel(
-            l10n,
-            row.linkedPayable,
-            row.linkedReceivable,
-          )
+        ? splitShareSettledStatusLabel(l10n, _selectedType ?? 'EXPENSE')
         : null;
     final contactColor = row.isUser
         ? theme.colorScheme.secondary
@@ -1174,127 +1121,6 @@ class _EditSplitTransactionScreenState
     if (picked != null) {
       setState(() => _selectedDate = picked);
     }
-  }
-
-  Future<void> _selectDueDate() async {
-    final theme = Theme.of(context);
-
-    String? relativeText;
-    if (_dueDate != null) {
-      final txDate = DateTime(
-          _selectedDate.year, _selectedDate.month, _selectedDate.day);
-      final dDate = DateTime(_dueDate!.year, _dueDate!.month, _dueDate!.day);
-      final diff = dDate.difference(txDate).inDays;
-
-      if (diff == 0) {
-        relativeText = l10n.sameDay;
-      } else if (diff > 0) {
-        relativeText = l10n.inDays(diff);
-      } else {
-        relativeText = l10n.daysAgoRelative(diff.abs());
-      }
-    }
-
-    await showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                l10n.dueDate,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.calendar_today),
-              title: Text(l10n.pickActualDate),
-              subtitle: _dueDate != null
-                  ? Text(AppDateFormatter.formatDate(_dueDate!))
-                  : null,
-              onTap: () async {
-                Navigator.pop(context);
-                final picked = await showDatePicker(
-                  context: context,
-                  initialDate:
-                      _dueDate ?? DateTime.now().add(const Duration(days: 30)),
-                  firstDate: DateTime(2000),
-                  lastDate: DateTime.now().add(const Duration(days: 3650)),
-                );
-                if (picked != null) {
-                  setState(() {
-                    _dueDate = picked;
-                  });
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.more_time),
-              title: Text(l10n.relativeDateAfterXDays('')),
-              subtitle: relativeText != null ? Text(relativeText) : null,
-              onTap: () {
-                Navigator.pop(context);
-                _showRelativeDateDialog();
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showRelativeDateDialog() {
-    final controller = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.customRange),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.enterDaysFromTransaction),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: l10n.daysHint,
-                suffixText: l10n.daysSuffix,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final days = int.tryParse(controller.text);
-              if (days != null) {
-                setState(() {
-                  _dueDate = _selectedDate.add(Duration(days: days));
-                });
-                Navigator.pop(context);
-              }
-            },
-            child: Text(l10n.confirm),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<Contact?> _showContactPicker() async {
@@ -1655,9 +1481,6 @@ class _EditSplitTransactionScreenState
     setState(() => _isLoading = true);
     try {
       final shares = [];
-
-      final isPending = _paidRelationship == 'PAID_BY' ||
-          _paidRelationship == 'WILL_RECEIVE';
 
       String? finalDescription = _descriptionController.text.isEmpty
           ? null

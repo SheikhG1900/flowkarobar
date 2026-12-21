@@ -265,10 +265,12 @@ class _ScenarioTile extends StatelessWidget {
                         if (relationshipColor != null) ...[
                           const SizedBox(width: 6),
                           _Chip(
-                            label: scenario.relationship == 'PAID_FOR' ||
+                            label: scenario.relationship == 'PAID_BY' ||
                                     scenario.relationship == 'WILL_RECEIVE'
-                                ? l10n.receivable
-                                : l10n.payable,
+                                ? l10n.deferredPayment
+                                : (isExpense
+                                    ? l10n.markAsPaid
+                                    : l10n.markAsReceived),
                             color: relationshipColor,
                           ),
                         ],

@@ -555,30 +555,6 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
       alignment: WrapAlignment.start,
       children: [
         buildStatusChip(
-          code: 'PAID',
-          label: l10n.paidTag,
-          color: AppColors.payableColor,
-          icon: Icons.check_circle_outline,
-        ),
-        buildStatusChip(
-          code: 'RECEIVED',
-          label: l10n.receivedTag,
-          color: AppColors.receivableColor,
-          icon: Icons.move_to_inbox_outlined,
-        ),
-        buildStatusChip(
-          code: 'PAYABLE',
-          label: l10n.payableTag,
-          color: AppColors.payableColor,
-          icon: Icons.arrow_circle_up_outlined,
-        ),
-        buildStatusChip(
-          code: 'RECEIVABLE',
-          label: l10n.receivableTag,
-          color: AppColors.receivableColor,
-          icon: Icons.arrow_circle_down_outlined,
-        ),
-        buildStatusChip(
           code: 'AUTO',
           label: l10n.autoBadge,
           color: theme.colorScheme.secondary,

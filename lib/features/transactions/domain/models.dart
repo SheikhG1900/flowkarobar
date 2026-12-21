@@ -117,8 +117,8 @@ class TransactionFilters {
   final double? maxAmount;
 
   /// Optional transaction status filters:
-  /// 'PAID', 'RECEIVED', 'PAYABLE', 'RECEIVABLE', 'AUTO', 'SCHEDULED',
-  /// 'PROCESSED' (processedDate set), 'NOT_PROCESSED' (processedDate null)
+  /// 'AUTO', 'SCHEDULED', 'PROCESSED' (processedDate set),
+  /// 'NOT_PROCESSED' (processedDate null), 'CHANGES'
   final List<String>? statusCodes;
 
   TransactionFilters({

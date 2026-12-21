@@ -17,9 +17,6 @@ import 'package:flowpaisa/shared/widgets/amount_snap_bar.dart';
 import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
 import 'package:flowpaisa/features/categories/domain/category_monthly_hint_key.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
-import 'package:flowpaisa/features/payables/data/payables_repository.dart';
-import 'package:flowpaisa/features/receivables/data/receivables_repository.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
 import 'package:flowpaisa/features/categories/presentation/screens/add_category_screen.dart';
 import 'package:flowpaisa/features/contacts/presentation/screens/add_contact_screen.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
@@ -36,7 +33,6 @@ import 'package:flowpaisa/features/transactions/presentation/providers/schedule_
 import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
 import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/edit_split_transaction_screen.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_scenario_picker.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_attachment_section.dart';
 import 'package:path/path.dart' as p;
 import 'dart:io';
@@ -78,28 +74,18 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
 
   String _selectedType = 'EXPENSE';
   DateTime _selectedDate = DateTime.now();
-  DateTime? _dueDate;
   bool _isLoading = false;
 
   Category? _selectedCategory;
   Contact? _selectedContact;
   String? _selectedContactUuid;
 
-  /// UI: `'PROCESSED'` = Processed; `null` = none (clears processedDate on save).
-  String? _paidRelationship;
+  bool _isProcessed = true;
   bool _isMoreOptionsExpanded = false;
   Account? _selectedAccount;
 
-  String? get _paidRelationshipForDb =>
-      _paidRelationship == 'PROCESSED' ? null : _paidRelationship;
-
   /// `true` → processedDate cleared on save.
-  bool get _saveIsPending {
-    final r = _paidRelationship;
-    if (r == null) return true;
-    if (r == 'PROCESSED') return false;
-    return r == 'PAID_BY' || r == 'WILL_RECEIVE';
-  }
+  bool get _saveIsPending => !_isProcessed;
 
   List<SplitShare> _groupShares = [];
   bool _isGroupSplit = false;
@@ -136,17 +122,8 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
     _selectedContact = widget.contact;
     _selectedContactUuid = widget.transaction.contactUuid;
     _selectedAccount = widget.account;
-    final t = widget.transaction;
-    if (t.paidRelationship != null) {
-      _paidRelationship = t.paidRelationship;
-    } else if (t.processedDate != null) {
-      _paidRelationship = 'PROCESSED';
-    } else {
-      _paidRelationship = null;
-    }
+    _isProcessed = widget.transaction.processedDate != null;
 
-    // Fetch due date from linked payable/receivable if exists
-    _loadLinkedEntryDueDate();
     _loadAttachments();
     _loadTags();
   }
@@ -175,30 +152,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
           fileSize: doc.fileSize,
         )).toList();
       });
-    }
-  }
-
-  Future<void> _loadLinkedEntryDueDate() async {
-    final database = ref.read(databaseProvider);
-    final payablesRepository = PayablesRepository(database);
-    final receivablesRepository = ReceivablesRepository(database);
-
-    if (widget.transaction.linkedPayableUuid != null) {
-      final payable = await payablesRepository
-          .getPayableByUuid(widget.transaction.linkedPayableUuid!);
-      if (mounted && payable != null) {
-        setState(() {
-          _dueDate = payable.dueDate;
-        });
-      }
-    } else if (widget.transaction.linkedReceivableUuid != null) {
-      final receivable = await receivablesRepository
-          .getReceivableByUuid(widget.transaction.linkedReceivableUuid!);
-      if (mounted && receivable != null) {
-        setState(() {
-          _dueDate = receivable.dueDate;
-        });
-      }
     }
   }
 
@@ -258,8 +211,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
         categoryUuid: _selectedCategory?.uuid,
         contactUuid: _selectedContactUuid,
         accountUuid: _selectedAccount?.uuid,
-        paidRelationship: _paidRelationship,
-        dueDate: _dueDate,
         scheduleType: result.scheduleType,
         selectedDaysOfWeek: result.selectedDaysOfWeek,
         selectedDaysOfMonth: result.selectedDaysOfMonth,
@@ -299,18 +250,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
       return;
     }
 
-    // Validate contact for linked transactions
-    if (_paidRelationship != null &&
-        _paidRelationship != 'PROCESSED' &&
-        _selectedContact == null) {
-      ToastUtils.showErrorToast(
-        context,
-        ref,
-        l10n.pleaseSelectContactRelationship,
-      );
-      return;
-    }
-
     setState(() {
       _isLoading = true;
     });
@@ -335,8 +274,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
           date: _selectedDate,
           description: description,
           categoryUuid: _selectedCategory?.uuid,
-          paidRelationship: _paidRelationshipForDb,
-          dueDate: _dueDate,
           shares: _groupShares,
         );
         // Delete the original single transaction since it's now replaced by a group
@@ -352,8 +289,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
           contactUuid: _selectedContactUuid,
           categoryUuid: _selectedCategory?.uuid,
           accountUuid: _selectedAccount?.uuid,
-          paidRelationship: _paidRelationshipForDb,
-          dueDate: _dueDate,
           isPending: _saveIsPending,
         );
 
@@ -450,160 +385,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
       setState(() {
         _selectedDate = picked;
       });
-    }
-  }
-
-  Future<void> _selectDueDate() async {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-
-    // Calculate relative days if _dueDate is set
-    String? relativeText;
-    if (_dueDate != null) {
-      final txDate =
-          DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
-      final dDate = DateTime(_dueDate!.year, _dueDate!.month, _dueDate!.day);
-      final diff = dDate.difference(txDate).inDays;
-
-      if (diff == 0) {
-        relativeText = l10n.sameDay;
-      } else if (diff > 0) {
-        relativeText = l10n.inDays(diff);
-      } else {
-        relativeText = l10n.daysAgoRelative(diff.abs());
-      }
-    }
-
-    await showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                l10n.dueDate,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.calendar_today),
-              title: Text(l10n.pickActualDate),
-              subtitle: _dueDate != null
-                  ? Text(AppDateFormatter.formatDate(_dueDate!))
-                  : null,
-              onTap: () async {
-                Navigator.pop(context);
-                final picked = await showDatePicker(
-                  context: context,
-                  initialDate:
-                      _dueDate ?? DateTime.now().add(const Duration(days: 30)),
-                  firstDate: DateTime(2000),
-                  lastDate: DateTime.now().add(const Duration(days: 3650)),
-                );
-                if (picked != null) {
-                  setState(() {
-                    _dueDate = picked;
-                  });
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.more_time),
-              title: Text(l10n.relativeDateAfterXDays('')),
-              subtitle: relativeText != null ? Text(relativeText) : null,
-              onTap: () {
-                Navigator.pop(context);
-                _showRelativeDateDialog();
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showRelativeDateDialog() {
-    final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.customRange),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.enterDaysFromTransaction),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: l10n.daysHint,
-                suffixText: l10n.daysSuffix,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final days = int.tryParse(controller.text);
-              if (days != null) {
-                setState(() {
-                  _dueDate = _selectedDate.add(Duration(days: days));
-                });
-                Navigator.pop(context);
-              }
-            },
-            child: Text(l10n.confirm),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _handleRelationshipChange(String? value) async {
-    final l10n = AppLocalizations.of(context)!;
-    if (value == 'PROCESSED') {
-      setState(() {
-        _paidRelationship =
-            _paidRelationship == 'PROCESSED' ? null : 'PROCESSED';
-        _dueDate = null;
-      });
-      return;
-    }
-    if (_paidRelationship == value) {
-      setState(() {
-        _paidRelationship = null;
-        _dueDate = null;
-      });
-    } else {
-      if (_selectedContact == null) {
-        _showContactPicker();
-      }
-      setState(() => _paidRelationship = value);
-      if (_selectedContact == null && mounted) {
-        ToastUtils.showErrorToast(
-          context,
-          ref,
-          l10n.pleaseSelectContactRelationship,
-        );
-      }
     }
   }
 
@@ -1533,14 +1314,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
                           : () {
                               setState(() {
                                 _selectedType = 'EXPENSE';
-                                if (_paidRelationship == 'WILL_RECEIVE') {
-                                  _paidRelationship = 'PAID_FOR';
-                                } else if (_paidRelationship == 'RECEIVED_FROM') {
-                                  _paidRelationship = 'PAID_BY';
-                                } else {
-                                  _paidRelationship = 'PROCESSED';
-                                  _dueDate = null;
-                                }
                               });
                             },
                     ),
@@ -1557,14 +1330,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
                           : () {
                               setState(() {
                                 _selectedType = 'INCOME';
-                                if (_paidRelationship == 'PAID_FOR') {
-                                  _paidRelationship = 'WILL_RECEIVE';
-                                } else if (_paidRelationship == 'PAID_BY') {
-                                  _paidRelationship = 'RECEIVED_FROM';
-                                } else {
-                                  _paidRelationship = 'PROCESSED';
-                                  _dueDate = null;
-                                }
                               });
                             },
                     ),
@@ -2134,13 +1899,11 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
                 onToggle: () => setState(
                     () => _isMoreOptionsExpanded = !_isMoreOptionsExpanded),
                 selectedType: _selectedType,
-                paidRelationship: _paidRelationship,
-                onRelationshipChange:
-                    isSplitted ? (_) async {} : _handleRelationshipChange,
-                dueDate: _dueDate,
-                selectedDate: _selectedDate,
-                onDueDateTap: _selectDueDate,
-                onClearDueDate: () => setState(() => _dueDate = null),
+                isProcessed: _isProcessed,
+                onProcessedChange: (processed) {
+                  if (isSplitted) return;
+                  setState(() => _isProcessed = processed);
+                },
                 isGroupSplit: _isGroupSplit,
                 groupSharesCount: _groupShares.length,
                 myShareAmount: null,
@@ -2160,18 +1923,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
                     return;
                   }
                   _scheduleTransaction();
-                },
-                onScenarioHelpTap: () {
-                  showTransactionScenarioPicker(context,
-                      onScenarioSelected: (type, relationship) {
-                    setState(() {
-                      _selectedType = type;
-                      _paidRelationship = relationship;
-                      if (!_isMoreOptionsExpanded) {
-                        _isMoreOptionsExpanded = true;
-                      }
-                    });
-                  });
                 },
               ),
 

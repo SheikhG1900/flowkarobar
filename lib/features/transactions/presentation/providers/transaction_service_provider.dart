@@ -95,6 +95,8 @@ class TransactionService {
     DateTime? dueDate,
     bool isPending = false,
   }) async {
+    final existing =
+        await transactionsRepository.getTransactionByUuid(transactionUuid);
     await transactionsRepository.updateTransactionWithCompanion(
       transactionUuid,
       TransactionsCompanion(
@@ -105,6 +107,12 @@ class TransactionService {
         contactUuid: drift.Value(contactUuid),
         categoryUuid: drift.Value(categoryUuid),
         accountUuid: drift.Value(accountUuid),
+        paidRelationship: const drift.Value(null),
+        processedDate: drift.Value(
+          isPending
+              ? null
+              : (existing?.processedDate ?? DateTime.now()),
+        ),
       ),
     );
   }

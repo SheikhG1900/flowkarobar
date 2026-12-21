@@ -1538,22 +1538,14 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
         Color statusColor = theme.colorScheme.primary;
         String statusLabel = sc;
 
-        if (sc == 'PAID' || sc == 'PROCESSED') {
-          statusLabel = l10n.paid;
+        if (sc == 'PROCESSED') {
+          statusLabel = l10n.filterTransactionProcessed;
           statusIcon = Icons.check_circle_outline;
           statusColor = AppColors.successGreen;
-        } else if (sc == 'RECEIVED') {
-          statusLabel = l10n.received;
-          statusIcon = Icons.check_circle_outline;
-          statusColor = AppColors.successGreen;
-        } else if (sc == 'PAYABLE') {
-          statusLabel = l10n.payable;
-          statusIcon = Icons.pending_actions;
-          statusColor = AppColors.payableColor;
-        } else if (sc == 'RECEIVABLE') {
-          statusLabel = l10n.receivable;
-          statusIcon = Icons.pending_actions;
-          statusColor = AppColors.receivableColor;
+        } else if (sc == 'NOT_PROCESSED') {
+          statusLabel = l10n.filterTransactionNotProcessed;
+          statusIcon = Icons.pending_outlined;
+          statusColor = theme.colorScheme.outline;
         } else if (sc == 'CHANGES') {
           statusLabel = l10n.changes;
           statusIcon = Icons.sync_problem;
@@ -1727,15 +1719,12 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
                 IconData statusIcon = Icons.info_outline;
                 Color statusColor = theme.colorScheme.primary;
 
-                if (firstStatus == 'PAID' || firstStatus == 'RECEIVED' || firstStatus == 'PROCESSED') {
+                if (firstStatus == 'PROCESSED') {
                   statusIcon = Icons.check_circle_outline;
                   statusColor = Colors.green;
-                } else if (firstStatus == 'PAYABLE') {
-                  statusIcon = Icons.payment_outlined;
-                  statusColor = AppColors.payableColor;
-                } else if (firstStatus == 'RECEIVABLE') {
-                  statusIcon = Icons.account_balance_wallet_outlined;
-                  statusColor = AppColors.receivableColor;
+                } else if (firstStatus == 'NOT_PROCESSED') {
+                  statusIcon = Icons.pending_outlined;
+                  statusColor = theme.colorScheme.outline;
                 } else if (firstStatus == 'SCHEDULED') {
                   statusIcon = Icons.schedule_outlined;
                   statusColor = Colors.orange;
@@ -1958,18 +1947,14 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
       IconData statusIcon = Icons.info_outline;
       Color statusColor = theme.colorScheme.primary;
 
-      if (status == 'PAID' || status == 'RECEIVED' || status == 'PROCESSED') {
-        statusLabel = l10n.paid;
+      if (status == 'PROCESSED') {
+        statusLabel = l10n.filterTransactionProcessed;
         statusIcon = Icons.check_circle_outline;
         statusColor = Colors.green;
-      } else if (status == 'PAYABLE') {
-        statusLabel = l10n.payable;
-        statusIcon = Icons.payment_outlined;
-        statusColor = AppColors.payableColor;
-      } else if (status == 'RECEIVABLE') {
-        statusLabel = l10n.receivable;
-        statusIcon = Icons.account_balance_wallet_outlined;
-        statusColor = AppColors.receivableColor;
+      } else if (status == 'NOT_PROCESSED') {
+        statusLabel = l10n.filterTransactionNotProcessed;
+        statusIcon = Icons.pending_outlined;
+        statusColor = theme.colorScheme.outline;
       } else if (status == 'SCHEDULED') {
         statusLabel = l10n.schedules;
         statusIcon = Icons.schedule_outlined;
@@ -2674,9 +2659,6 @@ class _TransactionListSummaryContent extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final currency = ref.watch(currentCurrencyProvider).value;
-    final filters = ref.watch(transactionsPaginatedProvider.select((s) => s.filters));
-    final isAccountFilterActive = filters?.accountUuids != null && filters!.accountUuids!.isNotEmpty;
-
     if (currency == null) return const SizedBox.shrink();
 
     return summaryAsync.when(
@@ -2685,33 +2667,6 @@ class _TransactionListSummaryContent extends ConsumerWidget {
         key: const ValueKey('tx-list-summary-content-column'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!isAccountFilterActive) ...[
-            Row(
-              key: const ValueKey('tx-list-summary-row-1'),
-              children: [
-                Expanded(
-                  child: _SummaryTile(
-                    key: const ValueKey('tx-summary-payable'),
-                    label: l10n.payableTag,
-                    amount: s.totalPayable,
-                    color: AppColors.payableColor,
-                    currency: currency,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _SummaryTile(
-                    key: const ValueKey('tx-summary-receivable'),
-                    label: l10n.receivableTag,
-                    amount: s.totalReceivable,
-                    color: AppColors.receivableColor,
-                    currency: currency,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-          ],
           Row(
             key: const ValueKey('tx-list-summary-row-2'),
             children: [
@@ -2737,20 +2692,6 @@ class _TransactionListSummaryContent extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 8),
-          if (!isAccountFilterActive) ...[
-            _buildBalanceRow(
-              key: const ValueKey('tx-summary-net-receivable-payable'),
-              theme: theme,
-              currency: currency,
-              isReceivableHigher: s.totalReceivable >= s.totalPayable,
-              amount: (s.totalReceivable - s.totalPayable).abs(),
-              labelWhenHigher: l10n.netReceivable,
-              labelWhenLower: l10n.netPayable,
-              gradientWhenHigher: AppColors.receivableGradient,
-              gradientWhenLower: AppColors.payableGradient,
-            ),
-            const SizedBox(height: 8),
-          ],
           _buildBalanceRow(
             key: const ValueKey('tx-summary-net-income-expense'),
             theme: theme,

@@ -339,25 +339,18 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen> {
     return _defaultsNotifier.value.defaultLinkIntent;
   }
 
-  /// Maps expense/income + receivable/payable to [paidRelationship].
-  static String? _paidRelationshipForTypeAndLink(
-      String type, String? linkIntent) {
+  /// Deferred when an expense is still payable or income is still receivable.
+  static bool _isPendingForTypeAndLink(String type, String? linkIntent) {
     if (linkIntent == null) {
-      return null;
-    }
-    if (type == 'EXPENSE' && linkIntent == 'RECEIVABLE') {
-      return 'PAID_FOR';
+      return false;
     }
     if (type == 'EXPENSE' && linkIntent == 'PAYABLE') {
-      return 'PAID_BY';
+      return true;
     }
     if (type == 'INCOME' && linkIntent == 'RECEIVABLE') {
-      return 'WILL_RECEIVE';
+      return true;
     }
-    if (type == 'INCOME' && linkIntent == 'PAYABLE') {
-      return 'RECEIVED_FROM';
-    }
-    return null;
+    return false;
   }
 
   /// After [setState] shows a busy overlay, waits until that overlay has been
@@ -1671,13 +1664,8 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen> {
           }
         }
 
-        var paidRelationship =
-            _paidRelationshipForTypeAndLink(type, _effectiveRowLinkIntent(linkCell));
-        if (paidRelationship != null && contactUuid == null) {
-          paidRelationship = null;
-        }
-
         try {
+          final linkIntent = _effectiveRowLinkIntent(linkCell);
           await service.createTransaction(
             amount: amount,
             type: type,
@@ -1686,8 +1674,8 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen> {
             categoryUuid: categoryUuid,
             contactUuid: contactUuid,
             accountUuid: accountUuid,
-            paidRelationship: paidRelationship,
             isImport: true,
+            isPending: _isPendingForTypeAndLink(type, linkIntent),
           );
           successCount++;
         } catch (e) {
