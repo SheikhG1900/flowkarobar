@@ -18,6 +18,7 @@ import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_wi
 import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
 import 'package:flowpaisa/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
+import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/transactions_list_screen.dart';
@@ -1729,7 +1730,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   ...transactions.take(5).map((tx) {
-                    final isIncome = tx.type == 'INCOME';
+                    final isIncome = transactionIsCashInflow(tx.type);
                     final category = categories
                         .firstWhereOrNull((c) => c.uuid == tx.categoryUuid);
                     final displayDesc =
@@ -2188,12 +2189,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                                             context,
                                                             MaterialPageRoute(
                                                               builder: (_) =>
-                                                                  CategoriesListScreen(
-                                                                initialIndex:
-                                                                    isIncome
-                                                                        ? 1
-                                                                        : 0,
-                                                              ),
+                                                                  const CategoriesListScreen(),
                                                             ),
                                                           );
                                                         },

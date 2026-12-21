@@ -9,6 +9,7 @@ import 'package:flowpaisa/core/utils/category_helper.dart';
 import 'package:flowpaisa/core/utils/localization_helper.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
+import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_details_dialog.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
@@ -68,7 +69,7 @@ class _TransactionListItemState extends ConsumerState<TransactionListItem> {
     final category = item.category;
     final contact = item.contact;
     final l10n = AppLocalizations.of(context)!;
-    final isExpense = transaction.type == 'EXPENSE';
+    final isExpense = transactionIsCashOutflow(transaction.type);
 
     // Dull display for any transaction not yet processed (processedDate == null)
     final isInactive = transaction.processedDate == null;
@@ -332,7 +333,7 @@ class _TransactionListItemState extends ConsumerState<TransactionListItem> {
                                       l10n,
                                       transaction.paidRelationship!,
                                       item.isLinkedEntryMarked,
-                                      isExpense: transaction.type == 'EXPENSE',
+                                      isExpense: isExpense,
                                     ),
                                     style: TextStyle(
                                       fontSize: isCompact ? 8 : 10,

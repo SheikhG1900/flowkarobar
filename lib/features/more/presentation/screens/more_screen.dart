@@ -61,7 +61,7 @@ class MoreScreen extends ConsumerWidget {
           ),
           _MoreTile(
             icon: Icons.category_outlined,
-            color: AppColors.expenseColor,
+            color: AppColors.receivableColor,
             title: l10n.categories,
             screen: const CategoriesListScreen(),
           ),

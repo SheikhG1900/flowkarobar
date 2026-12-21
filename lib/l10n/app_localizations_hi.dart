@@ -3127,7 +3127,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get manageContacts => 'अपने संपर्कों को प्रबंधित करें';
 
   @override
-  String get manageCategories => 'खर्च और आय श्रेणियों को प्रबंधित करें';
+  String get manageCategories => 'उत्पाद श्रेणियाँ, स्टॉक और लाभ प्रबंधित करें';
 
   @override
   String get manageCurrencies => 'मुद्राओं को प्रबंधित करें';
@@ -7070,4 +7070,84 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get appearancePickShadeHint =>
       'रिबन पर पास के रंग भी शामिल (पहले और अगले)';
+
+  @override
+  String get categoryStockOverall => 'कुल';
+
+  @override
+  String get categoryCurrentOnHand => 'वर्तमान स्टॉक';
+
+  @override
+  String get categoryPeriodPerformance => 'अवधि प्रदर्शन';
+
+  @override
+  String get categoryRevenue => 'राजस्व';
+
+  @override
+  String get categoryCogs => 'माल की लागत';
+
+  @override
+  String get categoryGrossProfit => 'सकल लाभ';
+
+  @override
+  String get categoryQtyIn => 'आया';
+
+  @override
+  String get categoryQtyOut => 'गया';
+
+  @override
+  String categoryProductCount(int count) {
+    return '$count उत्पाद';
+  }
+
+  @override
+  String categoryLowStockCount(int count) {
+    return '$count कम स्टॉक';
+  }
+
+  @override
+  String categoryOutOfStockCount(int count) {
+    return '$count स्टॉक खत्म';
+  }
+
+  @override
+  String get noCategoriesYet => 'अभी कोई श्रेणी नहीं';
+
+  @override
+  String get categoryCannotDeleteSystem =>
+      'यह श्रेणी स्वचालित नकद प्रविष्टियों के लिए उपयोग होती है और हटाई नहीं जा सकती।';
+
+  @override
+  String get categoryCannotDeleteInUse =>
+      'हटाने से पहले इस श्रेणी के उत्पादों को स्थानांतरित या बिना श्रेणी करें।';
+
+  @override
+  String get categoryGrossLoss => 'सकल हानि';
+
+  @override
+  String get txRelatedDamagedLot => 'क्षतिग्रस्त लॉट';
+
+  @override
+  String get txRelatedLot => 'लॉट';
+
+  @override
+  String get txRelatedOnHand => 'उपलब्ध';
+
+  @override
+  String get txRelatedSourcePurchase => 'स्रोत खरीद';
+
+  @override
+  String get txRelatedCollection => 'वसूली';
+
+  @override
+  String get txRelatedPayment => 'भुगतान';
+
+  @override
+  String get txRelatedCustomerRefund => 'ग्राहक रिफंड';
+
+  @override
+  String get txRelatedSupplierRefund => 'आपूर्तिकर्ता रिफंड';
+
+  @override
+  String get txRelatedOrderCost => 'ऑर्डर लागत';
 }

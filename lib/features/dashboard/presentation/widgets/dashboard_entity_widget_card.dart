@@ -13,6 +13,7 @@ import 'package:flowpaisa/features/payables/presentation/widgets/payable_details
 import 'package:flowpaisa/features/receivables/presentation/widgets/receivable_details_dialog.dart';
 import 'package:flowpaisa/features/contacts/presentation/screens/contact_details_screen.dart';
 import 'package:flowpaisa/features/categories/presentation/screens/category_details_screen.dart';
+import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
 import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
@@ -76,7 +77,7 @@ class _DashboardEntityWidgetCardState
           skipLoadingOnRefresh: true,
           data: (item) {
             if (item == null) return const SizedBox.shrink();
-            final isExpense = item.transaction.type == 'EXPENSE';
+            final isExpense = transactionIsCashOutflow(item.transaction.type);
             final cat = item.category;
             final txColor = cat != null && cat.color != null
                 ? Color(int.parse(cat.color!.replaceAll('#', '0xFF')))
@@ -192,42 +193,26 @@ class _DashboardEntityWidgetCardState
       case DashboardWidgetKind.category:
         final isPremium = ref.watch(premiumProvider).isPremium;
         final snapshotAsync =
-            ref.watch(categoryDetailBudgetSnapshotStreamProvider(uuid));
-        final symbol = ref.watch(currencySymbolProvider);
-        final decimals = ref.watch(currencyDecimalPlacesProvider);
+            ref.watch(categoryDetailSnapshotProvider(uuid));
 
         return snapshotAsync.when(
           skipLoadingOnRefresh: true,
           data: (snap) {
             final cat = snap.category;
+            if (cat == null) return const SizedBox.shrink();
+            final mapped = ref
+                .watch(categoriesListProvider)
+                .value
+                ?.where((c) => c.uuid == cat.uuid)
+                .firstOrNull;
             final isCategoryLocked = !isPremium &&
-                !cat.isDefault &&
-                (cat.addSeq ?? 0) > PremiumGate.categoryTotalLimit;
-            final isExpense = cat.type == 'EXPENSE';
-            final color = cat.color != null
+                mapped != null &&
+                !mapped.isDefault &&
+                mapped.addSeq > PremiumGate.categoryTotalLimit;
+            final color = cat.color != null && cat.color!.isNotEmpty
                 ? Color(int.parse(cat.color!.replaceAll('#', '0xFF')))
-                : (isExpense ? AppColors.expenseColor : AppColors.incomeColor);
-
-            Widget? progressChild;
-            if (snap.hasBudget) {
-              progressChild = Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: DualAmountProgressBar(
-                  key: ValueKey('entity-cat-budget-$uuid'),
-                  leftLabel:
-                      isExpense ? l10n.budgetBarUsed : l10n.budgetBarProgress,
-                  leftAmount: snap.netAmount > 0 ? snap.netAmount : 0.0,
-                  rightLabel: l10n.remaining,
-                  rightAmount:
-                      snap.remainingOrGap > 0 ? snap.remainingOrGap : 0.0,
-                  symbol: symbol,
-                  decimals: decimals,
-                  filledColor:
-                      snap.progressRatio > 1 ? AppColors.expenseColor : color,
-                  compact: true,
-                ),
-              );
-            }
+                : theme.colorScheme.primary;
+            final profit = snap.period.grossProfit;
 
             return _buildCard(
               context,
@@ -248,18 +233,18 @@ class _DashboardEntityWidgetCardState
                 ),
                 alignment: Alignment.center,
                 child: CategoryHelper.buildCategoryIcon(
-                    cat.icon, color, isExpense,
+                    cat.icon, color, true,
                     size: 22),
               ),
               title: LocalizationHelper.getLocalizedCategoryName(
                   context, cat.name),
-              subtitle: '${snap.transactionCount} ${l10n.transactions}',
-              amount: snap.netAmount.abs(),
-              isExpense: isExpense,
+              subtitle:
+                  '${l10n.overall} · ${l10n.categoryProductCount(snap.stock.productCount)}',
+              amount: snap.stock.stockValue,
+              isExpense: profit < 0,
               color: color,
               onTap: () => _openCategory(context, uuid),
               onRemove: () => _removeAt(ref, layoutIndex),
-              titleColumnExtra: progressChild,
               isLocked: isCategoryLocked,
               contentKey: ValueKey('entity-cat-content-col-$uuid'),
               amountKey: ValueKey('entity-cat-amount-$uuid'),

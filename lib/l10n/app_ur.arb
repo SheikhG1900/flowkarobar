@@ -1189,7 +1189,7 @@
   "myCashbooks": "میری کیش بکس",
   "manageCashbooks": "متعدد کیش بکس کا انتظام کریں",
   "manageContacts": "اپنے رابطوں کا انتظام کریں",
-  "manageCategories": "اخراجات اور آمدنی کے زمروں کا انتظام کریں",
+  "manageCategories": "مصنوعات کے زمرے، اسٹاک اور منافع منظم کریں",
   "manageCurrencies": "کرنسیوں کا انتظام کریں",
   "googleDriveBackupRestore": "گوگل ڈرائیو بیک اپ اور بحالی",
   "messageTemplates": "میسج ٹیمپلیٹس",
@@ -2775,5 +2775,44 @@
   "appearancePickDarkSafe": "ڈارک پس منظر پر پڑھنے کے قابل رنگ",
   "appearancePickHue": "رنگ",
   "appearancePickShade": "شیڈ",
-  "appearancePickShadeHint": "ربن پر قریبی رنگ بھی شامل (پچھلا اور اگلا)"
+  "appearancePickShadeHint": "ربن پر قریبی رنگ بھی شامل (پچھلا اور اگلا)",
+  "categoryStockOverall": "مجموعی",
+  "categoryCurrentOnHand": "موجودہ اسٹاک",
+  "categoryPeriodPerformance": "مدت کی کارکردگی",
+  "categoryRevenue": "آمدنی",
+  "categoryCogs": "مال کی لاگت",
+  "categoryGrossProfit": "مجموعی منافع",
+  "categoryQtyIn": "آمد",
+  "categoryQtyOut": "روانہ",
+  "categoryProductCount": "{count} مصنوعات",
+  "@categoryProductCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "categoryLowStockCount": "{count} کم اسٹاک",
+  "@categoryLowStockCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "categoryOutOfStockCount": "{count} اسٹاک ختم",
+  "@categoryOutOfStockCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noCategoriesYet": "ابھی کوئی زمرہ نہیں",
+  "categoryCannotDeleteSystem": "یہ زمرہ خودکار نقد اندراجات کے لیے استعمال ہوتا ہے اور حذف نہیں ہو سکتا۔",
+  "categoryCannotDeleteInUse": "حذف کرنے سے پہلے اس زمرے کی مصنوعات منتقل یا بغیر زمرہ کریں۔",
+  "categoryGrossLoss": "مجموعی نقصان",
+  "txRelatedDamagedLot": "خراب لاٹ",
+  "txRelatedLot": "لاٹ",
+  "txRelatedOnHand": "موجود",
+  "txRelatedSourcePurchase": "ماخذ خریداری",
+  "txRelatedCollection": "وصولی",
+  "txRelatedPayment": "ادائیگی",
+  "txRelatedCustomerRefund": "گاہک ریفنڈ",
+  "txRelatedSupplierRefund": "سپلائر ریفنڈ",
+  "txRelatedOrderCost": "آرڈر لاگت"
 }

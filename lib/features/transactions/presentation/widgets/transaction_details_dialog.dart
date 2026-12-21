@@ -4,6 +4,8 @@ import 'package:flowpaisa/features/accounts/presentation/providers/accounts_prov
 import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_list_item.dart';
+import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_related_section.dart';
+import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/edit_split_transaction_screen.dart';
 import 'package:flowpaisa/features/payables/presentation/widgets/payable_details_dialog.dart';
 import 'package:flowpaisa/features/receivables/presentation/widgets/receivable_details_dialog.dart';
@@ -105,7 +107,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
         final contact = item.contact;
         final linkedPayable = item.linkedPayable;
         final linkedReceivable = item.linkedReceivable;
-        final isExpense = transaction.type == 'EXPENSE';
+        final isExpense = transactionIsCashOutflow(transaction.type);
 
         if (currency == null) {
           return const Center(key: ValueKey('tx-details-currency-loading'), child: CircularProgressIndicator());
@@ -626,6 +628,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
 
             const SizedBox(height: 16),
 
+            TransactionRelatedSection(transactionUuid: transaction.uuid),
 
             if (linkedPayable != null) ...[
               Material(

@@ -7,7 +7,6 @@ import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
 import 'package:flowpaisa/core/utils/icon_helper.dart';
-import 'package:material_symbols_icons/symbols.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/core/utils/localization_helper.dart';
 
@@ -63,14 +62,10 @@ class _EditCategoryScreenState extends ConsumerState<EditCategoryScreen> {
         _selectedColor =
             Color(int.parse(widget.category.color!.replaceAll('#', '0xFF')));
       } catch (e) {
-        _selectedColor = widget.category.type == 'EXPENSE'
-            ? AppColors.expenseColor
-            : AppColors.incomeColor;
+        _selectedColor = AppColors.receivableColor;
       }
     } else {
-      _selectedColor = widget.category.type == 'EXPENSE'
-          ? AppColors.expenseColor
-          : AppColors.incomeColor;
+      _selectedColor = AppColors.receivableColor;
     }
 
     _nameController.addListener(_updateSuggestions);
@@ -158,7 +153,6 @@ class _EditCategoryScreenState extends ConsumerState<EditCategoryScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final isExpense = widget.category.type == 'EXPENSE';
 
     return Scaffold(
       appBar: AppBar(
@@ -176,46 +170,6 @@ class _EditCategoryScreenState extends ConsumerState<EditCategoryScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Type Display (read-only)
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: (isExpense
-                          ? AppColors.expenseColor
-                          : AppColors.incomeColor)
-                      .withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: (isExpense
-                            ? AppColors.expenseColor
-                            : AppColors.incomeColor)
-                        .withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      isExpense ? Symbols.money_off : Symbols.attach_money,
-                      color: isExpense
-                          ? AppColors.expenseColor
-                          : AppColors.incomeColor,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      isExpense ? l10n.expenseCategory : l10n.incomeCategory,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: isExpense
-                            ? AppColors.expenseColor
-                            : AppColors.incomeColor,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
               // Preview
               Center(
                 child: Container(
@@ -412,9 +366,7 @@ class _EditCategoryScreenState extends ConsumerState<EditCategoryScreen> {
               // Update Button
               GradientButton(
                 label: l10n.updateCategory,
-                gradient: isExpense
-                    ? AppColors.expenseGradient
-                    : AppColors.incomeGradient,
+                gradient: AppColors.primaryGradient,
                 isLoading: _isLoading,
                 onPressed: _isLoading ? null : _updateCategory,
                 width: double.infinity,

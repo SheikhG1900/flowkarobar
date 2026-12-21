@@ -3121,7 +3121,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manageContacts => 'Manage your contacts';
 
   @override
-  String get manageCategories => 'Manage expense & income categories';
+  String get manageCategories => 'Manage product categories, stock, and profit';
 
   @override
   String get manageCurrencies => 'Manage currencies';
@@ -7056,4 +7056,84 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appearancePickShadeHint =>
       'Includes nearby colors on the ribbon (previous and next)';
+
+  @override
+  String get categoryStockOverall => 'Overall';
+
+  @override
+  String get categoryCurrentOnHand => 'Current on-hand';
+
+  @override
+  String get categoryPeriodPerformance => 'Period performance';
+
+  @override
+  String get categoryRevenue => 'Revenue';
+
+  @override
+  String get categoryCogs => 'Cost of goods';
+
+  @override
+  String get categoryGrossProfit => 'Gross profit';
+
+  @override
+  String get categoryQtyIn => 'In';
+
+  @override
+  String get categoryQtyOut => 'Out';
+
+  @override
+  String categoryProductCount(int count) {
+    return '$count products';
+  }
+
+  @override
+  String categoryLowStockCount(int count) {
+    return '$count low stock';
+  }
+
+  @override
+  String categoryOutOfStockCount(int count) {
+    return '$count out of stock';
+  }
+
+  @override
+  String get noCategoriesYet => 'No categories yet';
+
+  @override
+  String get categoryCannotDeleteSystem =>
+      'This category is used for automatic cash entries and cannot be deleted.';
+
+  @override
+  String get categoryCannotDeleteInUse =>
+      'Move or uncategorize products in this category before deleting it.';
+
+  @override
+  String get categoryGrossLoss => 'Gross loss';
+
+  @override
+  String get txRelatedDamagedLot => 'Damaged lot';
+
+  @override
+  String get txRelatedLot => 'Lot';
+
+  @override
+  String get txRelatedOnHand => 'On hand';
+
+  @override
+  String get txRelatedSourcePurchase => 'Source purchase';
+
+  @override
+  String get txRelatedCollection => 'Collection';
+
+  @override
+  String get txRelatedPayment => 'Payment';
+
+  @override
+  String get txRelatedCustomerRefund => 'Customer refund';
+
+  @override
+  String get txRelatedSupplierRefund => 'Supplier refund';
+
+  @override
+  String get txRelatedOrderCost => 'Order cost';
 }

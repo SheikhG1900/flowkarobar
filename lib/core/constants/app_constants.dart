@@ -45,10 +45,23 @@ class AppConstants {
   // Default/system category UUIDs (seeded in database.dart, auto-assigned to
   // transactions created by order payments / inventory write-offs so they
   // always carry a category — including in PDF reports via IconHelper icons).
+  static const String defaultCategoryGeneral = 'default_cat_general';
   static const String defaultCategorySale = 'default_cat_sale';
   static const String defaultCategoryPurchase = 'default_cat_purchase';
   static const String defaultCategoryDamaged = 'default_cat_damaged';
   static const String defaultCategoryOrderExpense = 'default_cat_order_expense';
+
+  /// Cash-posting labels auto-assigned to generated transactions.
+  /// Hidden from product/catalog pickers and the stock Categories list.
+  static const Set<String> systemCashCategoryUuids = {
+    defaultCategorySale,
+    defaultCategoryPurchase,
+    defaultCategoryDamaged,
+    defaultCategoryOrderExpense,
+  };
+
+  static bool isSystemCashCategory(String? uuid) =>
+      uuid != null && systemCashCategoryUuids.contains(uuid);
 
   // WhatsApp
   static const String whatsappBaseUrl = 'https://wa.me/';

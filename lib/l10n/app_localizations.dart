@@ -5852,7 +5852,7 @@ abstract class AppLocalizations {
   /// No description provided for @manageCategories.
   ///
   /// In en, this message translates to:
-  /// **'Manage expense & income categories'**
+  /// **'Manage product categories, stock, and profit'**
   String get manageCategories;
 
   /// No description provided for @manageCurrencies.
@@ -12959,6 +12959,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Includes nearby colors on the ribbon (previous and next)'**
   String get appearancePickShadeHint;
+
+  /// No description provided for @categoryStockOverall.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get categoryStockOverall;
+
+  /// No description provided for @categoryCurrentOnHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Current on-hand'**
+  String get categoryCurrentOnHand;
+
+  /// No description provided for @categoryPeriodPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Period performance'**
+  String get categoryPeriodPerformance;
+
+  /// No description provided for @categoryRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get categoryRevenue;
+
+  /// No description provided for @categoryCogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of goods'**
+  String get categoryCogs;
+
+  /// No description provided for @categoryGrossProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit'**
+  String get categoryGrossProfit;
+
+  /// No description provided for @categoryQtyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get categoryQtyIn;
+
+  /// No description provided for @categoryQtyOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get categoryQtyOut;
+
+  /// No description provided for @categoryProductCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} products'**
+  String categoryProductCount(int count);
+
+  /// No description provided for @categoryLowStockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} low stock'**
+  String categoryLowStockCount(int count);
+
+  /// No description provided for @categoryOutOfStockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} out of stock'**
+  String categoryOutOfStockCount(int count);
+
+  /// No description provided for @noCategoriesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories yet'**
+  String get noCategoriesYet;
+
+  /// No description provided for @categoryCannotDeleteSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'This category is used for automatic cash entries and cannot be deleted.'**
+  String get categoryCannotDeleteSystem;
+
+  /// No description provided for @categoryCannotDeleteInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Move or uncategorize products in this category before deleting it.'**
+  String get categoryCannotDeleteInUse;
+
+  /// No description provided for @categoryGrossLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross loss'**
+  String get categoryGrossLoss;
+
+  /// No description provided for @txRelatedDamagedLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged lot'**
+  String get txRelatedDamagedLot;
+
+  /// No description provided for @txRelatedLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Lot'**
+  String get txRelatedLot;
+
+  /// No description provided for @txRelatedOnHand.
+  ///
+  /// In en, this message translates to:
+  /// **'On hand'**
+  String get txRelatedOnHand;
+
+  /// No description provided for @txRelatedSourcePurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Source purchase'**
+  String get txRelatedSourcePurchase;
+
+  /// No description provided for @txRelatedCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get txRelatedCollection;
+
+  /// No description provided for @txRelatedPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get txRelatedPayment;
+
+  /// No description provided for @txRelatedCustomerRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer refund'**
+  String get txRelatedCustomerRefund;
+
+  /// No description provided for @txRelatedSupplierRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier refund'**
+  String get txRelatedSupplierRefund;
+
+  /// No description provided for @txRelatedOrderCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Order cost'**
+  String get txRelatedOrderCost;
 }
 
 class _AppLocalizationsDelegate

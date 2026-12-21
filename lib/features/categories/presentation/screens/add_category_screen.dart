@@ -8,7 +8,6 @@ import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
 import 'package:flowpaisa/core/utils/icon_helper.dart';
-import 'package:material_symbols_icons/symbols.dart';
 import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
 import 'package:flowpaisa/shared/widgets/limit_countdown_badge.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
@@ -34,9 +33,8 @@ class AddCategoryScreen extends ConsumerStatefulWidget {
 class _AddCategoryScreenState extends ConsumerState<AddCategoryScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
-  String _selectedType = 'EXPENSE';
   String _selectedIcon = '58668'; // Default to Icons.restaurant
-  Color _selectedColor = AppColors.expenseColor;
+  Color _selectedColor = AppColors.receivableColor;
   bool _isLoading = false;
 
   // Smart Suggestions
@@ -64,10 +62,6 @@ class _AddCategoryScreenState extends ConsumerState<AddCategoryScreen> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.initialName);
-    if (widget.initialType != null) {
-      _selectedType = widget.initialType!;
-      _updateColorForType();
-    }
 
     if (widget.initialColor != null) {
       try {
@@ -98,15 +92,6 @@ class _AddCategoryScreenState extends ConsumerState<AddCategoryScreen> {
       setState(() {
         _suggestedIcons = [];
       });
-    }
-  }
-
-  void _updateColorForType() {
-    if (_selectedType == 'INCOME' && _selectedColor == AppColors.expenseColor) {
-      _selectedColor = AppColors.incomeColor;
-    } else if (_selectedType == 'EXPENSE' &&
-        _selectedColor == AppColors.incomeColor) {
-      _selectedColor = AppColors.expenseColor;
     }
   }
 
@@ -189,50 +174,6 @@ class _AddCategoryScreenState extends ConsumerState<AddCategoryScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Type Toggle
-              SegmentedButton<String>(
-                segments: [
-                  ButtonSegment(
-                    value: 'EXPENSE',
-                    label: Text(l10n.expense),
-                    icon: const Icon(Symbols.money_off),
-                  ),
-                  ButtonSegment(
-                    value: 'INCOME',
-                    label: Text(l10n.income),
-                    icon: const Icon(Symbols.attach_money),
-                  ),
-                ],
-                selected: {_selectedType},
-                onSelectionChanged: (Set<String> newSelection) {
-                  setState(() {
-                    _selectedType = newSelection.first;
-                    _updateColorForType();
-                  });
-                },
-                style: ButtonStyle(
-                  backgroundColor:
-                      WidgetStateProperty.resolveWith<Color>((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return _selectedType == 'EXPENSE'
-                          ? AppColors.expenseColor.withValues(alpha: 0.2)
-                          : AppColors.incomeColor.withValues(alpha: 0.2);
-                    }
-                    return Colors.transparent;
-                  }),
-                  foregroundColor:
-                      WidgetStateProperty.resolveWith<Color>((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return _selectedType == 'EXPENSE'
-                          ? AppColors.expenseColor
-                          : AppColors.incomeColor;
-                    }
-                    return Theme.of(context).colorScheme.onSurface;
-                  }),
-                ),
-              ),
-              const SizedBox(height: 24),
-
               // Preview
               Center(
                 child: Container(
@@ -452,9 +393,7 @@ class _AddCategoryScreenState extends ConsumerState<AddCategoryScreen> {
                 children: [
                   GradientButton(
                     label: l10n.saveCategory,
-                    gradient: _selectedType == 'EXPENSE'
-                        ? AppColors.expenseGradient
-                        : AppColors.incomeGradient,
+                    gradient: AppColors.primaryGradient,
                     isLoading: _isLoading,
                     onPressed: _isLoading ? null : _saveCategory,
                     width: double.infinity,

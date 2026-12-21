@@ -18,6 +18,7 @@ import 'package:flowpaisa/features/transactions/presentation/providers/transacti
 import 'package:flowpaisa/features/transactions/presentation/screens/add_transaction_screen.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/edit_transaction_screen.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
+import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/widgets/swipeable_list_item.dart';
 import 'package:flowpaisa/shared/models/paginated_state.dart';
@@ -2201,7 +2202,7 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
 
         // Stats calculation
         final current = dailyStats[dateKey] ?? (count: 0, netAmount: 0.0);
-        final isExpense = item.transaction.type == 'EXPENSE';
+        final isExpense = transactionIsCashOutflow(item.transaction.type);
         dailyStats[dateKey] = (
           count: current.count + 1,
           netAmount: current.netAmount +
@@ -2213,7 +2214,7 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
         groupedTransactions[fallbackKey]!.add(item);
 
         final current = dailyStats[fallbackKey] ?? (count: 0, netAmount: 0.0);
-        final isExpense = item.transaction.type == 'EXPENSE';
+        final isExpense = transactionIsCashOutflow(item.transaction.type);
         dailyStats[fallbackKey] = (
           count: current.count + 1,
           netAmount: current.netAmount +
@@ -2262,7 +2263,6 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
                   if (itemIndex >= dateTransactions.length) return null;
 
                   final item = dateTransactions[itemIndex];
-                  final isExpense = item.transaction.type == 'EXPENSE';
 
                   // Determine if transaction is restricted from editing/deleting
                   final isRestricted =

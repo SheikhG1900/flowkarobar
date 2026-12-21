@@ -14,6 +14,7 @@ import 'package:flowpaisa/features/transactions/data/transaction_documents_repos
 import 'package:flowpaisa/core/services/document_backup_service.dart';
 import 'package:flowpaisa/features/backup/presentation/providers/backup_provider.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
+import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transaction_service_provider.dart';
 import 'package:flowpaisa/shared/providers/database_provider.dart';
 import 'package:flowpaisa/shared/models/paginated_state.dart';
@@ -254,6 +255,14 @@ final transactionWithDetailsProvider =
       .watchTransactionWithDetailsByUuid(uuid)
       .distinct((prev, next) => prev == next)
       .debounceTime(const Duration(milliseconds: 100));
+});
+
+/// Order, lot, and production records linked to a transaction.
+final transactionRelatedContextProvider =
+    StreamProvider.autoDispose.family<TransactionRelatedContext, String>(
+        (ref, uuid) {
+  final repository = ref.watch(transactionsRepositoryProvider);
+  return repository.watchRelatedContext(uuid);
 });
 
 /// All transactions in the same split group as the given transaction (for group edit / sibling list).

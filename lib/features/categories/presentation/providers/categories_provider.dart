@@ -5,6 +5,7 @@ import 'package:flowpaisa/features/transactions/domain/models.dart' show Categor
 import 'package:flowpaisa/features/categories/data/categories_repository.dart';
 import 'package:flowpaisa/features/categories/domain/category_budget_models.dart';
 import 'package:flowpaisa/features/categories/domain/category_monthly_hint_key.dart';
+import 'package:flowpaisa/features/categories/domain/category_stock_models.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/shared/models/date_range_state.dart';
@@ -176,6 +177,19 @@ class CategoryFilterTagsNotifier extends Notifier<List<String>> {
 final categoryFilterTagsProvider =
     NotifierProvider<CategoryFilterTagsNotifier, List<String>>(
         CategoryFilterTagsNotifier.new);
+
+final catalogCategoryRowsProvider =
+    StreamProvider<List<CategoryCatalogRow>>((ref) {
+  final repo = ref.watch(categoriesRepositoryProvider);
+  return repo.watchCatalogRows(DateRangeState.currentMonth());
+});
+
+final categoryDetailSnapshotProvider = StreamProvider.autoDispose
+    .family<CategoryDetailSnapshot, String>((ref, categoryUuid) {
+  final range = ref.watch(categoryBudgetDateRangeProvider);
+  final repo = ref.watch(categoriesRepositoryProvider);
+  return repo.watchCategoryDetail(categoryUuid, range);
+});
 
 /// Detail + list: budget snapshot for [categoryUuid] and current [categoryBudgetDateRangeProvider].
 final categoryDetailBudgetProvider = FutureProvider.autoDispose

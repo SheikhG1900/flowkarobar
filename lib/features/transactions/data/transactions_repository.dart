@@ -2,7 +2,10 @@ import 'package:drift/drift.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/features/contacts/data/contacts_repository.dart';
 import 'package:flowpaisa/features/transactions/data/transaction_documents_repository.dart';
+import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
+import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
+import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
 import 'package:flowpaisa/features/dashboard/domain/models.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:uuid/uuid.dart';
@@ -962,6 +965,95 @@ class TransactionsRepository {
   Future<List<TransactionWithDetails>> _populateTagsForTransactions(
       List<TransactionWithDetails> transactions) async {
     return transactions;
+  }
+
+  /// Sale/purchase order, damaged lot, and production context for details.
+  Stream<TransactionRelatedContext> watchRelatedContext(String transactionUuid) {
+    return watchTransactionWithDetailsByUuid(transactionUuid)
+        .asyncExpand((item) {
+      if (item == null) {
+        return Stream.value(const TransactionRelatedContext());
+      }
+      return _watchRelatedFor(item.transaction);
+    });
+  }
+
+  Stream<TransactionRelatedContext> _watchRelatedFor(Transaction tx) {
+    final orderUuid = tx.orderUuid;
+    final lotUuid = tx.lotUuid;
+    final hasOrder = orderUuid != null && orderUuid.isNotEmpty;
+    final hasLot = lotUuid != null && lotUuid.isNotEmpty;
+
+    if (!hasOrder && !hasLot) {
+      return Stream.value(const TransactionRelatedContext());
+    }
+
+    if (hasOrder && hasLot) {
+      return Rx.combineLatest2(
+        _watchRelatedOrder(tx, orderUuid),
+        _watchRelatedLot(lotUuid),
+        (order, lot) => TransactionRelatedContext(order: order, lot: lot),
+      );
+    }
+    if (hasOrder) {
+      return _watchRelatedOrder(tx, orderUuid).map(
+        (order) => TransactionRelatedContext(order: order),
+      );
+    }
+    return _watchRelatedLot(lotUuid!).map(
+      (lot) => TransactionRelatedContext(lot: lot),
+    );
+  }
+
+  Stream<TransactionRelatedOrder?> _watchRelatedOrder(
+      Transaction tx, String orderUuid) {
+    return (_database.select(_database.orders)
+          ..where((o) => o.uuid.equals(orderUuid) & o.isDeleted.equals(false)))
+        .watch()
+        .map((rows) {
+      if (rows.isEmpty) return null;
+      return TransactionRelatedOrder(
+        order: rows.first,
+        role: transactionOrderRole(tx, rows.first),
+      );
+    });
+  }
+
+  Stream<TransactionRelatedLot?> _watchRelatedLot(String lotUuid) {
+    return (_database.select(_database.productBatches)
+          ..where((b) => b.uuid.equals(lotUuid)))
+        .watch()
+        .asyncMap((rows) async {
+      if (rows.isEmpty) return null;
+      final lot = rows.first;
+      final product = await (_database.select(_database.products)
+            ..where((p) => p.uuid.equals(lot.productUuid)))
+          .getSingleOrNull();
+      final purchase =
+          await InventoryRepository(_database).getLotPurchaseContext(lot);
+      final productionOrder = await _productionOrderForLot(lot.uuid);
+      return TransactionRelatedLot(
+        lot: lot,
+        product: product,
+        isDamaged: ReturnBatchLabels.isDamagedLabel(lot.batchLabel),
+        purchase: purchase,
+        productionOrder: productionOrder,
+      );
+    });
+  }
+
+  Future<ProductionOrder?> _productionOrderForLot(String lotUuid) async {
+    final outputs = await (_database.select(_database.productionOrderOutputs)
+          ..where((o) =>
+              o.outputLotUuid.equals(lotUuid) & o.isDeleted.equals(false)))
+        .get();
+    if (outputs.isEmpty) return null;
+    final output = outputs.first;
+    return (_database.select(_database.productionOrders)
+          ..where((o) =>
+              o.uuid.equals(output.productionOrderUuid) &
+              o.isDeleted.equals(false)))
+        .getSingleOrNull();
   }
 }
 

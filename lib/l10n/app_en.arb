@@ -1506,7 +1506,7 @@
   "myCashbooks": "My Cashbooks",
   "manageCashbooks": "Manage multiple cashbooks",
   "manageContacts": "Manage your contacts",
-  "manageCategories": "Manage expense & income categories",
+  "manageCategories": "Manage product categories, stock, and profit",
   "manageCurrencies": "Manage currencies",
   "googleDriveBackupRestore": "Google Drive Backup & Restore",
   "messageTemplates": "Message Templates",
@@ -3382,5 +3382,44 @@
   "appearancePickDarkSafe": "Colors that stay readable on dark backgrounds",
   "appearancePickHue": "Color",
   "appearancePickShade": "Shade",
-  "appearancePickShadeHint": "Includes nearby colors on the ribbon (previous and next)"
+  "appearancePickShadeHint": "Includes nearby colors on the ribbon (previous and next)",
+  "categoryStockOverall": "Overall",
+  "categoryCurrentOnHand": "Current on-hand",
+  "categoryPeriodPerformance": "Period performance",
+  "categoryRevenue": "Revenue",
+  "categoryCogs": "Cost of goods",
+  "categoryGrossProfit": "Gross profit",
+  "categoryQtyIn": "In",
+  "categoryQtyOut": "Out",
+  "categoryProductCount": "{count} products",
+  "@categoryProductCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "categoryLowStockCount": "{count} low stock",
+  "@categoryLowStockCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "categoryOutOfStockCount": "{count} out of stock",
+  "@categoryOutOfStockCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noCategoriesYet": "No categories yet",
+  "categoryCannotDeleteSystem": "This category is used for automatic cash entries and cannot be deleted.",
+  "categoryCannotDeleteInUse": "Move or uncategorize products in this category before deleting it.",
+  "categoryGrossLoss": "Gross loss",
+  "txRelatedDamagedLot": "Damaged lot",
+  "txRelatedLot": "Lot",
+  "txRelatedOnHand": "On hand",
+  "txRelatedSourcePurchase": "Source purchase",
+  "txRelatedCollection": "Collection",
+  "txRelatedPayment": "Payment",
+  "txRelatedCustomerRefund": "Customer refund",
+  "txRelatedSupplierRefund": "Supplier refund",
+  "txRelatedOrderCost": "Order cost"
 }

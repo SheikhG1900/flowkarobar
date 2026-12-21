@@ -1189,7 +1189,7 @@
   "myCashbooks": "मेरी कैशबुक",
   "manageCashbooks": "कई कैशबुक प्रबंधित करें",
   "manageContacts": "अपने संपर्कों को प्रबंधित करें",
-  "manageCategories": "खर्च और आय श्रेणियों को प्रबंधित करें",
+  "manageCategories": "उत्पाद श्रेणियाँ, स्टॉक और लाभ प्रबंधित करें",
   "manageCurrencies": "मुद्राओं को प्रबंधित करें",
   "googleDriveBackupRestore": "Google ड्राइव बैकअप और बहाली",
   "messageTemplates": "संदेश टेम्पलेट",
@@ -2775,5 +2775,44 @@
   "appearancePickDarkSafe": "डार्क बैकग्राउंड पर पढ़ने योग्य रंग",
   "appearancePickHue": "रंग",
   "appearancePickShade": "शेड",
-  "appearancePickShadeHint": "रिबन पर पास के रंग भी शामिल (पहले और अगले)"
+  "appearancePickShadeHint": "रिबन पर पास के रंग भी शामिल (पहले और अगले)",
+  "categoryStockOverall": "कुल",
+  "categoryCurrentOnHand": "वर्तमान स्टॉक",
+  "categoryPeriodPerformance": "अवधि प्रदर्शन",
+  "categoryRevenue": "राजस्व",
+  "categoryCogs": "माल की लागत",
+  "categoryGrossProfit": "सकल लाभ",
+  "categoryQtyIn": "आया",
+  "categoryQtyOut": "गया",
+  "categoryProductCount": "{count} उत्पाद",
+  "@categoryProductCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "categoryLowStockCount": "{count} कम स्टॉक",
+  "@categoryLowStockCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "categoryOutOfStockCount": "{count} स्टॉक खत्म",
+  "@categoryOutOfStockCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noCategoriesYet": "अभी कोई श्रेणी नहीं",
+  "categoryCannotDeleteSystem": "यह श्रेणी स्वचालित नकद प्रविष्टियों के लिए उपयोग होती है और हटाई नहीं जा सकती।",
+  "categoryCannotDeleteInUse": "हटाने से पहले इस श्रेणी के उत्पादों को स्थानांतरित या बिना श्रेणी करें।",
+  "categoryGrossLoss": "सकल हानि",
+  "txRelatedDamagedLot": "क्षतिग्रस्त लॉट",
+  "txRelatedLot": "लॉट",
+  "txRelatedOnHand": "उपलब्ध",
+  "txRelatedSourcePurchase": "स्रोत खरीद",
+  "txRelatedCollection": "वसूली",
+  "txRelatedPayment": "भुगतान",
+  "txRelatedCustomerRefund": "ग्राहक रिफंड",
+  "txRelatedSupplierRefund": "आपूर्तिकर्ता रिफंड",
+  "txRelatedOrderCost": "ऑर्डर लागत"
 }

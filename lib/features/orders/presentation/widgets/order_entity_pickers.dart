@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flowpaisa/core/constants/app_constants.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/core/utils/amount_formatter.dart';
@@ -242,8 +243,10 @@ Future<EntityPickResult<ProductCategory>?> showProductCategoryPicker({
   ProductCategory? selected,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final categories = ref.read(productCategoriesStreamProvider).value ??
-      const <ProductCategory>[];
+  final categories = (ref.read(productCategoriesStreamProvider).value ??
+          const <ProductCategory>[])
+      .where((c) => !AppConstants.isSystemCashCategory(c.uuid))
+      .toList();
 
   return showEntityPickerSheet<ProductCategory>(
     context: context,

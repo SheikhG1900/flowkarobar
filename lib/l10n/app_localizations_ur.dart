@@ -3127,7 +3127,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get manageContacts => 'اپنے رابطوں کا انتظام کریں';
 
   @override
-  String get manageCategories => 'اخراجات اور آمدنی کے زمروں کا انتظام کریں';
+  String get manageCategories => 'مصنوعات کے زمرے، اسٹاک اور منافع منظم کریں';
 
   @override
   String get manageCurrencies => 'کرنسیوں کا انتظام کریں';
@@ -7075,4 +7075,84 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get appearancePickShadeHint =>
       'ربن پر قریبی رنگ بھی شامل (پچھلا اور اگلا)';
+
+  @override
+  String get categoryStockOverall => 'مجموعی';
+
+  @override
+  String get categoryCurrentOnHand => 'موجودہ اسٹاک';
+
+  @override
+  String get categoryPeriodPerformance => 'مدت کی کارکردگی';
+
+  @override
+  String get categoryRevenue => 'آمدنی';
+
+  @override
+  String get categoryCogs => 'مال کی لاگت';
+
+  @override
+  String get categoryGrossProfit => 'مجموعی منافع';
+
+  @override
+  String get categoryQtyIn => 'آمد';
+
+  @override
+  String get categoryQtyOut => 'روانہ';
+
+  @override
+  String categoryProductCount(int count) {
+    return '$count مصنوعات';
+  }
+
+  @override
+  String categoryLowStockCount(int count) {
+    return '$count کم اسٹاک';
+  }
+
+  @override
+  String categoryOutOfStockCount(int count) {
+    return '$count اسٹاک ختم';
+  }
+
+  @override
+  String get noCategoriesYet => 'ابھی کوئی زمرہ نہیں';
+
+  @override
+  String get categoryCannotDeleteSystem =>
+      'یہ زمرہ خودکار نقد اندراجات کے لیے استعمال ہوتا ہے اور حذف نہیں ہو سکتا۔';
+
+  @override
+  String get categoryCannotDeleteInUse =>
+      'حذف کرنے سے پہلے اس زمرے کی مصنوعات منتقل یا بغیر زمرہ کریں۔';
+
+  @override
+  String get categoryGrossLoss => 'مجموعی نقصان';
+
+  @override
+  String get txRelatedDamagedLot => 'خراب لاٹ';
+
+  @override
+  String get txRelatedLot => 'لاٹ';
+
+  @override
+  String get txRelatedOnHand => 'موجود';
+
+  @override
+  String get txRelatedSourcePurchase => 'ماخذ خریداری';
+
+  @override
+  String get txRelatedCollection => 'وصولی';
+
+  @override
+  String get txRelatedPayment => 'ادائیگی';
+
+  @override
+  String get txRelatedCustomerRefund => 'گاہک ریفنڈ';
+
+  @override
+  String get txRelatedSupplierRefund => 'سپلائر ریفنڈ';
+
+  @override
+  String get txRelatedOrderCost => 'آرڈر لاگت';
 }
