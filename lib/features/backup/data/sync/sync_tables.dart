@@ -56,7 +56,6 @@ class SyncTables {
     'receivables',
     'payables',
     'reminders',
-    'transaction_schedules',
     'transaction_documents',
     'user_preferences',
   ];

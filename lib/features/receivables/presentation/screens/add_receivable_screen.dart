@@ -8,10 +8,6 @@ import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transaction_service_provider.dart';
-import 'package:flowpaisa/features/messages/presentation/providers/message_template_provider.dart';
-import 'package:flowpaisa/features/whatsapp/presentation/providers/whatsapp_provider.dart';
-import 'package:flowpaisa/core/utils/share_helper.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
 import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
 import 'package:flowpaisa/features/receivables/presentation/widgets/receivable_details_dialog.dart';
@@ -394,40 +390,11 @@ class _AddReceivableScreenState extends ConsumerState<AddReceivableScreen> {
 
         if (receivableWithLinkedData != null) {
           final activeColor = ref.read(activeBusinessProvider).color;
-          final currency = ref.read(currentCurrencyProvider).value!;
-          final userProfile = ref.read(userProfileProvider);
-          final transactionService = ref.read(transactionServiceProvider);
-          final whatsAppService = ref.read(whatsAppServiceProvider);
-
-          final capturedCurrency = currency;
-          final capturedUserProfile = userProfile;
-          final capturedTransactionService = transactionService;
-          final capturedWhatsAppService = whatsAppService;
-          final capturedTemplateService =
-              ref.read(messageTemplateServiceProvider);
-          final capturedLanguage = getCurrentLanguageCode(ref);
 
           ToastUtils.showSuccessToast(
             context,
             ref,
             l10n.receivableAdded,
-            actionLabel: l10n.share,
-            onActionPressed: (snackContext) => ShareHelper.shareReceivable(
-              snackContext,
-              ref,
-              receivableWithLinkedData.receivable,
-              receivableWithLinkedData.contact,
-              currencyOverride: capturedCurrency,
-              userProfileOverride: capturedUserProfile,
-              transactionServiceOverride: capturedTransactionService,
-              whatsAppServiceOverride: capturedWhatsAppService,
-              templateServiceOverride: capturedTemplateService,
-              languageOverride: capturedLanguage,
-              forceSystemShare: true,
-              categoryName: receivableWithLinkedData.linkedCategory?.name,
-              categoryIcon: receivableWithLinkedData.linkedCategory?.icon,
-              categoryColor: receivableWithLinkedData.linkedCategory?.color,
-            ),
             color: activeColor,
           );
 

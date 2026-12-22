@@ -30,7 +30,6 @@ class _CopyPreferencesSheetState extends ConsumerState<CopyPreferencesSheet> {
   bool _copyProfile = true;
   bool _copyDateAndFonts = true;
   bool _copyCurrencies = false;
-  bool _copyTemplates = true;
   bool _copyContacts = false;
   bool _copyCategories = false;
   bool _copyDashboardWidgets = true;
@@ -268,17 +267,6 @@ class _CopyPreferencesSheetState extends ConsumerState<CopyPreferencesSheet> {
                         ),
                         const Divider(height: 1),
                         CheckboxListTile(
-                          title: Text(l10n.messageTemplatesDescription),
-                          subtitle: Text(l10n.messageTemplatesDescription),
-                          value: _copyTemplates,
-                          onChanged: (value) {
-                            setState(() {
-                              _copyTemplates = value ?? false;
-                            });
-                          },
-                        ),
-                        const Divider(height: 1),
-                        CheckboxListTile(
                           title: Text(l10n.copyContacts),
                           subtitle: Text(l10n.copyContactsDescription),
                           value: _copyContacts,
@@ -359,7 +347,6 @@ class _CopyPreferencesSheetState extends ConsumerState<CopyPreferencesSheet> {
     if (!_copyProfile &&
         !_copyDateAndFonts &&
         !_copyCurrencies &&
-        !_copyTemplates &&
         !_copyContacts &&
         !_copyCategories &&
         !_copyDashboardWidgets) {
@@ -377,7 +364,6 @@ class _CopyPreferencesSheetState extends ConsumerState<CopyPreferencesSheet> {
       if (_copyProfile &&
           _copyDateAndFonts &&
           _copyCurrencies &&
-          _copyTemplates &&
           _copyDashboardWidgets &&
           !_copyContacts &&
           !_copyCategories) {
@@ -409,13 +395,6 @@ class _CopyPreferencesSheetState extends ConsumerState<CopyPreferencesSheet> {
             businesses,
           );
           await PreferencesCopyService.copySelectedCurrencyOnly(
-            _selectedSourceBusinessId!,
-            widget.targetBusinessId,
-            businesses,
-          );
-        }
-        if (_copyTemplates) {
-          await PreferencesCopyService.copyMessageTemplatesOnly(
             _selectedSourceBusinessId!,
             widget.targetBusinessId,
             businesses,

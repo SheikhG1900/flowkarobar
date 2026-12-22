@@ -227,23 +227,6 @@ class TransactionsRepository {
     });
   }
 
-  /// Returns all transactions in the same split group (same linkedGroupId).
-  /// If the given transaction has no linkedGroupId, returns only that transaction.
-  Future<List<TransactionWithDetails>>
-      getTransactionsWithDetailsByLinkedGroupId(
-    String? linkedGroupId,
-  ) async {
-    return [];
-  }
-
-  /// Watches all transactions in the same split group (same linkedGroupId).
-  Stream<List<TransactionWithDetails>>
-      watchTransactionsWithDetailsByLinkedGroupId(
-    String? linkedGroupId,
-  ) {
-    return Stream.value([]);
-  }
-
   // Create transaction
   Future<String> createTransaction(TransactionsCompanion transaction) async {
     final uuid =
@@ -500,16 +483,6 @@ class TransactionsRepository {
         ));
   }
 
-  // Mark transaction as reviewed
-  Future<void> markAsReviewed(String uuid) async {
-    await updateTransactionWithCompanion(
-      uuid,
-      const TransactionsCompanion(
-        isNotSynced: Value(true),
-      ),
-    );
-  }
-
   // Search transactions with details (paginated) - Stream version
   Stream<List<TransactionWithDetails>>
       watchTransactionsWithDetailsSearchPaginated({
@@ -642,7 +615,7 @@ class TransactionsRepository {
       query.where(tagExpr);
     }
 
-    // Status-based filters: AUTO / SCHEDULED / PROCESSED / NOT_PROCESSED / CHANGES
+    // Status-based filters: AUTO / PROCESSED / NOT_PROCESSED / CHANGES
     bool hasNotProcessedFilter = false;
     if (filters.statusCodes != null && filters.statusCodes!.isNotEmpty) {
       final statuses = filters.statusCodes!;
@@ -653,12 +626,6 @@ class TransactionsRepository {
 
       // Auto-generated transactions
       if (has('AUTO')) {
-        const expr = Constant(false);
-        statusExpr = statusExpr == null ? expr : (statusExpr | expr);
-      }
-
-      // Scheduled transactions
-      if (has('SCHEDULED')) {
         const expr = Constant(false);
         statusExpr = statusExpr == null ? expr : (statusExpr | expr);
       }
@@ -777,7 +744,7 @@ class TransactionsRepository {
       query.where(tagExpr);
     }
 
-    // Status-based filters: AUTO / SCHEDULED / PROCESSED / NOT_PROCESSED / CHANGES
+    // Status-based filters: AUTO / PROCESSED / NOT_PROCESSED / CHANGES
     bool hasNotProcessedFilter = false;
     if (filters.statusCodes != null && filters.statusCodes!.isNotEmpty) {
       final statuses = filters.statusCodes!;
@@ -787,11 +754,6 @@ class TransactionsRepository {
       hasNotProcessedFilter = has('NOT_PROCESSED');
 
       if (has('AUTO')) {
-        const expr = Constant(false);
-        statusExpr = statusExpr == null ? expr : (statusExpr | expr);
-      }
-
-      if (has('SCHEDULED')) {
         const expr = Constant(false);
         statusExpr = statusExpr == null ? expr : (statusExpr | expr);
       }

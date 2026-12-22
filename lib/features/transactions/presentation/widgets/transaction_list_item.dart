@@ -14,8 +14,6 @@ import 'package:flowpaisa/features/transactions/presentation/providers/transacti
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_details_dialog.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/schedule_icon_badge.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/split_icon_badge.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_account_icon_badge.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_tags_icon_badge.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/contact_solid_pill.dart';
@@ -102,8 +100,6 @@ class _TransactionListItemState extends ConsumerState<TransactionListItem> {
       amountFontSize = (amountFontSize * 0.85).clamp(12.0, 24.0);
     }
 
-    final linkedGroupId = transaction.linkedGroupId;
-    final showSplitBadge = linkedGroupId != null && linkedGroupId.isNotEmpty;
     final account = item.account;
 
     final diff = DateTime.now().difference(transaction.updatedAt);
@@ -345,15 +341,6 @@ class _TransactionListItemState extends ConsumerState<TransactionListItem> {
             ),
           ),
         ),
-        // Schedule icon badge
-        if (transaction.isScheduled == true)
-          ScheduleIconBadge(
-              key: ValueKey('tx-card-sched-badge-${transaction.uuid}')),
-        // Split icon badge
-        if (showSplitBadge)
-          SplitIconBadge(
-              key: ValueKey('tx-card-split-badge-${transaction.uuid}'),
-              groupId: linkedGroupId!),
         // Account icon badge
         if (account != null)
           TransactionAccountIconBadge(

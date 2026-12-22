@@ -1029,8 +1029,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createHubOther => 'Other';
 
   @override
-  String get createHubCashEntryHint =>
-      'Income or expense (lending & schedules in More options)';
+  String get createHubCashEntryHint => 'Income or expense';
 
   @override
   String get createHubPickerHint =>
@@ -3197,18 +3196,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Understand how to link transactions with contacts and track loans.';
 
   @override
-  String get guideSharing => 'Sharing & Deep Links';
+  String get guideSharing => 'Deep Links & Sync';
 
   @override
   String get guideSharingDesc =>
-      'Share transactions and sync data across devices using deep links.';
+      'Open records from copied links and sync data across devices.';
 
   @override
   String get guideAdvancedFeatures => 'Advanced Features';
 
   @override
   String get guideAdvancedFeaturesDesc =>
-      'Use receipt scanning, split bills, and cloud backup.';
+      'Use receipt scanning and cloud backup.';
 
   @override
   String get guideCustomization => 'Customization';
@@ -5950,11 +5949,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moreOptions => 'More Options';
 
   @override
-  String get moreOptionsHint => 'Deferred payment, split bill, schedules';
+  String get moreOptionsHint => 'Deferred payment';
 
   @override
   String get moreOptionsLendingNote =>
-      'For trade credit, use unpaid sales or purchases. These options are for deferred payments, split bills, and recurring cash entries.';
+      'For trade credit, use unpaid sales or purchases. These options are for deferred payments.';
 
   @override
   String get moreOptionsScheduleHint => 'Repeat this cash entry on a schedule';

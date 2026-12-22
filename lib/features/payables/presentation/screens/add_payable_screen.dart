@@ -7,11 +7,6 @@ import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transaction_service_provider.dart';
-import 'package:flowpaisa/features/messages/presentation/providers/message_template_provider.dart';
-import 'package:flowpaisa/features/whatsapp/presentation/providers/whatsapp_provider.dart';
-import 'package:flowpaisa/core/utils/share_helper.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
 import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
 import 'package:flowpaisa/features/payables/presentation/widgets/payable_details_dialog.dart';
@@ -393,40 +388,11 @@ class _AddPayableScreenState extends ConsumerState<AddPayableScreen> {
 
         if (payableWithLinkedData != null) {
           final activeColor = ref.read(activeBusinessProvider).color;
-          final currency = ref.read(currentCurrencyProvider).value!;
-          final userProfile = ref.read(userProfileProvider);
-          final transactionService = ref.read(transactionServiceProvider);
-          final whatsAppService = ref.read(whatsAppServiceProvider);
-
-          final capturedCurrency = currency;
-          final capturedUserProfile = userProfile;
-          final capturedTransactionService = transactionService;
-          final capturedWhatsAppService = whatsAppService;
-          final capturedTemplateService =
-              ref.read(messageTemplateServiceProvider);
-          final capturedLanguage = getCurrentLanguageCode(ref);
 
           ToastUtils.showSuccessToast(
             context,
             ref,
             l10n.payableAdded,
-            actionLabel: l10n.share,
-            onActionPressed: (snackContext) => ShareHelper.sharePayable(
-              snackContext,
-              ref,
-              payableWithLinkedData.payable,
-              payableWithLinkedData.contact,
-              currencyOverride: capturedCurrency,
-              userProfileOverride: capturedUserProfile,
-              transactionServiceOverride: capturedTransactionService,
-              whatsAppServiceOverride: capturedWhatsAppService,
-              templateServiceOverride: capturedTemplateService,
-              languageOverride: capturedLanguage,
-              forceSystemShare: true,
-              categoryName: payableWithLinkedData.linkedCategory?.name,
-              categoryIcon: payableWithLinkedData.linkedCategory?.icon,
-              categoryColor: payableWithLinkedData.linkedCategory?.color,
-            ),
             color: activeColor,
           );
 

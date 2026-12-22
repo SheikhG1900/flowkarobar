@@ -565,15 +565,6 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                   const SizedBox(height: 12),
                   _buildFeatureCard(
                     context,
-                    icon: Icons.event_repeat,
-                    title: l10n.featureUnlimitedSchedulesTitle,
-                    description: l10n.featureUnlimitedSchedulesDesc,
-                    color: Colors.cyan,
-                    isPremium: premiumState.isPremiumActive,
-                  ),
-                  const SizedBox(height: 12),
-                  _buildFeatureCard(
-                    context,
                     icon: Icons.mic,
                     title: l10n.featureUnlimitedVoiceExtractionTitle,
                     description: l10n.featureUnlimitedVoiceExtractionDesc,

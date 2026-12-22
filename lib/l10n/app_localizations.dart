@@ -1993,7 +1993,7 @@ abstract class AppLocalizations {
   /// No description provided for @createHubCashEntryHint.
   ///
   /// In en, this message translates to:
-  /// **'Income or expense (lending & schedules in More options)'**
+  /// **'Income or expense'**
   String get createHubCashEntryHint;
 
   /// No description provided for @createHubPickerHint.
@@ -5990,13 +5990,13 @@ abstract class AppLocalizations {
   /// No description provided for @guideSharing.
   ///
   /// In en, this message translates to:
-  /// **'Sharing & Deep Links'**
+  /// **'Deep Links & Sync'**
   String get guideSharing;
 
   /// No description provided for @guideSharingDesc.
   ///
   /// In en, this message translates to:
-  /// **'Share transactions and sync data across devices using deep links.'**
+  /// **'Open records from copied links and sync data across devices.'**
   String get guideSharingDesc;
 
   /// No description provided for @guideAdvancedFeatures.
@@ -6008,7 +6008,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideAdvancedFeaturesDesc.
   ///
   /// In en, this message translates to:
-  /// **'Use receipt scanning, split bills, and cloud backup.'**
+  /// **'Use receipt scanning and cloud backup.'**
   String get guideAdvancedFeaturesDesc;
 
   /// No description provided for @guideCustomization.
@@ -10941,13 +10941,13 @@ abstract class AppLocalizations {
   /// No description provided for @moreOptionsHint.
   ///
   /// In en, this message translates to:
-  /// **'Deferred payment, split bill, schedules'**
+  /// **'Deferred payment'**
   String get moreOptionsHint;
 
   /// No description provided for @moreOptionsLendingNote.
   ///
   /// In en, this message translates to:
-  /// **'For trade credit, use unpaid sales or purchases. These options are for deferred payments, split bills, and recurring cash entries.'**
+  /// **'For trade credit, use unpaid sales or purchases. These options are for deferred payments.'**
   String get moreOptionsLendingNote;
 
   /// No description provided for @moreOptionsScheduleHint.

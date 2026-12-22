@@ -7,7 +7,7 @@ import 'package:flowpaisa/features/settings/data/user_preferences_repository.dar
 class PreferencesCopyService {
   /// Copy all preferences from source business to target business
   /// This includes: user profile, dashboard widget prefs, language, date format,
-  /// fonts, currency catalog, selected currency, and message templates
+  /// fonts, currency catalog, and selected currency
   static Future<void> copyPreferences(
     String sourceBusinessId,
     String targetBusinessId,
@@ -30,9 +30,6 @@ class PreferencesCopyService {
       await _copyDateAndFontsData(sourceRepo, targetRepo);
       await _copyAllAppCurrencyRows(sourceDb, targetDb);
       await _copySelectedCurrencyPrefs(sourceRepo, targetRepo);
-
-      // Copy message templates
-      await copyMessageTemplates(sourceDb, targetDb);
 
       await _copyDashboardWidgetPreferences(sourceRepo, targetRepo);
     } finally {
@@ -239,48 +236,6 @@ class PreferencesCopyService {
       final sourceRepo = UserPreferencesRepository(sourceDb);
       final targetRepo = UserPreferencesRepository(targetDb);
       await _copySelectedCurrencyPrefs(sourceRepo, targetRepo);
-    } finally {
-      await sourceDb.close();
-      await targetDb.close();
-    }
-  }
-
-  /// Copy all message templates
-  static Future<void> copyMessageTemplates(
-    AppDatabase sourceDb,
-    AppDatabase targetDb,
-  ) async {
-    final sourceRepo = UserPreferencesRepository(sourceDb);
-    final targetRepo = UserPreferencesRepository(targetDb);
-
-    // Get all preferences from source
-    final allPrefs = await sourceRepo.getAllPreferences();
-
-    // Filter for message templates
-    final templates = allPrefs.entries
-        .where((entry) => entry.key.startsWith('message_template_'))
-        .toList();
-
-    // Copy each template to target
-    for (final template in templates) {
-      await targetRepo.setPreference(template.key, template.value);
-    }
-  }
-
-  /// Copy only message templates
-  static Future<void> copyMessageTemplatesOnly(
-    String sourceBusinessId,
-    String targetBusinessId,
-    List<Business> businesses,
-  ) async {
-    final sourceBusiness = businesses.firstWhere((c) => c.id == sourceBusinessId);
-    final targetBusiness = businesses.firstWhere((c) => c.id == targetBusinessId);
-
-    final sourceDb = AppDatabase(fileName: '${sourceBusiness.dbPath}.db');
-    final targetDb = AppDatabase(fileName: '${targetBusiness.dbPath}.db');
-
-    try {
-      await copyMessageTemplates(sourceDb, targetDb);
     } finally {
       await sourceDb.close();
       await targetDb.close();

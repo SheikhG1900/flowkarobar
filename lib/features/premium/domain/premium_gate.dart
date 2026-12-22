@@ -9,11 +9,9 @@ import 'package:flowpaisa/features/premium/presentation/screens/premium_screen.d
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart' show Category;
 import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
 import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:flowpaisa/features/categories/data/categories_repository.dart';
-import 'package:flowpaisa/features/transactions/data/schedules_repository.dart';
 
 // Providers for dependencies
 final usageTrackerRepositoryProvider = Provider<UsageTrackerRepository>((ref) {
@@ -94,23 +92,6 @@ final categoryLimitsProvider =
   final used = categories.where((c) => !c.isDefault).length;
 
   final config = PremiumGate.featureRegistry['categories']!;
-  return TotalLimits(
-    remaining: max<int>(0, config.totalLimit! - used),
-    canAdd: used < config.totalLimit!,
-    total: config.totalLimit!,
-    used: used,
-  );
-});
-
-final scheduleLimitsProvider =
-    FutureProvider.autoDispose<TotalLimits>((ref) async {
-  final isPremium = ref.watch(premiumProvider).isPremium;
-  if (isPremium) return TotalLimits.unlimited();
-
-  final repository = ref.read(schedulesRepositoryProvider);
-  final used = await repository.getScheduleCount();
-
-  final config = PremiumGate.featureRegistry['schedules']!;
   return TotalLimits(
     remaining: max<int>(0, config.totalLimit! - used),
     canAdd: used < config.totalLimit!,
@@ -200,12 +181,6 @@ class PremiumGate {
       totalLimit: 1,
       seqFieldName: 'addSeq',
     ),
-    'schedules': PremiumFeatureConfig(
-      name: 'Transaction Schedules',
-      limitType: LimitType.total,
-      totalLimit: 2,
-      seqFieldName: 'addSeq',
-    ),
     'cashbooks': PremiumFeatureConfig(
       name: 'Businesss',
       limitType: LimitType.total,
@@ -240,7 +215,6 @@ class PremiumGate {
   // Legacy constants maintained for UI compatibility (pointing to registry)
   static int get contactTotalLimit => featureRegistry['contacts']!.totalLimit!;
   static int get categoryTotalLimit => featureRegistry['categories']!.totalLimit!;
-  static int get scheduleTotalLimit => featureRegistry['schedules']!.totalLimit!;
   static int get cashbookTotalLimit => featureRegistry['cashbooks']!.totalLimit!;
   static int get smartParsingMonthlyLimit => featureRegistry['smart_parsing']!.monthlyLimit!;
   static int get accountTotalLimit => featureRegistry['accounts']!.totalLimit!;
@@ -334,23 +308,6 @@ class PremiumGate {
       remaining: max<int>(0, categoryTotalLimit - used),
       canAdd: used < categoryTotalLimit,
       total: categoryTotalLimit,
-      used: used,
-    );
-  }
-
-  static Future<TotalLimits> getScheduleLimits(WidgetRef ref) async {
-    if (isPremium(ref)) {
-      return TotalLimits.unlimited();
-    }
-
-    final repository = ref.read(schedulesRepositoryProvider);
-    final schedules = await repository.getAllSchedules();
-    final used = schedules.where((s) => (s.addSeq ?? 0) <= scheduleTotalLimit).length;
-
-    return TotalLimits(
-      remaining: max<int>(0, scheduleTotalLimit - used),
-      canAdd: used < scheduleTotalLimit,
-      total: scheduleTotalLimit,
       used: used,
     );
   }

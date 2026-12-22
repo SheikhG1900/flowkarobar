@@ -561,12 +561,6 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
           icon: Icons.auto_awesome_outlined,
         ),
         buildStatusChip(
-          code: 'SCHEDULED',
-          label: l10n.schedules,
-          color: Colors.blue,
-          icon: Icons.event_repeat,
-        ),
-        buildStatusChip(
           code: 'PROCESSED',
           label: l10n.filterTransactionProcessed,
           color: AppColors.incomeColor,

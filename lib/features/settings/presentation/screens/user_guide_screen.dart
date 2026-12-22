@@ -156,14 +156,6 @@ class _UserGuideScreenState extends State<UserGuideScreen> {
                   icon: Icons.share_outlined,
                   items: [
                     _GuideItem(
-                      question: l10n.guideDeepLinks,
-                      answer: l10n.guideDeepLinksStep,
-                    ),
-                    _GuideItem(
-                      question: l10n.guideImportDeepLink,
-                      answer: l10n.guideImportDeepLinkStep,
-                    ),
-                    _GuideItem(
                       question: l10n.guideSyncDevices,
                       answer: l10n.guideSyncDevicesStep,
                     ),
@@ -178,10 +170,6 @@ class _UserGuideScreenState extends State<UserGuideScreen> {
                     _GuideItem(
                       question: l10n.receiptScan,
                       answer: l10n.guideScanReceiptStep,
-                    ),
-                    _GuideItem(
-                      question: l10n.splitBill,
-                      answer: l10n.guideSplitBillStep,
                     ),
                     _GuideItem(
                       question: l10n.cloudBackup,

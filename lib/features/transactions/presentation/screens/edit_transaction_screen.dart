@@ -1,10 +1,6 @@
 import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/features/messages/presentation/providers/message_template_provider.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/features/whatsapp/presentation/providers/whatsapp_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/core/utils/share_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,15 +24,11 @@ import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/core/utils/icon_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flowpaisa/shared/widgets/dual_amount_progress_bar.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/schedule_selection_drawer.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/schedule_service_provider.dart';
 import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
 import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/edit_split_transaction_screen.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_attachment_section.dart';
 import 'package:path/path.dart' as p;
 import 'dart:io';
-import 'package:flowpaisa/features/transactions/presentation/widgets/split_bill_multi_contact_picker_sheet.dart';
 import 'package:flowpaisa/shared/widgets/amount_calculator_sheet.dart';
 import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_details_dialog.dart';
@@ -87,8 +79,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
   /// `true` → processedDate cleared on save.
   bool get _saveIsPending => !_isProcessed;
 
-  List<SplitShare> _groupShares = [];
-  bool _isGroupSplit = false;
   List<AttachmentItem> _attachments = [];
   final List<String> _pendingDeletions = [];
   List<String> _selectedTagUuids = [];
@@ -164,86 +154,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
     super.dispose();
   }
 
-  Future<void> _scheduleTransaction() async {
-    // Check schedule limits first
-    final isPremium = PremiumGate.isPremium(ref);
-    if (!isPremium) {
-      final limits = await PremiumGate.getScheduleLimits(ref);
-      if (!limits.canAdd) {
-        if (mounted) {
-          PremiumGate.showPremiumDialog(context);
-        }
-        return;
-      }
-    }
-
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
-
-    // Show schedule selection drawer
-    final result = await showModalBottomSheet<ScheduleSelectionResult>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => const ScheduleSelectionDrawer(),
-    );
-
-    if (result == null) {
-      return; // User cancelled
-    }
-
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      final scheduleService = ref.read(scheduleServiceProvider);
-      final amount = double.parse(_amountController.text);
-      final description = _descriptionController.text.isEmpty
-          ? null
-          : _descriptionController.text;
-
-      await scheduleService.createSchedule(
-        amount: amount,
-        type: _selectedType,
-        description: description,
-        categoryUuid: _selectedCategory?.uuid,
-        contactUuid: _selectedContactUuid,
-        accountUuid: _selectedAccount?.uuid,
-        scheduleType: result.scheduleType,
-        selectedDaysOfWeek: result.selectedDaysOfWeek,
-        selectedDaysOfMonth: result.selectedDaysOfMonth,
-      );
-
-      // Invalidate schedule limits
-      ref.invalidate(scheduleLimitsProvider);
-
-      if (mounted) {
-        final capturedActiveColor = ref.read(activeBusinessProvider).color;
-        Navigator.pop(context);
-        ToastUtils.showSuccessToast(
-          context,
-          ref,
-          l10n.scheduleCreated,
-          color: capturedActiveColor,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        ToastUtils.showErrorToast(
-            context, ref, l10n.errorOccurred(e.toString()));
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
-  }
-
   Future<void> _updateTransaction() async {
     final l10n = AppLocalizations.of(context)!;
     if (!_formKey.currentState!.validate()) {
@@ -266,21 +176,7 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
             _descriptionController.text, _tabularRows);
       }
 
-      if (_isGroupSplit && _groupShares.isNotEmpty) {
-        // Handle group split update
-        await service.createGroupSplit(
-          totalAmount: amount,
-          type: _selectedType,
-          date: _selectedDate,
-          description: description,
-          categoryUuid: _selectedCategory?.uuid,
-          shares: _groupShares,
-        );
-        // Delete the original single transaction since it's now replaced by a group
-        await service.deleteTransaction(widget.transaction.uuid);
-      } else {
-        // Standard update
-        await service.updateTransaction(
+      await service.updateTransaction(
           transactionUuid: widget.transaction.uuid,
           amount: amount,
           type: _selectedType,
@@ -318,17 +214,8 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
             );
           }
         }
-      }
 
       if (mounted) {
-        final capturedTemplateService =
-            ref.read(messageTemplateServiceProvider);
-        final capturedLanguage = getCurrentLanguageCode(ref);
-        final capturedContainer = ProviderScope.containerOf(context);
-        final capturedCurrency = ref.read(currentCurrencyProvider).value!;
-        final capturedUserProfile = ref.read(userProfileProvider);
-        final capturedWhatsAppService = ref.read(whatsAppServiceProvider);
-        final capturedTransactionService = ref.read(transactionServiceProvider);
         final capturedActiveColor = ref.read(activeBusinessProvider).color;
 
         Navigator.pop(context, true); // Return true to indicate success
@@ -642,461 +529,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
     );
   }
 
-  void _showGroupSplitDialog() {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final totalAmount = double.tryParse(_amountController.text) ?? 0.0;
-
-    // Initialize shares if empty
-    if (_groupShares.isEmpty) {
-      _groupShares = [
-        SplitShare(isUser: true, percentage: 100.0, amount: totalAmount),
-      ];
-      if (_selectedContact != null) {
-        _groupShares[0].percentage = 50.0;
-        _groupShares[0].amount = totalAmount / 2;
-        _groupShares.add(SplitShare(
-          contact: _selectedContact,
-          percentage: 50.0,
-          amount: totalAmount / 2,
-        ));
-      }
-    }
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) {
-          final isRtl = Directionality.of(context) == TextDirection.rtl;
-          double currentTotalPercent =
-              _groupShares.fold(0, (sum, item) => sum + item.percentage);
-          double currentTotalAmount =
-              _groupShares.fold(0, (sum, item) => sum + item.amount);
-
-          // Trigger recalculation of others
-          void recalculateOthers(int changedIndex) {
-            final lockedShares = _groupShares
-                .asMap()
-                .entries
-                .where((e) => e.value.isLocked || e.key == changedIndex)
-                .toList();
-            final unlockedShares = _groupShares
-                .asMap()
-                .entries
-                .where((e) => !e.value.isLocked && e.key != changedIndex)
-                .toList();
-
-            if (unlockedShares.isNotEmpty) {
-              double usedPercent =
-                  lockedShares.fold(0.0, (sum, e) => sum + e.value.percentage);
-              double remainingPercent = 100.0 - usedPercent;
-              if (remainingPercent < 0) remainingPercent = 0;
-
-              double perSharePercent = remainingPercent / unlockedShares.length;
-              for (final entry in unlockedShares) {
-                entry.value.percentage = perSharePercent;
-                entry.value.amount = (perSharePercent / 100) * totalAmount;
-              }
-            }
-          }
-
-          void recalculateShares(int changedIndex, {bool isPercent = true}) {
-            final changedShare = _groupShares[changedIndex];
-            if (isPercent) {
-              changedShare.amount =
-                  (changedShare.percentage / 100) * totalAmount;
-            } else {
-              changedShare.percentage =
-                  (changedShare.amount / totalAmount) * 100;
-            }
-            recalculateOthers(changedIndex);
-            setModalState(() {});
-          }
-
-          return Container(
-            height: MediaQuery.of(context).size.height,
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(context).viewInsets.bottom +
-                  MediaQuery.of(context).padding.bottom,
-            ),
-            decoration: BoxDecoration(
-              color: theme.scaffoldBackgroundColor,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            child: Column(
-              children: [
-                const SizedBox(height: 12),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: theme.dividerColor,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        l10n.splitBill,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Distribute Equally Action
-                          IconButton(
-                            onPressed: () {
-                              setModalState(() {
-                                final unlockedShares = _groupShares
-                                    .where((s) => !s.isLocked)
-                                    .toList();
-                                final lockedShares = _groupShares
-                                    .where((s) => s.isLocked)
-                                    .toList();
-
-                                if (unlockedShares.isNotEmpty) {
-                                  double lockedPercent = lockedShares.fold(
-                                      0.0, (sum, s) => sum + s.percentage);
-                                  double remainingPercent =
-                                      100.0 - lockedPercent;
-                                  if (remainingPercent < 0)
-                                    remainingPercent = 0;
-
-                                  double perSharePercent =
-                                      remainingPercent / unlockedShares.length;
-                                  for (var s in unlockedShares) {
-                                    s.percentage = perSharePercent;
-                                    s.amount =
-                                        (perSharePercent / 100) * totalAmount;
-                                  }
-                                }
-                              });
-                            },
-                            icon: const Icon(Icons.balance),
-                            tooltip: l10n.distributeEqually,
-                          ),
-                          // Include Me Action
-                          IconButton(
-                            onPressed: () {
-                              setModalState(() {
-                                if (!_groupShares.any((s) => s.isUser)) {
-                                  _groupShares.insert(
-                                      0, SplitShare(isUser: true));
-                                  recalculateShares(0);
-                                } else {
-                                  _groupShares.removeWhere((s) => s.isUser);
-                                  if (_groupShares.isNotEmpty) {
-                                    recalculateShares(0);
-                                  }
-                                }
-                              });
-                            },
-                            icon: Icon(
-                              _groupShares.any((s) => s.isUser)
-                                  ? Icons.person
-                                  : Icons.person_outline,
-                              color: _groupShares.any((s) => s.isUser)
-                                  ? theme.colorScheme.primary
-                                  : theme.hintColor,
-                            ),
-                            tooltip: l10n.me,
-                          ),
-                          // Add Contact Action (multi-select, same as splitted bill screen)
-                          IconButton(
-                            onPressed: () async {
-                              final excludeUuids = _groupShares
-                                  .where((s) => s.contact != null)
-                                  .map((s) => s.contact!.uuid)
-                                  .toSet();
-                              final contacts =
-                                  await showSplitBillMultiContactPicker(
-                                context,
-                                excludeContactUuids: excludeUuids,
-                              );
-                              if (contacts == null || contacts.isEmpty) return;
-                              setModalState(() {
-                                for (final contact in contacts) {
-                                  _groupShares
-                                      .add(SplitShare(contact: contact));
-                                }
-                                recalculateShares(_groupShares.length - 1);
-                              });
-                            },
-                            icon: const Icon(Icons.person_add_outlined),
-                            tooltip: l10n.addContact,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    itemCount: _groupShares.length,
-                    itemBuilder: (context, index) {
-                      final share = _groupShares[index];
-                      final contactColor = share.isUser
-                          ? theme.colorScheme.secondary
-                          : (share.contact?.name != null
-                              ? AppColors.getContactColor(share.contact!.name)
-                              : theme.colorScheme.primary);
-
-                      return _SplitShareCard(
-                        share: share,
-                        index: index,
-                        totalAmount: totalAmount,
-                        contactColor: contactColor,
-                        l10n: l10n,
-                        currencySymbol: ref.read(currencySymbolProvider),
-                        onChanged: () {
-                          // Recalculate other shares
-                          final lockedShares = _groupShares
-                              .asMap()
-                              .entries
-                              .where((e) => e.value.isLocked || e.key == index)
-                              .toList();
-                          final unlockedShares = _groupShares
-                              .asMap()
-                              .entries
-                              .where((e) => !e.value.isLocked && e.key != index)
-                              .toList();
-
-                          if (unlockedShares.isNotEmpty) {
-                            double usedPercent = lockedShares.fold(
-                                0.0, (sum, e) => sum + e.value.percentage);
-                            double remainingPercent = 100.0 - usedPercent;
-                            if (remainingPercent < 0) remainingPercent = 0;
-
-                            double perSharePercent =
-                                remainingPercent / unlockedShares.length;
-                            for (final entry in unlockedShares) {
-                              entry.value.percentage = perSharePercent;
-                              entry.value.amount =
-                                  (perSharePercent / 100) * totalAmount;
-                            }
-                          }
-                          setModalState(() {});
-                        },
-                        onDelete: share.isUser
-                            ? null
-                            : () {
-                                setModalState(() {
-                                  _groupShares.removeAt(index);
-                                  if (_groupShares.isNotEmpty) {
-                                    // Recalculate first share to balance
-                                    final lockedShares = _groupShares
-                                        .where((s) => s.isLocked)
-                                        .toList();
-                                    final unlockedShares = _groupShares
-                                        .where((s) => !s.isLocked)
-                                        .toList();
-
-                                    if (unlockedShares.isNotEmpty) {
-                                      double usedPercent = lockedShares.fold(
-                                          0.0, (sum, s) => sum + s.percentage);
-                                      double remainingPercent =
-                                          100.0 - usedPercent;
-                                      if (remainingPercent < 0)
-                                        remainingPercent = 0;
-
-                                      double perSharePercent =
-                                          remainingPercent /
-                                              unlockedShares.length;
-                                      for (final s in unlockedShares) {
-                                        s.percentage = perSharePercent;
-                                        s.amount = (perSharePercent / 100) *
-                                            totalAmount;
-                                      }
-                                    }
-                                  }
-                                });
-                              },
-                        onLockToggle: () {
-                          setModalState(() {
-                            share.isLocked = !share.isLocked;
-                          });
-                        },
-                        onSliderTap: () {
-                          showModalBottomSheet(
-                            context: context,
-                            backgroundColor: Colors.transparent,
-                            isScrollControlled: true,
-                            builder: (ctx) => Container(
-                              decoration: BoxDecoration(
-                                color: theme.cardColor,
-                                borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(24)),
-                              ),
-                              padding: EdgeInsets.fromLTRB(
-                                24,
-                                24,
-                                24,
-                                MediaQuery.of(context).viewInsets.bottom +
-                                    MediaQuery.of(context).padding.bottom +
-                                    24,
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        '${l10n.percentage} - ${share.isUser ? l10n.me : (share.contact?.name ?? '')}',
-                                        style: theme.textTheme.titleMedium
-                                            ?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(Icons.close),
-                                        onPressed: () => Navigator.pop(ctx),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  StatefulBuilder(
-                                    builder: (context, setDialogState) =>
-                                        Column(
-                                      children: [
-                                        Text(
-                                          '${share.percentage.toStringAsFixed(1)}%',
-                                          style: theme.textTheme.headlineSmall
-                                              ?.copyWith(
-                                            color: theme.colorScheme.primary,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        Slider(
-                                          value: share.percentage,
-                                          min: 0,
-                                          max: 100,
-                                          divisions: 1000,
-                                          onChanged: (val) {
-                                            setDialogState(() {
-                                              share.percentage = val;
-                                              share.amount =
-                                                  (val / 100) * totalAmount;
-                                            });
-                                            setModalState(() {
-                                              recalculateOthers(index);
-                                            });
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: ElevatedButton(
-                                      onPressed: () => Navigator.pop(ctx),
-                                      child: Text(l10n.confirm),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: theme.cardColor,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 10,
-                        offset: const Offset(0, -5),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(l10n.totalAmount,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold)),
-                          Text(
-                            isRtl
-                                ? '${currentTotalAmount.toStringAsFixed(2)} / ${totalAmount.toStringAsFixed(2)} ${ref.read(currencySymbolProvider)}'
-                                : '${ref.read(currencySymbolProvider)} ${currentTotalAmount.toStringAsFixed(2)} / ${totalAmount.toStringAsFixed(2)}',
-                            textDirection: TextDirection.ltr,
-                            style: TextStyle(
-                              color: (currentTotalAmount - totalAmount).abs() <
-                                      0.01
-                                  ? Colors.green
-                                  : Colors.red,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(l10n.totalPercentage),
-                          Text(
-                            '${currentTotalPercent.toStringAsFixed(1)}%',
-                            style: TextStyle(
-                              color: (currentTotalPercent - 100).abs() < 0.1
-                                  ? Colors.green
-                                  : Colors.red,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: GradientButton(
-                          label: l10n.confirm,
-                          onPressed: (currentTotalPercent - 100).abs() < 0.1
-                              ? () {
-                                  setState(() {
-                                    _isGroupSplit = true;
-                                  });
-                                  Navigator.pop(context);
-                                }
-                              : null,
-                          gradient: theme.brightness == Brightness.dark
-                              ? AppColors.primaryGradient
-                              : AppColors.getSecondaryGradient(
-                                  theme.colorScheme.primary),
-                          foreColor: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -1104,10 +536,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
     final isExpense = _selectedType == 'EXPENSE';
     final currencySymbol = ref.watch(currencySymbolProvider);
     final decimalPlaces = ref.watch(currencyDecimalPlacesProvider);
-    final scheduleLimitsAsync = ref.watch(scheduleLimitsProvider);
-    final isSplitted = widget.transaction.linkedGroupId != null &&
-        widget.transaction.linkedGroupId!.isNotEmpty;
-
     final isPremium = ref.watch(premiumProvider).isPremium;
     final isAmountDisabled = isPremium && _isTabularMode;
 
@@ -1118,23 +546,6 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.pop(context),
         ),
-        actions: [
-          if (isSplitted)
-            TextButton.icon(
-              onPressed: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => EditSplitTransactionScreen(
-                      transactionUuid: widget.transaction.uuid,
-                    ),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.splitscreen),
-              label: Text(l10n.splittedBill),
-            ),
-        ],
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: Padding(
@@ -1309,9 +720,7 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
                       icon: Icons.arrow_upward_rounded,
                       isSelected: isExpense,
                       gradient: AppColors.expenseGradient,
-                      onTap: isSplitted
-                          ? () {}
-                          : () {
+                      onTap: () {
                               setState(() {
                                 _selectedType = 'EXPENSE';
                               });
@@ -1325,9 +734,7 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
                       icon: Icons.arrow_downward_rounded,
                       isSelected: !isExpense,
                       gradient: AppColors.incomeGradient,
-                      onTap: isSplitted
-                          ? () {}
-                          : () {
+                      onTap: () {
                               setState(() {
                                 _selectedType = 'INCOME';
                               });
@@ -1893,7 +1300,7 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Advanced: personal lending / split / schedule (collapsed by default)
+              // Advanced: immediate vs deferred payment
               TxMoreOptionsSection(
                 isExpanded: _isMoreOptionsExpanded,
                 onToggle: () => setState(
@@ -1901,28 +1308,7 @@ class _EditTransactionScreenState extends ConsumerState<EditTransactionScreen> {
                 selectedType: _selectedType,
                 isProcessed: _isProcessed,
                 onProcessedChange: (processed) {
-                  if (isSplitted) return;
                   setState(() => _isProcessed = processed);
-                },
-                isGroupSplit: _isGroupSplit,
-                groupSharesCount: _groupShares.length,
-                myShareAmount: null,
-                isSplitMode: true,
-                onSplitTap: _showGroupSplitDialog,
-                onClearSplit: () => setState(() {
-                  _isGroupSplit = false;
-                  _groupShares = [];
-                }),
-                showSplitButton: !isSplitted,
-                showScheduleButton: true,
-                onScheduleTap: () {
-                  if (_isLoading) return;
-                  if (scheduleLimitsAsync.asData?.value != null &&
-                      !scheduleLimitsAsync.asData!.value.canAdd) {
-                    PremiumGate.showPremiumDialog(context);
-                    return;
-                  }
-                  _scheduleTransaction();
                 },
               ),
 
@@ -2023,295 +1409,6 @@ class _TypeButton extends StatelessWidget {
   }
 }
 
-class _SplitShareCard extends StatefulWidget {
-  final SplitShare share;
-  final int index;
-  final double totalAmount;
-  final Color contactColor;
-  final AppLocalizations l10n;
-  final String currencySymbol;
-  final VoidCallback onChanged;
-  final VoidCallback? onDelete;
-  final VoidCallback onLockToggle;
-  final VoidCallback onSliderTap;
-
-  const _SplitShareCard({
-    required this.share,
-    required this.index,
-    required this.totalAmount,
-    required this.contactColor,
-    required this.l10n,
-    required this.currencySymbol,
-    required this.onChanged,
-    this.onDelete,
-    required this.onLockToggle,
-    required this.onSliderTap,
-  });
-
-  @override
-  State<_SplitShareCard> createState() => _SplitShareCardState();
-}
-
-class _SplitShareCardState extends State<_SplitShareCard> {
-  late TextEditingController _pctController;
-  late TextEditingController _amtController;
-  late FocusNode _pctFocus;
-  late FocusNode _amtFocus;
-
-  @override
-  void initState() {
-    super.initState();
-    _pctController =
-        TextEditingController(text: widget.share.percentage.toStringAsFixed(1));
-    _amtController =
-        TextEditingController(text: widget.share.amount.toStringAsFixed(2));
-    _pctFocus = FocusNode();
-    _amtFocus = FocusNode();
-  }
-
-  @override
-  void didUpdateWidget(_SplitShareCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Update controllers only if the value changed externally (e.g. slider or other share adjusted)
-    // and we are not currently focused on this field.
-    if (!_pctFocus.hasFocus) {
-      final newText = widget.share.percentage.toStringAsFixed(1);
-      if (_pctController.text != newText) {
-        _pctController.text = newText;
-      }
-    }
-    if (!_amtFocus.hasFocus) {
-      final newText = widget.share.amount.toStringAsFixed(2);
-      if (_amtController.text != newText) {
-        _amtController.text = newText;
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _pctController.dispose();
-    _amtController.dispose();
-    _pctFocus.dispose();
-    _amtFocus.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-
-    Widget card = Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: widget.share.isUser
-            ? theme.colorScheme.primary.withValues(alpha: 0.05)
-            : widget.contactColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: widget.share.isLocked
-              ? theme.colorScheme.primary
-              : (widget.share.isUser
-                  ? theme.colorScheme.primary.withValues(alpha: 0.3)
-                  : theme.dividerColor),
-          width: widget.share.isUser ? 1.5 : 1,
-        ),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: widget.contactColor.withValues(alpha: 0.3),
-                child: widget.share.isUser
-                    ? Icon(Icons.person, size: 18, color: widget.contactColor)
-                    : Text(
-                        (widget.share.contact?.name[0] ?? '?').toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      widget.share.isUser
-                          ? widget.l10n.me
-                          : (widget.share.contact?.name ?? ''),
-                      style: TextStyle(
-                        fontWeight: widget.share.isUser
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                        color: widget.share.isUser
-                            ? theme.colorScheme.primary
-                            : null,
-                      ),
-                    ),
-                    if (!widget.share.isUser &&
-                        widget.share.contact != null)
-                      Consumer(
-                        builder: (context, ref, _) {
-                          final isPremium = ref.watch(premiumProvider).isPremium;
-                          if (!isPremium) return const SizedBox.shrink();
-
-                          final statsAsync = ref.watch(
-                              contactStatisticsProvider(
-                                  widget.share.contact!.uuid));
-                          return statsAsync.when(
-                            data: (stats) {
-                              final balance = stats.netBalance;
-                              if (balance == 0) return const SizedBox.shrink();
-                              final isReceivable = balance > 0;
-                              final color = isReceivable
-                                  ? AppColors.receivableColor
-                                  : AppColors.payableColor;
-                              final currencyAsync = ref.watch(currentCurrencyProvider);
-                              final currency = currencyAsync.value;
-
-                              if (currency == null) {
-                                return const SizedBox.shrink();
-                              }
-
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      isReceivable
-                                          ? Icons.call_received
-                                          : Icons.call_made,
-                                      size: 10,
-                                      color: color,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      '${isReceivable ? widget.l10n.receivable : widget.l10n.payable}: ${AmountFormatter.formatWithCurrency(balance.abs(), currency, Directionality.of(context) == TextDirection.rtl)}',
-                                      style:
-                                          theme.textTheme.labelSmall?.copyWith(
-                                        color: color,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                            loading: () => const SizedBox.shrink(),
-                            error: (_, __) => const SizedBox.shrink(),
-                          );
-                        },
-                      ),
-                  ],
-                ),
-              ),
-              IconButton(
-                icon: Icon(
-                  widget.share.isLocked ? Icons.lock : Icons.lock_open,
-                  size: 20,
-                  color: widget.share.isLocked
-                      ? theme.colorScheme.primary
-                      : theme.disabledColor,
-                ),
-                onPressed: widget.onLockToggle,
-              ),
-              IconButton(
-                icon: const Icon(Icons.linear_scale, size: 20),
-                onPressed: widget.onSliderTap,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              SizedBox(
-                width: 100,
-                child: TextFormField(
-                  controller: _pctController,
-                  focusNode: _pctFocus,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: '%',
-                    prefixText: isRtl ? '%' : null,
-                    suffixText: isRtl ? null : '%',
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  onChanged: (val) {
-                    final pct = double.tryParse(val) ?? 0.0;
-                    widget.share.percentage = pct;
-                    widget.share.amount = (pct / 100) * widget.totalAmount;
-                    _amtController.text =
-                        widget.share.amount.toStringAsFixed(2);
-                    widget.onChanged();
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextFormField(
-                  controller: _amtController,
-                  focusNode: _amtFocus,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: widget.l10n.amount,
-                    prefixText: isRtl ? null : '${widget.currencySymbol} ',
-                    suffixText: isRtl ? ' ${widget.currencySymbol}' : null,
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  onChanged: (val) {
-                    final amt = double.tryParse(val) ?? 0.0;
-                    widget.share.amount = amt;
-                    widget.share.percentage = (amt / widget.totalAmount) * 100;
-                    _pctController.text =
-                        widget.share.percentage.toStringAsFixed(1);
-                    widget.onChanged();
-                  },
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-
-    if (widget.share.isUser) return card;
-
-    return Dismissible(
-      key: ValueKey('dismiss_${widget.share.contact?.uuid ?? widget.index}'),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        alignment: isRtl ? Alignment.centerLeft : Alignment.centerRight,
-        padding: isRtl
-            ? const EdgeInsets.only(left: 20)
-            : const EdgeInsets.only(right: 20),
-        margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(
-          color: Colors.red.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: const Icon(Icons.delete_outline, color: Colors.red),
-      ),
-      onDismissed: (_) => widget.onDelete?.call(),
-      child: card,
-    );
-  }
-}
-
 class _EditFabChip extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -2370,4 +1467,3 @@ class _EditFabChip extends StatelessWidget {
     );
   }
 }
-

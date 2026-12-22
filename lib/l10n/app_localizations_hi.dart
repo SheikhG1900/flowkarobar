@@ -1032,8 +1032,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get createHubOther => 'अन्य';
 
   @override
-  String get createHubCashEntryHint =>
-      'आय या व्यय (उधार और शेड्यूल अधिक विकल्प में)';
+  String get createHubCashEntryHint => 'आय या व्यय';
 
   @override
   String get createHubPickerHint =>
@@ -3204,18 +3203,18 @@ class AppLocalizationsHi extends AppLocalizations {
       'संपर्कों के साथ लेन-देन जोड़ने और ऋण को ट्रैक करने का तरीका समझें।';
 
   @override
-  String get guideSharing => 'शेयरिंग और डीप लिंक्स';
+  String get guideSharing => 'डीप लिंक और सिंक';
 
   @override
   String get guideSharingDesc =>
-      'डीप लिंक का उपयोग करके लेन-देन साझा करें और उपकरणों के बीच डेटा सिंक करें।';
+      'कॉपी किए गए लिंक से रिकॉर्ड खोलें और उपकरणों के बीच डेटा सिंक करें।';
 
   @override
   String get guideAdvancedFeatures => 'उन्नत सुविधाएँ';
 
   @override
   String get guideAdvancedFeaturesDesc =>
-      'रसीद स्कैनिंग, बिल विभाजन और क्लाउड बैकअप का उपयोग करें।';
+      'रसीद स्कैनिंग और क्लाउड बैकअप का उपयोग करें।';
 
   @override
   String get guideCustomization => 'कस्टमाइजेशन';
@@ -5961,11 +5960,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get moreOptions => 'अधिक विकल्प';
 
   @override
-  String get moreOptionsHint => 'स्थगित भुगतान, स्प्लिट बिल, शेड्यूल';
+  String get moreOptionsHint => 'स्थगित भुगतान';
 
   @override
   String get moreOptionsLendingNote =>
-      'व्यापार क्रेडिट के लिए अवैतनिक बिक्री या खरीद उपयोग करें। ये विकल्प स्थगित भुगतान, स्प्लिट बिल और आवर्ती नकद प्रविष्टियों के लिए हैं।';
+      'व्यापार क्रेडिट के लिए अवैतनिक बिक्री या खरीद उपयोग करें। ये विकल्प स्थगित भुगतान के लिए हैं।';
 
   @override
   String get moreOptionsScheduleHint =>

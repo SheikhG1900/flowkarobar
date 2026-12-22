@@ -1031,8 +1031,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get createHubOther => 'دیگر';
 
   @override
-  String get createHubCashEntryHint =>
-      'آمدنی یا خرچ (قرض اور شیڈول مزید اختیارات میں)';
+  String get createHubCashEntryHint => 'آمدنی یا خرچ';
 
   @override
   String get createHubPickerHint =>
@@ -3204,18 +3203,18 @@ class AppLocalizationsUr extends AppLocalizations {
       'رابطوں کے ساتھ لین دین کو جوڑنے اور قرضوں کو ٹریک کرنے کا طریقہ سمجھیں۔';
 
   @override
-  String get guideSharing => 'شیئرنگ اور ڈیپ لنکس';
+  String get guideSharing => 'ڈیپ لنکس اور سنک';
 
   @override
   String get guideSharingDesc =>
-      'ڈیپ لنکس کے ذریعے لین دین شیئر کریں اور آلات کے درمیان ڈیٹا سنک کریں۔';
+      'کاپی کیے گئے لنکس سے ریکارڈ کھولیں اور آلات کے درمیان ڈیٹا سنک کریں۔';
 
   @override
   String get guideAdvancedFeatures => 'ایڈوانس فیچرز';
 
   @override
   String get guideAdvancedFeaturesDesc =>
-      'رسید اسکیننگ، بل کی تقسیم اور کلاؤڈ بیک اپ کا استعمال کریں۔';
+      'رسید اسکیننگ اور کلاؤڈ بیک اپ کا استعمال کریں۔';
 
   @override
   String get guideCustomization => 'حسب ضرورت بنانا';
@@ -5967,11 +5966,11 @@ class AppLocalizationsUr extends AppLocalizations {
   String get moreOptions => 'مزید اختیارات';
 
   @override
-  String get moreOptionsHint => 'مؤخر ادائیگی، اسپلٹ بل، شیڈول';
+  String get moreOptionsHint => 'مؤخر ادائیگی';
 
   @override
   String get moreOptionsLendingNote =>
-      'تجارتی کریڈٹ کے لیے غیر ادا شدہ فروخت یا خریداری استعمال کریں۔ یہ اختیارات مؤخر ادائیگی، اسپلٹ بل اور بار بار ہونے والے نقد اندراجات کے لیے ہیں۔';
+      'تجارتی کریڈٹ کے لیے غیر ادا شدہ فروخت یا خریداری استعمال کریں۔ یہ اختیارات مؤخر ادائیگی کے لیے ہیں۔';
 
   @override
   String get moreOptionsScheduleHint => 'اس نقد اندراج کو شیڈول پر دہرائیں';

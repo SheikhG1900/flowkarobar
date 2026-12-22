@@ -9,7 +9,7 @@ import 'connection/connection.dart'
 
 // ignore: deprecated_member_use_from_same_package
 // ignore: deprecated_member_use_from_same_package
-export 'package:flowpaisa/features/transactions/domain/models.dart' show Category, Payable, Receivable, Tag, TransactionSchedule, TransactionSchedulesCompanion, TransactionDocument, WhatsAppQueueData, CategoryExpense, MonthlyFinancials, ContactSummary, PayableReceivableTrend, SplitShare, PayablesCompanion, ReceivablesCompanion;
+export 'package:flowpaisa/features/transactions/domain/models.dart' show Category, Payable, Receivable, Tag, TransactionDocument, WhatsAppQueueData, CategoryExpense, MonthlyFinancials, ContactSummary, PayableReceivableTrend, PayablesCompanion, ReceivablesCompanion;
 
 part 'database.g.dart';
 
@@ -1004,7 +1004,6 @@ class AppDatabase extends _$AppDatabase {
   // Compatibility getters and helpers for deprecated tables
   $ProductCategoriesTable get categories => productCategories;
   Expression<bool>? buildTagExpression(List<String> tagUuids) => null;
-  dynamic joinScheduleWithDetails(dynamic select) => select;
 
   JoinedSelectStatement<HasResultSet, dynamic> joinTransactionWithDetails(
       SimpleSelectStatement<$TransactionsTable, Transaction> select) {

@@ -84,26 +84,6 @@ class TransactionWithDetails {
   }
 }
 
-/// Enhanced schedule model with pre-fetched related data
-class ScheduleWithDetails {
-  final TransactionSchedule schedule;
-  final Category? category;
-  final Contact? contact;
-  final Account? account;
-
-  ScheduleWithDetails({
-    required this.schedule,
-    this.category,
-    this.contact,
-    this.account,
-  });
-
-  @override
-  String toString() {
-    return 'ScheduleWithDetails(schedule: ${schedule.uuid}, category: ${category?.name}, contact: ${contact?.name}, account: ${account?.name})';
-  }
-}
-
 class TransactionFilters {
   final DateTime? startDate;
   final DateTime? endDate;
@@ -117,7 +97,7 @@ class TransactionFilters {
   final double? maxAmount;
 
   /// Optional transaction status filters:
-  /// 'AUTO', 'SCHEDULED', 'PROCESSED' (processedDate set),
+  /// 'AUTO', 'PROCESSED' (processedDate set),
   /// 'NOT_PROCESSED' (processedDate null), 'CHANGES'
   final List<String>? statusCodes;
 
@@ -333,7 +313,6 @@ class Payable {
   final DateTime createdAt;
   final DateTime updatedAt;
 
-  bool get isScheduled => false;
   String? get linkedIncomeUuid => null;
   String? get linkedExpenseUuid => null;
   String? get externalLinkId => null;
@@ -398,7 +377,6 @@ class Receivable {
   final DateTime createdAt;
   final DateTime updatedAt;
 
-  bool get isScheduled => false;
   String? get linkedIncomeUuid => null;
   String? get linkedExpenseUuid => null;
   String? get externalLinkId => null;
@@ -447,58 +425,6 @@ class Receivable {
       autoCreateIncome: autoCreateIncome is Value<bool> ? autoCreateIncome.value : (autoCreateIncome as bool? ?? this.autoCreateIncome),
     );
   }
-}
-
-class TransactionSchedule {
-  final String uuid;
-  final String? categoryUuid;
-  final String? contactUuid;
-  final String accountUuid;
-  final double amount;
-  final String type;
-  final String frequency;
-  final int interval;
-  final DateTime startDate;
-  final DateTime? endDate;
-  final String? description;
-  final bool isActive;
-  final bool isDeleted;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final int addSeq;
-  final String? scheduleType;
-
-  bool get isPaused => !isActive;
-  String? get paidRelationship => null;
-  DateTime? get lastGeneratedDate => null;
-  int get dueDateOffset => 0;
-  DateTime? get dueDate => null;
-  String? get selectedDaysOfWeek => null;
-  String? get selectedDaysOfMonth => null;
-
-  TransactionSchedule({
-    required this.uuid,
-    this.categoryUuid,
-    this.contactUuid,
-    required this.accountUuid,
-    required this.amount,
-    required this.type,
-    required this.frequency,
-    this.interval = 1,
-    required this.startDate,
-    this.endDate,
-    this.description,
-    this.isActive = true,
-    this.isDeleted = false,
-    required this.createdAt,
-    required this.updatedAt,
-    this.addSeq = 1,
-    this.scheduleType,
-  });
-}
-
-class TransactionSchedulesCompanion {
-  const TransactionSchedulesCompanion();
 }
 
 /// Deprecated insert companion for the removed payables table. Prefer creating
@@ -562,7 +488,6 @@ class ReceivablesCompanion {
 /// Compat getters for fields removed from the Drift [Transaction] table.
 /// Only include members that are NOT already on the generated class.
 extension TransactionLegacyCompat on Transaction {
-  String? get linkedGroupId => null;
   String? get externalLinkId => null;
 }
 
@@ -736,22 +661,6 @@ class CategoryStatistics {
   final int count;
 
   CategoryStatistics({this.totalAmount = 0.0, this.count = 0});
-}
-
-class SplitShare {
-  bool isUser;
-  Contact? contact;
-  double percentage;
-  double amount;
-  bool isLocked;
-
-  SplitShare({
-    this.isUser = false,
-    this.contact,
-    this.percentage = 0.0,
-    this.amount = 0.0,
-    this.isLocked = false,
-  });
 }
 
 extension ProductCategoryCompat on ProductCategory {

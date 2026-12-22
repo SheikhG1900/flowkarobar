@@ -28,8 +28,6 @@ import 'package:flowpaisa/core/utils/localization_helper.dart';
 import 'package:flowpaisa/core/utils/icon_helper.dart';
 import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_list_item.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/schedule_list_item.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/schedule_service_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/bulk_import_screen.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/export_screen.dart';
 import 'package:file_selector/file_selector.dart';
@@ -40,7 +38,6 @@ import 'package:flowpaisa/core/services/in_app_review_service.dart';
 import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
 import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
 import 'package:flowpaisa/features/premium/presentation/screens/premium_screen.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/edit_schedule_screen.dart';
 import 'package:flowpaisa/shared/widgets/filter_bottom_sheet.dart';
 import 'package:flowpaisa/shared/widgets/app_loading_indicator.dart';
 import 'package:flowpaisa/shared/widgets/collapsible_list_summary.dart';
@@ -70,14 +67,12 @@ class TransactionsListScreen extends ConsumerStatefulWidget {
       _TransactionsListScreenState();
 }
 
-class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
-    with SingleTickerProviderStateMixin {
+class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen> {
   /// Lets the bottom sheet (and loading dialog) finish closing before the next step.
   static const Duration _bulkImportSheetCloseDelay =
       Duration(milliseconds: 320);
 
   late ScrollController _scrollController;
-  late TabController _tabController;
   late TextEditingController _searchController;
   bool _isSearching = false;
 
@@ -86,10 +81,6 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
     super.initState();
     _scrollController = ScrollController();
     _scrollController.addListener(_onScroll);
-    _tabController = TabController(length: 2, vsync: this);
-    _tabController.addListener(() {
-      if (mounted) setState(() {});
-    });
     final initialSearchQuery = ref.read(transactionsPaginatedProvider).searchQuery;
     _searchController = TextEditingController(text: initialSearchQuery);
     _isSearching = initialSearchQuery != null && initialSearchQuery.isNotEmpty;
@@ -175,7 +166,6 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
   @override
   void dispose() {
     _scrollController.dispose();
-    _tabController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -928,8 +918,6 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
     // Use the paginated provider
     final paginatedState = ref.watch(transactionsPaginatedProvider);
     final theme = Theme.of(context);
-    final schedulesAsync = ref.watch(allSchedulesWithDetailsProvider);
-    final hasSchedules = schedulesAsync.value?.isNotEmpty ?? false;
     final currentFilters =
         ref.watch(transactionsPaginatedProvider.notifier).currentFilters;
     final hasActiveFilters = !currentFilters.isEmpty;
@@ -1013,8 +1001,7 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
                   ),
             bottom: PreferredSize(
               preferredSize: Size.fromHeight(
-                (hasSchedules && !_isSearching ? 48.0 : 0.0) +
-                (hasActiveFilters && !_isSearching ? 36.0 : 0.0)
+                hasActiveFilters && !_isSearching ? 36.0 : 0.0,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1045,15 +1032,6 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
                           ),
                         );
                       },
-                    ),
-                  if (hasSchedules && !_isSearching)
-                    TabBar(
-                      key: const ValueKey('tx-tab-bar'),
-                      controller: _tabController,
-                      tabs: [
-                        Tab(key: const ValueKey('tx-tab-tx'), text: l10n.transactions),
-                        Tab(key: const ValueKey('tx-tab-sched'), text: l10n.schedules),
-                      ],
                     ),
                 ],
               ),
@@ -1179,16 +1157,7 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
           body: Stack(
             key: const ValueKey('tx-body-stack'),
             children: [
-              hasSchedules
-                  ? TabBarView(
-                      key: const ValueKey('tx-tab-view'),
-                      controller: _tabController,
-                      children: [
-                        _buildBody(paginatedState, theme),
-                        _buildSchedulesTab(schedulesAsync.value ?? []),
-                      ],
-                    )
-                  : _buildBody(paginatedState, theme),
+              _buildBody(paginatedState, theme),
               Positioned.fill(
                 child: TransactionSpeedDial(
                   key: const ValueKey('tx-speed-dial'),
@@ -1725,9 +1694,6 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
                 } else if (firstStatus == 'NOT_PROCESSED') {
                   statusIcon = Icons.pending_outlined;
                   statusColor = theme.colorScheme.outline;
-                } else if (firstStatus == 'SCHEDULED') {
-                  statusIcon = Icons.schedule_outlined;
-                  statusColor = Colors.orange;
                 }
 
                 leadingWidget = Container(
@@ -1955,10 +1921,6 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
         statusLabel = l10n.filterTransactionNotProcessed;
         statusIcon = Icons.pending_outlined;
         statusColor = theme.colorScheme.outline;
-      } else if (status == 'SCHEDULED') {
-        statusLabel = l10n.schedules;
-        statusIcon = Icons.schedule_outlined;
-        statusColor = Colors.orange;
       } else if (status == 'CHANGES') {
         statusLabel = l10n.changes;
         statusIcon = Icons.sync_problem;
@@ -2489,104 +2451,6 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
       BuildContext context, WidgetRef ref, TransactionWithDetails item) {
     return TransactionListItem(
       item: item,
-    );
-  }
-
-  Widget _buildSchedulesTab(List<ScheduleWithDetails> schedules) {
-    final l10n = AppLocalizations.of(context)!;
-    if (schedules.isEmpty) {
-      return Center(
-        key: const ValueKey('tx-schedules-empty'),
-        child: Text(l10n.noSchedulesFound),
-      );
-    }
-
-    return ListView.builder(
-      key: const ValueKey('tx-schedules-list'),
-      padding: const EdgeInsets.only(top: 8, bottom: 100),
-      itemCount: schedules.length + 1,
-      itemBuilder: (context, index) {
-        if (index == schedules.length) {
-          return const FadedBottomLogo(key: ValueKey('tx-schedules-bottom-logo'), bottomPadding: 40);
-        }
-        final item = schedules[index];
-        final schedule = item.schedule;
-        final isPremium = ref.watch(premiumProvider).isPremium;
-        final isLocked = !isPremium &&
-            (schedule.addSeq ?? 0) > PremiumGate.scheduleTotalLimit;
-
-        return Padding(
-          key: ValueKey('tx-schedule-row-${schedule.uuid}'),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: SwipeableListItem(
-            key: ValueKey('tx-schedule-swipe-${schedule.uuid}'),
-            enableEdit: !isLocked,
-            enableDelete: !isLocked,
-            borderRadius: 20,
-            onEdit: isLocked
-                ? null
-                : () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => EditScheduleScreen(
-                          schedule: schedule,
-                        ),
-                      ),
-                    );
-                  },
-            onDelete: isLocked
-                ? null
-                : () async {
-                    final service = ref.read(scheduleServiceProvider);
-                    await service.deleteSchedule(schedule.uuid);
-                    if (context.mounted) {
-                      ToastUtils.showSuccessToast(
-                          context, ref, l10n.scheduleDeleted);
-                    }
-                  },
-            child: Stack(
-              key: ValueKey('tx-schedule-stack-${schedule.uuid}'),
-              children: [
-                Opacity(
-                  key: ValueKey('tx-schedule-opacity-${schedule.uuid}'),
-                  opacity: isLocked ? 0.5 : 1.0,
-                  child: ScheduleListItem(
-                    key: ValueKey('tx-schedule-item-${schedule.uuid}'),
-                    item: item,
-                  ),
-                ),
-                if (isLocked)
-                  Positioned(
-                    key: ValueKey('tx-schedule-lock-pos-${schedule.uuid}'),
-                    top: 12,
-                    right: 12,
-                    child: Container(
-                      key: ValueKey('tx-schedule-lock-container-${schedule.uuid}'),
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black26,
-                            blurRadius: 4,
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        key: ValueKey('tx-schedule-lock-icon'),
-                        Icons.lock,
-                        size: 16,
-                        color: Colors.orange,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

@@ -44,7 +44,6 @@ import 'package:flowpaisa/features/notifications/presentation/screens/notificati
 import 'package:flowpaisa/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/appearance_provider.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/features/messages/presentation/screens/message_templates_screen.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/export_screen.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/documents_screen.dart';
 import 'package:flowpaisa/features/settings/presentation/screens/user_guide_screen.dart';
@@ -87,8 +86,6 @@ import 'package:flowpaisa/shared/widgets/app_loading_indicator.dart';
 import 'package:flowpaisa/shared/widgets/shell_bottom_fab_inset.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flowpaisa/features/transactions/data/schedule_scheduler.dart';
-
 import 'package:flowpaisa/core/services/update_service.dart';
 import 'package:flutter_phoenix/flutter_phoenix.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -539,12 +536,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
         // Check credit card payment due dates
         _checkCreditCardNotifications();
-
-        // Process scheduled transactions (catch-up)
-        // Add a delay to ensure the app is fully interactive before heavy processing
-        Future.delayed(const Duration(seconds: 3), () {
-          processSchedulesFromContext(ref);
-        });
       }
     });
   }
@@ -4402,31 +4393,6 @@ class _SettingsTab extends ConsumerWidget {
             },
           ),
           const Divider(),
-          ListTile(
-            leading: const Icon(Icons.message_outlined),
-            title: Row(
-              children: [
-                Text(l10n.messageTemplates),
-                const SizedBox(width: 8),
-                if (!isPremium)
-                  const PremiumBadge(isSmall: true, showLock: true),
-              ],
-            ),
-            subtitle: Text(l10n.customizeMessageTemplates),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () {
-              if (!isPremium) {
-                PremiumGate.showPremiumDialog(context);
-              } else {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const MessageTemplatesScreen(),
-                  ),
-                );
-              }
-            },
-          ),
           ListTile(
             leading: const Icon(Icons.file_download),
             title: Text(l10n.exportData),

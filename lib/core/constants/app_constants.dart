@@ -63,14 +63,6 @@ class AppConstants {
   static bool isSystemCashCategory(String? uuid) =>
       uuid != null && systemCashCategoryUuids.contains(uuid);
 
-  // WhatsApp
-  static const String whatsappBaseUrl = 'https://wa.me/';
-  static const String whatsappMessageTemplate = '''
-{message}
-
-📱 Track with FlowKarobar
-👉 {deepLink}''';
-
   // Premium Features
   static const String premiumProductId = 'flowkarobar_premium_monthly';
 

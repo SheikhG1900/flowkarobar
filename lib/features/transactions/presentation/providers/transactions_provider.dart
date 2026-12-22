@@ -9,7 +9,6 @@ import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/features/transactions/data/transactions_repository.dart';
 import 'package:flowpaisa/core/utils/export_service.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/features/transactions/data/schedules_repository.dart';
 import 'package:flowpaisa/features/transactions/data/transaction_documents_repository.dart';
 import 'package:flowpaisa/core/services/document_backup_service.dart';
 import 'package:flowpaisa/features/backup/presentation/providers/backup_provider.dart';
@@ -184,32 +183,6 @@ final displayDocumentsProvider = StreamProvider<List<DisplayDocument>>((ref) asy
   yield displayDocs;
 });
 
-// Schedules repository provider
-final schedulesRepositoryProvider = Provider<SchedulesRepository>((ref) {
-  final database = ref.watch(databaseProvider);
-  return SchedulesRepository(database);
-});
-
-// Watch all schedules
-final allSchedulesProvider = StreamProvider<List<TransactionSchedule>>((ref) {
-  final repository = ref.watch(schedulesRepositoryProvider);
-  return repository.watchAllSchedules();
-});
-
-// Watch all schedules with category and contact details
-final allSchedulesWithDetailsProvider =
-    StreamProvider<List<ScheduleWithDetails>>((ref) {
-  final repository = ref.watch(schedulesRepositoryProvider);
-  return repository.watchAllSchedulesWithDetails();
-});
-
-// Watch a single schedule with details by UUID
-final scheduleWithDetailsProvider =
-    StreamProvider.family<ScheduleWithDetails?, String>((ref, uuid) {
-  final repository = ref.watch(schedulesRepositoryProvider);
-  return repository.watchScheduleWithDetailsByUuid(uuid);
-});
-
 // Watch all transactions
 final allTransactionsProvider = StreamProvider<List<Transaction>>((ref) {
   final repository = ref.watch(transactionsRepositoryProvider);
@@ -265,36 +238,7 @@ final transactionRelatedContextProvider =
   return repository.watchRelatedContext(uuid);
 });
 
-/// All transactions in the same split group as the given transaction (for group edit / sibling list).
-final transactionGroupProvider =
-    StreamProvider.family<List<TransactionWithDetails>, String>(
-        (ref, transactionUuid) {
-  final repository = ref.watch(transactionsRepositoryProvider);
-
-  // Watch all transactions, payables, and receivables to ensure we refresh
-  // when any transaction in the group or its linked entries change
-  ref.watch(allTransactionsProvider);
-  ref.watch(allPayablesProvider);
-  ref.watch(allReceivablesProvider);
-
-  // First get the transaction to find its linkedGroupId
-  // We use watchTransactionWithDetailsByUuid to get the initial item and its groupId
-  return repository
-      .watchTransactionWithDetailsByUuid(transactionUuid)
-      .switchMap((item) {
-    if (item == null) return Stream.value(<TransactionWithDetails>[]);
-    final String? linkedGroupId = null;
-    if (linkedGroupId == null || linkedGroupId.isEmpty)
-      return Stream.value([item]);
-
-    // Watch the entire group. This stream will emit whenever any transaction,
-    // payable, or receivable in the group changes because of the JOIN in the repository method.
-    return repository
-        .watchTransactionsWithDetailsByLinkedGroupId(linkedGroupId);
-  });
-});
-
-/// All transactions that share the same UUID prefix (e.g. scheduleUuid_YYYYMMDD).
+/// All transactions that share the same UUID prefix.
 final relatedTransactionsProvider =
     StreamProvider.family<List<TransactionWithDetails>, String>(
         (ref, transactionUuid) {

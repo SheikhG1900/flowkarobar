@@ -1,7 +1,6 @@
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/features/transactions/data/transactions_repository.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
 import 'package:flowpaisa/features/receivables/data/receivables_repository.dart';
@@ -117,10 +116,6 @@ class TransactionService {
     );
   }
 
-  Future<void> updateGroupSplit({required List<dynamic> transactions}) async {
-    // Legacy stub
-  }
-
   Future<String> addTransaction(TransactionsCompanion transaction, {dynamic payable, dynamic receivable}) async {
     return await transactionsRepository.createTransaction(transaction);
   }
@@ -129,31 +124,7 @@ class TransactionService {
     await transactionsRepository.deleteTransaction(uuid);
   }
 
-  Future<String?> getDeepLinkForTransaction(String uuid, AppLocalizations l10n) async {
-    return null;
-  }
-
-  Future<String?> getDeepLinkForPayable(String uuid, AppLocalizations l10n) async {
-    return null;
-  }
-
-  Future<String?> getDeepLinkForReceivable(String uuid, AppLocalizations l10n) async {
-    return null;
-  }
-
   Future<void> generateDummyTransactions({int count = 100}) async {}
-
-  Future<void> createGroupSplit({
-    required double totalAmount,
-    required String type,
-    required DateTime date,
-    required List<dynamic> shares,
-    String? description,
-    String? categoryUuid,
-    String? accountUuid,
-    String? paidRelationship,
-    DateTime? dueDate,
-  }) async {}
 
   Future<String> createTransaction({
     required double amount,
@@ -166,8 +137,6 @@ class TransactionService {
     bool createLinkedEntry = false,
     DateTime? dueDate,
     String? externalLinkId,
-    double? myShareAmount,
-    bool isSplitMode = false,
     bool isImport = false,
     dynamic l10n,
     String? accountUuid,
@@ -196,8 +165,4 @@ class TransactionService {
       ),
     );
   }
-
-  Future<void> markTransactionAsReviewed(String uuid) async {}
-
-  Future<String> ensureExternalLinkId(String uuid) async => '';
 }

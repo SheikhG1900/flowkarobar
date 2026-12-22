@@ -78,8 +78,6 @@ String _syncTableLabel(String table, AppLocalizations l10n) {
       return l10n.transactionTags;
     case 'transaction_documents':
       return l10n.documents;
-    case 'transaction_schedules':
-      return l10n.schedules;
     case 'receivables':
       return l10n.receivables;
     case 'payables':
@@ -171,8 +169,6 @@ List<_SyncChangeGroup> _groupUnsyncedBreakdown(
         return 'transactions';
       case 'transaction_documents':
         return 'documents';
-      case 'transaction_schedules':
-        return 'schedules';
       case 'receivables':
         return 'receivables';
       case 'payables':
@@ -232,8 +228,6 @@ List<_SyncChangeGroup> _groupUnsyncedBreakdown(
         return (l10n.transactions, Icons.receipt_long_rounded);
       case 'documents':
         return (l10n.documents, Icons.insert_drive_file_rounded);
-      case 'schedules':
-        return (l10n.schedules, Icons.schedule_rounded);
       case 'receivables':
         return (l10n.receivables, Icons.call_received_rounded);
       case 'payables':
