@@ -7155,4 +7155,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get txRelatedOrderCost => 'Order cost';
+
+  @override
+  String get salesAndPurchases => 'Sales and Purchases';
+
+  @override
+  String get tradeAging => 'Trade aging';
+
+  @override
+  String get noSalesOrPurchases => 'No sales or purchases for this period';
+
+  @override
+  String get noGrossProfitPeriod => 'No gross profit data for this period';
+
+  @override
+  String get periodRevenue => 'Revenue';
+
+  @override
+  String get periodCogs => 'Cost of goods';
+
+  @override
+  String get collectionRate => 'Collection';
+
+  @override
+  String get paymentRate => 'Payment';
+
+  @override
+  String get grossProfitTrend => 'Revenue vs Cost Trend';
 }

@@ -26,6 +26,7 @@ import 'package:flowpaisa/features/transactions/domain/models.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/transactions_list_screen.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowpaisa/shared/models/date_range_state.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/shared/widgets/app_loading_indicator.dart';
 import 'package:flowpaisa/shared/widgets/dual_amount_progress_bar.dart';
@@ -34,8 +35,13 @@ import 'package:material_symbols_icons/symbols.dart';
 
 class AccountDetailScreen extends ConsumerWidget {
   final String accountUuid;
+  final DateRangeState? dateRange;
 
-  const AccountDetailScreen({super.key, required this.accountUuid});
+  const AccountDetailScreen({
+    super.key,
+    required this.accountUuid,
+    this.dateRange,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,7 +70,7 @@ class AccountDetailScreen extends ConsumerWidget {
       );
     }
 
-    return _AccountDetailView(awb: awb);
+    return _AccountDetailView(awb: awb, dateRange: dateRange);
   }
 }
 
@@ -102,8 +108,9 @@ Color _accountDetailCardFill(ThemeData theme) => theme.cardColor;
 
 class _AccountDetailView extends ConsumerStatefulWidget {
   final AccountWithBalance awb;
+  final DateRangeState? dateRange;
 
-  const _AccountDetailView({required this.awb});
+  const _AccountDetailView({required this.awb, this.dateRange});
 
   @override
   ConsumerState<_AccountDetailView> createState() => _AccountDetailViewState();
@@ -260,7 +267,10 @@ class _AccountDetailViewState extends ConsumerState<_AccountDetailView> {
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => AccountStatementScreen(account: acc),
+                    builder: (_) => AccountStatementScreen(
+                      account: acc,
+                      initialDateRange: widget.dateRange,
+                    ),
                   ),
                 ),
               ),
@@ -297,7 +307,11 @@ class _AccountDetailViewState extends ConsumerState<_AccountDetailView> {
                               ref.read(transactionsPaginatedProvider.notifier);
                           n.search('');
                           n.applyFilters(
-                            TransactionFilters(accountUuids: [acc.uuid]),
+                            TransactionFilters(
+                              accountUuids: [acc.uuid],
+                              startDate: widget.dateRange?.startDate,
+                              endDate: widget.dateRange?.endDate,
+                            ),
                           );
                           Navigator.push(
                             context,
@@ -507,7 +521,10 @@ class _AccountDetailViewState extends ConsumerState<_AccountDetailView> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  _TransfersSection(accountUuid: acc.uuid),
+                  _TransfersSection(
+                    accountUuid: acc.uuid,
+                    dateRange: widget.dateRange,
+                  ),
                 ],
               ),
             ),
@@ -776,8 +793,9 @@ class _InfoRow extends StatelessWidget {
 // ────────────────────────────────────────────────────────────
 class _TransfersSection extends ConsumerWidget {
   final String accountUuid;
+  final DateRangeState? dateRange;
 
-  const _TransfersSection({required this.accountUuid});
+  const _TransfersSection({required this.accountUuid, this.dateRange});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -863,6 +881,7 @@ class _TransfersSection extends ConsumerWidget {
                       details: list[i],
                       currentAccountUuid: accountUuid,
                       cashbookAccent: cashbookAccent,
+                      dateRange: dateRange,
                     ),
                   ),
                 ],
@@ -881,11 +900,13 @@ class _TransferTile extends ConsumerStatefulWidget {
   final AccountTransferWithDetails details;
   final String currentAccountUuid;
   final Color cashbookAccent;
+  final DateRangeState? dateRange;
 
   const _TransferTile({
     required this.details,
     required this.currentAccountUuid,
     required this.cashbookAccent,
+    this.dateRange,
   });
 
   @override
@@ -975,6 +996,7 @@ class _TransferTileState extends ConsumerState<_TransferTile> {
                                             MaterialPageRoute(
                                               builder: (_) => AccountDetailScreen(
                                                 accountUuid: details.fromAccount!.uuid,
+                                                dateRange: widget.dateRange,
                                               ),
                                             ),
                                           )
@@ -1023,6 +1045,7 @@ class _TransferTileState extends ConsumerState<_TransferTile> {
                                         MaterialPageRoute(
                                           builder: (_) => AccountDetailScreen(
                                             accountUuid: details.toAccount!.uuid,
+                                            dateRange: widget.dateRange,
                                           ),
                                         ),
                                       )

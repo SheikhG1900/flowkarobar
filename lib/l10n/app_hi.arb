@@ -2825,5 +2825,14 @@
   "txRelatedPayment": "भुगतान",
   "txRelatedCustomerRefund": "ग्राहक रिफंड",
   "txRelatedSupplierRefund": "आपूर्तिकर्ता रिफंड",
-  "txRelatedOrderCost": "ऑर्डर लागत"
+  "txRelatedOrderCost": "ऑर्डर लागत",
+  "salesAndPurchases": "बिक्री और खरीद",
+  "tradeAging": "व्यापार एजिंग",
+  "noSalesOrPurchases": "इस अवधि में कोई बिक्री या खरीद नहीं",
+  "noGrossProfitPeriod": "इस अवधि के लिए सकल लाभ डेटा नहीं",
+  "periodRevenue": "राजस्व",
+  "periodCogs": "माल की लागत",
+  "collectionRate": "वसूली",
+  "paymentRate": "भुगतान",
+  "grossProfitTrend": "राजस्व बनाम लागत रुझान"
 }

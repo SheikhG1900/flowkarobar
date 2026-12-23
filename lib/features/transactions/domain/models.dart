@@ -636,6 +636,8 @@ class StatusDistribution {
   final double pendingReceivables;
   final double receivedReceivables;
   final double cancelledReceivables;
+  final double partialPayables;
+  final double partialReceivables;
   final Map<String, double> distribution;
 
   StatusDistribution({
@@ -645,6 +647,8 @@ class StatusDistribution {
     this.pendingReceivables = 0.0,
     this.receivedReceivables = 0.0,
     this.cancelledReceivables = 0.0,
+    this.partialPayables = 0.0,
+    this.partialReceivables = 0.0,
     this.distribution = const {},
   });
 }

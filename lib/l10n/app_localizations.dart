@@ -13139,6 +13139,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Order cost'**
   String get txRelatedOrderCost;
+
+  /// No description provided for @salesAndPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales and Purchases'**
+  String get salesAndPurchases;
+
+  /// No description provided for @tradeAging.
+  ///
+  /// In en, this message translates to:
+  /// **'Trade aging'**
+  String get tradeAging;
+
+  /// No description provided for @noSalesOrPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales or purchases for this period'**
+  String get noSalesOrPurchases;
+
+  /// No description provided for @noGrossProfitPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'No gross profit data for this period'**
+  String get noGrossProfitPeriod;
+
+  /// No description provided for @periodRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get periodRevenue;
+
+  /// No description provided for @periodCogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of goods'**
+  String get periodCogs;
+
+  /// No description provided for @collectionRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get collectionRate;
+
+  /// No description provided for @paymentRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get paymentRate;
+
+  /// No description provided for @grossProfitTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue vs Cost Trend'**
+  String get grossProfitTrend;
 }
 
 class _AppLocalizationsDelegate

@@ -7174,4 +7174,31 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get txRelatedOrderCost => 'آرڈر لاگت';
+
+  @override
+  String get salesAndPurchases => 'فروخت اور خریداری';
+
+  @override
+  String get tradeAging => 'تجارتی ایجنگ';
+
+  @override
+  String get noSalesOrPurchases => 'اس مدت میں کوئی فروخت یا خریداری نہیں';
+
+  @override
+  String get noGrossProfitPeriod => 'اس مدت کے لیے مجموعی منافع کا ڈیٹا نہیں';
+
+  @override
+  String get periodRevenue => 'آمدنی';
+
+  @override
+  String get periodCogs => 'اشیا کی لاگت';
+
+  @override
+  String get collectionRate => 'وصولی';
+
+  @override
+  String get paymentRate => 'ادائیگی';
+
+  @override
+  String get grossProfitTrend => 'آمدنی بنام لاگت رجحان';
 }

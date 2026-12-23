@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/features/analytics/data/analytics_repository.dart';
+import 'package:flowpaisa/features/analytics/domain/analytics_models.dart';
 import 'package:flowpaisa/features/accounts/data/accounts_repository.dart';
 import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
@@ -154,6 +155,32 @@ final selectedPayableReceivableTrendIndexProvider =
     NotifierProvider<SelectedPayableReceivableTrendIndexNotifier, int?>(
         SelectedPayableReceivableTrendIndexNotifier.new);
 
+class SelectedSalesPurchasesTrendIndexNotifier extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void setIndex(int? index) {
+    state = index;
+  }
+}
+
+final selectedSalesPurchasesTrendIndexProvider =
+    NotifierProvider<SelectedSalesPurchasesTrendIndexNotifier, int?>(
+        SelectedSalesPurchasesTrendIndexNotifier.new);
+
+class SelectedGrossProfitTrendIndexNotifier extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void setIndex(int? index) {
+    state = index;
+  }
+}
+
+final selectedGrossProfitTrendIndexProvider =
+    NotifierProvider<SelectedGrossProfitTrendIndexNotifier, int?>(
+        SelectedGrossProfitTrendIndexNotifier.new);
+
 // Expenses by Category Provider (uses full selected date range)
 final expensesByCategoryProvider =
     FutureProvider.autoDispose<List<CategoryExpense>>((ref) async {
@@ -228,11 +255,41 @@ final topContactsByBalanceProvider =
 
 // Payment Status Distribution Provider
 final paymentStatusDistributionProvider =
-    FutureProvider.autoDispose<StatusDistribution>((ref) async {
+    FutureProvider.autoDispose<OrderPaymentMix>((ref) async {
   final repository = ref.watch(analyticsRepositoryProvider);
   final dateRange = ref.watch(selectedDateRangeProvider);
-  return repository.getPaymentStatusDistribution(
+  return repository.getOrderPaymentMix(
       dateRange.startDate, dateRange.endDate);
+});
+
+final tradePeriodSummaryProvider =
+    FutureProvider.autoDispose<TradePeriodSummary>((ref) async {
+  final repository = ref.watch(analyticsRepositoryProvider);
+  final dateRange = ref.watch(selectedDateRangeProvider);
+  return repository.getTradePeriodSummary(
+      dateRange.startDate, dateRange.endDate);
+});
+
+final grossProfitSummaryProvider =
+    FutureProvider.autoDispose<GrossProfitSummary>((ref) async {
+  final repository = ref.watch(analyticsRepositoryProvider);
+  final dateRange = ref.watch(selectedDateRangeProvider);
+  return repository.getGrossProfitSummary(
+      dateRange.startDate, dateRange.endDate);
+});
+
+final grossProfitTrendsProvider =
+    FutureProvider.autoDispose<List<GrossProfitTrend>>((ref) async {
+  final repository = ref.watch(analyticsRepositoryProvider);
+  final dateRange = ref.watch(selectedDateRangeProvider);
+  return repository.getGrossProfitTrendsForRange(
+      dateRange.startDate, dateRange.endDate);
+});
+
+final tradeAgingSnapshotProvider =
+    FutureProvider.autoDispose<TradeAgingSnapshot>((ref) async {
+  final repository = ref.watch(analyticsRepositoryProvider);
+  return repository.getTradeAgingSnapshot();
 });
 
 // Income by Category Provider
@@ -290,6 +347,10 @@ enum AnalyticsSection {
   topContacts,
   paymentStatus,
   incomeByCategory,
+  salesPurchases,
+  grossProfit,
+  grossProfitTrend,
+  tradeAging,
   netWorth,
   balanceDistribution,
   accountFlowSummary,
@@ -304,10 +365,13 @@ class AnalyticsSectionsNotifier extends Notifier<Set<AnalyticsSection>> {
     final prefs = ref.watch(sharedPreferencesProvider);
     final stored = prefs.getStringList(_kHiddenSectionsKey) ?? [];
     return stored
-        .map((s) => AnalyticsSection.values.firstWhere(
-              (e) => e.name == s,
-              orElse: () => AnalyticsSection.financialSummary,
-            ))
+        .map((s) {
+          for (final section in AnalyticsSection.values) {
+            if (section.name == s) return section;
+          }
+          return null;
+        })
+        .whereType<AnalyticsSection>()
         .toSet();
   }
 

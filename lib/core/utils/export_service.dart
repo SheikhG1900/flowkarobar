@@ -15,6 +15,7 @@ import 'package:flowpaisa/features/transactions/domain/models.dart';
 import 'package:flowpaisa/features/payables/data/payables_repository.dart';
 import 'package:flowpaisa/features/receivables/data/receivables_repository.dart';
 import 'package:flowpaisa/features/analytics/data/analytics_repository.dart';
+import 'package:flowpaisa/features/orders/domain/order_aging.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
@@ -282,6 +283,33 @@ class ExportService {
     if (l10n == null) return DateFormat('MMM yyyy').format(date);
     // Use the built-in DateFormat which respects the current locale
     return DateFormat.yMMM(l10n.localeName).format(date);
+  }
+
+  String _agingBucketLabel(AgingBucket bucket, AppLocalizations? l10n) {
+    switch (bucket) {
+      case AgingBucket.current:
+        return l10n?.agingCurrent ?? 'Current';
+      case AgingBucket.d1to30:
+        return l10n?.aging1to30 ?? '1–30 days';
+      case AgingBucket.d31to60:
+        return l10n?.aging31to60 ?? '31–60 days';
+      case AgingBucket.d61to90:
+        return l10n?.aging61to90 ?? '61–90 days';
+      case AgingBucket.d90plus:
+        return l10n?.aging90Plus ?? '90+ days';
+    }
+  }
+
+  pw.Widget _analyticsPdfAmountCell(String text, {PdfColor? color, AppLocalizations? l10n}) {
+    final isRtl = l10n != null && Bidi.isRtlLanguage(l10n.localeName);
+    return pw.Padding(
+      padding: const pw.EdgeInsets.all(4),
+      child: _buildText(
+        text,
+        style: pw.TextStyle(fontSize: 9, color: color ?? PdfColors.black),
+        align: isRtl ? pw.TextAlign.right : pw.TextAlign.left,
+      ),
+    );
   }
 
   // Get AnalyticsRepository instance
@@ -3609,13 +3637,22 @@ class ExportService {
         await _analyticsRepository.getExpensesByCategory(startDate, endDate, tagUuids: tagUuids);
     final incomeByCategory =
         await _analyticsRepository.getIncomeByCategory(startDate, endDate, tagUuids: tagUuids);
-    final monthlyTrends = await _analyticsRepository.getMonthlyTrends(6, tagUuids: tagUuids);
+    final monthlyTrends = await _analyticsRepository.getMonthlyTrendsForRange(
+        startDate, endDate,
+        tagUuids: tagUuids);
     final payableReceivableTrends =
         await _analyticsRepository.getPayableReceivableTrendsForRange(startDate, endDate);
     final topContacts = await _analyticsRepository.getTopContactsByBalance(
         startDate, endDate, 10);
     final statusDistribution = await _analyticsRepository
         .getPaymentStatusDistribution(startDate, endDate);
+    final tradePeriod =
+        await _analyticsRepository.getTradePeriodSummary(startDate, endDate);
+    final grossProfit =
+        await _analyticsRepository.getGrossProfitSummary(startDate, endDate);
+    final grossProfitTrends = await _analyticsRepository
+        .getGrossProfitTrendsForRange(startDate, endDate);
+    final tradeAging = await _analyticsRepository.getTradeAgingSnapshot();
 
     final accountsRepo = AccountsRepository(_database);
     final accountFlowSummaries = await accountsRepo.getAccountFlowSummaries(startDate, endDate);
@@ -3963,7 +4000,7 @@ class ExportService {
                   _buildLocalizedTableRow(
                     [
                       _buildTableCell(
-                          '${l10n?.netBalance ?? 'Net Balance'}',
+                          '${l10n?.netCash ?? 'Net Cash'}',
                           fmt(financialSummary.netBalance),
                           financialSummary.netBalance == 0
                               ? PdfColors.black
@@ -3972,13 +4009,38 @@ class ExportService {
                                   : ExportService.getExpensePdfColor(),
                           l10n),
                       _buildTableCell(
-                          '${l10n?.netBalance ?? 'Net Balance'} (${l10n?.allTime.replaceAll(':', '').trim() ?? 'All Time'})',
+                          '${l10n?.netCash ?? 'Net Cash'} (${l10n?.allTime.replaceAll(':', '').trim() ?? 'All Time'})',
                           fmt(allTimeFinancialSummary.netBalance),
                           allTimeFinancialSummary.netBalance == 0
                               ? PdfColors.black
                               : allTimeFinancialSummary.netBalance >= 0
                                   ? ExportService.getIncomePdfColor()
                                   : ExportService.getExpensePdfColor(),
+                          l10n),
+                    ],
+                    l10n: l10n,
+                  ),
+                  _buildLocalizedTableRow(
+                    [
+                      _buildTableCell(
+                          '${l10n?.netBalance ?? 'Net Balance'}',
+                          fmt(financialSummary.totalReceivable -
+                              financialSummary.totalPayable),
+                          (financialSummary.totalReceivable -
+                                      financialSummary.totalPayable) >=
+                                  0
+                              ? ExportService.getReceivablePdfColor()
+                              : ExportService.getPayablePdfColor(),
+                          l10n),
+                      _buildTableCell(
+                          '${l10n?.netBalance ?? 'Net Balance'} (${l10n?.allTime.replaceAll(':', '').trim() ?? 'All Time'})',
+                          fmt(allTimeFinancialSummary.totalReceivable -
+                              allTimeFinancialSummary.totalPayable),
+                          (allTimeFinancialSummary.totalReceivable -
+                                      allTimeFinancialSummary.totalPayable) >=
+                                  0
+                              ? ExportService.getReceivablePdfColor()
+                              : ExportService.getPayablePdfColor(),
                           l10n),
                     ],
                     l10n: l10n,
@@ -4377,8 +4439,7 @@ class ExportService {
             // Monthly Trends
             if (visible('incomeVsExpenseTrend') && monthlyTrends.isNotEmpty) ...[
               _buildLocalizedHeader(
-                  l10n?.incomeVsExpenseTrend ??
-                      'Monthly Trends (Last 6 Months)',
+                  l10n?.incomeVsExpenseTrend ?? 'Income vs Expense Trend',
                   level: 1,
                   l10n: l10n),
               pw.SizedBox(height: 10),
@@ -4465,8 +4526,8 @@ class ExportService {
             // Payable/Receivable Trends
             if (visible('payablesVsReceivablesTrend') && payableReceivableTrends.isNotEmpty) ...[
               _buildLocalizedHeader(
-                  l10n?.payableVsReceivableTrend ??
-                      'Payable/Receivable Trends (Last 6 Months)',
+                  l10n?.payablesVsReceivablesTrend ??
+                      'Payables vs Receivables Trend',
                   level: 1,
                   l10n: l10n),
               pw.SizedBox(height: 10),
@@ -4706,8 +4767,17 @@ class ExportService {
                   ),
                   if (statusDistribution.pendingPayables > 0)
                     _buildStatusRow(
-                        '${l10n?.payables ?? 'Payables'} - ${l10n?.pending ?? 'Pending'}',
+                        '${l10n?.purchases ?? 'Purchases'} - ${l10n?.unpaid ?? 'Unpaid'}',
                         statusDistribution.pendingPayables,
+                        Colors.orange,
+                        currency,
+                        decimalPlaces,
+                        l10n: l10n,
+                        currencyObj: currencyObj),
+                  if (statusDistribution.partialPayables > 0)
+                    _buildStatusRow(
+                        '${l10n?.purchases ?? 'Purchases'} - ${l10n?.partiallyPaid ?? 'Partially Paid'}',
+                        statusDistribution.partialPayables,
                         Colors.orange,
                         currency,
                         decimalPlaces,
@@ -4715,26 +4785,26 @@ class ExportService {
                         currencyObj: currencyObj),
                   if (statusDistribution.paidPayables > 0)
                     _buildStatusRow(
-                        '${l10n?.payables ?? 'Payables'} - ${l10n?.statusPaid ?? 'Paid'}',
+                        '${l10n?.purchases ?? 'Purchases'} - ${l10n?.statusPaid ?? 'Paid'}',
                         statusDistribution.paidPayables,
                         Colors.green,
                         currency,
                         decimalPlaces,
                         l10n: l10n,
                         currencyObj: currencyObj),
-                  if (statusDistribution.cancelledPayables > 0)
+                  if (statusDistribution.pendingReceivables > 0)
                     _buildStatusRow(
-                        '${l10n?.payables ?? 'Payables'} - ${l10n?.statusCancelled ?? 'Cancelled'}',
-                        statusDistribution.cancelledPayables,
-                        Colors.grey,
+                        '${l10n?.sales ?? 'Sales'} - ${l10n?.unpaid ?? 'Unpaid'}',
+                        statusDistribution.pendingReceivables,
+                        Colors.orange,
                         currency,
                         decimalPlaces,
                         l10n: l10n,
                         currencyObj: currencyObj),
-                  if (statusDistribution.pendingReceivables > 0)
+                  if (statusDistribution.partialReceivables > 0)
                     _buildStatusRow(
-                        '${l10n?.receivables ?? 'Receivables'} - ${l10n?.pending ?? 'Pending'}',
-                        statusDistribution.pendingReceivables,
+                        '${l10n?.sales ?? 'Sales'} - ${l10n?.partiallyPaid ?? 'Partially Paid'}',
+                        statusDistribution.partialReceivables,
                         Colors.orange,
                         currency,
                         decimalPlaces,
@@ -4742,22 +4812,311 @@ class ExportService {
                         currencyObj: currencyObj),
                   if (statusDistribution.receivedReceivables > 0)
                     _buildStatusRow(
-                        '${l10n?.receivables ?? 'Receivables'} - ${l10n?.statusReceived ?? 'Received'}',
+                        '${l10n?.sales ?? 'Sales'} - ${l10n?.statusPaid ?? 'Paid'}',
                         statusDistribution.receivedReceivables,
                         Colors.green,
                         currency,
                         decimalPlaces,
                         l10n: l10n,
                         currencyObj: currencyObj),
-                  if (statusDistribution.cancelledReceivables > 0)
-                    _buildStatusRow(
-                        '${l10n?.receivables ?? 'Receivables'} - ${l10n?.statusCancelled ?? 'Cancelled'}',
-                        statusDistribution.cancelledReceivables,
-                        Colors.grey,
-                        currency,
-                        decimalPlaces,
+                ],
+              ),
+              pw.SizedBox(height: 30),
+            ],
+
+            if (visible('salesPurchases') &&
+                (tradePeriod.salesCount > 0 || tradePeriod.purchasesCount > 0)) ...[
+              _buildLocalizedHeader(
+                  l10n?.salesAndPurchases ?? 'Sales and Purchases',
+                  level: 1,
+                  l10n: l10n),
+              pw.SizedBox(height: 10),
+              pw.Table(
+                border: pw.TableBorder.all(color: PdfColors.grey300),
+                children: [
+                  _buildLocalizedTableRow(
+                    [
+                      _buildTableHeaderCell(l10n?.month ?? 'Month', l10n: l10n),
+                      _buildTableHeaderCell(l10n?.billed ?? 'Billed', l10n: l10n),
+                      _buildTableHeaderCell(
+                          l10n?.txRelatedCollection ?? 'Collected',
+                          l10n: l10n),
+                      _buildTableHeaderCell(
+                          l10n?.collectionRate ?? 'Collection',
+                          l10n: l10n),
+                    ],
+                    l10n: l10n,
+                    decoration:
+                        const pw.BoxDecoration(color: PdfColors.grey200),
+                  ),
+                  ...payableReceivableTrends.map((trend) {
+                    final billed = trend.totalReceivable;
+                    final collected = trend.receivedReceivable;
+                    final pct = billed <= 0
+                        ? '0%'
+                        : '${((collected / billed) * 100).toStringAsFixed(0)}%';
+                    return _buildLocalizedTableRow(
+                      [
+                        _analyticsPdfAmountCell(
+                            _getLocalizedMonth(trend.month, l10n),
+                            l10n: l10n),
+                        _analyticsPdfAmountCell(fmt(billed),
+                            color: ExportService.getReceivablePdfColor(),
+                            l10n: l10n),
+                        _analyticsPdfAmountCell(fmt(collected),
+                            color: ExportService.getIncomePdfColor(),
+                            l10n: l10n),
+                        _analyticsPdfAmountCell(pct, l10n: l10n),
+                      ],
+                      l10n: l10n,
+                    );
+                  }),
+                  _buildLocalizedTableRow(
+                    [
+                      _analyticsPdfAmountCell(l10n?.sales ?? 'Sales', l10n: l10n),
+                      _analyticsPdfAmountCell(fmt(tradePeriod.salesBilled),
+                          color: ExportService.getReceivablePdfColor(),
+                          l10n: l10n),
+                      _analyticsPdfAmountCell(fmt(tradePeriod.salesCollected),
+                          color: ExportService.getIncomePdfColor(), l10n: l10n),
+                      _analyticsPdfAmountCell(
+                          tradePeriod.salesBilled <= 0
+                              ? '0%'
+                              : '${((tradePeriod.salesCollected / tradePeriod.salesBilled) * 100).toStringAsFixed(0)}%',
+                          l10n: l10n),
+                    ],
+                    l10n: l10n,
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 12),
+              pw.Table(
+                border: pw.TableBorder.all(color: PdfColors.grey300),
+                children: [
+                  _buildLocalizedTableRow(
+                    [
+                      _buildTableHeaderCell(l10n?.month ?? 'Month', l10n: l10n),
+                      _buildTableHeaderCell(l10n?.billed ?? 'Billed', l10n: l10n),
+                      _buildTableHeaderCell(
+                          l10n?.txRelatedPayment ?? 'Payment',
+                          l10n: l10n),
+                      _buildTableHeaderCell(l10n?.paymentRate ?? 'Payment',
+                          l10n: l10n),
+                    ],
+                    l10n: l10n,
+                    decoration:
+                        const pw.BoxDecoration(color: PdfColors.grey200),
+                  ),
+                  ...payableReceivableTrends.map((trend) {
+                    final billed = trend.totalPayable;
+                    final paid = trend.paidPayable;
+                    final pct = billed <= 0
+                        ? '0%'
+                        : '${((paid / billed) * 100).toStringAsFixed(0)}%';
+                    return _buildLocalizedTableRow(
+                      [
+                        _analyticsPdfAmountCell(
+                            _getLocalizedMonth(trend.month, l10n),
+                            l10n: l10n),
+                        _analyticsPdfAmountCell(fmt(billed),
+                            color: ExportService.getPayablePdfColor(),
+                            l10n: l10n),
+                        _analyticsPdfAmountCell(fmt(paid),
+                            color: ExportService.getExpensePdfColor(),
+                            l10n: l10n),
+                        _analyticsPdfAmountCell(pct, l10n: l10n),
+                      ],
+                      l10n: l10n,
+                    );
+                  }),
+                  _buildLocalizedTableRow(
+                    [
+                      _analyticsPdfAmountCell(l10n?.purchases ?? 'Purchases',
+                          l10n: l10n),
+                      _analyticsPdfAmountCell(fmt(tradePeriod.purchasesBilled),
+                          color: ExportService.getPayablePdfColor(), l10n: l10n),
+                      _analyticsPdfAmountCell(fmt(tradePeriod.purchasesPaid),
+                          color: ExportService.getExpensePdfColor(), l10n: l10n),
+                      _analyticsPdfAmountCell(
+                          tradePeriod.purchasesBilled <= 0
+                              ? '0%'
+                              : '${((tradePeriod.purchasesPaid / tradePeriod.purchasesBilled) * 100).toStringAsFixed(0)}%',
+                          l10n: l10n),
+                    ],
+                    l10n: l10n,
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 30),
+            ],
+
+            if (visible('grossProfit') && !grossProfit.isEmpty) ...[
+              _buildLocalizedHeader(
+                  l10n?.categoryGrossProfit ?? 'Gross profit',
+                  level: 1,
+                  l10n: l10n),
+              pw.SizedBox(height: 10),
+              pw.Table(
+                border: pw.TableBorder.all(color: PdfColors.grey300),
+                children: [
+                  _buildLocalizedTableRow(
+                    [
+                      _buildTableCell(l10n?.periodRevenue ?? 'Revenue',
+                          fmt(grossProfit.revenue),
+                          ExportService.getIncomePdfColor(), l10n),
+                      _buildTableCell(l10n?.periodCogs ?? 'COGS',
+                          fmt(grossProfit.cogs),
+                          ExportService.getExpensePdfColor(), l10n),
+                    ],
+                    l10n: l10n,
+                  ),
+                  _buildLocalizedTableRow(
+                    [
+                      _buildTableCell(
+                          grossProfit.grossProfit >= 0
+                              ? (l10n?.categoryGrossProfit ?? 'Gross profit')
+                              : (l10n?.categoryGrossLoss ?? 'Gross loss'),
+                          fmt(grossProfit.grossProfit.abs()),
+                          grossProfit.grossProfit >= 0
+                              ? ExportService.getIncomePdfColor()
+                              : ExportService.getExpensePdfColor(),
+                          l10n),
+                      _buildTableCell('', '', PdfColors.black, l10n),
+                    ],
+                    l10n: l10n,
+                  ),
+                ],
+              ),
+              if (grossProfit.byCategory.isNotEmpty) ...[
+                pw.SizedBox(height: 10),
+                pw.Table(
+                  border: pw.TableBorder.all(color: PdfColors.grey300),
+                  children: [
+                    _buildLocalizedTableRow(
+                      [
+                        _buildTableHeaderCell(l10n?.category ?? 'Category',
+                            l10n: l10n),
+                        _buildTableHeaderCell(
+                            l10n?.categoryGrossProfit ?? 'Gross profit',
+                            l10n: l10n),
+                      ],
+                      l10n: l10n,
+                      decoration:
+                          const pw.BoxDecoration(color: PdfColors.grey200),
+                    ),
+                    ...grossProfit.byCategory.map((row) {
+                      final name = row.isUncategorized
+                          ? (l10n?.uncategorized ?? 'Uncategorized')
+                          : row.name;
+                      return _buildLocalizedTableRow(
+                        [
+                          _analyticsPdfAmountCell(name, l10n: l10n),
+                          _analyticsPdfAmountCell(fmt(row.period.grossProfit),
+                              color: row.period.grossProfit >= 0
+                                  ? ExportService.getIncomePdfColor()
+                                  : ExportService.getExpensePdfColor(),
+                              l10n: l10n),
+                        ],
                         l10n: l10n,
-                        currencyObj: currencyObj),
+                      );
+                    }),
+                  ],
+                ),
+              ],
+              pw.SizedBox(height: 30),
+            ],
+
+            if (visible('grossProfitTrend') &&
+                grossProfitTrends.any((t) => t.revenue != 0 || t.cogs != 0)) ...[
+              _buildLocalizedHeader(
+                  l10n?.grossProfitTrend ?? 'Revenue vs Cost Trend',
+                  level: 1,
+                  l10n: l10n),
+              pw.SizedBox(height: 10),
+              pw.Table(
+                border: pw.TableBorder.all(color: PdfColors.grey300),
+                children: [
+                  _buildLocalizedTableRow(
+                    [
+                      _buildTableHeaderCell(l10n?.month ?? 'Month', l10n: l10n),
+                      _buildTableHeaderCell(
+                          l10n?.periodRevenue ?? 'Revenue',
+                          l10n: l10n),
+                      _buildTableHeaderCell(
+                          l10n?.periodCogs ?? 'Cost of goods',
+                          l10n: l10n),
+                      _buildTableHeaderCell(
+                          l10n?.categoryGrossProfit ?? 'Gross profit',
+                          l10n: l10n),
+                    ],
+                    l10n: l10n,
+                    decoration:
+                        const pw.BoxDecoration(color: PdfColors.grey200),
+                  ),
+                  ...grossProfitTrends.map((trend) {
+                    final profit = trend.grossProfit;
+                    return _buildLocalizedTableRow(
+                      [
+                        _analyticsPdfAmountCell(
+                            _getLocalizedMonth(trend.month, l10n),
+                            l10n: l10n),
+                        _analyticsPdfAmountCell(fmt(trend.revenue),
+                            color: ExportService.getIncomePdfColor(),
+                            l10n: l10n),
+                        _analyticsPdfAmountCell(fmt(trend.cogs),
+                            color: ExportService.getExpensePdfColor(),
+                            l10n: l10n),
+                        _analyticsPdfAmountCell(fmt(profit),
+                            color: profit >= 0
+                                ? ExportService.getIncomePdfColor()
+                                : PdfColors.red700,
+                            l10n: l10n),
+                      ],
+                      l10n: l10n,
+                    );
+                  }),
+                ],
+              ),
+              pw.SizedBox(height: 30),
+            ],
+
+            if (visible('tradeAging') && !tradeAging.isEmpty) ...[
+              _buildLocalizedHeader(l10n?.tradeAging ?? 'Trade aging',
+                  level: 1, l10n: l10n),
+              pw.SizedBox(height: 10),
+              pw.Table(
+                border: pw.TableBorder.all(color: PdfColors.grey300),
+                children: [
+                  _buildLocalizedTableRow(
+                    [
+                      _buildTableHeaderCell(l10n?.aging ?? 'Aging', l10n: l10n),
+                      _buildTableHeaderCell(
+                          l10n?.receivableAging ?? 'Receivable aging',
+                          l10n: l10n),
+                      _buildTableHeaderCell(
+                          l10n?.payableAging ?? 'Payable aging',
+                          l10n: l10n),
+                    ],
+                    l10n: l10n,
+                    decoration:
+                        const pw.BoxDecoration(color: PdfColors.grey200),
+                  ),
+                  for (final bucket in AgingBucket.values)
+                    _buildLocalizedTableRow(
+                      [
+                        _analyticsPdfAmountCell(_agingBucketLabel(bucket, l10n),
+                            l10n: l10n),
+                        _analyticsPdfAmountCell(
+                            fmt(tradeAging.receivable.amountFor(bucket)),
+                            color: ExportService.getReceivablePdfColor(),
+                            l10n: l10n),
+                        _analyticsPdfAmountCell(
+                            fmt(tradeAging.payable.amountFor(bucket)),
+                            color: ExportService.getPayablePdfColor(),
+                            l10n: l10n),
+                      ],
+                      l10n: l10n,
+                    ),
                 ],
               ),
               pw.SizedBox(height: 30),

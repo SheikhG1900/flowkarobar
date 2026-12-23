@@ -53,6 +53,8 @@ class LocalizationHelper {
         return l10n.categoryDamagedGoods;
       case 'order expenses':
         return l10n.categoryOrderExpenses;
+      case 'uncategorized':
+        return l10n.uncategorized;
       default:
         return categoryName;
     }

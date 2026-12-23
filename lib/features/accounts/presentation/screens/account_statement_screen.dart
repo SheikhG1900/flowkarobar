@@ -31,8 +31,13 @@ import 'package:collection/collection.dart';
 
 class AccountStatementScreen extends ConsumerStatefulWidget {
   final Account account;
+  final DateRangeState? initialDateRange;
 
-  const AccountStatementScreen({super.key, required this.account});
+  const AccountStatementScreen({
+    super.key,
+    required this.account,
+    this.initialDateRange,
+  });
 
   @override
   ConsumerState<AccountStatementScreen> createState() => _AccountStatementScreenState();
@@ -44,7 +49,8 @@ class _AccountStatementScreenState extends ConsumerState<AccountStatementScreen>
   @override
   void initState() {
     super.initState();
-    _dateRangeState = DateRangeState.currentMonth();
+    _dateRangeState =
+        widget.initialDateRange ?? DateRangeState.currentMonth();
   }
 
   void _updateRange(DateRangeState newRange) {

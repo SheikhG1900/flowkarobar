@@ -7169,4 +7169,31 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get txRelatedOrderCost => 'ऑर्डर लागत';
+
+  @override
+  String get salesAndPurchases => 'बिक्री और खरीद';
+
+  @override
+  String get tradeAging => 'व्यापार एजिंग';
+
+  @override
+  String get noSalesOrPurchases => 'इस अवधि में कोई बिक्री या खरीद नहीं';
+
+  @override
+  String get noGrossProfitPeriod => 'इस अवधि के लिए सकल लाभ डेटा नहीं';
+
+  @override
+  String get periodRevenue => 'राजस्व';
+
+  @override
+  String get periodCogs => 'माल की लागत';
+
+  @override
+  String get collectionRate => 'वसूली';
+
+  @override
+  String get paymentRate => 'भुगतान';
+
+  @override
+  String get grossProfitTrend => 'राजस्व बनाम लागत रुझान';
 }

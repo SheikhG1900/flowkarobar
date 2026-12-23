@@ -30,12 +30,18 @@ import 'package:flowpaisa/shared/widgets/aging_breakdown_card.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
 import 'package:flowpaisa/shared/widgets/ltr_number_field.dart';
+import 'package:flowpaisa/shared/models/date_range_state.dart';
 import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
 
 class ContactDetailsScreen extends ConsumerWidget {
   final String contactUuid;
+  final DateRangeState? dateRange;
 
-  const ContactDetailsScreen({super.key, required this.contactUuid});
+  const ContactDetailsScreen({
+    super.key,
+    required this.contactUuid,
+    this.dateRange,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -281,6 +287,8 @@ class ContactDetailsScreen extends ConsumerWidget {
                               .applyFilters(
                                 TransactionFilters(
                                   contactUuids: [contactUuid],
+                                  startDate: dateRange?.startDate,
+                                  endDate: dateRange?.endDate,
                                 ),
                               );
                           Navigator.push(

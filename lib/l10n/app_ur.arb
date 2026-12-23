@@ -2825,5 +2825,14 @@
   "txRelatedPayment": "ادائیگی",
   "txRelatedCustomerRefund": "گاہک ریفنڈ",
   "txRelatedSupplierRefund": "سپلائر ریفنڈ",
-  "txRelatedOrderCost": "آرڈر لاگت"
+  "txRelatedOrderCost": "آرڈر لاگت",
+  "salesAndPurchases": "فروخت اور خریداری",
+  "tradeAging": "تجارتی ایجنگ",
+  "noSalesOrPurchases": "اس مدت میں کوئی فروخت یا خریداری نہیں",
+  "noGrossProfitPeriod": "اس مدت کے لیے مجموعی منافع کا ڈیٹا نہیں",
+  "periodRevenue": "آمدنی",
+  "periodCogs": "اشیا کی لاگت",
+  "collectionRate": "وصولی",
+  "paymentRate": "ادائیگی",
+  "grossProfitTrend": "آمدنی بنام لاگت رجحان"
 }

@@ -343,7 +343,10 @@ class AccountFlowSummaryChart extends ConsumerWidget {
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => AccountDetailScreen(accountUuid: acc.uuid),
+                            builder: (_) => AccountDetailScreen(
+                              accountUuid: acc.uuid,
+                              dateRange: ref.read(selectedDateRangeProvider),
+                            ),
                           ),
                         ),
                         borderRadius: BorderRadius.circular(8),
@@ -523,7 +526,10 @@ class AccountFlowSummaryChart extends ConsumerWidget {
                                 ? () => Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (_) => AccountDetailScreen(accountUuid: otherAccAwb.account.uuid),
+                                        builder: (_) => AccountDetailScreen(
+                                          accountUuid: otherAccAwb.account.uuid,
+                                          dateRange: ref.read(selectedDateRangeProvider),
+                                        ),
                                       ),
                                     )
                                 : null,
@@ -601,7 +607,10 @@ class AccountFlowSummaryChart extends ConsumerWidget {
                                 ? () => Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (_) => AccountDetailScreen(accountUuid: otherAccAwb.account.uuid),
+                                        builder: (_) => AccountDetailScreen(
+                                          accountUuid: otherAccAwb.account.uuid,
+                                          dateRange: ref.read(selectedDateRangeProvider),
+                                        ),
                                       ),
                                     )
                                 : null,
@@ -715,7 +724,8 @@ class CreditUtilisationChart extends ConsumerWidget {
                     context,
                     MaterialPageRoute(
                       builder: (_) => AccountDetailScreen(
-                          accountUuid: awb.account.uuid),
+                          accountUuid: awb.account.uuid,
+                          dateRange: ref.read(selectedDateRangeProvider)),
                     ),
                   ),
                   borderRadius: BorderRadius.circular(10),
@@ -930,7 +940,10 @@ class BalanceDistributionChart extends ConsumerWidget {
                     context,
                     MaterialPageRoute(
                       builder: (_) =>
-                          AccountDetailScreen(accountUuid: awb.account.uuid),
+                          AccountDetailScreen(
+                            accountUuid: awb.account.uuid,
+                            dateRange: ref.read(selectedDateRangeProvider),
+                          ),
                     ),
                   ),
                   child: InkWell(

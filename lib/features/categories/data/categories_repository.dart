@@ -583,6 +583,16 @@ class CategoriesRepository {
     );
   }
 
+  /// Period revenue / COGS keyed by product category (`__uncategorized__` when unset).
+  Future<Map<String, CategoryPeriodPerformance>> loadPeriodPerformanceByCategory(
+    DateRangeState period,
+  ) async {
+    final products = await (_database.select(_database.products)
+          ..where((p) => p.isDeleted.equals(false)))
+        .get();
+    return (await _periodPerformance(products, period)).byCategory;
+  }
+
   Future<CategoryBudgetSnapshot> getCategoryBudgetSnapshot(
     String categoryUuid,
     DateRangeState period, {

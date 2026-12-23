@@ -3432,5 +3432,14 @@
   "txRelatedPayment": "Payment",
   "txRelatedCustomerRefund": "Customer refund",
   "txRelatedSupplierRefund": "Supplier refund",
-  "txRelatedOrderCost": "Order cost"
+  "txRelatedOrderCost": "Order cost",
+  "salesAndPurchases": "Sales and Purchases",
+  "tradeAging": "Trade aging",
+  "noSalesOrPurchases": "No sales or purchases for this period",
+  "noGrossProfitPeriod": "No gross profit data for this period",
+  "periodRevenue": "Revenue",
+  "periodCogs": "Cost of goods",
+  "collectionRate": "Collection",
+  "paymentRate": "Payment",
+  "grossProfitTrend": "Revenue vs Cost Trend"
 }

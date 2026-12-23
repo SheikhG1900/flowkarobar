@@ -724,6 +724,9 @@ class _PeriodPerformanceCard extends StatelessWidget {
             label: profit >= 0 ? l10n.categoryGrossProfit : l10n.categoryGrossLoss,
             value: AmountFormatter.formatWithCurrency(profit.abs(), currency),
             valueColor: profitColor,
+            percent: period.revenue.abs() < 0.001
+                ? null
+                : '${((profit / period.revenue) * 100).toStringAsFixed(1)}%',
           ),
         ],
       ),
@@ -737,6 +740,7 @@ class _MetricRow extends StatelessWidget {
   final Color? valueColor;
   final Color? labelColor;
   final bool ltrValue;
+  final String? percent;
 
   const _MetricRow({
     required this.label,
@@ -744,6 +748,7 @@ class _MetricRow extends StatelessWidget {
     this.valueColor,
     this.labelColor,
     this.ltrValue = false,
+    this.percent,
   });
 
   @override
@@ -762,13 +767,28 @@ class _MetricRow extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            value,
-            textDirection: ltrValue ? TextDirection.ltr : null,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: valueColor,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                value,
+                textDirection: ltrValue ? TextDirection.ltr : null,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: valueColor,
+                ),
+              ),
+              if (percent != null)
+                Text(
+                  percent!,
+                  textDirection: TextDirection.ltr,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: valueColor,
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -928,6 +948,9 @@ class _CategoryProductTile extends StatelessWidget {
                     currency,
                   ),
                   color: profitColor,
+                  percent: period.revenue.abs() < 0.001
+                      ? null
+                      : '${((profit / period.revenue) * 100).toStringAsFixed(1)}%',
                 ),
               ),
             ],
@@ -942,11 +965,13 @@ class _ProductMoney extends StatelessWidget {
   final String label;
   final String value;
   final Color color;
+  final String? percent;
 
   const _ProductMoney({
     required this.label,
     required this.value,
     required this.color,
+    this.percent,
   });
 
   @override
@@ -975,6 +1000,17 @@ class _ProductMoney extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
+        if (percent != null)
+          Text(
+            percent!,
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.ltr,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
       ],
     );
   }

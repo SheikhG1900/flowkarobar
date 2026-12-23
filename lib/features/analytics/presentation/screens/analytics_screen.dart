@@ -17,12 +17,7 @@ import 'package:flowpaisa/features/contacts/presentation/screens/contact_details
 import 'package:flowpaisa/features/transactions/domain/models.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/transactions_list_screen.dart';
-import 'package:flowpaisa/features/payables/domain/models.dart';
-import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
-import 'package:flowpaisa/features/payables/presentation/screens/payables_list_screen.dart';
-import 'package:flowpaisa/features/receivables/domain/models.dart';
-import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
-import 'package:flowpaisa/features/receivables/presentation/screens/receivables_list_screen.dart';
+import 'package:flowpaisa/features/analytics/presentation/widgets/trade_analytics_widgets.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/core/utils/icon_helper.dart';
 import 'package:flowpaisa/core/utils/localization_helper.dart';
@@ -234,6 +229,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                       ref.invalidate(paymentStatusDistributionProvider);
                       ref.invalidate(incomeByCategoryProvider);
                       ref.invalidate(accountFlowSummaryProvider);
+                      ref.invalidate(tradePeriodSummaryProvider);
+                      ref.invalidate(grossProfitSummaryProvider);
+                      ref.invalidate(grossProfitTrendsProvider);
+                      ref.invalidate(tradeAgingSnapshotProvider);
 
                       // Wait for the main summary to load
                       await ref.read(financialSummaryProvider.future);
@@ -355,12 +354,39 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                                     ),
                                   ),
 
+                                if (visible(AnalyticsSection.salesPurchases))
+                                  RepaintBoundary(
+                                    child: _CollapsibleSection(
+                                      title: l10n.salesAndPurchases,
+                                      sectionIndex: 4,
+                                      child: const TradeSalesPurchasesCard(),
+                                    ),
+                                  ),
+
+                                if (visible(AnalyticsSection.grossProfit))
+                                  RepaintBoundary(
+                                    child: _CollapsibleSection(
+                                      title: l10n.categoryGrossProfit,
+                                      sectionIndex: 5,
+                                      child: const GrossProfitSection(),
+                                    ),
+                                  ),
+
+                                if (visible(AnalyticsSection.grossProfitTrend))
+                                  RepaintBoundary(
+                                    child: _CollapsibleSection(
+                                      title: l10n.grossProfitTrend,
+                                      sectionIndex: 6,
+                                      child: const GrossProfitTrendChart(),
+                                    ),
+                                  ),
+
                                 // Contact Summaries
                                 if (visible(AnalyticsSection.contactSummaries))
                                   RepaintBoundary(
                                     child: _CollapsibleSection(
                                       title: l10n.contactSummaries,
-                                      sectionIndex: 4,
+                                      sectionIndex: 7,
                                       child: const _ContactSummariesSection(),
                                     ),
                                   ),
@@ -370,7 +396,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                                   RepaintBoundary(
                                     child: _CollapsibleSection(
                                       title: l10n.payablesVsReceivablesTrend,
-                                      sectionIndex: 5,
+                                      sectionIndex: 8,
                                       child:
                                           const _PayableReceivableTrendsChart(),
                                     ),
@@ -381,7 +407,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                                   RepaintBoundary(
                                     child: _CollapsibleSection(
                                       title: l10n.topContactsByBalance,
-                                      sectionIndex: 6,
+                                      sectionIndex: 9,
                                       child: const _TopContactsChart(),
                                     ),
                                   ),
@@ -391,9 +417,19 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                                   RepaintBoundary(
                                     child: _CollapsibleSection(
                                       title: l10n.paymentStatusDistribution,
-                                      sectionIndex: 7,
+                                      sectionIndex: 10,
                                       child:
                                           const _PaymentStatusDistributionChart(),
+                                    ),
+                                  ),
+
+                                if (visible(AnalyticsSection.tradeAging))
+                                  RepaintBoundary(
+                                    child: _CollapsibleSection(
+                                      title: l10n.tradeAging,
+                                      sectionIndex: 11,
+                                      showAllTimeBadge: true,
+                                      child: const TradeAgingSection(),
                                     ),
                                   ),
 
@@ -434,7 +470,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                                   RepaintBoundary(
                                     child: _CollapsibleSection(
                                       title: l10n.netWorth,
-                                      sectionIndex: 8,
+                                      sectionIndex: 12,
                                       showAllTimeBadge: true,
                                       child: const AccountNetWorthCard(),
                                     ),
@@ -445,7 +481,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                                   RepaintBoundary(
                                     child: _CollapsibleSection(
                                       title: l10n.balanceDistribution,
-                                      sectionIndex: 9,
+                                      sectionIndex: 13,
                                       showAllTimeBadge: true,
                                       child: const BalanceDistributionChart(),
                                     ),
@@ -456,7 +492,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                                   RepaintBoundary(
                                     child: _CollapsibleSection(
                                       title: l10n.accountFlowSummary,
-                                      sectionIndex: 10,
+                                      sectionIndex: 14,
                                       child: const AccountFlowSummaryChart(),
                                     ),
                                   ),
@@ -466,7 +502,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                                   RepaintBoundary(
                                     child: _CollapsibleSection(
                                       title: l10n.creditUtilisation,
-                                      sectionIndex: 11,
+                                      sectionIndex: 15,
                                       showAllTimeBadge: true,
                                       child: const CreditUtilisationChart(),
                                     ),
@@ -781,21 +817,11 @@ class _FinancialSummaryCard extends ConsumerWidget {
                         color: AppColors.payableColor,
                         icon: Icons.arrow_upward,
                         onTap: () {
-                          final dateRange = ref.read(selectedDateRangeProvider);
-                          ref
-                              .read(
-                                  payablesPaginatedProvider('PENDING').notifier)
-                              .applyFilters(
-                                PayableFilters(
-                                  startDate: dateRange.startDate,
-                                  endDate: dateRange.endDate,
-                                ),
-                              );
-                          Navigator.push(
+                          openAnalyticsOrders(
                             context,
-                            MaterialPageRoute(
-                              builder: (context) => const PayablesListScreen(),
-                            ),
+                            ref,
+                            tab: 1,
+                            paymentStatuses: const {'UNPAID', 'PARTIALLY_PAID'},
                           );
                         },
                       ),
@@ -809,22 +835,11 @@ class _FinancialSummaryCard extends ConsumerWidget {
                         color: AppColors.receivableColor,
                         icon: Icons.arrow_downward,
                         onTap: () {
-                          final dateRange = ref.read(selectedDateRangeProvider);
-                          ref
-                              .read(receivablesPaginatedProvider('PENDING')
-                                  .notifier)
-                              .applyFilters(
-                                ReceivableFilters(
-                                  startDate: dateRange.startDate,
-                                  endDate: dateRange.endDate,
-                                ),
-                              );
-                          Navigator.push(
+                          openAnalyticsOrders(
                             context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  const ReceivablesListScreen(),
-                            ),
+                            ref,
+                            tab: 0,
+                            paymentStatuses: const {'UNPAID', 'PARTIALLY_PAID'},
                           );
                         },
                       ),
@@ -895,30 +910,18 @@ class _FinancialSummaryCard extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                // Net Balance (receivable - payable)
+                // Trade net (receivable - payable)
                 InkWell(
                   onTap: () {
-                    final dateRange = ref.read(selectedDateRangeProvider);
-                    ref
-                        .read(transactionsPaginatedProvider.notifier)
-                        .applyFilters(
-                          TransactionFilters(
-                            startDate: dateRange.startDate,
-                            endDate: dateRange.endDate,
-                          ),
-                        );
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const TransactionsListScreen(),
-                      ),
-                    );
+                    openAnalyticsOrders(context, ref, tab: 0);
                   },
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      gradient: selectedSummary.netBalance >= 0
+                      gradient: (selectedSummary.totalReceivable -
+                                  selectedSummary.totalPayable) >=
+                              0
                           ? AppColors.receivableGradient
                           : AppColors.payableGradient,
                       borderRadius: BorderRadius.circular(16),
@@ -938,7 +941,9 @@ class _FinancialSummaryCard extends ConsumerWidget {
                             ),
                             Text(
                               AmountFormatter.formatWithCurrency(
-                                  selectedSummary.netBalance.abs(),
+                                  (selectedSummary.totalReceivable -
+                                          selectedSummary.totalPayable)
+                                      .abs(),
                                   currency),
                               style: const TextStyle(
                                 color: Colors.white,
@@ -953,7 +958,7 @@ class _FinancialSummaryCard extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             Text(
-                              '${l10n.allTime} ${AmountFormatter.formatWithCurrency(allTimeSummary.netBalance.abs(), currency)}',
+                              '${l10n.allTime} ${AmountFormatter.formatWithCurrency((allTimeSummary.totalReceivable - allTimeSummary.totalPayable).abs(), currency)}',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.7),
                                 fontSize: 12,
@@ -1204,7 +1209,8 @@ class _ContactSummariesSection extends ConsumerWidget {
                     context,
                     MaterialPageRoute(
                       builder: (context) => ContactDetailsScreen(
-                          contactUuid: contact.uuid),
+                          contactUuid: contact.uuid,
+                          dateRange: ref.read(selectedDateRangeProvider)),
                     ),
                   );
                 },
@@ -1253,26 +1259,14 @@ class _ContactSummariesSection extends ConsumerWidget {
                               children: [
                                 InkWell(
                                   onTap: () {
-                                    final dateRange =
-                                        ref.read(selectedDateRangeProvider);
-                                    ref
-                                        .read(
-                                            payablesPaginatedProvider('PENDING')
-                                                .notifier)
-                                        .applyFilters(
-                                          PayableFilters(
-                                            contactUuids: [
-                                              contact.uuid
-                                            ],
-                                            startDate: dateRange.startDate,
-                                            endDate: dateRange.endDate,
-                                          ),
-                                        );
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
                                         builder: (context) =>
-                                            const PayablesListScreen(),
+                                            ContactDetailsScreen(
+                                                contactUuid: contact.uuid,
+                                                dateRange: ref.read(
+                                                    selectedDateRangeProvider)),
                                       ),
                                     );
                                   },
@@ -1302,26 +1296,14 @@ class _ContactSummariesSection extends ConsumerWidget {
                                 const SizedBox(height: 2),
                                 InkWell(
                                   onTap: () {
-                                    final dateRange =
-                                        ref.read(selectedDateRangeProvider);
-                                    ref
-                                        .read(receivablesPaginatedProvider(
-                                                'PENDING')
-                                            .notifier)
-                                        .applyFilters(
-                                          ReceivableFilters(
-                                            contactUuids: [
-                                              contact.uuid
-                                            ],
-                                            startDate: dateRange.startDate,
-                                            endDate: dateRange.endDate,
-                                          ),
-                                        );
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
                                         builder: (context) =>
-                                            const ReceivablesListScreen(),
+                                            ContactDetailsScreen(
+                                                contactUuid: contact.uuid,
+                                                dateRange: ref.read(
+                                                    selectedDateRangeProvider)),
                                       ),
                                     );
                                   },
@@ -1356,44 +1338,15 @@ class _ContactSummariesSection extends ConsumerWidget {
                       // Balance
                       InkWell(
                         onTap: () {
-                          final dateRange = ref.read(selectedDateRangeProvider);
-                          if (isPositive) {
-                            ref
-                                .read(receivablesPaginatedProvider('PENDING')
-                                    .notifier)
-                                .applyFilters(
-                                  ReceivableFilters(
-                                    contactUuids: [contact.uuid],
-                                    startDate: dateRange.startDate,
-                                    endDate: dateRange.endDate,
-                                  ),
-                                );
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const ReceivablesListScreen(),
-                              ),
-                            );
-                          } else {
-                            ref
-                                .read(payablesPaginatedProvider('PENDING')
-                                    .notifier)
-                                .applyFilters(
-                                  PayableFilters(
-                                    contactUuids: [contact.uuid],
-                                    startDate: dateRange.startDate,
-                                    endDate: dateRange.endDate,
-                                  ),
-                                );
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const PayablesListScreen(),
-                              ),
-                            );
-                          }
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ContactDetailsScreen(
+                                  contactUuid: contact.uuid,
+                                  dateRange:
+                                      ref.read(selectedDateRangeProvider)),
+                            ),
+                          );
                         },
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
@@ -1633,7 +1586,7 @@ class _ExpensesPieChart extends ConsumerWidget {
                     ref
                         .read(transactionsPaginatedProvider.notifier)
                         .applyFilters(TransactionFilters(
-                          type: 'EXPENSE',
+                          type: 'CASH_OUT',
                           categoryUuids: [e.category.uuid],
                           startDate: dateRange.startDate,
                           endDate: dateRange.endDate,
@@ -1689,8 +1642,11 @@ class _ExpensesPieChart extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  LocalizationHelper.getLocalizedCategoryName(
-                                      context, e.category.name),
+                                  e.category.uuid == 'uncategorized'
+                                      ? l10n.uncategorized
+                                      : LocalizationHelper
+                                          .getLocalizedCategoryName(
+                                              context, e.category.name),
                                   style: theme.textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -2011,6 +1967,20 @@ class _TrendsBarChart extends ConsumerWidget {
                     ),
                   ),
                 ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  _LegendItem(label: l10n.income, color: AppColors.incomeColor),
+                  _LegendItem(
+                      label: l10n.expenses, color: AppColors.expenseColor),
+                ],
               ),
             ),
           ],
@@ -2602,7 +2572,8 @@ class _TopContactsChart extends ConsumerWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => ContactDetailsScreen(
-                        contactUuid: innerContact.uuid),
+                        contactUuid: innerContact.uuid,
+                        dateRange: ref.read(selectedDateRangeProvider)),
                   ),
                 ),
                 borderRadius: BorderRadius.circular(10),
@@ -2673,12 +2644,8 @@ class _PaymentStatusDistributionChart extends ConsumerWidget {
 
     return statusAsync.when(
       data: (status) {
-        final payableTotal = status.pendingPayables +
-            status.paidPayables +
-            status.cancelledPayables;
-        final receivableTotal = status.pendingReceivables +
-            status.receivedReceivables +
-            status.cancelledReceivables;
+        final payableTotal = status.purchasesTotal;
+        final receivableTotal = status.salesTotal;
 
         // Same colors as Payable vs Receivable trends: dull (pending) and dark (paid/received)
         final isDark = theme.brightness == Brightness.dark;
@@ -2713,7 +2680,7 @@ class _PaymentStatusDistributionChart extends ConsumerWidget {
               Expanded(
                 child: Column(
                   children: [
-                    Text(l10n.payables,
+                    Text(l10n.purchases,
                         style: theme.textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
@@ -2724,36 +2691,36 @@ class _PaymentStatusDistributionChart extends ConsumerWidget {
                           sectionsSpace: 2,
                           centerSpaceRadius: 40,
                           sections: [
-                            if (status.pendingPayables > 0)
+                            if (status.purchasesUnpaid > 0)
                               PieChartSectionData(
                                 color: payableDullColor,
-                                value: status.pendingPayables,
+                                value: status.purchasesUnpaid,
                                 title:
-                                    '${((status.pendingPayables / payableTotal) * 100).toStringAsFixed(0)}%',
+                                    '${((status.purchasesUnpaid / payableTotal) * 100).toStringAsFixed(0)}%',
                                 radius: 45,
                                 titleStyle: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white),
                               ),
-                            if (status.paidPayables > 0)
+                            if (status.purchasesPaid > 0)
                               PieChartSectionData(
                                 color: payableDarkColor,
-                                value: status.paidPayables,
+                                value: status.purchasesPaid,
                                 title:
-                                    '${((status.paidPayables / payableTotal) * 100).toStringAsFixed(0)}%',
+                                    '${((status.purchasesPaid / payableTotal) * 100).toStringAsFixed(0)}%',
                                 radius: 45,
                                 titleStyle: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white),
                               ),
-                            if (status.cancelledPayables > 0)
+                            if (status.purchasesPartial > 0)
                               PieChartSectionData(
-                                color: Colors.grey,
-                                value: status.cancelledPayables,
+                                color: Colors.orange,
+                                value: status.purchasesPartial,
                                 title:
-                                    '${((status.cancelledPayables / payableTotal) * 100).toStringAsFixed(0)}%',
+                                    '${((status.purchasesPartial / payableTotal) * 100).toStringAsFixed(0)}%',
                                 radius: 45,
                                 titleStyle: const TextStyle(
                                     fontSize: 12,
@@ -2765,12 +2732,12 @@ class _PaymentStatusDistributionChart extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    _buildStatusLegend(l10n.pending, status.pendingPayables,
+                    _buildStatusLegend(l10n.unpaid, status.purchasesUnpaid,
                         payableDullColor, currency),
-                    _buildStatusLegend(l10n.paid, status.paidPayables,
+                    _buildStatusLegend(l10n.paid, status.purchasesPaid,
                         payableDarkColor, currency),
-                    _buildStatusLegend(l10n.statusCancelled,
-                        status.cancelledPayables, Colors.grey, currency),
+                    _buildStatusLegend(l10n.partiallyPaid,
+                        status.purchasesPartial, Colors.orange, currency),
                   ],
                 ),
               ),
@@ -2780,7 +2747,7 @@ class _PaymentStatusDistributionChart extends ConsumerWidget {
               Expanded(
                 child: Column(
                   children: [
-                    Text(l10n.receivables,
+                    Text(l10n.sales,
                         style: theme.textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
@@ -2791,36 +2758,36 @@ class _PaymentStatusDistributionChart extends ConsumerWidget {
                           sectionsSpace: 2,
                           centerSpaceRadius: 40,
                           sections: [
-                            if (status.pendingReceivables > 0)
+                            if (status.salesUnpaid > 0)
                               PieChartSectionData(
                                 color: receivableDullColor,
-                                value: status.pendingReceivables,
+                                value: status.salesUnpaid,
                                 title:
-                                    '${((status.pendingReceivables / receivableTotal) * 100).toStringAsFixed(0)}%',
+                                    '${((status.salesUnpaid / receivableTotal) * 100).toStringAsFixed(0)}%',
                                 radius: 45,
                                 titleStyle: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white),
                               ),
-                            if (status.receivedReceivables > 0)
+                            if (status.salesPaid > 0)
                               PieChartSectionData(
                                 color: receivableDarkColor,
-                                value: status.receivedReceivables,
+                                value: status.salesPaid,
                                 title:
-                                    '${((status.receivedReceivables / receivableTotal) * 100).toStringAsFixed(0)}%',
+                                    '${((status.salesPaid / receivableTotal) * 100).toStringAsFixed(0)}%',
                                 radius: 45,
                                 titleStyle: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white),
                               ),
-                            if (status.cancelledReceivables > 0)
+                            if (status.salesPartial > 0)
                               PieChartSectionData(
-                                color: Colors.grey,
-                                value: status.cancelledReceivables,
+                                color: Colors.orange,
+                                value: status.salesPartial,
                                 title:
-                                    '${((status.cancelledReceivables / receivableTotal) * 100).toStringAsFixed(0)}%',
+                                    '${((status.salesPartial / receivableTotal) * 100).toStringAsFixed(0)}%',
                                 radius: 45,
                                 titleStyle: const TextStyle(
                                     fontSize: 12,
@@ -2832,17 +2799,17 @@ class _PaymentStatusDistributionChart extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    _buildStatusLegend(l10n.pending, status.pendingReceivables,
+                    _buildStatusLegend(l10n.unpaid, status.salesUnpaid,
                         receivableDullColor, currency),
                     _buildStatusLegend(
-                        l10n.receivedLabel,
-                        status.receivedReceivables,
+                        l10n.paid,
+                        status.salesPaid,
                         receivableDarkColor,
                         currency),
                     _buildStatusLegend(
-                        l10n.statusCancelled,
-                        status.cancelledReceivables,
-                        Colors.grey,
+                        l10n.partiallyPaid,
+                        status.salesPartial,
+                        Colors.orange,
                         currency),
                   ],
                 ),
@@ -3062,7 +3029,7 @@ class _IncomePieChart extends ConsumerWidget {
                     ref
                         .read(transactionsPaginatedProvider.notifier)
                         .applyFilters(TransactionFilters(
-                          type: 'INCOME',
+                          type: 'CASH_IN',
                           categoryUuids: [e.category.uuid],
                           startDate: dateRange.startDate,
                           endDate: dateRange.endDate,
@@ -3118,8 +3085,11 @@ class _IncomePieChart extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  LocalizationHelper.getLocalizedCategoryName(
-                                      context, e.category.name),
+                                  e.category.uuid == 'uncategorized'
+                                      ? l10n.uncategorized
+                                      : LocalizationHelper
+                                          .getLocalizedCategoryName(
+                                              context, e.category.name),
                                   style: theme.textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -3200,20 +3170,27 @@ class _AnalyticsSectionsSheet extends ConsumerWidget {
     final sections = [
       (AnalyticsSection.financialSummary, l10n.financialSummary,
           Symbols.account_balance),
-      (AnalyticsSection.contactSummaries, l10n.contactSummaries,
-          Symbols.people),
       (AnalyticsSection.expensesByCategory, l10n.expensesByCategory,
+          Symbols.pie_chart),
+      (AnalyticsSection.incomeByCategory, l10n.incomeByCategory,
           Symbols.pie_chart),
       (AnalyticsSection.incomeVsExpenseTrend, l10n.incomeVsExpenseTrend,
           Symbols.bar_chart),
+      (AnalyticsSection.salesPurchases, l10n.salesAndPurchases,
+          Symbols.receipt_long),
+      (AnalyticsSection.grossProfit, l10n.categoryGrossProfit,
+          Symbols.trending_up),
+      (AnalyticsSection.grossProfitTrend, l10n.grossProfitTrend,
+          Symbols.bar_chart),
+      (AnalyticsSection.contactSummaries, l10n.contactSummaries,
+          Symbols.people),
       (AnalyticsSection.payablesVsReceivablesTrend,
           l10n.payablesVsReceivablesTrend, Symbols.swap_horiz),
       (AnalyticsSection.topContacts, l10n.topContactsByBalance,
           Symbols.leaderboard),
       (AnalyticsSection.paymentStatus, l10n.paymentStatusDistribution,
           Symbols.donut_large),
-      (AnalyticsSection.incomeByCategory, l10n.incomeByCategory,
-          Symbols.pie_chart),
+      (AnalyticsSection.tradeAging, l10n.tradeAging, Symbols.schedule),
       (AnalyticsSection.netWorth, l10n.netWorth, Symbols.account_balance_wallet),
       (AnalyticsSection.balanceDistribution, l10n.balanceDistribution,
           Symbols.pie_chart),
