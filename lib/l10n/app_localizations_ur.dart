@@ -3409,6 +3409,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get netCredit => 'خالص کریڈٹ';
 
   @override
+  String get profitAndLoss => 'نفع اور نقصان';
+
+  @override
   String get receive => 'وصول کریں';
 
   @override

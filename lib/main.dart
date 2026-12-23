@@ -32,6 +32,7 @@ import 'package:flowpaisa/features/categories/presentation/screens/categories_li
 import 'package:flowpaisa/features/currencies/presentation/screens/currencies_list_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flowpaisa/features/analytics/presentation/screens/analytics_screen.dart';
+import 'package:flowpaisa/features/analytics/presentation/providers/analytics_provider.dart';
 import 'package:flowpaisa/features/backup/presentation/screens/backup_screen.dart';
 import 'package:flowpaisa/features/backup/presentation/providers/backup_provider.dart';
 import 'package:flowpaisa/features/settings/presentation/screens/language_selector_screen.dart';
@@ -1476,9 +1477,24 @@ class _DashboardTab extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      TextButton.icon(
+                      FilledButton.tonalIcon(
                         onPressed: () =>
                             _showAddWidgetSheet(context, ref, theme, l10n),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Color.alphaBlend(
+                            ref
+                                .watch(activeBusinessProvider)
+                                .color
+                                .withValues(alpha: theme.brightness ==
+                                        Brightness.dark
+                                    ? 0.28
+                                    : 0.16),
+                            theme.colorScheme.surface,
+                          ),
+                          foregroundColor: ref
+                              .watch(activeBusinessProvider)
+                              .foreColor(context),
+                        ),
                         icon: const Icon(Icons.add),
                         label: Text(l10n.addToDashboard),
                       ),
@@ -2116,7 +2132,7 @@ class _DashboardTab extends ConsumerWidget {
     );
   }
 
-  /// Builds amount (and optional overdue) content for a summary card.
+  /// Builds amount (and optional overdue / percent) content for a summary card.
   static Widget _buildSummaryAmountContent(
     BuildContext context, {
     required double amount,
@@ -2124,9 +2140,11 @@ class _DashboardTab extends ConsumerWidget {
     required bool isDark,
     double? overdue,
     required String label,
+    String? percent,
+    Color? amountColor,
   }) {
     final style = TextStyle(
-      color: isDark ? Colors.white : AppColors.lightText,
+      color: amountColor ?? (isDark ? Colors.white : AppColors.lightText),
       fontSize: 16,
       fontWeight: FontWeight.bold,
     );
@@ -2146,6 +2164,19 @@ class _DashboardTab extends ConsumerWidget {
             style: style,
           ),
         ),
+        if (percent != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            percent,
+            textDirection: TextDirection.ltr,
+            style: TextStyle(
+              color: amountColor ??
+                  (isDark ? Colors.white70 : AppColors.lightTextSecondary),
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
         if (overdue != null && overdue > 0) ...[
           const SizedBox(height: 2),
           FittedBox(
@@ -2647,7 +2678,12 @@ class _DashboardEditActionsBar extends ConsumerWidget {
             Brightness.dark
         ? Colors.white
         : const Color(0xFF1A1A1A);
+    final addForeground = activeCashbook.foreColor(context);
     final isDark = theme.brightness == Brightness.dark;
+    final addFill = Color.alphaBlend(
+      accent.withValues(alpha: isDark ? 0.28 : 0.16),
+      theme.colorScheme.surface,
+    );
 
     return Material(
       color: Colors.transparent,
@@ -2746,20 +2782,17 @@ class _DashboardEditActionsBar extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: FilledButton.tonalIcon(
                     onPressed: onAdd,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: accent,
-                      side: BorderSide(
-                        color: accent.withValues(alpha: 0.85),
-                        width: 1.5,
-                      ),
-                      backgroundColor:
-                          theme.colorScheme.surface.withValues(alpha: 0.65),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: addFill,
+                      foregroundColor: addForeground,
+                      elevation: 0,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: accent, width: 1.5),
                       ),
                     ),
                     icon: const Icon(Icons.add_rounded, size: 18),
@@ -2874,9 +2907,9 @@ class _DashboardHeader extends ConsumerWidget {
 
     final reveal = logoRevealPull.clamp(0.0, _kLogoSlotHeight).toDouble();
 
-    double expandedHeight = 392;
+    double expandedHeight = 482;
     if (!showFinancialSummary) {
-      expandedHeight -= 220;
+      expandedHeight -= 310;
     }
 
     return SliverAppBar(
@@ -3684,6 +3717,8 @@ class _DashboardStatsGrid extends ConsumerWidget {
     // Credit are current-balance snapshots (not period flows), so they
     // always show the all-time figure regardless of this filter — same
     // reasoning as the Sales/Purchases Summary widgets' outstanding numbers.
+    // P&L (revenue / cost of goods / gross profit) follows this period,
+    // including all-time when the filter is cleared.
     final periodFilter = ref.watch(dashboardPeriodProvider);
     final periodIncomeExpense =
         ref.watch(dashboardPeriodIncomeExpenseProvider).value;
@@ -3694,6 +3729,63 @@ class _DashboardStatsGrid extends ConsumerWidget {
         ? (periodIncomeExpense?.expense ?? 0)
         : s.expenseOverall;
     double netCashFor(DashboardStats s) => incomeFor(s) - expenseFor(s);
+
+    final pnlAsync = ref.watch(dashboardPeriodGrossProfitProvider);
+    final lastPnl = ref.watch(lastDashboardGrossProfitProvider);
+    pnlAsync.whenData((p) {
+      Future.microtask(() {
+        if (context.mounted) {
+          ref.read(lastDashboardGrossProfitProvider.notifier).setLast(p);
+        }
+      });
+    });
+    String? marginPercent(DashboardGrossProfitTotals p) {
+      if (p.revenue.abs() < 0.001) return null;
+      return '${((p.grossProfit / p.revenue) * 100).toStringAsFixed(1)}%';
+    }
+
+    Color pnlColor(DashboardGrossProfitTotals p) =>
+        p.grossProfit >= 0 ? AppColors.incomeColor : AppColors.error;
+    final livePnl = pnlAsync.value ?? lastPnl;
+    final profitLabel = (livePnl?.grossProfit ?? 0) >= 0
+        ? l10n.categoryGrossProfit
+        : l10n.categoryGrossLoss;
+
+    void openPnlAnalytics() {
+      final range = periodFilter ?? DateRangeState.year(DateTime.now().year);
+      ref.read(selectedDateRangeProvider.notifier).updateRange(range);
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const AnalyticsScreen()),
+      );
+    }
+
+    Widget pnlAmount({
+      required String label,
+      required double Function(DashboardGrossProfitTotals p) pick,
+      bool showPercent = false,
+      bool colorAmount = false,
+    }) {
+      Widget content(DashboardGrossProfitTotals p) =>
+          _DashboardTab._buildSummaryAmountContent(
+            context,
+            amount: pick(p),
+            currency: currency,
+            isDark: isDark,
+            label: label,
+            percent: showPercent ? marginPercent(p) : null,
+            amountColor: colorAmount ? pnlColor(p) : null,
+          );
+      return pnlAsync.when(
+        skipLoadingOnRefresh: true,
+        data: content,
+        loading: () => lastPnl != null
+            ? content(lastPnl)
+            : _DashboardTab._buildAmountPlaceholder(context, currency, isDark),
+        error: (_, __) =>
+            _DashboardTab._buildAmountPlaceholder(context, currency, isDark),
+      );
+    }
 
     return RepaintBoundary(
       child: Padding(
@@ -3957,6 +4049,49 @@ class _DashboardStatsGrid extends ConsumerWidget {
                   ),
                   color: activeForeColor,
                   icon: Icons.swap_horiz,
+                ),
+              ],
+              currency: currency,
+            ),
+            const SizedBox(height: 8),
+            _DashboardTab._buildSummaryRow(
+              context,
+              isDark: isDark,
+              title: l10n.profitAndLoss,
+              items: [
+                _SummaryItem(
+                  label: l10n.periodRevenue,
+                  amountContent: pnlAmount(
+                    label: l10n.periodRevenue,
+                    pick: (p) => p.revenue,
+                  ),
+                  color: AppColors.incomeColor,
+                  icon: Icons.south_west,
+                  onTap: openPnlAnalytics,
+                ),
+                _SummaryItem(
+                  label: l10n.periodCogs,
+                  amountContent: pnlAmount(
+                    label: l10n.periodCogs,
+                    pick: (p) => p.cogs,
+                  ),
+                  color: AppColors.expenseColor,
+                  icon: Icons.north_east,
+                  onTap: openPnlAnalytics,
+                ),
+                _SummaryItem(
+                  label: profitLabel,
+                  amountContent: pnlAmount(
+                    label: profitLabel,
+                    pick: (p) => p.grossProfit,
+                    showPercent: true,
+                    colorAmount: true,
+                  ),
+                  color: livePnl != null
+                      ? pnlColor(livePnl)
+                      : AppColors.incomeColor,
+                  icon: Icons.stacked_line_chart,
+                  onTap: openPnlAnalytics,
                 ),
               ],
               currency: currency,

@@ -82,6 +82,32 @@ class DashboardStats {
       const ListEquality().hash(recentTransactions);
 }
 
+/// Period trade P&L from deliveries and sale returns (not cash income/expense).
+class DashboardGrossProfitTotals {
+  final double revenue;
+  final double cogs;
+
+  const DashboardGrossProfitTotals({
+    this.revenue = 0,
+    this.cogs = 0,
+  });
+
+  double get grossProfit => revenue - cogs;
+
+  static const empty = DashboardGrossProfitTotals();
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DashboardGrossProfitTotals &&
+          runtimeType == other.runtimeType &&
+          revenue == other.revenue &&
+          cogs == other.cogs;
+
+  @override
+  int get hashCode => revenue.hashCode ^ cogs.hashCode;
+}
+
 class TransactionStats {
   final double incomeOverall;
   final double incomeMonth;

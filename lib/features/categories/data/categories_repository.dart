@@ -593,6 +593,15 @@ class CategoriesRepository {
     return (await _periodPerformance(products, period)).byCategory;
   }
 
+  /// Live period P&L by category. Recomputes when deliveries, returns, or
+  /// catalog rows change.
+  Stream<Map<String, CategoryPeriodPerformance>>
+      watchPeriodPerformanceByCategory(DateRangeState period) {
+    return _watchCatalogSources()
+        .debounceTime(const Duration(milliseconds: 80))
+        .asyncMap((_) => loadPeriodPerformanceByCategory(period));
+  }
+
   Future<CategoryBudgetSnapshot> getCategoryBudgetSnapshot(
     String categoryUuid,
     DateRangeState period, {

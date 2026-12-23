@@ -3407,6 +3407,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get netCredit => 'शुद्ध क्रेडिट';
 
   @override
+  String get profitAndLoss => 'लाभ और हानि';
+
+  @override
   String get receive => 'प्राप्त करें';
 
   @override

@@ -9,6 +9,7 @@ import 'package:flowpaisa/features/backup/presentation/providers/backup_provider
 import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
 import 'package:flowpaisa/features/categories/domain/category_budget_models.dart';
+import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
 import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
@@ -211,6 +212,51 @@ final dashboardPeriodIncomeExpenseProvider =
       .watchIncomeExpenseForRange(start: range.startDate, end: range.endDate)
       .map<({double income, double expense})?>((r) => r);
 });
+
+/// All-time window used when the dashboard period filter is cleared.
+/// Matches the overall category net-amount queries (1970–2100).
+DateRangeState dashboardGrossProfitRange(DateRangeState? range) {
+  if (range != null) return range;
+  return DateRangeState(
+    startDate: DateTime(1970, 1, 1),
+    endDate: DateTime(2100, 12, 31, 23, 59, 59),
+    type: DateRangeType.custom,
+  );
+}
+
+/// Trade revenue / COGS / gross profit for the selected dashboard period.
+/// All-time when [dashboardPeriodProvider] is null. These figures come from
+/// deliveries and sale returns, not cash Income / Expense.
+final dashboardPeriodGrossProfitProvider =
+    StreamProvider<DashboardGrossProfitTotals>((ref) {
+  ref.watch(activeBusinessProvider);
+  final range = dashboardGrossProfitRange(ref.watch(dashboardPeriodProvider));
+  return ref
+      .watch(categoriesRepositoryProvider)
+      .watchPeriodPerformanceByCategory(range)
+      .map((byKey) {
+    var revenue = 0.0;
+    var cogs = 0.0;
+    for (final perf in byKey.values) {
+      revenue += perf.revenue;
+      cogs += perf.cogs;
+    }
+    return DashboardGrossProfitTotals(revenue: revenue, cogs: cogs);
+  }).distinct();
+});
+
+/// Notifier that caches the last dashboard P&L totals for showing while loading.
+class LastDashboardGrossProfitNotifier
+    extends Notifier<DashboardGrossProfitTotals?> {
+  @override
+  DashboardGrossProfitTotals? build() => null;
+
+  void setLast(DashboardGrossProfitTotals? value) => state = value;
+}
+
+final lastDashboardGrossProfitProvider = NotifierProvider<
+    LastDashboardGrossProfitNotifier,
+    DashboardGrossProfitTotals?>(LastDashboardGrossProfitNotifier.new);
 
 /// Notifier that caches the last dashboard stats for showing while loading.
 class LastDashboardStatsNotifier extends Notifier<DashboardStats?> {

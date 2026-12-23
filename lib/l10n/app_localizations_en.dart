@@ -3400,6 +3400,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get netCredit => 'Net Credit';
 
   @override
+  String get profitAndLoss => 'Profit & Loss';
+
+  @override
   String get receive => 'Receive';
 
   @override

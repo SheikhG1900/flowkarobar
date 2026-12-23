@@ -6347,6 +6347,12 @@ abstract class AppLocalizations {
   /// **'Net Credit'**
   String get netCredit;
 
+  /// No description provided for @profitAndLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit & Loss'**
+  String get profitAndLoss;
+
   /// No description provided for @receive.
   ///
   /// In en, this message translates to:
