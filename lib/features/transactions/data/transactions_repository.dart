@@ -563,7 +563,8 @@ class TransactionsRepository {
           _database.transactions.date.isSmallerOrEqualValue(filters.endDate!));
     }
     if (filters.type != null) {
-      query.where(_database.transactions.type.equals(filters.type!));
+      query.where(
+          _database.transactions.type.isIn(cashTypesForFilter(filters.type!)));
     }
     if (filters.categoryUuids != null && filters.categoryUuids!.isNotEmpty) {
       final containsUncategorized = filters.categoryUuids!.contains('uncategorized');
@@ -692,7 +693,8 @@ class TransactionsRepository {
           _database.transactions.date.isSmallerOrEqualValue(filters.endDate!));
     }
     if (filters.type != null) {
-      query.where(_database.transactions.type.equals(filters.type!));
+      query.where(
+          _database.transactions.type.isIn(cashTypesForFilter(filters.type!)));
     }
     if (filters.categoryUuids != null && filters.categoryUuids!.isNotEmpty) {
       final containsUncategorized = filters.categoryUuids!.contains('uncategorized');

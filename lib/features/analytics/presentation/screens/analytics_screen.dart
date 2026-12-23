@@ -555,6 +555,12 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                                               context),
                                       child: Text(l10n.unlockPremium),
                                     ),
+                                    const SizedBox(height: 8),
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).maybePop(),
+                                      child: Text(l10n.close),
+                                    ),
                                   ],
                                 ),
                               ),

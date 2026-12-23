@@ -559,7 +559,7 @@ class RecentSearch {
     }
 
     if (type != null) {
-      parts.add(type == 'INCOME' ? 'Income' : 'Expense');
+      parts.add(transactionIsCashInflow(type!) ? 'Income' : 'Expense');
     }
 
     if (categoryUuids != null && categoryUuids!.isNotEmpty) {

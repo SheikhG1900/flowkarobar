@@ -1806,9 +1806,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     final range = ref.watch(categoryBudgetDateRangeProvider);
     final selectedTags = ref.watch(categoryFilterTagsProvider);
     final tagsAsync = ref.watch(allTagsProvider);
-    final netsAsync = ref.watch(categoryNetAmountsForListProvider(type));
-    final includeAsync =
-        ref.watch(includeUncategorizedInCategorySummaryProvider);
+    final amountAsync = ref.watch(amountByTypeProvider(type));
     final uncategorizedAsync =
         ref.watch(uncategorizedAmountByTypeProvider(type));
     final viewModeAsync = ref.watch(summaryViewModeProvider);
@@ -1822,12 +1820,9 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     return categoriesAsync.when(
       skipLoadingOnRefresh: true,
       data: (categories) {
-        return netsAsync.when(
+        return amountAsync.when(
           skipLoadingOnRefresh: true,
-          data: (nets) {
-            return includeAsync.when(
-              skipLoadingOnRefresh: true,
-              data: (includeUncategorized) {
+          data: (totalAmount) {
                 return uncategorizedAsync.when(
                   skipLoadingOnRefresh: true,
                   data: (uncategorizedAmt) {
@@ -1905,10 +1900,8 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                       );
                     }
 
-                    double categorizedNet = 0;
                     double totalBudgetCap = 0;
                     for (final c in categories) {
-                      categorizedNet += nets[c.uuid] ?? 0;
                       final isCatLocked = !PremiumGate.isPremium(ref) &&
                           !c.isDefault &&
                           (c.addSeq ?? 0) > PremiumGate.categoryTotalLimit;
@@ -1924,8 +1917,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                       }
                     }
 
-                    final totalNet = categorizedNet +
-                        (includeUncategorized ? uncategorizedAmt : 0.0);
+                    final totalNet = totalAmount;
 
                     final hasBudget = totalBudgetCap > 0;
                     final pr = hasBudget ? totalNet / totalBudgetCap : 0.0;
@@ -1960,9 +1952,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                         ),
                       ],
                     );
-
-                    final isDarkForChip = theme.brightness == Brightness.dark;
-                    const chipLabelLight = Color(0xFF0F172A);
 
                     return _wrapCard(
                       reorderKey: reorderKey,
@@ -2189,7 +2178,20 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                                             context,
                                                             MaterialPageRoute(
                                                               builder: (_) =>
-                                                                  const CategoriesListScreen(),
+                                                                  TransactionsListScreen(
+                                                                initialFilters:
+                                                                    TransactionFilters(
+                                                                  startDate: range
+                                                                      .startDate,
+                                                                  endDate: range
+                                                                      .endDate,
+                                                                  type: type,
+                                                                  tagUuids: selectedTags
+                                                                          .isEmpty
+                                                                      ? null
+                                                                      : selectedTags,
+                                                                ),
+                                                              ),
                                                             ),
                                                           );
                                                         },
@@ -2283,79 +2285,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                                 ],
                                               ),
                                             ),
-                                            const SizedBox(width: 8),
-                                            FilterChip(
-                                              showCheckmark: true,
-                                              selected: includeUncategorized,
-                                              label: Text(
-                                                l10n.categoriesSummaryIncludeInTotal,
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: isDarkForChip
-                                                      ? Colors.white.withValues(
-                                                          alpha:
-                                                              includeUncategorized
-                                                                  ? 1.0
-                                                                  : 0.92,
-                                                        )
-                                                      : (includeUncategorized
-                                                          ? color
-                                                          : chipLabelLight),
-                                                ),
-                                              ),
-                                              selectedColor: isDarkForChip
-                                                  ? Colors.white
-                                                      .withValues(alpha: 0.28)
-                                                  : Colors.white
-                                                      .withValues(alpha: 0.92),
-                                              backgroundColor: isDarkForChip
-                                                  ? Colors.white
-                                                      .withValues(alpha: 0.12)
-                                                  : Colors.white
-                                                      .withValues(alpha: 0.55),
-                                              disabledColor: isDarkForChip
-                                                  ? Colors.white
-                                                      .withValues(alpha: 0.08)
-                                                  : Colors.white
-                                                      .withValues(alpha: 0.35),
-                                              checkmarkColor: isDarkForChip
-                                                  ? Colors.white
-                                                  : color,
-                                              side: BorderSide(
-                                                color: isDarkForChip
-                                                    ? Colors.white.withValues(
-                                                        alpha:
-                                                            includeUncategorized
-                                                                ? 0.5
-                                                                : 0.32,
-                                                      )
-                                                    : Colors.white.withValues(
-                                                        alpha:
-                                                            includeUncategorized
-                                                                ? 0.75
-                                                                : 0.5,
-                                                      ),
-                                              ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                                vertical: 0,
-                                              ),
-                                              materialTapTargetSize:
-                                                  MaterialTapTargetSize
-                                                      .shrinkWrap,
-                                              visualDensity:
-                                                  VisualDensity.compact,
-                                              onSelected: (selected) {
-                                                ref
-                                                    .read(
-                                                      includeUncategorizedInCategorySummaryProvider
-                                                          .notifier,
-                                                    )
-                                                    .setInclude(selected);
-                                              },
-                                            ),
                                           ],
                                         ),
                                       ),
@@ -2388,10 +2317,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                   loading: () => _buildCardPlaceholder(theme),
                   error: (_, __) => const SizedBox.shrink(),
                 );
-              },
-              loading: () => _buildCardPlaceholder(theme),
-              error: (_, __) => const SizedBox.shrink(),
-            );
           },
           loading: () => _buildCardPlaceholder(theme),
           error: (_, __) => const SizedBox.shrink(),
@@ -2416,6 +2341,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
   ) {
     final dailyNetsAsync = ref
         .watch(dailyCumulativeNetAmountsProvider((type: type, range: range)));
+    final selectedTags = ref.watch(categoryFilterTagsProvider);
 
     final userProfile = ref.watch(userProfileProvider);
     final dateFormat = userProfile.dateFormat;
@@ -2443,6 +2369,8 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
           symbol: symbol,
           decimals: decimals,
           dateFormat: dateFormat,
+          transactionFilterType: type,
+          tagUuids: selectedTags.isEmpty ? null : selectedTags,
         );
       },
       loading: () => const SizedBox(
@@ -4886,6 +4814,10 @@ class _IncomeExpenseTrendChart extends StatefulWidget {
   final String? countLabel;
   final String? dailyAmountLabel;
   final String? cumulativeAmountLabel;
+  /// When set, day details open the transaction list filtered to this type
+  /// (`INCOME` / `EXPENSE`, including cash-in / cash-out aliases).
+  final String? transactionFilterType;
+  final List<String>? tagUuids;
 
   const _IncomeExpenseTrendChart({
     required this.data,
@@ -4899,6 +4831,8 @@ class _IncomeExpenseTrendChart extends StatefulWidget {
     this.countLabel,
     this.dailyAmountLabel,
     this.cumulativeAmountLabel,
+    this.transactionFilterType,
+    this.tagUuids,
   });
 
   @override
@@ -5329,11 +5263,29 @@ class _IncomeExpenseTrendChartState extends State<_IncomeExpenseTrendChart> {
                   onPressed: () {
                     if (_touchedIndex == null) return;
                     final dayData = widget.data[_touchedIndex!];
+                    final startOfDay = DateTime(
+                      dayData.date.year,
+                      dayData.date.month,
+                      dayData.date.day,
+                    );
+                    final endOfDay = DateTime(
+                      dayData.date.year,
+                      dayData.date.month,
+                      dayData.date.day,
+                      23,
+                      59,
+                      59,
+                    );
                     Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (_) => TransactionsListScreen(
-                          initialDate: dayData.date,
+                          initialFilters: TransactionFilters(
+                            startDate: startOfDay,
+                            endDate: endOfDay,
+                            type: widget.transactionFilterType,
+                            tagUuids: widget.tagUuids,
+                          ),
                         ),
                       ),
                     );

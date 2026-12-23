@@ -13032,6 +13032,24 @@ abstract class AppLocalizations {
   /// **'{count} products'**
   String categoryProductCount(int count);
 
+  /// No description provided for @categoryTransactionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} transactions'**
+  String categoryTransactionCount(int count);
+
+  /// No description provided for @categoryDamagedGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged Goods'**
+  String get categoryDamagedGoods;
+
+  /// No description provided for @categoryOrderExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Order Expenses'**
+  String get categoryOrderExpenses;
+
   /// No description provided for @categoryLowStockCount.
   ///
   /// In en, this message translates to:

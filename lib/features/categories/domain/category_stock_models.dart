@@ -1,4 +1,5 @@
 import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowpaisa/features/transactions/domain/models.dart';
 
 /// Live on-hand stock for a catalog category (always overall / as of now).
 class CategoryStockStats {
@@ -55,13 +56,34 @@ class CategoryCatalogRow {
   String get uuid => category?.uuid ?? '__uncategorized__';
 }
 
-/// Detail payload: overall stock + period P&L + products.
+/// Cash totals for a cash-posting or transaction-only category.
+class CategoryCashPeriod {
+  final double income;
+  final double expense;
+  final int transactionCount;
+
+  const CategoryCashPeriod({
+    this.income = 0,
+    this.expense = 0,
+    this.transactionCount = 0,
+  });
+
+  double get net => income - expense;
+
+  static const empty = CategoryCashPeriod();
+}
+
+/// Detail payload: overall stock + period P&L + products, or cash activity.
 class CategoryDetailSnapshot {
   final ProductCategory? category;
   final CategoryStockStats stock;
   final CategoryPeriodPerformance period;
   final List<Product> products;
   final Map<String, CategoryPeriodPerformance> productPeriod;
+  final bool isCashCategory;
+  final CategoryCashPeriod cashOverall;
+  final CategoryCashPeriod cashPeriod;
+  final List<TransactionWithDetails> transactions;
 
   const CategoryDetailSnapshot({
     required this.category,
@@ -69,6 +91,10 @@ class CategoryDetailSnapshot {
     required this.period,
     required this.products,
     this.productPeriod = const {},
+    this.isCashCategory = false,
+    this.cashOverall = CategoryCashPeriod.empty,
+    this.cashPeriod = CategoryCashPeriod.empty,
+    this.transactions = const [],
   });
 
   bool get isUncategorized => category == null;

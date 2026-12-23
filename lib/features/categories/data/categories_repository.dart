@@ -6,6 +6,8 @@ import 'package:flowpaisa/features/categories/domain/category_catalog.dart';
 import 'package:flowpaisa/features/categories/domain/category_stock_models.dart';
 import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
 import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
+import 'package:flowpaisa/features/transactions/domain/models.dart';
+import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
 import 'package:flowpaisa/shared/models/date_range_state.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:uuid/uuid.dart';
@@ -157,6 +159,7 @@ class CategoriesRepository {
       _database.select(_database.orderReturns).watch().map((_) {}),
       _database.select(_database.orderReturnItems).watch().map((_) {}),
       _database.select(_database.orderItems).watch().map((_) {}),
+      _database.select(_database.transactions).watch().map((_) {}),
     ]);
   }
 
@@ -239,6 +242,24 @@ class CategoriesRepository {
         .get();
     final stockByKey = _stockByCategory(inCategory, lots);
     final key = uncategorized ? CategoryCatalog.uncategorizedUuid : categoryUuid;
+    final isCashCategory = await _isCashCategory(
+      categoryUuid: categoryUuid,
+      uncategorized: uncategorized,
+      productCount: inCategory.length,
+    );
+    if (isCashCategory) {
+      final cash = await _loadCashActivity(categoryUuid, period);
+      return CategoryDetailSnapshot(
+        category: category,
+        stock: CategoryStockStats.empty,
+        period: CategoryPeriodPerformance.empty,
+        products: const [],
+        isCashCategory: true,
+        cashOverall: cash.overall,
+        cashPeriod: cash.period,
+        transactions: cash.transactions,
+      );
+    }
     final periodResult = await _periodPerformance(inCategory, period);
     return CategoryDetailSnapshot(
       category: category,
@@ -246,6 +267,80 @@ class CategoriesRepository {
       period: periodResult.byCategory[key] ?? CategoryPeriodPerformance.empty,
       products: inCategory,
       productPeriod: periodResult.byProduct,
+    );
+  }
+
+  Future<bool> _isCashCategory({
+    required String categoryUuid,
+    required bool uncategorized,
+    required int productCount,
+  }) async {
+    if (uncategorized) return false;
+    if (AppConstants.isSystemCashCategory(categoryUuid)) return true;
+    if (productCount > 0) return false;
+    if (await categoryHasProducts(categoryUuid)) return false;
+    return categoryHasTransactions(categoryUuid);
+  }
+
+  Future<
+      ({
+        CategoryCashPeriod overall,
+        CategoryCashPeriod period,
+        List<TransactionWithDetails> transactions,
+      })> _loadCashActivity(
+    String categoryUuid,
+    DateRangeState period,
+  ) async {
+    final query = _database.joinTransactionWithDetails(
+      _database.select(_database.transactions),
+    )
+      ..where(
+        _database.transactions.isDeleted.equals(false) &
+            _database.transactions.categoryUuid.equals(categoryUuid),
+      )
+      ..orderBy([OrderingTerm.desc(_database.transactions.date)]);
+    final rows = await query.get();
+    final all = rows
+        .map(
+          (row) => TransactionWithDetails(
+            transaction: row.readTable(_database.transactions),
+            category:
+                row.readTableOrNull(_database.productCategories)?.toCategory(),
+            contact: row.readTableOrNull(_database.contacts),
+            account: row.readTableOrNull(_database.accounts),
+          ),
+        )
+        .toList();
+
+    CategoryCashPeriod accumulate(Iterable<TransactionWithDetails> items) {
+      var income = 0.0;
+      var expense = 0.0;
+      var count = 0;
+      for (final item in items) {
+        final tx = item.transaction;
+        count++;
+        if (transactionIsCashInflow(tx.type)) {
+          income += tx.amount;
+        } else if (transactionIsCashOutflow(tx.type)) {
+          expense += tx.amount;
+        }
+      }
+      return CategoryCashPeriod(
+        income: income,
+        expense: expense,
+        transactionCount: count,
+      );
+    }
+
+    final periodItems = all.where((item) {
+      final date = item.transaction.date;
+      return !date.isBefore(period.startDate) && !date.isAfter(period.endDate);
+    }).toList();
+
+    return (
+      overall: accumulate(all),
+      period: accumulate(periodItems),
+      transactions: periodItems,
     );
   }
 
@@ -554,6 +649,24 @@ class CategoriesRepository {
         );
   }
 
+  Stream<double> watchAmountByType(
+    String type,
+    DateTime start,
+    DateTime end, {
+    List<String>? tagUuids,
+  }) {
+    return _database.select(_database.transactions).watch().asyncMap((_) async {
+      final txs = await (_database.select(_database.transactions)
+            ..where((t) =>
+                t.isDeleted.equals(false) &
+                t.type.isIn(cashTypesForFilter(type)) &
+                t.date.isBiggerOrEqualValue(start) &
+                t.date.isSmallerOrEqualValue(end)))
+          .get();
+      return txs.fold<double>(0, (s, t) => s + t.amount);
+    });
+  }
+
   Stream<double> watchUncategorizedAmountByType(
     String type,
     DateTime start,
@@ -564,7 +677,7 @@ class CategoriesRepository {
       final txs = await (_database.select(_database.transactions)
             ..where((t) =>
                 t.isDeleted.equals(false) &
-                t.type.equals(type) &
+                t.type.isIn(cashTypesForFilter(type)) &
                 t.categoryUuid.isNull() &
                 t.date.isBiggerOrEqualValue(start) &
                 t.date.isSmallerOrEqualValue(end)))
@@ -583,7 +696,7 @@ class CategoriesRepository {
     final txs = await (_database.select(_database.transactions)
           ..where((t) =>
               t.isDeleted.equals(false) &
-              t.type.equals(type) &
+              t.type.isIn(cashTypesForFilter(type)) &
               t.categoryUuid.isIn(categoryUuids) &
               t.date.isBiggerOrEqualValue(start) &
               t.date.isSmallerOrEqualValue(end)))

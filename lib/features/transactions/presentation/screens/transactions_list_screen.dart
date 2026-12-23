@@ -1292,7 +1292,7 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
 
     // 2. Type Filter
     if (currentFilters.type != null) {
-      final isExpense = currentFilters.type == 'EXPENSE';
+      final isExpense = transactionIsCashOutflow(currentFilters.type!);
       chips.add(_buildFilterChip(
         label: isExpense ? l10n.expense : l10n.income,
         icon: isExpense ? Icons.arrow_downward : Icons.arrow_upward,
@@ -1711,7 +1711,7 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
               }
               // 4. Else if type filter is active, show transaction type icon
               else if (search.type != null) {
-                final isExpense = search.type == 'EXPENSE';
+                final isExpense = transactionIsCashOutflow(search.type!);
                 final typeColor = isExpense ? AppColors.expenseColor : AppColors.incomeColor;
                 leadingWidget = Container(
                   padding: const EdgeInsets.all(8),
@@ -1811,7 +1811,7 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
 
     // 2. Transaction Type tag
     if (search.type != null) {
-      final isExpense = search.type == 'EXPENSE';
+      final isExpense = transactionIsCashOutflow(search.type!);
       tags.add(_buildTagChip(
         isExpense ? l10n.expense : l10n.income,
         isExpense ? Icons.arrow_downward : Icons.arrow_upward,

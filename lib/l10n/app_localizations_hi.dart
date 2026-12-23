@@ -7109,6 +7109,17 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String categoryTransactionCount(int count) {
+    return '$count लेन-देन';
+  }
+
+  @override
+  String get categoryDamagedGoods => 'क्षतिग्रस्त माल';
+
+  @override
+  String get categoryOrderExpenses => 'ऑर्डर खर्च';
+
+  @override
   String categoryLowStockCount(int count) {
     return '$count कम स्टॉक';
   }

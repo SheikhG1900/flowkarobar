@@ -2793,6 +2793,14 @@
       "count": { "type": "int" }
     }
   },
+  "categoryTransactionCount": "{count} लेन-देन",
+  "@categoryTransactionCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "categoryDamagedGoods": "क्षतिग्रस्त माल",
+  "categoryOrderExpenses": "ऑर्डर खर्च",
   "categoryLowStockCount": "{count} कम स्टॉक",
   "@categoryLowStockCount": {
     "placeholders": {

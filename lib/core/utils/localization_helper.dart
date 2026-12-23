@@ -45,6 +45,14 @@ class LocalizationHelper {
         return l10n.paidTag;
       case 'received':
         return l10n.receivedTag;
+      case 'sale':
+        return l10n.sale;
+      case 'purchase':
+        return l10n.purchase;
+      case 'damaged goods':
+        return l10n.categoryDamagedGoods;
+      case 'order expenses':
+        return l10n.categoryOrderExpenses;
       default:
         return categoryName;
     }

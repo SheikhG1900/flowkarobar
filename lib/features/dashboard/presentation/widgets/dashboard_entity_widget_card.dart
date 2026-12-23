@@ -212,6 +212,8 @@ class _DashboardEntityWidgetCardState
             final color = cat.color != null && cat.color!.isNotEmpty
                 ? Color(int.parse(cat.color!.replaceAll('#', '0xFF')))
                 : theme.colorScheme.primary;
+            final isCash = snap.isCashCategory;
+            final cashNet = snap.cashOverall.net;
             final profit = snap.period.grossProfit;
 
             return _buildCard(
@@ -238,10 +240,11 @@ class _DashboardEntityWidgetCardState
               ),
               title: LocalizationHelper.getLocalizedCategoryName(
                   context, cat.name),
-              subtitle:
-                  '${l10n.overall} · ${l10n.categoryProductCount(snap.stock.productCount)}',
-              amount: snap.stock.stockValue,
-              isExpense: profit < 0,
+              subtitle: isCash
+                  ? '${l10n.overall} · ${l10n.categoryTransactionCount(snap.cashOverall.transactionCount)}'
+                  : '${l10n.overall} · ${l10n.categoryProductCount(snap.stock.productCount)}',
+              amount: isCash ? cashNet.abs() : snap.stock.stockValue,
+              isExpense: isCash ? cashNet < 0 : profit < 0,
               color: color,
               onTap: () => _openCategory(context, uuid),
               onRemove: () => _removeAt(ref, layoutIndex),

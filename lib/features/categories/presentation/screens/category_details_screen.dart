@@ -16,6 +16,7 @@ import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_wi
 import 'package:flowpaisa/features/inventory/presentation/screens/product_details_screen.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_list_item.dart';
 import 'package:flowpaisa/features/whatsapp/domain/deep_link_service.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
@@ -68,6 +69,9 @@ class CategoryDetailsScreen extends ConsumerWidget {
             ? l10n.uncategorized
             : LocalizationHelper.getLocalizedCategoryName(
                 context, category!.name);
+        final isSystemCash =
+            CategoryCatalog.isSystemCashCategory(categoryUuid);
+        final isCash = snapshot.isCashCategory;
 
         return Scaffold(
           appBar: AppBar(
@@ -144,21 +148,22 @@ class CategoryDetailsScreen extends ConsumerWidget {
                     );
                   },
                 ),
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: () async {
-                    final mapped = await ref
-                        .read(categoriesRepositoryProvider)
-                        .getCategoryByUuid(category!.uuid);
-                    if (mapped == null || !context.mounted) return;
-                    await Navigator.push<bool>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => EditCategoryScreen(category: mapped),
-                      ),
-                    );
-                  },
-                ),
+                if (!isSystemCash)
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () async {
+                      final mapped = await ref
+                          .read(categoriesRepositoryProvider)
+                          .getCategoryByUuid(category!.uuid);
+                      if (mapped == null || !context.mounted) return;
+                      await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => EditCategoryScreen(category: mapped),
+                        ),
+                      );
+                    },
+                  ),
               ],
             ],
           ),
@@ -170,17 +175,28 @@ class CategoryDetailsScreen extends ConsumerWidget {
               24 + MediaQuery.viewPaddingOf(context).bottom,
             ),
             children: [
-              _CategoryHero(
-                name: name,
-                color: color,
-                icon: isUncategorized
-                    ? Symbols.category
-                    : categoryIconData(category),
-                stock: snapshot.stock,
-                currency: currency,
-                isNotSynced: category?.isNotSynced == true,
-                heroTag: 'category_icon_$categoryUuid',
-              ),
+              if (isCash)
+                _CashCategoryHero(
+                  name: name,
+                  color: color,
+                  icon: categoryIconData(category),
+                  cash: snapshot.cashOverall,
+                  currency: currency,
+                  isNotSynced: category?.isNotSynced == true,
+                  heroTag: 'category_icon_$categoryUuid',
+                )
+              else
+                _CategoryHero(
+                  name: name,
+                  color: color,
+                  icon: isUncategorized
+                      ? Symbols.category
+                      : categoryIconData(category),
+                  stock: snapshot.stock,
+                  currency: currency,
+                  isNotSynced: category?.isNotSynced == true,
+                  heroTag: 'category_icon_$categoryUuid',
+                ),
               const SizedBox(height: 16),
               CategoryBudgetDateRangeSelector(
                 selectedDateRange: range,
@@ -199,46 +215,218 @@ class CategoryDetailsScreen extends ConsumerWidget {
                 },
               ),
               const SizedBox(height: 12),
-              _PeriodPerformanceCard(
-                period: snapshot.period,
-                currency: currency,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.products,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+              if (isCash) ...[
+                _CashPeriodCard(
+                  cash: snapshot.cashPeriod,
+                  currency: currency,
                 ),
-              ),
-              const SizedBox(height: 8),
-              if (snapshot.products.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Text(
-                    l10n.noProductsYet,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                )
-              else
-                ...snapshot.products.map(
-                  (product) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _CategoryProductTile(
-                      product: product,
-                      category: category,
-                      currency: currency,
-                      period: snapshot.productPeriod[product.uuid] ??
-                          CategoryPeriodPerformance.empty,
-                    ),
+                const SizedBox(height: 16),
+                Text(
+                  l10n.transactions,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
+                const SizedBox(height: 8),
+                if (snapshot.transactions.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      l10n.noTransactions,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                else
+                  ...snapshot.transactions.map(
+                    (item) => TransactionListItem(item: item),
+                  ),
+              ] else ...[
+                _PeriodPerformanceCard(
+                  period: snapshot.period,
+                  currency: currency,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  l10n.products,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (snapshot.products.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      l10n.noProductsYet,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                else
+                  ...snapshot.products.map(
+                    (product) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _CategoryProductTile(
+                        product: product,
+                        category: category,
+                        currency: currency,
+                        period: snapshot.productPeriod[product.uuid] ??
+                            CategoryPeriodPerformance.empty,
+                      ),
+                    ),
+                  ),
+              ],
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _CashCategoryHero extends StatelessWidget {
+  final String name;
+  final Color color;
+  final IconData icon;
+  final CategoryCashPeriod cash;
+  final dynamic currency;
+  final bool isNotSynced;
+  final String heroTag;
+
+  const _CashCategoryHero({
+    required this.name,
+    required this.color,
+    required this.icon,
+    required this.cash,
+    required this.currency,
+    required this.isNotSynced,
+    required this.heroTag,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final net = cash.net;
+    final netColor =
+        net >= 0 ? AppColors.incomeColor : AppColors.expenseColor;
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          colors: [
+            color.withValues(alpha: isDark ? 0.28 : 0.16),
+            theme.cardColor,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+      ),
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            child: Column(
+              children: [
+                Hero(
+                  tag: heroTag,
+                  child: Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: isDark ? 0.22 : 0.14),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: color.withValues(alpha: 0.35),
+                        width: 1.5,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(icon, color: color, size: 38),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  name,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.categoryTransactionCount(cash.transactionCount),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _HeroStat(
+                        label: l10n.income,
+                        value: AmountFormatter.formatWithCurrency(
+                          cash.income,
+                          currency,
+                        ),
+                        valueColor: AppColors.incomeColor,
+                      ),
+                    ),
+                    Container(
+                      width: 1,
+                      height: 52,
+                      color: theme.dividerColor.withValues(alpha: 0.4),
+                    ),
+                    Expanded(
+                      child: _HeroStat(
+                        label: l10n.expense,
+                        value: AmountFormatter.formatWithCurrency(
+                          cash.expense,
+                          currency,
+                        ),
+                        valueColor: AppColors.expenseColor,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.netCash,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  AmountFormatter.formatWithCurrency(net, currency),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: netColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (isNotSynced)
+            const Positioned(
+              top: 10,
+              right: 10,
+              child: PendingSyncDetailBadge(),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -431,6 +619,60 @@ class _HeroStat extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _CashPeriodCard extends StatelessWidget {
+  final CategoryCashPeriod cash;
+  final dynamic currency;
+
+  const _CashPeriodCard({
+    required this.cash,
+    required this.currency,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final net = cash.net;
+    final netColor =
+        net >= 0 ? AppColors.incomeColor : AppColors.expenseColor;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        children: [
+          _MetricRow(
+            label: l10n.income,
+            value: AmountFormatter.formatWithCurrency(cash.income, currency),
+            valueColor: AppColors.incomeColor,
+            labelColor: AppColors.incomeColor,
+          ),
+          _MetricRow(
+            label: l10n.expense,
+            value: AmountFormatter.formatWithCurrency(cash.expense, currency),
+            valueColor: AppColors.expenseColor,
+            labelColor: AppColors.expenseColor,
+          ),
+          Divider(
+            height: 20,
+            color: theme.dividerColor.withValues(alpha: 0.5),
+          ),
+          _MetricRow(
+            label: l10n.netCash,
+            value: AmountFormatter.formatWithCurrency(net, currency),
+            valueColor: netColor,
+          ),
+        ],
+      ),
     );
   }
 }

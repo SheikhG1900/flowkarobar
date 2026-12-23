@@ -7114,6 +7114,17 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
+  String categoryTransactionCount(int count) {
+    return '$count لین دین';
+  }
+
+  @override
+  String get categoryDamagedGoods => 'خراب مال';
+
+  @override
+  String get categoryOrderExpenses => 'آرڈر اخراجات';
+
+  @override
   String categoryLowStockCount(int count) {
     return '$count کم اسٹاک';
   }

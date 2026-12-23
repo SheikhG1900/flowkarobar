@@ -7,6 +7,7 @@ import 'package:flowpaisa/features/categories/domain/category_budget_models.dart
 import 'package:flowpaisa/features/categories/domain/category_monthly_hint_key.dart';
 import 'package:flowpaisa/features/categories/domain/category_stock_models.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/shared/models/date_range_state.dart';
 import 'package:flowpaisa/shared/providers/database_provider.dart';
@@ -264,6 +265,19 @@ final overallCategoryNetAmountsForListProvider =
       .debounceTime(const Duration(milliseconds: 100));
 });
 
+/// Total of cash-in / cash-out (and legacy income / expense) transactions of
+/// [type] for the current category budget period.
+final amountByTypeProvider =
+    StreamProvider.family<double, String>((ref, type) {
+  final range = ref.watch(categoryBudgetDateRangeProvider);
+  final tags = ref.watch(categoryFilterTagsProvider);
+  final repo = ref.watch(categoriesRepositoryProvider);
+  return repo
+      .watchAmountByType(type, range.startDate, range.endDate, tagUuids: tags)
+      .distinct()
+      .debounceTime(const Duration(milliseconds: 100));
+});
+
 /// Uncategorized total for transactions of [type] for the current category budget period.
 final uncategorizedAmountByTypeProvider =
     StreamProvider.family<double, String>((ref, type) {
@@ -333,27 +347,11 @@ final dailyCumulativeNetAmountsProvider = StreamProvider.family<
   final range = arg.range;
   final tags = ref.watch(categoryFilterTagsProvider);
   final txRepo = ref.watch(transactionsRepositoryProvider);
-  final categoriesAsync = ref.watch(categoriesByTypeProvider(type));
-  final includeUncategorizedAsync =
-      ref.watch(includeUncategorizedInCategorySummaryProvider);
 
-  return Rx.combineLatest3(
-    txRepo.watchTransactionsByDateRange(range.startDate, range.endDate, tagUuids: tags),
-    categoriesAsync.when(
-        data: (c) => Stream.value(c),
-        loading: () => const Stream.empty(),
-        error: (_, __) => Stream.value(<Category>[])),
-    includeUncategorizedAsync.when(
-        data: (i) => Stream.value(i),
-        loading: () => const Stream.empty(),
-        error: (_, __) => Stream.value(false)),
-    (transactions, categories, includeUncategorized) {
-      final categoryUuids = categories.map((c) => c.uuid).toSet();
-
-      // Filter processed transactions
-      final processedTxs =
-          transactions.where((t) => t.processedDate != null).toList();
-
+  return txRepo
+      .watchTransactionsByDateRange(range.startDate, range.endDate,
+          tagUuids: tags)
+      .map((transactions) {
       // Group by date
       final dailyNets = <DateTime, double>{};
       final dailyCounts = <DateTime, int>{};
@@ -371,35 +369,18 @@ final dailyCumulativeNetAmountsProvider = StreamProvider.family<
         current = current.add(const Duration(days: 1));
       }
 
-      for (final t in processedTxs) {
+      for (final t in transactions) {
         final date = DateTime(t.date.year, t.date.month, t.date.day);
         if (!dailyNets.containsKey(date)) continue;
 
-        double amount = 0;
-        bool relevant = false;
-        if (t.categoryUuid != null && categoryUuids.contains(t.categoryUuid)) {
-          relevant = true;
-          // Transaction belongs to a category of the requested type
-          if (type == 'INCOME') {
-            // Net = income - expense
-            amount = t.type == 'INCOME' ? t.amount : -t.amount;
-          } else {
-            // Net = expense - income
-            amount = t.type == 'EXPENSE' ? t.amount : -t.amount;
-          }
-        } else if (t.categoryUuid == null &&
-            includeUncategorized &&
-            t.type == type) {
-          relevant = true;
-          // Uncategorized transaction of the requested type
-          amount = t.amount;
-        }
+        final relevant = type == 'INCOME'
+            ? transactionIsCashInflow(t.type)
+            : transactionIsCashOutflow(t.type);
+        if (!relevant) continue;
 
-        if (relevant) {
-          dailyNets[date] = (dailyNets[date] ?? 0.0) + amount;
-          dailyCounts[date] = (dailyCounts[date] ?? 0) + 1;
-          dailyHasData[date] = true;
-        }
+        dailyNets[date] = (dailyNets[date] ?? 0.0) + t.amount;
+        dailyCounts[date] = (dailyCounts[date] ?? 0) + 1;
+        dailyHasData[date] = true;
       }
 
       // Calculate cumulative

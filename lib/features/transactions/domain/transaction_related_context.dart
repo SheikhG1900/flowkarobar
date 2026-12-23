@@ -80,3 +80,12 @@ bool transactionIsCashOutflow(String type) =>
 
 bool transactionIsCashInflow(String type) =>
     type == 'INCOME' || type == 'CASH_IN';
+
+/// Stored types that belong to the same cash direction as [type].
+/// Income filters include `INCOME` and `CASH_IN`; expense filters include
+/// `EXPENSE` and `CASH_OUT`.
+List<String> cashTypesForFilter(String type) {
+  if (transactionIsCashInflow(type)) return const ['INCOME', 'CASH_IN'];
+  if (transactionIsCashOutflow(type)) return const ['EXPENSE', 'CASH_OUT'];
+  return [type];
+}

@@ -7095,6 +7095,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String categoryTransactionCount(int count) {
+    return '$count transactions';
+  }
+
+  @override
+  String get categoryDamagedGoods => 'Damaged Goods';
+
+  @override
+  String get categoryOrderExpenses => 'Order Expenses';
+
+  @override
   String categoryLowStockCount(int count) {
     return '$count low stock';
   }

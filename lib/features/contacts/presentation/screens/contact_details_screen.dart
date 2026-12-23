@@ -159,11 +159,23 @@ class ContactDetailsScreen extends ConsumerWidget {
                             if (contact.phone != null &&
                                 contact.phone!.isNotEmpty) ...[
                               const SizedBox(height: 4),
-                              Text(
-                                contact.phone!,
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.phone_iphone,
+                                    size: 16,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    contact.phone!,
+                                    textDirection: TextDirection.ltr,
+                                    style: theme.textTheme.bodyLarge?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ],
@@ -1397,20 +1409,28 @@ class _ContactRoleChip extends StatelessWidget {
         ? Color.lerp(color, Colors.black, 0.28)!
         : color;
 
-    return Chip(
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      backgroundColor: ink.withValues(alpha: isLight ? 0.14 : 0.22),
-      avatar: Icon(icon, size: 16, color: ink),
-      label: Text(
-        label,
-        style: theme.textTheme.labelMedium?.copyWith(
-          color: ink,
-          fontWeight: FontWeight.w700,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: ink.withValues(alpha: isLight ? 0.14 : 0.22),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: ink.withValues(alpha: isLight ? 0.55 : 0.45),
         ),
       ),
-      side: BorderSide(color: ink.withValues(alpha: isLight ? 0.55 : 0.45)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: ink),
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: ink,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

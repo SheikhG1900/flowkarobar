@@ -3400,6 +3400,14 @@
       "count": { "type": "int" }
     }
   },
+  "categoryTransactionCount": "{count} transactions",
+  "@categoryTransactionCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "categoryDamagedGoods": "Damaged Goods",
+  "categoryOrderExpenses": "Order Expenses",
   "categoryLowStockCount": "{count} low stock",
   "@categoryLowStockCount": {
     "placeholders": {
