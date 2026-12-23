@@ -1467,6 +1467,8 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
   }) {
     final async = ref.watch(dashboardStatsProvider);
     final periodTotals = ref.watch(dashboardPeriodIncomeExpenseProvider).value;
+    final pnlAsync = ref.watch(dashboardPeriodGrossProfitProvider);
+    final lastPnl = ref.watch(lastDashboardGrossProfitProvider);
     final keySuffix = periodFilter?.type.name ?? 'all';
 
     // Cache stats for loading state
@@ -1474,6 +1476,13 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
       Future.microtask(() {
         if (context.mounted) {
           ref.read(lastDashboardStatsProvider.notifier).setLast(s);
+        }
+      });
+    });
+    pnlAsync.whenData((p) {
+      Future.microtask(() {
+        if (context.mounted) {
+          ref.read(lastDashboardGrossProfitProvider.notifier).setLast(p);
         }
       });
     });
@@ -1491,6 +1500,10 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             : s.expenseOverall;
         final receivable = s.receivableOverall;
         final payable = s.payableOverall;
+        final pnl = pnlAsync.value ?? lastPnl ?? DashboardGrossProfitTotals.empty;
+        final revenue = pnl.revenue;
+        final cogs = pnl.cogs;
+        final profit = pnl.grossProfit;
 
         return _wrapCard(
           reorderKey: reorderKey,
@@ -1547,6 +1560,18 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
+                  _buildBalanceRow(
+                    key: ValueKey('fin-summary-bal1-$keySuffix'),
+                    theme: theme,
+                    currency: currency!,
+                    isReceivableHigher: receivable >= payable,
+                    amount: (receivable - payable).abs(),
+                    labelWhenHigher: l10n.netReceivable,
+                    labelWhenLower: l10n.netPayable,
+                    gradientWhenHigher: AppColors.receivableGradient,
+                    gradientWhenLower: AppColors.payableGradient,
+                  ),
+                  const SizedBox(height: 16),
                   Row(
                     key: ValueKey('fin-summary-row2-$keySuffix'),
                     children: [
@@ -1577,18 +1602,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   _buildBalanceRow(
-                    key: ValueKey('fin-summary-bal1-$keySuffix'),
-                    theme: theme,
-                    currency: currency!,
-                    isReceivableHigher: receivable >= payable,
-                    amount: (receivable - payable).abs(),
-                    labelWhenHigher: l10n.netReceivable,
-                    labelWhenLower: l10n.netPayable,
-                    gradientWhenHigher: AppColors.receivableGradient,
-                    gradientWhenLower: AppColors.payableGradient,
-                  ),
-                  const SizedBox(height: 8),
-                  _buildBalanceRow(
                     key: ValueKey('fin-summary-bal2-$keySuffix'),
                     theme: theme,
                     currency: currency,
@@ -1598,6 +1611,47 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                     labelWhenLower: l10n.netExpenses,
                     gradientWhenHigher: AppColors.incomeGradient,
                     gradientWhenLower: AppColors.expenseGradient,
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    key: ValueKey('fin-summary-row3-$keySuffix'),
+                    children: [
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          key: ValueKey('fin-summary-revenue-$keySuffix'),
+                          theme: theme,
+                          color: AppColors.incomeColor,
+                          icon: Symbols.trending_up,
+                          label: l10n.periodRevenue,
+                          amount: revenue,
+                          currency: currency,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildSmallStatItem(
+                          key: ValueKey('fin-summary-cogs-$keySuffix'),
+                          theme: theme,
+                          color: AppColors.expenseColor,
+                          icon: Symbols.trending_down,
+                          label: l10n.periodCogs,
+                          amount: cogs,
+                          currency: currency,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _buildBalanceRow(
+                    key: ValueKey('fin-summary-bal3-$keySuffix'),
+                    theme: theme,
+                    currency: currency,
+                    isReceivableHigher: profit >= 0,
+                    amount: profit.abs(),
+                    labelWhenHigher: l10n.categoryGrossProfit,
+                    labelWhenLower: l10n.categoryGrossLoss,
+                    gradientWhenHigher: AppColors.incomeGradient,
+                    gradientWhenLower: AppColors.errorGradient,
                   ),
                 ],
               ),
@@ -1667,6 +1721,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
       ),
     );
   }
+
 
   Widget _buildRecentTransactions(
     BuildContext context,
