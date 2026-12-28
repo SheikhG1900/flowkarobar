@@ -6282,11 +6282,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get updateTransfer => 'ट्रांसफर अपडेट करें';
 
   @override
-  String get dashboardHeroCombineTitle => 'संयुक्त शेष देखें';
+  String get dashboardHeroCombineTitle => 'संयुक्त बिक्री देखें';
 
   @override
   String get dashboardHeroCombineSubtitle =>
-      'इस कैशबुक के लिए डैशबोर्ड कुल में कौन से अन्य कैशबुक जोड़ने हैं, चुनें।';
+      'इस कैशबुक की डैशबोर्ड बिक्री में कौन से अन्य कैशबुक जोड़ने हैं, चुनें।';
 
   @override
   String get dashboardHeroCombineNoSummary =>
@@ -7199,4 +7199,85 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get grossProfitTrend => 'राजस्व बनाम लागत रुझान';
+
+  @override
+  String get pinnedItems => 'पिन किए गए आइटम';
+
+  @override
+  String get dashboardPresets => 'प्रीसेट';
+
+  @override
+  String get dashboardSavePreset => 'सहेजें';
+
+  @override
+  String get dashboardSavePresetTitle => 'प्रीसेट सहेजें';
+
+  @override
+  String get dashboardSavePresetHint => 'प्रीसेट का नाम';
+
+  @override
+  String get dashboardPresetSaved => 'प्रीसेट सहेजा गया';
+
+  @override
+  String get dashboardPresetApplied => 'प्रीसेट लागू हो गया';
+
+  @override
+  String get dashboardPresetHidden => 'प्रीसेट सूची से हटाया गया';
+
+  @override
+  String get dashboardPresetRemoveFromList => 'सूची से हटाएँ';
+
+  @override
+  String get dashboardPresetSales => 'बिक्री';
+
+  @override
+  String get dashboardPresetPurchases => 'खरीदारी';
+
+  @override
+  String get dashboardPresetStock => 'स्टॉक';
+
+  @override
+  String get dashboardPresetCredits => 'क्रेडिट';
+
+  @override
+  String get dashboardPresetAssets => 'संपत्ति';
+
+  @override
+  String get dashboardPresetCurrent => 'वर्तमान';
+
+  @override
+  String get dashboardHiddenPresets => 'छिपे हुए प्रीसेट';
+
+  @override
+  String get dashboardShowPreset => 'दिखाएँ';
+
+  @override
+  String get dashboardPresetDeleted => 'प्रीसेट हटाया गया';
+
+  @override
+  String get dashboardPresetDelete => 'प्रीसेट हटाएँ';
+
+  @override
+  String dashboardPresetDeleteConfirm(String name) {
+    return 'प्रीसेट \"$name\" हटाएँ? यह पूर्ववत नहीं हो सकता।';
+  }
+
+  @override
+  String get dashboardPinnedItemsEmpty =>
+      'यहाँ दिखाने के लिए उनकी विवरण स्क्रीन से आइटम पिन करें';
+
+  @override
+  String get dashboardPinnedItemsExpand => 'पिन किए गए आइटम दिखाएँ';
+
+  @override
+  String get dashboardPinnedItemsCollapse => 'पिन किए गए आइटम छिपाएँ';
+
+  @override
+  String get dashboardKeepOnePreset => 'डैशबोर्ड पर कम से कम एक प्रीसेट रखें';
+
+  @override
+  String get dashboardRenamePresetTitle => 'प्रीसेट का नाम बदलें';
+
+  @override
+  String get dashboardPresetRenamed => 'प्रीसेट का नाम बदल गया';
 }

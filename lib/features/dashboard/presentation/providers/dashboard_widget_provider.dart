@@ -1,115 +1,58 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_preset.dart';
+import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
+import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_preset_provider.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
-import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
-import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
-import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
-import 'package:flowpaisa/features/payables/data/payables_repository.dart';
-import 'package:flowpaisa/features/receivables/data/receivables_repository.dart';
-import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
-import 'package:flowpaisa/features/settings/data/user_preferences_repository.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
 
-/// Default quick-action codes for a seller (purchase → stock → sell) dashboard.
-const List<String> kDefaultSellerQuickActionCodes = [
-  'new_sale',
-  'new_purchase',
-  'products',
-  'accounts',
-];
-
-/// Default widget layout when none is saved. Classic cashbook-only widgets
-/// (available cash, cash flow, contacts, categories, …) stay available via
-/// "Show more" in the customize sheet.
-List<DashboardWidgetConfig> get defaultDashboardWidgetLayout => [
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.incomeSummary),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.expenseSummary),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.netWorth),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.netWorthOverview),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.financialSummary),
-      const DashboardWidgetConfig(
-        kind: DashboardWidgetKind.quickActions,
-        quickActionCodes: kDefaultSellerQuickActionCodes,
-      ),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.accountsSlider),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.cashbooksSlider),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.todaySales),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.todayPurchases),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.lowStockAlert),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.refundDue),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.fulfillmentSales),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.fulfillmentPurchases),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.expiringLots),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.stockValue),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.recentOrders),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.salesSummary),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.purchasesSummary),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.salesTrend),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.purchasesTrend),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.stockSummary),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.receivableAging),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.payableAging),
-      const DashboardWidgetConfig(kind: DashboardWidgetKind.periodFilter),
-    ];
-
-/// Kinds shown in the customize-sheet when collapsed ("Show more" reveals the
-/// rest). Always unioned with whatever is already on the dashboard so users can
-/// toggle active widgets without expanding.
-Set<DashboardWidgetKind> get defaultDashboardWidgetKinds =>
-    defaultDashboardWidgetLayout.map((c) => c.kind).toSet();
+export 'package:flowpaisa/features/dashboard/domain/dashboard_widget_preset.dart'
+    show
+        defaultDashboardWidgetLayout,
+        defaultDashboardWidgetKinds,
+        kDefaultSellerQuickActionCodes;
 
 class DashboardWidgetLayoutNotifier
     extends AsyncNotifier<List<DashboardWidgetConfig>> {
   // Keep track of last known configs for each kind to restore them when toggled back on
-  static final Map<DashboardWidgetKind, DashboardWidgetConfig> _lastKnownConfigs = {};
+  static final Map<DashboardWidgetKind, DashboardWidgetConfig>
+      _lastKnownConfigs = {};
 
   @override
   Future<List<DashboardWidgetConfig>> build() async {
-    // Depend on active cashbook so layout is reloaded when switching cashbooks.
-    // Without this, the notifier would keep in-memory state and overwrite
-    // the other cashbook's layout when adding/removing widgets.
-    ref.watch(databaseProvider);
+    await ref.read(dashboardWidgetPresetsProvider.notifier).ensureMigrated();
+    final selected = ref.watch(dashboardSelectedPresetProvider);
+    final list = sanitizePresetWidgets(selected.widgets);
 
-    final repo = ref.read(userPreferencesRepositoryProvider);
-    final json = await repo.getDashboardWidgetLayout();
-    final list = DashboardWidgetConfig.listFromJson(json);
-
-    // Populate last known configs from the loaded list
     for (final config in list) {
-      if (!config.kind.isEntity) {
-        _lastKnownConfigs[config.kind] = config;
-      }
+      _lastKnownConfigs[config.kind] = config;
     }
 
     if (list.isEmpty) return defaultDashboardWidgetLayout;
     return list;
   }
 
-  static Map<DashboardWidgetKind, DashboardWidgetConfig> get lastKnownConfigs => _lastKnownConfigs;
+  static Map<DashboardWidgetKind, DashboardWidgetConfig> get lastKnownConfigs =>
+      _lastKnownConfigs;
 
   Future<void> setLayout(List<DashboardWidgetConfig> configs) async {
-    state = AsyncData(configs);
+    final next = sanitizePresetWidgets(configs);
+    state = AsyncData(next);
 
-    // Update last known configs
-    for (final config in configs) {
-      if (!config.kind.isEntity) {
-        _lastKnownConfigs[config.kind] = config;
-      }
+    for (final config in next) {
+      _lastKnownConfigs[config.kind] = config;
     }
 
-    await AsyncValue.guard(() async {
-      final repo = ref.read(userPreferencesRepositoryProvider);
-      await repo.setDashboardWidgetLayout(
-          DashboardWidgetConfig.listToJson(configs));
-      return configs;
-    });
-    // Keep optimistic state on persist failure so the list does not flash
+    await ref
+        .read(dashboardWidgetPresetsProvider.notifier)
+        .updateSelectedWidgets(next);
   }
 
   Future<void> addWidget(DashboardWidgetConfig config) async {
-    final current = state.value ?? defaultDashboardWidgetLayout;
+    if (config.kind.isEntity) {
+      await ref.read(dashboardPinnedItemsProvider.notifier).pin(config);
+      return;
+    }
+    final current = state.value ?? await future;
     await setLayout([...current, config]);
   }
 
@@ -189,18 +132,21 @@ class DashboardWidgetLayoutNotifier
 
   /// Whether the given entity is already pinned (for entity kinds).
   bool isPinned(DashboardWidgetKind kind, String? entityUuid) {
-    if (entityUuid == null) return false;
-    final current = state.value ?? [];
-    return current.any((c) {
-      if (c.kind != kind) return false;
-      return c.entityUuid == entityUuid;
-    });
+    final pins = ref.read(dashboardPinnedItemsProvider).value;
+    if (pins == null || entityUuid == null || !kind.isEntity) return false;
+    return pins.any((c) => c.kind == kind && c.entityUuid == entityUuid);
+  }
+
+  Future<void> unpin(DashboardWidgetKind kind, String entityUuid) {
+    return ref
+        .read(dashboardPinnedItemsProvider.notifier)
+        .unpin(kind, entityUuid);
   }
 }
 
-final dashboardWidgetLayoutProvider =
-    AsyncNotifierProvider<DashboardWidgetLayoutNotifier, List<DashboardWidgetConfig>>(
-        DashboardWidgetLayoutNotifier.new);
+final dashboardWidgetLayoutProvider = AsyncNotifierProvider<
+    DashboardWidgetLayoutNotifier,
+    List<DashboardWidgetConfig>>(DashboardWidgetLayoutNotifier.new);
 
 /// Whether reorder mode is enabled for dashboard widgets. Default is false.
 class DashboardReorderModeNotifier extends Notifier<bool> {
@@ -252,23 +198,27 @@ class DashboardVisibilityNotifier extends Notifier<DashboardVisibility> {
 
   void setVisibility(DashboardVisibility visibility) {
     if (state == visibility) return;
-    
+
     final oldState = state;
     state = visibility;
-    
+
     switch (visibility) {
       case DashboardVisibility.visible:
         ref.read(dashboardReorderModeProvider.notifier).set(false);
         // Only update persistent storage if we are coming from hidden
         if (oldState == DashboardVisibility.hidden) {
-          ref.read(showDashboardWidgetAreaProvider.notifier).setVisibility(true);
+          ref
+              .read(showDashboardWidgetAreaProvider.notifier)
+              .setVisibility(true);
         }
         break;
       case DashboardVisibility.edit:
         ref.read(dashboardReorderModeProvider.notifier).set(true);
         // Only update persistent storage if we are coming from hidden
         if (oldState == DashboardVisibility.hidden) {
-          ref.read(showDashboardWidgetAreaProvider.notifier).setVisibility(true);
+          ref
+              .read(showDashboardWidgetAreaProvider.notifier)
+              .setVisibility(true);
         }
         break;
       case DashboardVisibility.hidden:
@@ -283,59 +233,11 @@ final dashboardVisibilityProvider =
     NotifierProvider<DashboardVisibilityNotifier, DashboardVisibility>(
         DashboardVisibilityNotifier.new);
 
-/// Effective layout: same as saved but with entity widgets whose entity is deleted
-/// removed. Automatically persists the cleaned list when stale configs are found.
+/// Effective layout for the selected shared preset. Pinned entities live in
+/// [dashboardPinnedItemsProvider] and render inside the Pinned Items widget.
 final effectiveDashboardWidgetLayoutProvider =
     FutureProvider<List<DashboardWidgetConfig>>((ref) async {
-  ref.watch(dashboardWidgetLayoutProvider); // depend on layout so we recompute when it changes
-  final layoutAsync = ref.read(dashboardWidgetLayoutProvider);
-  final rawList = layoutAsync.value ?? defaultDashboardWidgetLayout;
-
-  final txRepo = ref.read(transactionsRepositoryProvider);
-  final catRepo = ref.read(categoriesRepositoryProvider);
-  final contactRepo = ref.read(contactsRepositoryProvider);
-  final payRepo = ref.read(payablesRepositoryProvider);
-  final recRepo = ref.read(receivablesRepositoryProvider);
-  final accRepo = ref.read(accountsRepositoryProvider);
-  final notifier = ref.read(dashboardWidgetLayoutProvider.notifier);
-
-  final List<DashboardWidgetConfig> toRemove = [];
-  for (final config in rawList) {
-    if (!config.kind.isEntity) continue;
-    final uuid = config.entityUuid;
-    if (uuid == null) {
-      toRemove.add(config);
-      continue;
-    }
-    bool exists = false;
-    switch (config.kind) {
-      case DashboardWidgetKind.transaction:
-        exists = await txRepo.getTransactionByUuid(uuid) != null;
-        break;
-      case DashboardWidgetKind.category:
-        exists = await catRepo.getCategoryByUuid(uuid) != null;
-        break;
-      case DashboardWidgetKind.contact:
-        exists = await contactRepo.getContactByUuid(uuid) != null;
-        break;
-      case DashboardWidgetKind.payable:
-        exists = await payRepo.getPayableByUuid(uuid) != null;
-        break;
-      case DashboardWidgetKind.receivable:
-        exists = await recRepo.getReceivableByUuid(uuid) != null;
-        break;
-      case DashboardWidgetKind.account:
-        exists = await accRepo.getAccountByUuid(uuid) != null;
-        break;
-      default:
-        break;
-    }
-    if (!exists) toRemove.add(config);
-  }
-
-  if (toRemove.isNotEmpty) {
-    await notifier.removeConfigs(toRemove);
-    return rawList.where((c) => !toRemove.contains(c)).toList();
-  }
-  return rawList;
+  ref.watch(dashboardPinnedItemsProvider);
+  final layoutAsync = ref.watch(dashboardWidgetLayoutProvider);
+  return layoutAsync.value ?? defaultDashboardWidgetLayout;
 });

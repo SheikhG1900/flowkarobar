@@ -14,6 +14,7 @@ import 'package:flowpaisa/features/premium/presentation/screens/premium_screen.d
 import 'package:flutter/services.dart';
 import 'package:flowpaisa/features/whatsapp/domain/deep_link_service.dart';
 import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
@@ -203,7 +204,7 @@ class ContactDetailsScreen extends ConsumerWidget {
                   ),
                   Builder(
                     builder: (context) {
-                      ref.watch(dashboardWidgetLayoutProvider);
+                      ref.watch(dashboardPinnedItemsProvider);
                       final notifier =
                           ref.read(dashboardWidgetLayoutProvider.notifier);
                       final isPinned = notifier.isPinned(
@@ -220,21 +221,13 @@ class ContactDetailsScreen extends ConsumerWidget {
                             : l10n.pinToDashboard,
                         onPressed: () async {
                           if (isPinned) {
-                            final layout = ref
-                                    .read(dashboardWidgetLayoutProvider)
-                                    .value ??
-                                [];
-                            final idx = layout.indexWhere((c) =>
-                                c.kind == DashboardWidgetKind.contact &&
-                                c.contactUuid == contact.uuid);
-                            if (idx >= 0) {
-                              await ref
-                                  .read(dashboardWidgetLayoutProvider.notifier)
-                                  .removeAt(idx);
-                              if (context.mounted) {
-                                ToastUtils.showSuccessToast(context, ref,
-                                    l10n.unpinnedFromDashboard);
-                              }
+                            await ref
+                                .read(dashboardPinnedItemsProvider.notifier)
+                                .unpin(DashboardWidgetKind.contact,
+                                    contact.uuid);
+                            if (context.mounted) {
+                              ToastUtils.showSuccessToast(context, ref,
+                                  l10n.unpinnedFromDashboard);
                             }
                           } else {
                             await ref

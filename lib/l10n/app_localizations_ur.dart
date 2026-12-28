@@ -6287,11 +6287,11 @@ class AppLocalizationsUr extends AppLocalizations {
   String get updateTransfer => 'ٹرانسفر اپ ڈیٹ کریں';
 
   @override
-  String get dashboardHeroCombineTitle => 'مجموعی بیلنس دیکھیں';
+  String get dashboardHeroCombineTitle => 'مجموعی فروخت دیکھیں';
 
   @override
   String get dashboardHeroCombineSubtitle =>
-      'اس کیش بُک کے لیے ڈیش بورڈ کل میں کون سی دوسری کیش بُکیں شامل کرنی ہیں، منتخب کریں۔';
+      'اس کیش بُک کی ڈیش بورڈ فروخت میں کون سی دوسری کیش بُکیں شامل کرنی ہیں، منتخب کریں۔';
 
   @override
   String get dashboardHeroCombineNoSummary =>
@@ -7204,4 +7204,85 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get grossProfitTrend => 'آمدنی بنام لاگت رجحان';
+
+  @override
+  String get pinnedItems => 'پن کیے گئے آئٹمز';
+
+  @override
+  String get dashboardPresets => 'پری سیٹس';
+
+  @override
+  String get dashboardSavePreset => 'محفوظ کریں';
+
+  @override
+  String get dashboardSavePresetTitle => 'پری سیٹ محفوظ کریں';
+
+  @override
+  String get dashboardSavePresetHint => 'پری سیٹ کا نام';
+
+  @override
+  String get dashboardPresetSaved => 'پری سیٹ محفوظ ہو گیا';
+
+  @override
+  String get dashboardPresetApplied => 'پری سیٹ لاگو ہو گیا';
+
+  @override
+  String get dashboardPresetHidden => 'پری سیٹ فہرست سے ہٹا دیا گیا';
+
+  @override
+  String get dashboardPresetRemoveFromList => 'فہرست سے ہٹائیں';
+
+  @override
+  String get dashboardPresetSales => 'فروخت';
+
+  @override
+  String get dashboardPresetPurchases => 'خریداریاں';
+
+  @override
+  String get dashboardPresetStock => 'اسٹاک';
+
+  @override
+  String get dashboardPresetCredits => 'کریڈٹ';
+
+  @override
+  String get dashboardPresetAssets => 'اثاثے';
+
+  @override
+  String get dashboardPresetCurrent => 'موجودہ';
+
+  @override
+  String get dashboardHiddenPresets => 'چھپے ہوئے پری سیٹس';
+
+  @override
+  String get dashboardShowPreset => 'دکھائیں';
+
+  @override
+  String get dashboardPresetDeleted => 'پری سیٹ حذف ہو گیا';
+
+  @override
+  String get dashboardPresetDelete => 'پری سیٹ حذف کریں';
+
+  @override
+  String dashboardPresetDeleteConfirm(String name) {
+    return 'پری سیٹ \"$name\" حذف کریں؟ اسے واپس نہیں کیا جا سکتا۔';
+  }
+
+  @override
+  String get dashboardPinnedItemsEmpty =>
+      'یہاں دکھانے کے لیے ان کی تفصیل والی اسکرین سے آئٹمز پن کریں';
+
+  @override
+  String get dashboardPinnedItemsExpand => 'پن کیے گئے آئٹمز دکھائیں';
+
+  @override
+  String get dashboardPinnedItemsCollapse => 'پن کیے گئے آئٹمز چھپائیں';
+
+  @override
+  String get dashboardKeepOnePreset => 'ڈیش بورڈ پر کم از کم ایک پری سیٹ رکھیں';
+
+  @override
+  String get dashboardRenamePresetTitle => 'پری سیٹ کا نام تبدیل کریں';
+
+  @override
+  String get dashboardPresetRenamed => 'پری سیٹ کا نام تبدیل ہو گیا';
 }

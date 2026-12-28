@@ -15,6 +15,7 @@ import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart
 import 'package:flowpaisa/features/dashboard/domain/models.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
+import 'package:flowpaisa/features/dashboard/presentation/widgets/dashboard_pinned_items_widget.dart';
 import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
 import 'package:flowpaisa/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
@@ -522,6 +523,13 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
           ),
           () => _removeAt(ref, layoutIndex),
         );
+      case DashboardWidgetKind.pinnedItems:
+        return wrapRemove(
+          const DashboardPinnedItemsWidget(),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.presets:
+        return const SizedBox.shrink();
       default:
         return const SizedBox.shrink();
     }
@@ -953,17 +961,21 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                         ? AmountFormatter.formatWithCurrency(
                             order.totalAmount, currency)
                         : order.totalAmount.toStringAsFixed(2);
-                    return InkWell(
-                      key: ValueKey('recent-order-row-${order.uuid}'),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              OrderDetailScreen(orderUuid: order.uuid),
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: HoverBorderCard(
+                        key: ValueKey('recent-order-row-${order.uuid}'),
+                        accent: color,
+                        borderRadius: 12,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                OrderDetailScreen(orderUuid: order.uuid),
+                          ),
                         ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
                         child: Row(
                           children: [
                             Icon(
@@ -1504,6 +1516,9 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
         final revenue = pnl.revenue;
         final cogs = pnl.cogs;
         final profit = pnl.grossProfit;
+        final profitPercent = revenue.abs() < 0.001
+            ? null
+            : '${((profit / revenue) * 100).toStringAsFixed(1)}%';
 
         return _wrapCard(
           reorderKey: reorderKey,
@@ -1648,6 +1663,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                     currency: currency,
                     isReceivableHigher: profit >= 0,
                     amount: profit.abs(),
+                    percent: profitPercent,
                     labelWhenHigher: l10n.categoryGrossProfit,
                     labelWhenLower: l10n.categoryGrossLoss,
                     gradientWhenHigher: AppColors.incomeGradient,
@@ -1673,6 +1689,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     required String labelWhenLower,
     required LinearGradient gradientWhenHigher,
     required LinearGradient gradientWhenLower,
+    String? percent,
     Key? key,
   }) {
     final isHigher = isReceivableHigher;
@@ -1709,12 +1726,32 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
               fontSize: 10,
             ),
           ),
-          Text(
-            AmountFormatter.formatWithCurrency(amount, currency),
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  AmountFormatter.formatWithCurrency(amount, currency),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+                if (percent != null) ...[
+                  const SizedBox(width: 4),
+                  Text(
+                    percent,
+                    textDirection: TextDirection.ltr,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontWeight: FontWeight.w500,
+                      fontSize: 8,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],

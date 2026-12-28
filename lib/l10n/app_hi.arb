@@ -2446,8 +2446,8 @@
   "transferUpdated": "ट्रांसफर सफलतापूर्वक अपडेट किया गया",
   "editTransfer": "ट्रांसफर संपादित करें",
   "updateTransfer": "ट्रांसफर अपडेट करें",
-  "dashboardHeroCombineTitle": "संयुक्त शेष देखें",
-  "dashboardHeroCombineSubtitle": "इस कैशबुक के लिए डैशबोर्ड कुल में कौन से अन्य कैशबुक जोड़ने हैं, चुनें।",
+  "dashboardHeroCombineTitle": "संयुक्त बिक्री देखें",
+  "dashboardHeroCombineSubtitle": "इस कैशबुक की डैशबोर्ड बिक्री में कौन से अन्य कैशबुक जोड़ने हैं, चुनें।",
   "dashboardHeroCombineNoSummary": "राशि लोड करने के लिए एक बार खोलें।",
   "dashboardHeroCombineNoOthers": "शामिल करने के लिए कोई अन्य कैशबुक नहीं है।",
   "itemizedDetails": "मदवार विवरण",
@@ -2835,5 +2835,38 @@
   "periodCogs": "माल की लागत",
   "collectionRate": "वसूली",
   "paymentRate": "भुगतान",
-  "grossProfitTrend": "राजस्व बनाम लागत रुझान"
+  "grossProfitTrend": "राजस्व बनाम लागत रुझान",
+  "pinnedItems": "पिन किए गए आइटम",
+  "dashboardPresets": "प्रीसेट",
+  "dashboardSavePreset": "सहेजें",
+  "dashboardSavePresetTitle": "प्रीसेट सहेजें",
+  "dashboardSavePresetHint": "प्रीसेट का नाम",
+  "dashboardPresetSaved": "प्रीसेट सहेजा गया",
+  "dashboardPresetApplied": "प्रीसेट लागू हो गया",
+  "dashboardPresetHidden": "प्रीसेट सूची से हटाया गया",
+  "dashboardPresetRemoveFromList": "सूची से हटाएँ",
+  "dashboardPresetSales": "बिक्री",
+  "dashboardPresetPurchases": "खरीदारी",
+  "dashboardPresetStock": "स्टॉक",
+  "dashboardPresetCredits": "क्रेडिट",
+  "dashboardPresetAssets": "संपत्ति",
+  "dashboardPresetCurrent": "वर्तमान",
+  "dashboardHiddenPresets": "छिपे हुए प्रीसेट",
+  "dashboardShowPreset": "दिखाएँ",
+  "dashboardPresetDeleted": "प्रीसेट हटाया गया",
+  "dashboardPresetDelete": "प्रीसेट हटाएँ",
+  "dashboardPresetDeleteConfirm": "प्रीसेट \"{name}\" हटाएँ? यह पूर्ववत नहीं हो सकता।",
+  "@dashboardPresetDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardPinnedItemsEmpty": "यहाँ दिखाने के लिए उनकी विवरण स्क्रीन से आइटम पिन करें",
+  "dashboardPinnedItemsExpand": "पिन किए गए आइटम दिखाएँ",
+  "dashboardPinnedItemsCollapse": "पिन किए गए आइटम छिपाएँ",
+  "dashboardKeepOnePreset": "डैशबोर्ड पर कम से कम एक प्रीसेट रखें",
+  "dashboardRenamePresetTitle": "प्रीसेट का नाम बदलें",
+  "dashboardPresetRenamed": "प्रीसेट का नाम बदल गया"
 }

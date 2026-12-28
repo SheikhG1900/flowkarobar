@@ -19,6 +19,7 @@ import 'package:flowpaisa/features/accounts/presentation/widgets/transfer_accoun
 import 'package:flowpaisa/shared/widgets/swipeable_list_item.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
 import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
 import 'package:flowpaisa/features/whatsapp/domain/deep_link_service.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
@@ -215,7 +216,7 @@ class _AccountDetailViewState extends ConsumerState<_AccountDetailView> {
               ),
               Builder(
                 builder: (context) {
-                  ref.watch(dashboardWidgetLayoutProvider);
+                  ref.watch(dashboardPinnedItemsProvider);
                   final notifier =
                       ref.read(dashboardWidgetLayoutProvider.notifier);
                   final isPinned = notifier.isPinned(
@@ -230,19 +231,12 @@ class _AccountDetailViewState extends ConsumerState<_AccountDetailView> {
                         : l10n.pinToDashboard,
                     onPressed: () async {
                       if (isPinned) {
-                        final layout =
-                            ref.read(dashboardWidgetLayoutProvider).value ?? [];
-                        final idx = layout.indexWhere((c) =>
-                            c.kind == DashboardWidgetKind.account &&
-                            c.accountUuid == acc.uuid);
-                        if (idx >= 0) {
-                          await ref
-                              .read(dashboardWidgetLayoutProvider.notifier)
-                              .removeAt(idx);
-                          if (context.mounted) {
-                            ToastUtils.showSuccessToast(
-                                context, ref, l10n.unpinnedFromDashboard);
-                          }
+                        await ref
+                            .read(dashboardPinnedItemsProvider.notifier)
+                            .unpin(DashboardWidgetKind.account, acc.uuid);
+                        if (context.mounted) {
+                          ToastUtils.showSuccessToast(
+                              context, ref, l10n.unpinnedFromDashboard);
                         }
                       } else {
                         await ref

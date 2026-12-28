@@ -18,18 +18,26 @@ import 'package:flowpaisa/shared/providers/database_provider.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:collection/collection.dart';
 
-/// Main dashboard header balance view: cash from transactions vs net worth from accounts.
-enum DashboardMainBalanceView { availableCash, netWorth }
+/// Main dashboard header hero view: period sales (default), available cash,
+/// and net worth when accounts exist.
+enum DashboardMainBalanceView { sales, availableCash, netWorth }
 
 class DashboardMainBalanceViewNotifier
     extends Notifier<DashboardMainBalanceView> {
   @override
-  DashboardMainBalanceView build() => DashboardMainBalanceView.availableCash;
+  DashboardMainBalanceView build() => DashboardMainBalanceView.sales;
 
-  void toggle() {
-    state = state == DashboardMainBalanceView.availableCash
-        ? DashboardMainBalanceView.netWorth
-        : DashboardMainBalanceView.availableCash;
+  void toggle({required bool hasAccounts}) {
+    switch (state) {
+      case DashboardMainBalanceView.sales:
+        state = DashboardMainBalanceView.availableCash;
+      case DashboardMainBalanceView.availableCash:
+        state = hasAccounts
+            ? DashboardMainBalanceView.netWorth
+            : DashboardMainBalanceView.sales;
+      case DashboardMainBalanceView.netWorth:
+        state = DashboardMainBalanceView.sales;
+    }
   }
 }
 
@@ -257,6 +265,29 @@ class LastDashboardGrossProfitNotifier
 final lastDashboardGrossProfitProvider = NotifierProvider<
     LastDashboardGrossProfitNotifier,
     DashboardGrossProfitTotals?>(LastDashboardGrossProfitNotifier.new);
+
+/// Billed sale-order total for the selected dashboard period (all-time when
+/// the period is cleared). Same figure as Sales Summary: non-cancelled SALE
+/// orders' `totalAmount`, not P&L delivery revenue.
+final dashboardHeroSalesProvider = StreamProvider<double>((ref) {
+  ref.watch(activeBusinessProvider);
+  final range = dashboardGrossProfitRange(ref.watch(dashboardPeriodProvider));
+  return ref
+      .watch(ordersRepositoryProvider)
+      .watchOrderTotalsForRange('SALE', range.startDate, range.endDate)
+      .map((r) => r.total);
+});
+
+class LastDashboardHeroSalesNotifier extends Notifier<double?> {
+  @override
+  double? build() => null;
+
+  void setLast(double? value) => state = value;
+}
+
+final lastDashboardHeroSalesProvider =
+    NotifierProvider<LastDashboardHeroSalesNotifier, double?>(
+        LastDashboardHeroSalesNotifier.new);
 
 /// Notifier that caches the last dashboard stats for showing while loading.
 class LastDashboardStatsNotifier extends Notifier<DashboardStats?> {

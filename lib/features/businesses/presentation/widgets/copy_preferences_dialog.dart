@@ -6,6 +6,7 @@ import 'package:flowpaisa/features/businesses/domain/models/business.dart';
 import 'package:flowpaisa/features/businesses/domain/preferences_copy_service.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
 import 'package:flowpaisa/features/currencies/presentation/providers/currencies_provider.dart';
+import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
@@ -460,6 +461,7 @@ class _CopyPreferencesSheetState extends ConsumerState<CopyPreferencesSheet> {
     }
     if (_copyDashboardWidgets) {
       ref.invalidate(dashboardWidgetLayoutProvider);
+      ref.invalidate(dashboardPinnedItemsProvider);
       ref.invalidate(showDashboardWidgetAreaProvider);
       ref.invalidate(showDashboardPrivacyHighlightProvider);
       ref.invalidate(showDashboardFinancialSummaryProvider);

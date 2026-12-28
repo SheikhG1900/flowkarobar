@@ -12,6 +12,7 @@ import 'package:flowpaisa/features/categories/presentation/providers/categories_
 import 'package:flowpaisa/features/categories/presentation/screens/edit_category_screen.dart';
 import 'package:flowpaisa/features/categories/presentation/widgets/category_budget_date_range_selector.dart';
 import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
 import 'package:flowpaisa/features/inventory/presentation/screens/product_details_screen.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
@@ -92,7 +93,7 @@ class CategoryDetailsScreen extends ConsumerWidget {
                 ),
                 Builder(
                   builder: (context) {
-                    ref.watch(dashboardWidgetLayoutProvider);
+                    ref.watch(dashboardPinnedItemsProvider);
                     final notifier =
                         ref.read(dashboardWidgetLayoutProvider.notifier);
                     final isPinned = notifier.isPinned(
@@ -111,23 +112,16 @@ class CategoryDetailsScreen extends ConsumerWidget {
                           : l10n.pinToDashboard,
                       onPressed: () async {
                         if (isPinned) {
-                          final layout =
-                              ref.read(dashboardWidgetLayoutProvider).value ??
-                                  [];
-                          final idx = layout.indexWhere((c) =>
-                              c.kind == DashboardWidgetKind.category &&
-                              c.categoryUuid == category.uuid);
-                          if (idx >= 0) {
-                            await ref
-                                .read(dashboardWidgetLayoutProvider.notifier)
-                                .removeAt(idx);
-                            if (context.mounted) {
-                              ToastUtils.showSuccessToast(
-                                context,
-                                ref,
-                                l10n.unpinnedFromDashboard,
-                              );
-                            }
+                          await ref
+                              .read(dashboardPinnedItemsProvider.notifier)
+                              .unpin(DashboardWidgetKind.category,
+                                  category.uuid);
+                          if (context.mounted) {
+                            ToastUtils.showSuccessToast(
+                              context,
+                              ref,
+                              l10n.unpinnedFromDashboard,
+                            );
                           }
                         } else {
                           await ref

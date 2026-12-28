@@ -3026,8 +3026,8 @@
   "transferUpdated": "Transfer updated successfully",
   "editTransfer": "Edit Transfer",
   "updateTransfer": "Update Transfer",
-  "dashboardHeroCombineTitle": "View combined balance",
-  "dashboardHeroCombineSubtitle": "Choose which other cashbooks to add to the dashboard totals for this cashbook.",
+  "dashboardHeroCombineTitle": "View combined sales",
+  "dashboardHeroCombineSubtitle": "Choose which other cashbooks to add to this cashbook's dashboard sales.",
   "dashboardHeroCombineNoSummary": "Open once to load amounts.",
   "dashboardHeroCombineNoOthers": "There are no other cashbooks to include.",
   "itemizedDetails": "Itemized Details",
@@ -3442,5 +3442,38 @@
   "periodCogs": "Cost of goods",
   "collectionRate": "Collection",
   "paymentRate": "Payment",
-  "grossProfitTrend": "Revenue vs Cost Trend"
+  "grossProfitTrend": "Revenue vs Cost Trend",
+  "pinnedItems": "Pinned items",
+  "dashboardPresets": "Presets",
+  "dashboardSavePreset": "Save",
+  "dashboardSavePresetTitle": "Save preset",
+  "dashboardSavePresetHint": "Preset name",
+  "dashboardPresetSaved": "Preset saved",
+  "dashboardPresetApplied": "Preset applied",
+  "dashboardPresetHidden": "Preset removed from the list",
+  "dashboardPresetRemoveFromList": "Remove from list",
+  "dashboardPresetSales": "Sales",
+  "dashboardPresetPurchases": "Purchases",
+  "dashboardPresetStock": "Stock",
+  "dashboardPresetCredits": "Credits",
+  "dashboardPresetAssets": "Assets",
+  "dashboardPresetCurrent": "Current",
+  "dashboardHiddenPresets": "Hidden presets",
+  "dashboardShowPreset": "Show",
+  "dashboardPresetDeleted": "Preset deleted",
+  "dashboardPresetDelete": "Delete preset",
+  "dashboardPresetDeleteConfirm": "Delete preset \"{name}\"? This cannot be undone.",
+  "@dashboardPresetDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardPinnedItemsEmpty": "Pin items from their detail screens to show them here",
+  "dashboardPinnedItemsExpand": "Expand pinned items",
+  "dashboardPinnedItemsCollapse": "Collapse pinned items",
+  "dashboardKeepOnePreset": "Keep at least one preset on the dashboard",
+  "dashboardRenamePresetTitle": "Rename preset",
+  "dashboardPresetRenamed": "Preset renamed"
 }

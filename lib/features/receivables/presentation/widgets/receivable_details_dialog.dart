@@ -27,6 +27,7 @@ import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:flowpaisa/features/whatsapp/domain/deep_link_service.dart';
 import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
 
 class ReceivableDetailsDialog extends ConsumerWidget {
@@ -71,7 +72,7 @@ class ReceivableDetailsDialog extends ConsumerWidget {
             actions: [
               Builder(
                 builder: (context) {
-                  ref.watch(dashboardWidgetLayoutProvider);
+                  ref.watch(dashboardPinnedItemsProvider);
                   final notifier =
                       ref.read(dashboardWidgetLayoutProvider.notifier);
                   final isPinned = notifier.isPinned(
@@ -87,21 +88,13 @@ class ReceivableDetailsDialog extends ConsumerWidget {
                         isPinned ? l10n.unpinFromDashboard : l10n.pinToDashboard,
                     onPressed: () async {
                       if (isPinned) {
-                        final layout = ref
-                                .read(dashboardWidgetLayoutProvider)
-                                .value ??
-                            [];
-                        final idx = layout.indexWhere((c) =>
-                            c.kind == DashboardWidgetKind.receivable &&
-                            c.receivableUuid == receivable.uuid);
-                        if (idx >= 0) {
-                          await ref
-                              .read(dashboardWidgetLayoutProvider.notifier)
-                              .removeAt(idx);
-                          if (context.mounted) {
-                            ToastUtils.showSuccessToast(context, ref,
-                                l10n.unpinnedFromDashboard);
-                          }
+                        await ref
+                            .read(dashboardPinnedItemsProvider.notifier)
+                            .unpin(
+                                DashboardWidgetKind.receivable, receivable.uuid);
+                        if (context.mounted) {
+                          ToastUtils.showSuccessToast(context, ref,
+                              l10n.unpinnedFromDashboard);
                         }
                       } else {
                         await ref

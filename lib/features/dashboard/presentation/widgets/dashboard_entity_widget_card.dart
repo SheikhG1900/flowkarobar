@@ -7,7 +7,7 @@ import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
 import 'package:flowpaisa/core/utils/localization_helper.dart';
 import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
+import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_details_dialog.dart';
 import 'package:flowpaisa/features/payables/presentation/widgets/payable_details_dialog.dart';
 import 'package:flowpaisa/features/receivables/presentation/widgets/receivable_details_dialog.dart';
@@ -39,12 +39,10 @@ import 'package:material_symbols_icons/symbols.dart';
 /// Long-press to remove from dashboard.
 class DashboardEntityWidgetCard extends ConsumerStatefulWidget {
   final DashboardWidgetConfig config;
-  final int layoutIndex;
 
   const DashboardEntityWidgetCard({
     super.key,
     required this.config,
-    required this.layoutIndex,
   });
 
   @override
@@ -59,7 +57,6 @@ class _DashboardEntityWidgetCardState
   @override
   Widget build(BuildContext context) {
     final config = widget.config;
-    final layoutIndex = widget.layoutIndex;
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final currencyAsync = ref.watch(currentCurrencyProvider);
@@ -159,7 +156,7 @@ class _DashboardEntityWidgetCardState
                   isExpense: isExpense,
                   color: AppColors.transactionsSectionColor,
                   onTap: () => _openTransaction(context, uuid),
-                  onRemove: () => _removeAt(ref, layoutIndex),
+                  onRemove: () => _unpin(ref),
                   contentKey: ValueKey('entity-tx-content-col-$uuid'),
                   amountKey: ValueKey('entity-tx-amount-$uuid'),
                 ),
@@ -247,7 +244,7 @@ class _DashboardEntityWidgetCardState
               isExpense: isCash ? cashNet < 0 : profit < 0,
               color: color,
               onTap: () => _openCategory(context, uuid),
-              onRemove: () => _removeAt(ref, layoutIndex),
+              onRemove: () => _unpin(ref),
               isLocked: isCategoryLocked,
               contentKey: ValueKey('entity-cat-content-col-$uuid'),
               amountKey: ValueKey('entity-cat-amount-$uuid'),
@@ -283,7 +280,7 @@ class _DashboardEntityWidgetCardState
               amountColor:
                   net >= 0 ? AppColors.receivableColor : AppColors.payableColor,
               onTap: () => _openContact(context, uuid),
-              onRemove: () => _removeAt(ref, layoutIndex),
+              onRemove: () => _unpin(ref),
               contentKey: ValueKey('entity-contact-content-col-$uuid'),
               amountKey: ValueKey('entity-contact-amount-$uuid'),
             );
@@ -321,7 +318,7 @@ class _DashboardEntityWidgetCardState
               color: AppColors.payableColor,
               amountColor: AppColors.payableColor,
               onTap: () => _openPayable(context, uuid),
-              onRemove: () => _removeAt(ref, layoutIndex),
+              onRemove: () => _unpin(ref),
               contentKey: ValueKey('entity-payable-content-col-$uuid'),
               amountKey: ValueKey('entity-payable-amount-$uuid'),
             );
@@ -359,7 +356,7 @@ class _DashboardEntityWidgetCardState
               color: AppColors.receivableColor,
               amountColor: AppColors.receivableColor,
               onTap: () => _openReceivable(context, uuid),
-              onRemove: () => _removeAt(ref, layoutIndex),
+              onRemove: () => _unpin(ref),
               contentKey: ValueKey('entity-receivable-content-col-$uuid'),
               amountKey: ValueKey('entity-receivable-amount-$uuid'),
             );
@@ -384,7 +381,6 @@ class _DashboardEntityWidgetCardState
             currency,
             awb,
             uuid,
-            layoutIndex,
             config.kind,
           );
         }
@@ -683,8 +679,12 @@ class _DashboardEntityWidgetCardState
     }
   }
 
-  Future<void> _removeAt(WidgetRef ref, int index) async {
-    await ref.read(dashboardWidgetLayoutProvider.notifier).removeAt(index);
+  Future<void> _unpin(WidgetRef ref) async {
+    final uuid = widget.config.entityUuid;
+    if (uuid == null) return;
+    await ref
+        .read(dashboardPinnedItemsProvider.notifier)
+        .unpin(widget.config.kind, uuid);
   }
 
   void _openTransaction(BuildContext context, String uuid) {
@@ -749,7 +749,6 @@ class _DashboardEntityWidgetCardState
     dynamic currency,
     AccountWithBalance awb,
     String uuid,
-    int layoutIndex,
     DashboardWidgetKind kind,
   ) {
     final acc = awb.account;
@@ -830,7 +829,7 @@ class _DashboardEntityWidgetCardState
               : AppColors.expenseColor)
           : (awb.balance < 0 ? AppColors.expenseColor : AppColors.incomeColor),
       onTap: () => _openAccount(context, uuid),
-      onRemove: () => _removeAt(ref, layoutIndex),
+      onRemove: () => _unpin(ref),
       titleColumnExtra: progressChild ??
           _accountDashboardTitleExtra(theme, l10n, currency, awb,
               key: ValueKey('entity-account-extra-$uuid')),

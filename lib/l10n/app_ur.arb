@@ -2446,8 +2446,8 @@
   "transferUpdated": "ٹرانسفر کامیابی سے اپ ڈیٹ کر دیا گیا",
   "editTransfer": "ٹرانسفر میں ترمیم کریں",
   "updateTransfer": "ٹرانسفر اپ ڈیٹ کریں",
-  "dashboardHeroCombineTitle": "مجموعی بیلنس دیکھیں",
-  "dashboardHeroCombineSubtitle": "اس کیش بُک کے لیے ڈیش بورڈ کل میں کون سی دوسری کیش بُکیں شامل کرنی ہیں، منتخب کریں۔",
+  "dashboardHeroCombineTitle": "مجموعی فروخت دیکھیں",
+  "dashboardHeroCombineSubtitle": "اس کیش بُک کی ڈیش بورڈ فروخت میں کون سی دوسری کیش بُکیں شامل کرنی ہیں، منتخب کریں۔",
   "dashboardHeroCombineNoSummary": "رقم لوڈ کرنے کے لیے ایک بار کھولیں۔",
   "dashboardHeroCombineNoOthers": "شامل کرنے کے لیے کوئی دوسری کیش بُک نہیں۔",
   "itemizedDetails": "آئٹم وار تفصیلات",
@@ -2835,5 +2835,38 @@
   "periodCogs": "اشیا کی لاگت",
   "collectionRate": "وصولی",
   "paymentRate": "ادائیگی",
-  "grossProfitTrend": "آمدنی بنام لاگت رجحان"
+  "grossProfitTrend": "آمدنی بنام لاگت رجحان",
+  "pinnedItems": "پن کیے گئے آئٹمز",
+  "dashboardPresets": "پری سیٹس",
+  "dashboardSavePreset": "محفوظ کریں",
+  "dashboardSavePresetTitle": "پری سیٹ محفوظ کریں",
+  "dashboardSavePresetHint": "پری سیٹ کا نام",
+  "dashboardPresetSaved": "پری سیٹ محفوظ ہو گیا",
+  "dashboardPresetApplied": "پری سیٹ لاگو ہو گیا",
+  "dashboardPresetHidden": "پری سیٹ فہرست سے ہٹا دیا گیا",
+  "dashboardPresetRemoveFromList": "فہرست سے ہٹائیں",
+  "dashboardPresetSales": "فروخت",
+  "dashboardPresetPurchases": "خریداریاں",
+  "dashboardPresetStock": "اسٹاک",
+  "dashboardPresetCredits": "کریڈٹ",
+  "dashboardPresetAssets": "اثاثے",
+  "dashboardPresetCurrent": "موجودہ",
+  "dashboardHiddenPresets": "چھپے ہوئے پری سیٹس",
+  "dashboardShowPreset": "دکھائیں",
+  "dashboardPresetDeleted": "پری سیٹ حذف ہو گیا",
+  "dashboardPresetDelete": "پری سیٹ حذف کریں",
+  "dashboardPresetDeleteConfirm": "پری سیٹ \"{name}\" حذف کریں؟ اسے واپس نہیں کیا جا سکتا۔",
+  "@dashboardPresetDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardPinnedItemsEmpty": "یہاں دکھانے کے لیے ان کی تفصیل والی اسکرین سے آئٹمز پن کریں",
+  "dashboardPinnedItemsExpand": "پن کیے گئے آئٹمز دکھائیں",
+  "dashboardPinnedItemsCollapse": "پن کیے گئے آئٹمز چھپائیں",
+  "dashboardKeepOnePreset": "ڈیش بورڈ پر کم از کم ایک پری سیٹ رکھیں",
+  "dashboardRenamePresetTitle": "پری سیٹ کا نام تبدیل کریں",
+  "dashboardPresetRenamed": "پری سیٹ کا نام تبدیل ہو گیا"
 }

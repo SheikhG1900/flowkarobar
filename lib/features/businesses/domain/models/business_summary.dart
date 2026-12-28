@@ -7,12 +7,17 @@ import 'package:flowpaisa/features/transactions/data/transactions_repository.dar
 import 'package:flowpaisa/features/businesses/domain/models/business.dart';
 import 'package:flowpaisa/features/currencies/data/currencies_repository.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:flowpaisa/features/orders/data/orders_repository.dart';
 import 'package:flowpaisa/features/settings/data/user_preferences_repository.dart';
+import 'package:flowpaisa/shared/models/date_range_state.dart';
 
 class BusinessSummary {
   final String uuid;
   final double availableCash;
   final double netWorth;
+  /// Last-saved billed sales for the dashboard period used when this summary
+  /// was written. Live queries of other cashbooks prefer the active period.
+  final double salesTotal;
   final DateTime lastUpdated;
 
   /// [AppCurrency.uuid] for this business when the summary was saved (per-business DB).
@@ -22,6 +27,7 @@ class BusinessSummary {
     required this.uuid,
     required this.availableCash,
     required this.netWorth,
+    this.salesTotal = 0.0,
     required this.lastUpdated,
     this.currencyUuid,
   });
@@ -31,6 +37,7 @@ class BusinessSummary {
       'uuid': uuid,
       'availableCash': availableCash,
       'netWorth': netWorth,
+      'salesTotal': salesTotal,
       'lastUpdated': lastUpdated.toIso8601String(),
       if (currencyUuid != null) 'currencyUuid': currencyUuid,
     };
@@ -41,6 +48,7 @@ class BusinessSummary {
       uuid: map['uuid'] as String,
       availableCash: (map['availableCash'] as num?)?.toDouble() ?? 0.0,
       netWorth: (map['netWorth'] as num?)?.toDouble() ?? 0.0,
+      salesTotal: (map['salesTotal'] as num?)?.toDouble() ?? 0.0,
       lastUpdated: DateTime.parse(map['lastUpdated'] as String),
       currencyUuid: map['currencyUuid'] as String?,
     );
@@ -84,6 +92,11 @@ class BusinessSummaryService {
       final netWorth = dashboardNetWorthFromAccounts(accounts);
 
       final userPrefsRepo = UserPreferencesRepository(db);
+      final period = await _dashboardPeriodFromDb(userPrefsRepo);
+      final salesTotal = await loadSalesTotalForRange(
+        db,
+        dashboardGrossProfitRange(period),
+      );
       String? currencyUuid =
           await userPrefsRepo.getPreference(UserPreferencesRepository.keySelectedCurrencyId);
       if (currencyUuid == null || currencyUuid.isEmpty) {
@@ -97,6 +110,7 @@ class BusinessSummaryService {
         uuid: business.id,
         availableCash: availableCash,
         netWorth: netWorth,
+        salesTotal: salesTotal,
         lastUpdated: DateTime.now(),
         currencyUuid: currencyUuid,
       );
@@ -107,12 +121,66 @@ class BusinessSummaryService {
         print('BusinessSummaryService: Summary updated for ${business.name}');
         print('  - availableCash: $availableCash (${accounts.isNotEmpty ? "from accounts" : "from transactions"})');
         print('  - netWorth: $netWorth (from accounts)');
+        print('  - salesTotal: $salesTotal');
       }
     } catch (e) {
       if (kDebugMode) {
         print('BusinessSummaryService: Error calculating summary for ${business.name}: $e');
       }
       rethrow;
+    }
+  }
+
+  /// Opens [business]'s database and returns billed SALE totals for [period]
+  /// (all-time when [period] is null). Caller must not pass the currently
+  /// active cashbook — that database is already open.
+  static Future<double> loadPeriodSales(
+    Business business,
+    DateRangeState? period,
+  ) async {
+    final db = AppDatabase(fileName: '${business.dbPath}.db');
+    try {
+      await db.customSelect('SELECT 1').getSingle();
+      return await loadSalesTotalForRange(
+        db,
+        dashboardGrossProfitRange(period),
+      );
+    } finally {
+      await db.close();
+    }
+  }
+
+  static Future<double> loadSalesTotalForRange(
+    AppDatabase db,
+    DateRangeState range,
+  ) async {
+    final totals = await OrdersRepository(db)
+        .watchOrderTotalsForRange('SALE', range.startDate, range.endDate)
+        .first;
+    return totals.total;
+  }
+
+  /// Same decode rules as [DashboardPeriodNotifier]: missing/empty keeps the
+  /// live current month; `{"type":"all"}` is all-time (null).
+  static Future<DateRangeState?> _dashboardPeriodFromDb(
+    UserPreferencesRepository userPrefsRepo,
+  ) async {
+    final jsonStr = await userPrefsRepo.getDashboardPeriodFilter();
+    if (jsonStr == null || jsonStr.isEmpty) {
+      return DateRangeState.currentMonth();
+    }
+    try {
+      final map = json.decode(jsonStr) as Map<String, dynamic>;
+      if (map['type'] == 'all') return null;
+      final start = DateTime.parse(map['start'] as String);
+      final end = DateTime.parse(map['end'] as String);
+      final type = DateRangeType.values.firstWhere(
+        (t) => t.name == map['type'],
+        orElse: () => DateRangeType.custom,
+      );
+      return DateRangeState(startDate: start, endDate: end, type: type);
+    } catch (_) {
+      return DateRangeState.currentMonth();
     }
   }
 

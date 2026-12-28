@@ -54,6 +54,11 @@ class PreferencesCopyService {
     await _copyPreferenceKeyIfPresent(
       sourceRepo,
       targetRepo,
+      UserPreferencesRepository.keyDashboardPinnedItems,
+    );
+    await _copyPreferenceKeyIfPresent(
+      sourceRepo,
+      targetRepo,
       UserPreferencesRepository.keyShowDashboardWidgetArea,
     );
     await _copyPreferenceKeyIfPresent(

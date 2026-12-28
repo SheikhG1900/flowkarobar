@@ -37,6 +37,8 @@ class UserPreferencesRepository {
   static const String keyFontHi = 'font_hi';
   static const String keyFontUr = 'font_ur';
   static const String keyDashboardWidgetLayout = 'dashboard_widget_layout';
+  /// JSON list of pinned entity widget configs for this cashbook.
+  static const String keyDashboardPinnedItems = 'dashboard_pinned_items';
   /// Shared dashboard period filter (month/quarter/year/custom date range).
   /// JSON `{"start": iso8601, "end": iso8601, "type": "month"}`; absent/null
   /// means "all time".
@@ -378,6 +380,14 @@ class UserPreferencesRepository {
 
   Future<void> setDashboardWidgetLayout(String jsonValue) async {
     await setPreference(keyDashboardWidgetLayout, jsonValue);
+  }
+
+  Future<String?> getDashboardPinnedItems() async {
+    return getPreference(keyDashboardPinnedItems);
+  }
+
+  Future<void> setDashboardPinnedItems(String jsonValue) async {
+    await setPreference(keyDashboardPinnedItems, jsonValue);
   }
 
   // Shared dashboard period filter — per cashbook, since preferences live in

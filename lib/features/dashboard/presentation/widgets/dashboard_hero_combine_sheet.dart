@@ -25,6 +25,8 @@ Future<void> showDashboardHeroCombineSheet(
               ref.watch(dashboardHeroCombinedCashbookIdsProvider);
           final prefs = ref.watch(sharedPreferencesProvider);
           final summaries = BusinessSummaryService.readAllSummariesSync(prefs);
+          final liveSales =
+              ref.watch(otherBusinessPeriodSalesProvider).asData?.value;
 
           final others =
               cashbooks.where((c) => c.id != activeId).toList()
@@ -157,6 +159,7 @@ Future<void> showDashboardHeroCombineSheet(
                                           const SizedBox(height: 8),
                                           _CombineCashbookBalances(
                                             summary: summary,
+                                            liveSales: liveSales?[c.id],
                                             l10n: l10n,
                                             theme: theme,
                                           ),
@@ -207,25 +210,37 @@ Future<void> showDashboardHeroCombineSheet(
 class _CombineCashbookBalances extends ConsumerWidget {
   const _CombineCashbookBalances({
     required this.summary,
+    required this.liveSales,
     required this.l10n,
     required this.theme,
   });
 
   final BusinessSummary? summary;
+  final double? liveSales;
   final AppLocalizations l10n;
   final ThemeData theme;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sm = summary;
+    final sales = liveSales ?? sm?.salesTotal;
+
     if (sm == null) {
+      final fallbackSym = ref.watch(currencySymbolProvider);
+      final fallbackDec = ref.watch(currencyDecimalPlacesProvider);
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: _BalanceMetricColumn(
-              label: l10n.availableCash,
-              value: '—',
+              label: l10n.sales,
+              value: sales == null
+                  ? '—'
+                  : AmountFormatter.formatWithCurrency(
+                      sales,
+                      fallbackSym,
+                      fallbackDec,
+                    ),
               theme: theme,
             ),
           ),
@@ -249,23 +264,31 @@ class _CombineCashbookBalances extends ConsumerWidget {
     return asyncCurrency.when(
       data: (AppCurrency currency) => _metricsRow(
         sm,
+        sales ?? sm.salesTotal,
         currency.symbol,
         currency.decimalPlaces,
       ),
-      loading: () => _metricsRow(sm, fallbackSym, fallbackDec),
-      error: (_, __) => _metricsRow(sm, fallbackSym, fallbackDec),
+      loading: () =>
+          _metricsRow(sm, sales ?? sm.salesTotal, fallbackSym, fallbackDec),
+      error: (_, __) =>
+          _metricsRow(sm, sales ?? sm.salesTotal, fallbackSym, fallbackDec),
     );
   }
 
-  Widget _metricsRow(BusinessSummary s, String symbol, int decimals) {
+  Widget _metricsRow(
+    BusinessSummary s,
+    double sales,
+    String symbol,
+    int decimals,
+  ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: _BalanceMetricColumn(
-            label: l10n.availableCash,
+            label: l10n.sales,
             value: AmountFormatter.formatWithCurrency(
-              s.availableCash,
+              sales,
               symbol,
               decimals,
             ),

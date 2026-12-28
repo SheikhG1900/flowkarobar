@@ -49,6 +49,10 @@ enum DashboardWidgetKind {
   // Shared period filter — applies to the Sales/Purchases Summary widgets
   // (and any future widget that reads `dashboardPeriodProvider`).
   periodFilter,
+  /// Shared preset strip. Always shown above the selected preset widgets.
+  presets,
+  /// Cashbook-specific pinned entity cards, arranged inside this widget.
+  pinnedItems,
   // Entity widgets
   transaction,
   category,

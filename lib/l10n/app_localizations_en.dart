@@ -6270,11 +6270,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateTransfer => 'Update Transfer';
 
   @override
-  String get dashboardHeroCombineTitle => 'View combined balance';
+  String get dashboardHeroCombineTitle => 'View combined sales';
 
   @override
   String get dashboardHeroCombineSubtitle =>
-      'Choose which other cashbooks to add to the dashboard totals for this cashbook.';
+      'Choose which other cashbooks to add to this cashbook\'s dashboard sales.';
 
   @override
   String get dashboardHeroCombineNoSummary => 'Open once to load amounts.';
@@ -7185,4 +7185,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get grossProfitTrend => 'Revenue vs Cost Trend';
+
+  @override
+  String get pinnedItems => 'Pinned items';
+
+  @override
+  String get dashboardPresets => 'Presets';
+
+  @override
+  String get dashboardSavePreset => 'Save';
+
+  @override
+  String get dashboardSavePresetTitle => 'Save preset';
+
+  @override
+  String get dashboardSavePresetHint => 'Preset name';
+
+  @override
+  String get dashboardPresetSaved => 'Preset saved';
+
+  @override
+  String get dashboardPresetApplied => 'Preset applied';
+
+  @override
+  String get dashboardPresetHidden => 'Preset removed from the list';
+
+  @override
+  String get dashboardPresetRemoveFromList => 'Remove from list';
+
+  @override
+  String get dashboardPresetSales => 'Sales';
+
+  @override
+  String get dashboardPresetPurchases => 'Purchases';
+
+  @override
+  String get dashboardPresetStock => 'Stock';
+
+  @override
+  String get dashboardPresetCredits => 'Credits';
+
+  @override
+  String get dashboardPresetAssets => 'Assets';
+
+  @override
+  String get dashboardPresetCurrent => 'Current';
+
+  @override
+  String get dashboardHiddenPresets => 'Hidden presets';
+
+  @override
+  String get dashboardShowPreset => 'Show';
+
+  @override
+  String get dashboardPresetDeleted => 'Preset deleted';
+
+  @override
+  String get dashboardPresetDelete => 'Delete preset';
+
+  @override
+  String dashboardPresetDeleteConfirm(String name) {
+    return 'Delete preset \"$name\"? This cannot be undone.';
+  }
+
+  @override
+  String get dashboardPinnedItemsEmpty =>
+      'Pin items from their detail screens to show them here';
+
+  @override
+  String get dashboardPinnedItemsExpand => 'Expand pinned items';
+
+  @override
+  String get dashboardPinnedItemsCollapse => 'Collapse pinned items';
+
+  @override
+  String get dashboardKeepOnePreset =>
+      'Keep at least one preset on the dashboard';
+
+  @override
+  String get dashboardRenamePresetTitle => 'Rename preset';
+
+  @override
+  String get dashboardPresetRenamed => 'Preset renamed';
 }

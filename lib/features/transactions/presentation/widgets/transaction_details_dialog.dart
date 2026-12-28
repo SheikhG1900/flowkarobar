@@ -37,6 +37,7 @@ import 'package:flowpaisa/features/transactions/presentation/screens/transaction
 import 'package:flutter/services.dart';
 import 'package:flowpaisa/features/whatsapp/domain/deep_link_service.dart';
 import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_attachment_section.dart';
 import 'package:path/path.dart' as p;
@@ -141,7 +142,7 @@ class TransactionDetailsDialog extends ConsumerWidget {
           Builder(
             key: const ValueKey('tx-details-pin-builder'),
             builder: (context) {
-              ref.watch(dashboardWidgetLayoutProvider);
+              ref.watch(dashboardPinnedItemsProvider);
               final notifier = ref.read(dashboardWidgetLayoutProvider.notifier);
               final isPinned = notifier.isPinned(
                   DashboardWidgetKind.transaction, transaction.uuid);
@@ -158,18 +159,13 @@ class TransactionDetailsDialog extends ConsumerWidget {
                     : l10n.pinToDashboard,
                 onPressed: () async {
                   if (isPinned) {
-                    final layout = ref.read(dashboardWidgetLayoutProvider).value ?? [];
-                    final idx = layout.indexWhere((c) =>
-                        c.kind == DashboardWidgetKind.transaction &&
-                        c.transactionUuid == transaction.uuid);
-                    if (idx >= 0) {
-                      await ref
-                          .read(dashboardWidgetLayoutProvider.notifier)
-                          .removeAt(idx);
-                      if (context.mounted) {
-                        ToastUtils.showSuccessToast(
-                            context, ref, l10n.unpinnedFromDashboard);
-                      }
+                    await ref
+                        .read(dashboardPinnedItemsProvider.notifier)
+                        .unpin(DashboardWidgetKind.transaction,
+                            transaction.uuid);
+                    if (context.mounted) {
+                      ToastUtils.showSuccessToast(
+                          context, ref, l10n.unpinnedFromDashboard);
                     }
                   } else {
                     await ref.read(dashboardWidgetLayoutProvider.notifier).addWidget(

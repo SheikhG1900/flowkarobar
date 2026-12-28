@@ -7,6 +7,7 @@ import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/features/businesses/domain/models/business_summary.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_hero_combine_provider.dart';
 import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
 import 'package:flowpaisa/shared/providers/database_provider.dart';
 import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
@@ -28,6 +29,7 @@ class _BusinessSliderState extends ConsumerState<BusinessSlider> {
     final prefs = ref.watch(sharedPreferencesProvider);
     final activeId = ref.watch(activeBusinessIdProvider);
     final businesses = ref.watch(businessesProvider);
+    final liveSales = ref.watch(otherBusinessPeriodSalesProvider).asData?.value;
 
     final otherBusinessesCount = businesses.where((c) => c.id != activeId).length;
     if (otherBusinessesCount == 0) return const SizedBox.shrink();
@@ -68,6 +70,7 @@ class _BusinessSliderState extends ConsumerState<BusinessSlider> {
                         ),
                         child: _BusinessSummaryCard(
                           summary: summaries.single,
+                          liveSales: liveSales?[summaries.single.uuid],
                           expandHorizontally: true,
                         ),
                       )
@@ -84,6 +87,7 @@ class _BusinessSliderState extends ConsumerState<BusinessSlider> {
                         itemBuilder: (context, index) {
                           return _BusinessSummaryCard(
                             summary: summaries[index],
+                            liveSales: liveSales?[summaries[index].uuid],
                           );
                         },
                       ),
@@ -98,12 +102,14 @@ class _BusinessSliderState extends ConsumerState<BusinessSlider> {
 
 class _BusinessSummaryCard extends ConsumerWidget {
   final BusinessSummary summary;
+  final double? liveSales;
 
   /// Single card in slider: grow to full row width (parent must be width-bounded).
   final bool expandHorizontally;
 
   const _BusinessSummaryCard({
     required this.summary,
+    this.liveSales,
     this.expandHorizontally = false,
   });
 
@@ -130,6 +136,7 @@ class _BusinessSummaryCard extends ConsumerWidget {
     final businessColor = business.color;
     final iconData = business.icon;
     final isDark = theme.brightness == Brightness.dark;
+    final salesAmount = liveSales ?? summary.salesTotal;
     final isPremium = ref.watch(premiumProvider).isPremium;
     final isLocked = !isPremium &&
         business.id != 'default' &&
@@ -312,7 +319,7 @@ class _BusinessSummaryCard extends ConsumerWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      l10n.availableCash,
+                                      l10n.sales,
                                       style: theme.textTheme.bodySmall?.copyWith(
                                         color: theme.colorScheme.onSurfaceVariant,
                                       ),
@@ -322,14 +329,14 @@ class _BusinessSummaryCard extends ConsumerWidget {
                                       fit: BoxFit.scaleDown,
                                       child: Text(
                                         AmountFormatter.formatWithCurrency(
-                                          summary.availableCash,
+                                          salesAmount,
                                           symbol,
                                           decimals,
                                         ),
                                         style: theme.textTheme.titleMedium
                                             ?.copyWith(
                                           fontWeight: FontWeight.bold,
-                                          color: summary.availableCash >= 0
+                                          color: salesAmount >= 0
                                               ? AppColors.incomeColor
                                               : AppColors.expenseColor,
                                         ),

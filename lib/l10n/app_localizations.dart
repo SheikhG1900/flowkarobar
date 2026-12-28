@@ -11529,13 +11529,13 @@ abstract class AppLocalizations {
   /// No description provided for @dashboardHeroCombineTitle.
   ///
   /// In en, this message translates to:
-  /// **'View combined balance'**
+  /// **'View combined sales'**
   String get dashboardHeroCombineTitle;
 
   /// No description provided for @dashboardHeroCombineSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Choose which other cashbooks to add to the dashboard totals for this cashbook.'**
+  /// **'Choose which other cashbooks to add to this cashbook\'s dashboard sales.'**
   String get dashboardHeroCombineSubtitle;
 
   /// No description provided for @dashboardHeroCombineNoSummary.
@@ -13199,6 +13199,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Revenue vs Cost Trend'**
   String get grossProfitTrend;
+
+  /// No description provided for @pinnedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned items'**
+  String get pinnedItems;
+
+  /// No description provided for @dashboardPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get dashboardPresets;
+
+  /// No description provided for @dashboardSavePreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get dashboardSavePreset;
+
+  /// No description provided for @dashboardSavePresetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save preset'**
+  String get dashboardSavePresetTitle;
+
+  /// No description provided for @dashboardSavePresetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset name'**
+  String get dashboardSavePresetHint;
+
+  /// No description provided for @dashboardPresetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset saved'**
+  String get dashboardPresetSaved;
+
+  /// No description provided for @dashboardPresetApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset applied'**
+  String get dashboardPresetApplied;
+
+  /// No description provided for @dashboardPresetHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset removed from the list'**
+  String get dashboardPresetHidden;
+
+  /// No description provided for @dashboardPresetRemoveFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from list'**
+  String get dashboardPresetRemoveFromList;
+
+  /// No description provided for @dashboardPresetSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get dashboardPresetSales;
+
+  /// No description provided for @dashboardPresetPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get dashboardPresetPurchases;
+
+  /// No description provided for @dashboardPresetStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get dashboardPresetStock;
+
+  /// No description provided for @dashboardPresetCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits'**
+  String get dashboardPresetCredits;
+
+  /// No description provided for @dashboardPresetAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get dashboardPresetAssets;
+
+  /// No description provided for @dashboardPresetCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get dashboardPresetCurrent;
+
+  /// No description provided for @dashboardHiddenPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden presets'**
+  String get dashboardHiddenPresets;
+
+  /// No description provided for @dashboardShowPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get dashboardShowPreset;
+
+  /// No description provided for @dashboardPresetDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset deleted'**
+  String get dashboardPresetDeleted;
+
+  /// No description provided for @dashboardPresetDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete preset'**
+  String get dashboardPresetDelete;
+
+  /// No description provided for @dashboardPresetDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete preset \"{name}\"? This cannot be undone.'**
+  String dashboardPresetDeleteConfirm(String name);
+
+  /// No description provided for @dashboardPinnedItemsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin items from their detail screens to show them here'**
+  String get dashboardPinnedItemsEmpty;
+
+  /// No description provided for @dashboardPinnedItemsExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand pinned items'**
+  String get dashboardPinnedItemsExpand;
+
+  /// No description provided for @dashboardPinnedItemsCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse pinned items'**
+  String get dashboardPinnedItemsCollapse;
+
+  /// No description provided for @dashboardKeepOnePreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep at least one preset on the dashboard'**
+  String get dashboardKeepOnePreset;
+
+  /// No description provided for @dashboardRenamePresetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename preset'**
+  String get dashboardRenamePresetTitle;
+
+  /// No description provided for @dashboardPresetRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset renamed'**
+  String get dashboardPresetRenamed;
 }
 
 class _AppLocalizationsDelegate

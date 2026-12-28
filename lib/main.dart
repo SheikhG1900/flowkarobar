@@ -62,8 +62,11 @@ import 'package:flowpaisa/features/accounts/data/credit_card_notification_servic
 
 import 'package:flowpaisa/features/dashboard/presentation/widgets/sync_status_section.dart';
 import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowpaisa/core/utils/toast_utils.dart';
+import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_preset_provider.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
 import 'package:flowpaisa/features/dashboard/presentation/widgets/dashboard_entity_widget_card.dart';
+import 'package:flowpaisa/features/dashboard/presentation/widgets/dashboard_presets_widget.dart';
 import 'package:flowpaisa/features/dashboard/presentation/widgets/dashboard_summary_widget_card.dart';
 import 'package:flowpaisa/features/dashboard/presentation/widgets/dashboard_financial_summary_grid.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_hero_combine_provider.dart';
@@ -1436,6 +1439,7 @@ class _DashboardTab extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const DashboardPresetsWidget(),
             if (reorderMode) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 8),
@@ -1546,7 +1550,6 @@ class _DashboardTab extends ConsumerWidget {
                                   child: configs[i].kind.isEntity
                                       ? DashboardEntityWidgetCard(
                                           config: configs[i],
-                                          layoutIndex: i,
                                         )
                                       : DashboardSummaryWidgetCard(
                                           config: configs[i],
@@ -1566,7 +1569,6 @@ class _DashboardTab extends ConsumerWidget {
                           configs[i].kind.isEntity
                               ? DashboardEntityWidgetCard(
                                   config: configs[i],
-                                  layoutIndex: i,
                                 )
                               : DashboardSummaryWidgetCard(
                                   config: configs[i],
@@ -1613,6 +1615,8 @@ class _DashboardTab extends ConsumerWidget {
       case DashboardWidgetKind.financialSummary:
       case DashboardWidgetKind.cashFlow:
       case DashboardWidgetKind.quickActions:
+      case DashboardWidgetKind.presets:
+      case DashboardWidgetKind.pinnedItems:
         return AppColors.dashboardSectionColor;
       case DashboardWidgetKind.lowStockAlert:
       case DashboardWidgetKind.expiringLots:
@@ -1639,6 +1643,11 @@ class _DashboardTab extends ConsumerWidget {
     // Default set first (matches [defaultDashboardWidgetLayout]), then the
     // extras revealed by "Show more".
     final summaryKinds = [
+      (
+        DashboardWidgetKind.pinnedItems,
+        l10n.pinnedItems,
+        Icons.push_pin_outlined
+      ),
       (DashboardWidgetKind.incomeSummary, l10n.income, Icons.trending_up),
       (DashboardWidgetKind.expenseSummary, l10n.expense, Icons.trending_down),
       (DashboardWidgetKind.netWorth, l10n.netWorth, Icons.pie_chart_outline),
@@ -1901,6 +1910,7 @@ class _DashboardTab extends ConsumerWidget {
                             ),
                           ),
                         ),
+                      ..._hiddenPresetTiles(context, ref, theme, l10n),
                       const SizedBox(height: 8),
                       const Divider(),
                       // Others Section
@@ -1999,6 +2009,90 @@ class _DashboardTab extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  static List<Widget> _hiddenPresetTiles(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+  ) {
+    final hidden = ref.watch(dashboardWidgetPresetsProvider).hidden;
+    if (hidden.isEmpty) return const [];
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Text(
+          l10n.dashboardHiddenPresets,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+      for (final preset in hidden)
+        ListTile(
+          title: Text(dashboardPresetDisplayName(l10n, preset)),
+          subtitle: preset.isBuiltIn ? Text(l10n.appearancePresetBuiltIn) : null,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                onPressed: () async {
+                  await ref
+                      .read(dashboardWidgetPresetsProvider.notifier)
+                      .showHidden(preset.id);
+                  if (context.mounted) {
+                    ToastUtils.showSuccessToast(
+                        context, ref, l10n.dashboardPresetApplied);
+                  }
+                },
+                child: Text(l10n.dashboardShowPreset),
+              ),
+              if (!preset.isBuiltIn)
+                IconButton(
+                  tooltip: l10n.rename,
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () =>
+                      showDashboardPresetRenameDialog(context, ref, preset),
+                ),
+              if (!preset.isBuiltIn)
+                IconButton(
+                  tooltip: l10n.dashboardPresetDelete,
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () async {
+                    final name = dashboardPresetDisplayName(l10n, preset);
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: Text(l10n.dashboardPresetDelete),
+                        content: Text(l10n.dashboardPresetDeleteConfirm(name)),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: Text(l10n.cancel),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: Text(l10n.delete),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed != true) return;
+                    await ref
+                        .read(dashboardWidgetPresetsProvider.notifier)
+                        .deleteCustom(preset.id);
+                    if (context.mounted) {
+                      ToastUtils.showSuccessToast(
+                          context, ref, l10n.dashboardPresetDeleted);
+                    }
+                  },
+                ),
+            ],
+          ),
+        ),
+    ];
   }
 
   /// Hero shortcut for the shared dashboard period filter (persisted via
@@ -3273,13 +3367,20 @@ class _DashboardHeroContent extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
 
     final dashboardStatsAsync = ref.watch(dashboardStatsProvider);
+    final heroSalesAsync = ref.watch(dashboardHeroSalesProvider);
     final periodFilter = ref.watch(dashboardPeriodProvider);
     final lastStats = ref.watch(lastDashboardStatsProvider);
+    final lastHeroSales = ref.watch(lastDashboardHeroSalesProvider);
     final hasAccounts = ref.watch(hasAccountsProvider);
     final mainBalanceView = ref.watch(dashboardMainBalanceViewProvider);
     final accountsWithBalanceAsync = ref.watch(accountsWithBalanceProvider);
+    final effectiveView =
+        (!hasAccounts && mainBalanceView == DashboardMainBalanceView.netWorth)
+            ? DashboardMainBalanceView.sales
+            : mainBalanceView;
+    final showSalesOnHero = effectiveView == DashboardMainBalanceView.sales;
     final showNetWorthOnHero =
-        hasAccounts && mainBalanceView == DashboardMainBalanceView.netWorth;
+        hasAccounts && effectiveView == DashboardMainBalanceView.netWorth;
     final heroCombineAddends = ref.watch(dashboardHeroCombinedAddendsProvider);
     final heroCombineChips =
         ref.watch(dashboardHeroCombinedBusinessesForChipsProvider);
@@ -3293,16 +3394,48 @@ class _DashboardHeroContent extends ConsumerWidget {
         }
       });
     });
+    heroSalesAsync.whenData((s) {
+      Future.microtask(() {
+        if (context.mounted) {
+          ref.read(lastDashboardHeroSalesProvider.notifier).setLast(s);
+        }
+      });
+    });
+
+    TextStyle heroAmountStyle(double amount) =>
+        theme.textTheme.displaySmall!.copyWith(
+          color: isDark ? Colors.white : AppColors.lightText,
+          fontWeight: FontWeight.bold,
+          height: 1.1,
+          fontSize: AmountFormatter.getFontSize(
+            amount,
+            baseSize: 28,
+            decimalPlaces: currency.decimalPlaces,
+          ),
+          shadows: isDark ? AppTheme.textShadow(blurMultiplier: 4.0) : null,
+        );
+
+    Widget heroRollingAmount(double amount) => RollingAmount(
+          amount: amount,
+          currency: currency,
+          style: heroAmountStyle(amount),
+        );
+
+    Widget heroError() => Text(
+          l10n.error,
+          style: TextStyle(
+            color: isDark ? Colors.white : AppColors.error,
+          ),
+        );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: hasAccounts
-              ? () =>
-                  ref.read(dashboardMainBalanceViewProvider.notifier).toggle()
-              : null,
+          onTap: () => ref
+              .read(dashboardMainBalanceViewProvider.notifier)
+              .toggle(hasAccounts: hasAccounts),
           borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
@@ -3316,9 +3449,11 @@ class _DashboardHeroContent extends ConsumerWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              showNetWorthOnHero
-                                  ? l10n.netWorth
-                                  : l10n.availableCash,
+                              showSalesOnHero
+                                  ? l10n.sales
+                                  : showNetWorthOnHero
+                                      ? l10n.netWorth
+                                      : l10n.availableCash,
                               style: theme.textTheme.titleSmall?.copyWith(
                                 color: isDark
                                     ? Colors.white.withValues(alpha: 0.9)
@@ -3373,122 +3508,69 @@ class _DashboardHeroContent extends ConsumerWidget {
                               : AppColors.lightTextSecondary,
                         ),
                       ),
-                      if (hasAccounts) const SizedBox(width: 10),
+                      const SizedBox(width: 10),
                     ],
-                    if (hasAccounts)
-                      Icon(
-                        Icons.swap_horiz_rounded,
-                        size: 18,
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.55)
-                            : AppColors.lightTextSecondary,
-                      ),
+                    Icon(
+                      Icons.swap_horiz_rounded,
+                      size: 18,
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.55)
+                          : AppColors.lightTextSecondary,
+                    ),
                   ],
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    showNetWorthOnHero
-                        ? accountsWithBalanceAsync.when(
-                            data: (accounts) {
-                              final nw =
-                                  dashboardNetWorthFromAccounts(accounts) +
-                                      heroCombineAddends.netWorth;
-                              return RollingAmount(
-                                amount: nw,
-                                currency: currency,
-                                style: theme.textTheme.displaySmall?.copyWith(
-                                  color: isDark
-                                      ? Colors.white
-                                      : AppColors.lightText,
-                                  fontWeight: FontWeight.bold,
-                                  height: 1.1,
-                                  fontSize: AmountFormatter.getFontSize(
-                                    nw,
-                                    baseSize: 28,
-                                    decimalPlaces: currency.decimalPlaces,
-                                  ),
-                                  shadows: isDark
-                                      ? AppTheme.textShadow(blurMultiplier: 4.0)
-                                      : null,
-                                ),
-                              );
-                            },
-                            loading: () => const SizedBox(height: 26),
-                            error: (_, __) => Text(
-                              l10n.error,
-                              style: TextStyle(
-                                color: isDark ? Colors.white : AppColors.error,
-                              ),
-                            ),
-                          )
-                        // Seller-POV: lead with accounts-based available cash (non–credit-card
-                        // balances) when accounts are set up; otherwise fall back to the classic
-                        // cashbook income-expense figure. Keeps `BusinessSummaryService` in sync.
-                        : (hasAccounts
-                                ? accountsWithBalanceAsync.whenData(
-                                    (accounts) =>
-                                        dashboardAvailableCashFromAccounts(
-                                            accounts) +
-                                        heroCombineAddends.availableCash)
-                                : dashboardStatsAsync.whenData((stats) =>
-                                    stats.totalBalance +
-                                    heroCombineAddends.availableCash))
-                            .when(
+                    showSalesOnHero
+                        ? heroSalesAsync.when(
                             skipLoadingOnRefresh: true,
-                            data: (combinedCash) {
-                              return RollingAmount(
-                                amount: combinedCash,
-                                currency: currency,
-                                style: theme.textTheme.displaySmall?.copyWith(
-                                  color: isDark
-                                      ? Colors.white
-                                      : AppColors.lightText,
-                                  fontWeight: FontWeight.bold,
-                                  height: 1.1,
-                                  fontSize: AmountFormatter.getFontSize(
-                                    combinedCash,
-                                    baseSize: 28,
-                                    decimalPlaces: currency.decimalPlaces,
-                                  ),
-                                  shadows: isDark
-                                      ? AppTheme.textShadow(blurMultiplier: 4.0)
-                                      : null,
-                                ),
-                              );
-                            },
-                            loading: () => (!hasAccounts && lastStats != null)
-                                ? RollingAmount(
-                                    amount: lastStats.totalBalance +
-                                        heroCombineAddends.availableCash,
-                                    currency: currency,
-                                    style:
-                                        theme.textTheme.displaySmall?.copyWith(
-                                      color: isDark
-                                          ? Colors.white
-                                          : AppColors.lightText,
-                                      fontWeight: FontWeight.bold,
-                                      height: 1.1,
-                                      fontSize: AmountFormatter.getFontSize(
-                                        lastStats.totalBalance +
-                                            heroCombineAddends.availableCash,
-                                        baseSize: 28,
-                                        decimalPlaces: currency.decimalPlaces,
-                                      ),
-                                      shadows: isDark
-                                          ? AppTheme.textShadow(
-                                              blurMultiplier: 4.0)
-                                          : null,
-                                    ),
+                            data: (sales) => heroRollingAmount(
+                              sales + heroCombineAddends.sales,
+                            ),
+                            loading: () => lastHeroSales != null
+                                ? heroRollingAmount(
+                                    lastHeroSales + heroCombineAddends.sales,
                                   )
                                 : const SizedBox(height: 26),
-                            error: (_, __) => Text(
-                              l10n.error,
-                              style: TextStyle(
-                                color: isDark ? Colors.white : AppColors.error,
+                            error: (_, __) => heroError(),
+                          )
+                        : showNetWorthOnHero
+                            ? accountsWithBalanceAsync.when(
+                                data: (accounts) {
+                                  final nw =
+                                      dashboardNetWorthFromAccounts(accounts) +
+                                          heroCombineAddends.netWorth;
+                                  return heroRollingAmount(nw);
+                                },
+                                loading: () => const SizedBox(height: 26),
+                                error: (_, __) => heroError(),
+                              )
+                            // Available cash stays a tap away: accounts-based
+                            // (non–credit-card balances) when accounts exist,
+                            // otherwise the classic cashbook cash figure.
+                            : (hasAccounts
+                                    ? accountsWithBalanceAsync.whenData(
+                                        (accounts) =>
+                                            dashboardAvailableCashFromAccounts(
+                                                accounts) +
+                                            heroCombineAddends.availableCash)
+                                    : dashboardStatsAsync.whenData((stats) =>
+                                        stats.totalBalance +
+                                        heroCombineAddends.availableCash))
+                                .when(
+                                skipLoadingOnRefresh: true,
+                                data: heroRollingAmount,
+                                loading: () =>
+                                    (!hasAccounts && lastStats != null)
+                                        ? heroRollingAmount(
+                                            lastStats.totalBalance +
+                                                heroCombineAddends
+                                                    .availableCash,
+                                          )
+                                        : const SizedBox(height: 26),
+                                error: (_, __) => heroError(),
                               ),
-                            ),
-                          ),
                     _DashboardTab._buildFilterChip(
                         context, ref, periodFilter, isDark),
                   ],

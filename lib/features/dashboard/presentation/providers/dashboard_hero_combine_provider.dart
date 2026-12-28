@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flowpaisa/features/businesses/domain/models/business.dart';
 import 'package:flowpaisa/features/businesses/domain/models/business_summary.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
 
 /// Legacy: one global list (replaced by per–active-cashbook keys below).
@@ -103,13 +104,35 @@ class DashboardHeroCombinedBusinessIdsNotifier extends Notifier<Set<String>> {
   }
 }
 
-/// Extra [availableCash] and [netWorth] from saved summaries of selected **other** cashbooks.
+/// Live billed sales for every *other* cashbook, using the active dashboard period.
+final otherBusinessPeriodSalesProvider =
+    FutureProvider<Map<String, double>>((ref) async {
+  final period = ref.watch(dashboardPeriodProvider);
+  final activeId = ref.watch(activeBusinessIdProvider);
+  final cashbooks = ref.watch(businessesProvider);
+
+  final result = <String, double>{};
+  for (final business in cashbooks) {
+    if (business.id == activeId) continue;
+    try {
+      result[business.id] =
+          await BusinessSummaryService.loadPeriodSales(business, period);
+    } catch (_) {
+      // Fall back to the last saved snapshot when a cashbook DB cannot be opened.
+    }
+  }
+  return result;
+});
+
+/// Extra amounts from selected **other** cashbooks for the dashboard header.
+/// Sales uses a live period query when available, otherwise the last snapshot.
 final dashboardHeroCombinedAddendsProvider =
     Provider<DashboardHeroCombinedAddends>((ref) {
   final ids = ref.watch(dashboardHeroCombinedBusinessIdsProvider);
   final activeId = ref.watch(activeBusinessIdProvider);
   final cashbooks = ref.watch(businessesProvider);
   final prefs = ref.watch(sharedPreferencesProvider);
+  final liveSales = ref.watch(otherBusinessPeriodSalesProvider).asData?.value;
 
   final summaries = BusinessSummaryService.readAllSummariesSync(prefs);
   final otherIds =
@@ -117,18 +140,22 @@ final dashboardHeroCombinedAddendsProvider =
 
   double available = 0;
   double netWorth = 0;
+  double sales = 0;
   for (final id in ids) {
     if (id == activeId) continue;
     if (!otherIds.contains(id)) continue;
     final s = summaries[id];
-    if (s == null) continue;
-    available += s.availableCash;
-    netWorth += s.netWorth;
+    if (s != null) {
+      available += s.availableCash;
+      netWorth += s.netWorth;
+    }
+    sales += liveSales?[id] ?? s?.salesTotal ?? 0;
   }
 
   return DashboardHeroCombinedAddends(
     availableCash: available,
     netWorth: netWorth,
+    sales: sales,
   );
 });
 
@@ -136,10 +163,12 @@ class DashboardHeroCombinedAddends {
   const DashboardHeroCombinedAddends({
     required this.availableCash,
     required this.netWorth,
+    this.sales = 0,
   });
 
   final double availableCash;
   final double netWorth;
+  final double sales;
 }
 
 /// Resolved cashbooks to show as chips (selected ids that still exist as others).
