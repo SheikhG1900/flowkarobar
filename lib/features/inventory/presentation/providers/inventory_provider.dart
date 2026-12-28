@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
 import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
+import 'package:flowpaisa/features/inventory/domain/product_stock_filter.dart';
 import 'package:flowpaisa/shared/providers/database_provider.dart';
 
 final inventoryRepositoryProvider = Provider<InventoryRepository>((ref) {
@@ -34,10 +35,33 @@ final expiringBatchesStreamProvider =
       .watchExpiringSoonBatches(daysThreshold: days);
 });
 
+/// Per-product expiry alert for remaining lots in the dashboard window.
+final productExpiryAlertsProvider =
+    Provider<AsyncValue<Map<String, ProductExpiryAlert>>>((ref) {
+  final batchesAsync = ref.watch(
+    expiringBatchesStreamProvider(productExpiringLotsDaysThreshold),
+  );
+  return batchesAsync.whenData((lots) {
+    final alerts = <String, ProductExpiryAlert>{};
+    for (final lot in lots) {
+      final next = expiryAlertForDate(lot.expiryDate);
+      if (next == ProductExpiryAlert.none) continue;
+      final current = alerts[lot.productUuid] ?? ProductExpiryAlert.none;
+      if (current == ProductExpiryAlert.expired) continue;
+      alerts[lot.productUuid] = next;
+    }
+    return alerts;
+  });
+});
+
 /// Open DAMAGED-pool remaining qty + distinct product count (dashboard).
 final damagedStockSummaryProvider =
     StreamProvider<({int productCount, double quantity})>((ref) {
   return ref.watch(inventoryRepositoryProvider).watchDamagedStockSummary();
+});
+
+final damagedProductIdsProvider = StreamProvider<Set<String>>((ref) {
+  return ref.watch(inventoryRepositoryProvider).watchDamagedProductIds();
 });
 
 final productBatchesStreamProvider =

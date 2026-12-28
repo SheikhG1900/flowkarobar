@@ -1462,6 +1462,12 @@ abstract class AppLocalizations {
   /// **'Expired'**
   String get expired;
 
+  /// No description provided for @expiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring'**
+  String get expiring;
+
   /// No description provided for @catalogItemsEmpty.
   ///
   /// In en, this message translates to:

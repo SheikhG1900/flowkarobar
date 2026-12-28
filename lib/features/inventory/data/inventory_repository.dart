@@ -217,25 +217,37 @@ class InventoryRepository {
         .watch();
   }
 
-  /// Open DAMAGED-pool lots: remaining qty and distinct product count.
-  Stream<({int productCount, double quantity})> watchDamagedStockSummary() {
+  Stream<List<ProductBatche>> _watchOpenBatches() {
     return (_db.select(_db.productBatches)
           ..where((b) =>
               b.isDeleted.equals(false) &
               b.totalQuantity.isBiggerThan(b.consumedQuantity)))
-        .watch()
-        .map((lots) {
-      final damaged = lots.where(
-        (l) =>
-            ReturnBatchLabels.isDamagedLabel(l.batchLabel) && l.isOpen,
-      );
+        .watch();
+  }
+
+  Iterable<ProductBatche> _openDamagedLots(List<ProductBatche> lots) {
+    return lots.where(
+      (l) => ReturnBatchLabels.isDamagedLabel(l.batchLabel) && l.isOpen,
+    );
+  }
+
+  /// Open DAMAGED-pool lots: remaining qty and distinct product count.
+  Stream<({int productCount, double quantity})> watchDamagedStockSummary() {
+    return _watchOpenBatches().map((lots) {
       final productIds = <String>{};
       var qty = 0.0;
-      for (final lot in damaged) {
+      for (final lot in _openDamagedLots(lots)) {
         productIds.add(lot.productUuid);
         qty += lot.remainingQuantity;
       }
       return (productCount: productIds.length, quantity: qty);
+    });
+  }
+
+  /// Product uuids that currently have remaining damaged-pool stock.
+  Stream<Set<String>> watchDamagedProductIds() {
+    return _watchOpenBatches().map((lots) {
+      return {for (final lot in _openDamagedLots(lots)) lot.productUuid};
     });
   }
 

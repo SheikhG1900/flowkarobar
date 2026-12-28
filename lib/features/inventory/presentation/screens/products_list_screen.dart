@@ -6,6 +6,7 @@ import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/catalog/presentation/screens/add_selling_product_screen.dart';
 import 'package:flowpaisa/features/catalog/presentation/screens/selling_products_list_screen.dart';
+import 'package:flowpaisa/features/inventory/domain/product_stock_filter.dart';
 import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowpaisa/features/inventory/presentation/screens/add_product_screen.dart';
 import 'package:flowpaisa/features/inventory/presentation/screens/product_details_screen.dart';
@@ -24,7 +25,12 @@ import 'package:material_symbols_icons/symbols.dart';
 const _uncategorizedFilter = '__uncategorized__';
 
 class ProductsListScreen extends ConsumerStatefulWidget {
-  const ProductsListScreen({super.key});
+  final ProductStockAlertFilter initialStockFilter;
+
+  const ProductsListScreen({
+    super.key,
+    this.initialStockFilter = ProductStockAlertFilter.all,
+  });
 
   @override
   ConsumerState<ProductsListScreen> createState() => _ProductsListScreenState();
@@ -38,10 +44,12 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen>
 
   /// `null` = all categories.
   String? _categoryFilter;
+  late ProductStockAlertFilter _stockFilter;
 
   @override
   void initState() {
     super.initState();
+    _stockFilter = widget.initialStockFilter;
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) setState(() {});
@@ -100,14 +108,37 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen>
   }
 
   List<Product> _filtered(
-    List<Product> products,
-  ) {
+    List<Product> products, {
+    required Map<String, ProductExpiryAlert> expiryAlerts,
+    required Set<String> damagedProductIds,
+  }) {
     Iterable<Product> items = products;
     final filter = _categoryFilter;
     if (filter == _uncategorizedFilter) {
       items = items.where((p) => p.categoryUuid == null);
     } else if (filter != null) {
       items = items.where((p) => p.categoryUuid == filter);
+    }
+
+    switch (_stockFilter) {
+      case ProductStockAlertFilter.all:
+        break;
+      case ProductStockAlertFilter.lowStock:
+        items = items.where(productIsLowStock);
+        break;
+      case ProductStockAlertFilter.outOfStock:
+        items = items.where(productIsOutOfStock);
+        break;
+      case ProductStockAlertFilter.expiring:
+        items = items.where(
+          (p) =>
+              (expiryAlerts[p.uuid] ?? ProductExpiryAlert.none) !=
+              ProductExpiryAlert.none,
+        );
+        break;
+      case ProductStockAlertFilter.damaged:
+        items = items.where((p) => damagedProductIds.contains(p.uuid));
+        break;
     }
 
     final q = _query.trim().toLowerCase();
@@ -126,8 +157,14 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen>
     required List<Product> products,
     required Map<String, ProductCategory> categoriesById,
     required AppLocalizations l10n,
+    required Map<String, ProductExpiryAlert> expiryAlerts,
+    required Set<String> damagedProductIds,
   }) {
-    final filtered = _filtered(products);
+    final filtered = _filtered(
+      products,
+      expiryAlerts: expiryAlerts,
+      damagedProductIds: damagedProductIds,
+    );
     if (filtered.isEmpty) return const [];
 
     // Single-category filter → no section headers.
@@ -201,10 +238,17 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen>
         final hasUncategorized =
             products.any((p) => p.categoryUuid == null);
 
+        final expiryAlerts =
+            ref.watch(productExpiryAlertsProvider).value ?? const {};
+        final damagedProductIds =
+            ref.watch(damagedProductIdsProvider).value ?? const <String>{};
+
         final entries = _buildEntries(
           products: products,
           categoriesById: categoriesById,
           l10n: l10n,
+          expiryAlerts: expiryAlerts,
+          damagedProductIds: damagedProductIds,
         );
 
         return Column(
@@ -220,6 +264,10 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen>
                 onSelected: (value) =>
                     setState(() => _categoryFilter = value),
               ),
+            _StockStatusFilterBar(
+              selected: _stockFilter,
+              onSelected: (value) => setState(() => _stockFilter = value),
+            ),
             Expanded(
               child: entries.isEmpty
                   ? Center(
@@ -285,6 +333,8 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen>
                             child: _ProductCard(
                               product: product,
                               category: category,
+                              expiryAlert: expiryAlerts[product.uuid] ??
+                                  ProductExpiryAlert.none,
                               onTap: () => _openDetails(product),
                             ),
                           ),
@@ -477,36 +527,158 @@ class _CategoryFilterBar extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 4),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            chip(
-              label: allLabel,
-              isSelected: selected == null,
-              onTap: () => onSelected(null),
-            ),
-            ...categories.map((c) {
-              final accent = parseCategoryColor(c.color, primary);
-              return chip(
-                label: c.name,
-                isSelected: selected == c.uuid,
-                accent: accent,
-                icon: categoryIconData(c),
-                onTap: () => onSelected(c.uuid),
-              );
-            }),
-            if (showUncategorized)
-              chip(
-                label: uncategorizedLabel,
-                isSelected: selected == _uncategorizedFilter,
-                icon: Symbols.category,
-                onTap: () => onSelected(_uncategorizedFilter),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: constraints.maxWidth),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  chip(
+                    label: allLabel,
+                    isSelected: selected == null,
+                    onTap: () => onSelected(null),
+                  ),
+                  ...categories.map((c) {
+                    final accent = parseCategoryColor(c.color, primary);
+                    return chip(
+                      label: c.name,
+                      isSelected: selected == c.uuid,
+                      accent: accent,
+                      icon: categoryIconData(c),
+                      onTap: () => onSelected(c.uuid),
+                    );
+                  }),
+                  if (showUncategorized)
+                    chip(
+                      label: uncategorizedLabel,
+                      isSelected: selected == _uncategorizedFilter,
+                      icon: Symbols.category,
+                      onTap: () => onSelected(_uncategorizedFilter),
+                    ),
+                ],
               ),
-          ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _StockStatusFilterBar extends StatelessWidget {
+  final ProductStockAlertFilter selected;
+  final ValueChanged<ProductStockAlertFilter> onSelected;
+
+  const _StockStatusFilterBar({
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final primary = theme.colorScheme.primary;
+
+    Widget chip({
+      required String label,
+      required ProductStockAlertFilter value,
+      required Color accent,
+      IconData? icon,
+      Key? key,
+    }) {
+      final isSelected = selected == value;
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: FilterChip(
+          key: key,
+          showCheckmark: false,
+          avatar: icon == null
+              ? null
+              : Icon(
+                  icon,
+                  size: 14,
+                  color: isSelected
+                      ? accent
+                      : theme.colorScheme.onSurfaceVariant
+                          .withValues(alpha: 0.7),
+                ),
+          label: Text(label),
+          selected: isSelected,
+          onSelected: (_) => onSelected(value),
+          backgroundColor: theme.colorScheme.surface,
+          selectedColor: accent.withValues(alpha: 0.15),
+          side: BorderSide(
+            color: isSelected
+                ? accent
+                : theme.colorScheme.outline.withValues(alpha: 0.4),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          labelStyle: theme.textTheme.bodyMedium?.copyWith(
+            color: isSelected ? accent : theme.colorScheme.onSurfaceVariant,
+            fontWeight: isSelected ? FontWeight.bold : null,
+            fontSize: 12,
+          ),
         ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: constraints.maxWidth),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  chip(
+                    key: const ValueKey('stock-filter-all'),
+                    label: l10n.all,
+                    value: ProductStockAlertFilter.all,
+                    accent: primary,
+                  ),
+                  chip(
+                    key: const ValueKey('stock-filter-low'),
+                    label: l10n.lowStock,
+                    value: ProductStockAlertFilter.lowStock,
+                    accent: AppColors.warning,
+                    icon: Icons.warning_amber_rounded,
+                  ),
+                  chip(
+                    key: const ValueKey('stock-filter-out'),
+                    label: l10n.outOfStock,
+                    value: ProductStockAlertFilter.outOfStock,
+                    accent: AppColors.expenseColor,
+                    icon: Icons.remove_shopping_cart_outlined,
+                  ),
+                  chip(
+                    key: const ValueKey('stock-filter-expiring'),
+                    label: l10n.expiring,
+                    value: ProductStockAlertFilter.expiring,
+                    accent: AppColors.warning,
+                    icon: Icons.hourglass_bottom_rounded,
+                  ),
+                  chip(
+                    key: const ValueKey('stock-filter-damaged'),
+                    label: l10n.damagedStock,
+                    value: ProductStockAlertFilter.damaged,
+                    accent: AppColors.warning,
+                    icon: Icons.broken_image_outlined,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -593,11 +765,13 @@ class _ProductLeading extends StatelessWidget {
 class _ProductCard extends StatelessWidget {
   final Product product;
   final ProductCategory? category;
+  final ProductExpiryAlert expiryAlert;
   final VoidCallback onTap;
 
   const _ProductCard({
     required this.product,
     required this.category,
+    required this.expiryAlert,
     required this.onTap,
   });
 
@@ -605,13 +779,14 @@ class _ProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final minAlert = product.minStockAlert;
-    final isLowStock = !product.isService &&
-        minAlert != null &&
-        product.stockQuantity <= minAlert;
-    final accent = isLowStock
-        ? AppColors.warning
-        : parseCategoryColor(category?.color, AppColors.incomeColor);
+    final isLowStock = productIsLowStock(product);
+    final isExpired = expiryAlert == ProductExpiryAlert.expired;
+    final isExpiring = expiryAlert == ProductExpiryAlert.expiring;
+    final accent = isExpired
+        ? AppColors.error
+        : (isLowStock || isExpiring)
+            ? AppColors.warning
+            : parseCategoryColor(category?.color, AppColors.incomeColor);
 
     final muted = theme.colorScheme.onSurfaceVariant;
     final stockColor = isLowStock
@@ -650,12 +825,31 @@ class _ProductCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (isLowStock) ...[
+                if (isLowStock || isExpired || isExpiring) ...[
                   const SizedBox(height: 6),
-                  OrderStatusChip(
-                    label: l10n.lowStock,
-                    color: AppColors.warning,
-                    icon: Icons.warning_amber_rounded,
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      if (isLowStock)
+                        OrderStatusChip(
+                          label: l10n.lowStock,
+                          color: AppColors.warning,
+                          icon: Icons.warning_amber_rounded,
+                        ),
+                      if (isExpired)
+                        OrderStatusChip(
+                          label: l10n.expired,
+                          color: AppColors.error,
+                          icon: Icons.event_busy_outlined,
+                        )
+                      else if (isExpiring)
+                        OrderStatusChip(
+                          label: l10n.expiring,
+                          color: AppColors.warning,
+                          icon: Icons.hourglass_bottom_rounded,
+                        ),
+                    ],
                   ),
                 ],
               ],

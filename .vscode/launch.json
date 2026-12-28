@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "finflow",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "finflow (Flutter Driver)",
+      "request": "launch",
+      "type": "dart",
+      "program": "test_driver/driver_main.dart"
+    }
+  ]
+}

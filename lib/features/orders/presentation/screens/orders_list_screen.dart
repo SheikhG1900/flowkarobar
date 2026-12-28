@@ -142,12 +142,15 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen>
   }
 
   Future<void> _openStatusFilters() async {
-    final filters = ref.read(ordersListUiProvider).filters;
+    final ui = ref.read(ordersListUiProvider);
     final result = await showModalBottomSheet<OrdersListFilters>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => _OrdersStatusFilterSheet(initial: filters),
+      builder: (context) => _OrdersStatusFilterSheet(
+        initial: ui.filters,
+        paymentOrderType: ui.tabIndex == 1 ? orderTypePurchase : orderTypeSale,
+      ),
     );
     if (result == null || !mounted) return;
     ref.read(ordersListUiProvider.notifier).setFilters(result);
@@ -164,7 +167,8 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen>
     final filters = ui.filters;
 
     // Restore tab if this screen was remounted after a layout swap.
-    if (_tabController.index != ui.tabIndex && !_tabController.indexIsChanging) {
+    if (_tabController.index != ui.tabIndex &&
+        !_tabController.indexIsChanging) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if (_tabController.index != ui.tabIndex) {
@@ -402,8 +406,7 @@ class _OrderCard extends ConsumerWidget {
                           isCompact: true,
                         ),
                         OrderStatusChip(
-                          label:
-                              paymentStatusLabel(l10n, order.paymentStatus),
+                          label: paymentStatusLabel(l10n, order.paymentStatus),
                           color: payColor,
                           icon: Icons.payments_outlined,
                         ),
@@ -499,9 +502,7 @@ class _ReturnsTab extends ConsumerWidget {
         if (filtered.isEmpty) {
           return OrderEmptyState(
             icon: Icons.assignment_return_outlined,
-            message: returns.isEmpty
-                ? l10n.noReturnsYet
-                : l10n.noResultsFound,
+            message: returns.isEmpty ? l10n.noReturnsYet : l10n.noResultsFound,
             color: theme.colorScheme.primary,
           );
         }
@@ -555,11 +556,9 @@ class _ReturnCard extends ConsumerWidget {
             ? l10n.deliverySequence(returnView.returnSeq!)
             : returnView.returnNumber;
     final orderNumber = returnView.orderNumber.trim();
-    final title = orderNumber.isNotEmpty
-        ? '$orderNumber · $returnLabel'
-        : returnLabel;
-    final showCredit =
-        returnView.isClaimed && returnView.creditAmount > 1e-9;
+    final title =
+        orderNumber.isNotEmpty ? '$orderNumber · $returnLabel' : returnLabel;
+    final showCredit = returnView.isClaimed && returnView.creditAmount > 1e-9;
     final amountFontSize = AmountFormatter.getFontSize(
       showCredit ? returnView.creditAmount : returnView.orderTotalAmount,
     ).clamp(15.0, 22.0);
@@ -666,16 +665,14 @@ class _ReturnCard extends ConsumerWidget {
                             returnView.deliveryStatus,
                             isPurchase: !isSale,
                           ),
-                          color:
-                              deliveryStatusColor(returnView.deliveryStatus),
+                          color: deliveryStatusColor(returnView.deliveryStatus),
                           icon: Icons.local_shipping_outlined,
                         ),
                         if (refundStatusLabel(l10n, returnView.refundStatus)
                             case final refundLabel?)
                           OrderStatusChip(
                             label: refundLabel,
-                            color:
-                                refundStatusColor(returnView.refundStatus),
+                            color: refundStatusColor(returnView.refundStatus),
                             icon: refundStatusIcon(returnView.refundStatus),
                           ),
                       ],
@@ -785,8 +782,7 @@ class _OrdersActiveFilterChips extends StatelessWidget {
               onTap: onOpenFilters,
               borderRadius: BorderRadius.circular(16),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
@@ -887,8 +883,12 @@ class _OrdersActiveFilterChips extends StatelessWidget {
 
 class _OrdersStatusFilterSheet extends StatefulWidget {
   final OrdersListFilters initial;
+  final String paymentOrderType;
 
-  const _OrdersStatusFilterSheet({required this.initial});
+  const _OrdersStatusFilterSheet({
+    required this.initial,
+    required this.paymentOrderType,
+  });
 
   @override
   State<_OrdersStatusFilterSheet> createState() =>
@@ -927,7 +927,8 @@ class _OrdersStatusFilterSheetState extends State<_OrdersStatusFilterSheet> {
 
     Widget section({
       required String title,
-      required List<({String code, String label})> options,
+      required List<({String code, String label, Color color, IconData icon})>
+          options,
       required Set<String> selected,
     }) {
       return Column(
@@ -947,23 +948,23 @@ class _OrdersStatusFilterSheetState extends State<_OrdersStatusFilterSheet> {
               for (final opt in options)
                 FilterChip(
                   showCheckmark: false,
+                  avatar: Icon(opt.icon, size: 16, color: opt.color),
                   label: Text(opt.label),
                   selected: selected.contains(opt.code),
                   onSelected: (_) => _toggle(selected, opt.code),
-                  selectedColor:
-                      theme.colorScheme.primary.withValues(alpha: 0.15),
+                  backgroundColor: opt.color.withValues(alpha: 0.08),
+                  selectedColor: opt.color.withValues(alpha: 0.18),
                   side: BorderSide(
                     color: selected.contains(opt.code)
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.outline.withValues(alpha: 0.4),
+                        ? opt.color
+                        : opt.color.withValues(alpha: 0.28),
+                    width: selected.contains(opt.code) ? 2 : 1,
                   ),
                   labelStyle: theme.textTheme.labelMedium?.copyWith(
-                    color: selected.contains(opt.code)
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.onSurfaceVariant,
+                    color: opt.color,
                     fontWeight: selected.contains(opt.code)
                         ? FontWeight.w700
-                        : FontWeight.w500,
+                        : FontWeight.w600,
                   ),
                 ),
             ],
@@ -1036,6 +1037,11 @@ class _OrdersStatusFilterSheetState extends State<_OrdersStatusFilterSheet> {
                             (
                               code: code,
                               label: paymentStatusLabel(l10n, code),
+                              color: paymentStatusColor(
+                                widget.paymentOrderType,
+                                code,
+                              ),
+                              icon: Icons.payments_outlined,
                             ),
                         ],
                       ),
@@ -1047,7 +1053,14 @@ class _OrdersStatusFilterSheetState extends State<_OrdersStatusFilterSheet> {
                           for (final code in OrdersListFilterOptions.delivery)
                             (
                               code: code,
-                              label: deliveryStatusLabel(l10n, code),
+                              label: deliveryStatusLabel(
+                                l10n,
+                                code,
+                                isPurchase: widget.paymentOrderType ==
+                                    orderTypePurchase,
+                              ),
+                              color: deliveryStatusColor(code),
+                              icon: Icons.local_shipping_outlined,
                             ),
                         ],
                       ),
@@ -1059,10 +1072,16 @@ class _OrdersStatusFilterSheetState extends State<_OrdersStatusFilterSheet> {
                           (
                             code: OrderRefundStatus.due,
                             label: l10n.refundDue,
+                            color: refundStatusColor(OrderRefundStatus.due),
+                            icon: refundStatusIcon(OrderRefundStatus.due) ??
+                                Icons.currency_exchange_outlined,
                           ),
                           (
                             code: OrderRefundStatus.settled,
                             label: l10n.refundSettled,
+                            color: refundStatusColor(OrderRefundStatus.settled),
+                            icon: refundStatusIcon(OrderRefundStatus.settled) ??
+                                Icons.verified_outlined,
                           ),
                         ],
                       ),
@@ -1074,10 +1093,14 @@ class _OrdersStatusFilterSheetState extends State<_OrdersStatusFilterSheet> {
                           (
                             code: OrderReturnDisposition.claimed,
                             label: l10n.returnDispositionClaimed,
+                            color: AppColors.payableColor,
+                            icon: Icons.paid_outlined,
                           ),
                           (
                             code: OrderReturnDisposition.replacement,
                             label: l10n.returnDispositionReplacement,
+                            color: AppColors.info,
+                            icon: Icons.replay_outlined,
                           ),
                         ],
                       ),

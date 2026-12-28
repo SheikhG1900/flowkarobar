@@ -751,6 +751,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get expired => 'समाप्त';
 
   @override
+  String get expiring => 'समाप्ति के करीब';
+
+  @override
   String get catalogItemsEmpty => 'इस कैटलॉग में अभी कोई आइटम नहीं';
 
   @override

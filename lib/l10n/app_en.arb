@@ -307,6 +307,7 @@
   "saleLineCatalogRefreshFailed": "Could not refresh — catalog item missing or deleted",
   "catalogValidUntil": "Valid until",
   "expired": "Expired",
+  "expiring": "Expiring",
   "catalogItemsEmpty": "No items in this catalog yet",
   "addCatalogItems": "Add items",
   "addFromCatalog": "Add from catalog",

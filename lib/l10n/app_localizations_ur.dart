@@ -751,6 +751,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get expired => 'میعاد ختم';
 
   @override
+  String get expiring => 'میعاد قریب';
+
+  @override
   String get catalogItemsEmpty => 'اس کیٹلاگ میں ابھی کوئی آئٹم نہیں';
 
   @override

@@ -307,6 +307,7 @@
   "saleLineCatalogRefreshFailed": "ताज़ा नहीं हो सका — कैटलॉग आइटम अनुपलब्ध या हटाया गया",
   "catalogValidUntil": "मान्य तक",
   "expired": "समाप्त",
+  "expiring": "समाप्ति के करीब",
   "catalogItemsEmpty": "इस कैटलॉग में अभी कोई आइटम नहीं",
   "addCatalogItems": "आइटम जोड़ें",
   "addFromCatalog": "कैटलॉग से जोड़ें",

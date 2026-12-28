@@ -112,6 +112,8 @@ dependency_overrides:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_driver:
+    sdk: flutter
   build_runner: ^2.4.0
   riverpod_generator: ^4.0.0+1
   drift_dev: ^2.32.0

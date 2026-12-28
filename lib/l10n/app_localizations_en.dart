@@ -749,6 +749,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expired => 'Expired';
 
   @override
+  String get expiring => 'Expiring';
+
+  @override
   String get catalogItemsEmpty => 'No items in this catalog yet';
 
   @override

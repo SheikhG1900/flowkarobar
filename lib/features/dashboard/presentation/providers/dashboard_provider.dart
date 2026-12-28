@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowpaisa/features/inventory/domain/product_stock_filter.dart';
 import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowpaisa/features/dashboard/domain/models.dart';
 import 'package:flowpaisa/features/backup/presentation/providers/backup_provider.dart';
@@ -395,7 +396,8 @@ final totalExpenseProvider = Provider<double>((ref) {
 // disagreed with the order-detail math).
 
 /// Days-ahead threshold used by the dashboard "expiring lots" widget.
-const int dashboardExpiringLotsDaysThreshold = 30;
+const int dashboardExpiringLotsDaysThreshold =
+    productExpiringLotsDaysThreshold;
 
 /// Sales/Purchases totals for the selected [dashboardPeriodProvider] range —
 /// used by the Sales/Purchases Summary widgets' headline total, order count

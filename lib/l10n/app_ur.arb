@@ -307,6 +307,7 @@
   "saleLineCatalogRefreshFailed": "تازہ نہیں ہو سکی — کیٹلاگ آئٹم غائب یا حذف",
   "catalogValidUntil": "میعاد تک",
   "expired": "میعاد ختم",
+  "expiring": "میعاد قریب",
   "catalogItemsEmpty": "اس کیٹلاگ میں ابھی کوئی آئٹم نہیں",
   "addCatalogItems": "آئٹمز شامل کریں",
   "addFromCatalog": "کیٹلاگ سے شامل کریں",
