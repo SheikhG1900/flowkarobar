@@ -19,6 +19,8 @@ String dashboardPresetDisplayName(
       return l10n.dashboardPresetCredits;
     case DashboardWidgetPresets.assetsId:
       return l10n.dashboardPresetAssets;
+    case DashboardWidgetPresets.profitId:
+      return l10n.dashboardPresetProfit;
     case DashboardWidgetPresets.migratedCurrentId:
       final stored = preset.name.trim();
       if (stored.isEmpty || stored == 'Current') {

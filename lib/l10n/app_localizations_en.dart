@@ -7232,7 +7232,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardPresetAssets => 'Assets';
 
   @override
+  String get dashboardPresetProfit => 'Profit';
+
+  @override
   String get dashboardPresetCurrent => 'Current';
+
+  @override
+  String get pnlCollections => 'Collected vs outstanding';
+
+  @override
+  String get profitTrend => 'Profit Trend';
+
+  @override
+  String get pnlDeliveryHint => 'Recognized on deliveries';
+
+  @override
+  String get pnlCollectionsHint =>
+      'Cash collected and still due on period sales';
+
+  @override
+  String get periodCollected => 'Collected';
+
+  @override
+  String get periodStillDue => 'Still due';
+
+  @override
+  String get last12MonthsTrend => 'Last 12 months';
 
   @override
   String get dashboardHiddenPresets => 'Hidden presets';

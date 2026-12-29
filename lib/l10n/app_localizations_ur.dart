@@ -7251,7 +7251,31 @@ class AppLocalizationsUr extends AppLocalizations {
   String get dashboardPresetAssets => 'اثاثے';
 
   @override
+  String get dashboardPresetProfit => 'منافع';
+
+  @override
   String get dashboardPresetCurrent => 'موجودہ';
+
+  @override
+  String get pnlCollections => 'وصولی بمقابلہ واجب الادا';
+
+  @override
+  String get profitTrend => 'منافع کا رجحان';
+
+  @override
+  String get pnlDeliveryHint => 'ترسیل پر تسلیم شدہ';
+
+  @override
+  String get pnlCollectionsHint => 'مدت کی فروخت پر وصولی اور واجب الادا';
+
+  @override
+  String get periodCollected => 'وصول شدہ';
+
+  @override
+  String get periodStillDue => 'ابھی واجب';
+
+  @override
+  String get last12MonthsTrend => 'پچھلے 12 مہینے';
 
   @override
   String get dashboardHiddenPresets => 'چھپے ہوئے پری سیٹس';

@@ -13290,11 +13290,59 @@ abstract class AppLocalizations {
   /// **'Assets'**
   String get dashboardPresetAssets;
 
+  /// No description provided for @dashboardPresetProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit'**
+  String get dashboardPresetProfit;
+
   /// No description provided for @dashboardPresetCurrent.
   ///
   /// In en, this message translates to:
   /// **'Current'**
   String get dashboardPresetCurrent;
+
+  /// No description provided for @pnlCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected vs outstanding'**
+  String get pnlCollections;
+
+  /// No description provided for @profitTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit Trend'**
+  String get profitTrend;
+
+  /// No description provided for @pnlDeliveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized on deliveries'**
+  String get pnlDeliveryHint;
+
+  /// No description provided for @pnlCollectionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash collected and still due on period sales'**
+  String get pnlCollectionsHint;
+
+  /// No description provided for @periodCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected'**
+  String get periodCollected;
+
+  /// No description provided for @periodStillDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Still due'**
+  String get periodStillDue;
+
+  /// No description provided for @last12MonthsTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 12 months'**
+  String get last12MonthsTrend;
 
   /// No description provided for @dashboardHiddenPresets.
   ///

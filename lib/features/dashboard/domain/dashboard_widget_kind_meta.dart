@@ -56,6 +56,11 @@ Color dashboardWidgetModuleColor(DashboardWidgetKind kind) {
     case DashboardWidgetKind.stockValue:
     case DashboardWidgetKind.stockSummary:
       return AppColors.dashboardSectionColor;
+    case DashboardWidgetKind.pnlSummary:
+    case DashboardWidgetKind.profitTrend:
+      return AppColors.analyticsSectionColor;
+    case DashboardWidgetKind.pnlCollections:
+      return AppColors.receivableColor;
     case DashboardWidgetKind.recentOrders:
     case DashboardWidgetKind.recentTransactions:
       return AppColors.transactionsSectionColor;
@@ -210,6 +215,24 @@ List<DashboardWidgetKindMeta> dashboardSummaryKindMetas(AppLocalizations l10n) {
       label: l10n.stockSummary,
       icon: Icons.pie_chart_outline,
       color: dashboardWidgetModuleColor(DashboardWidgetKind.stockSummary),
+    ),
+    DashboardWidgetKindMeta(
+      kind: DashboardWidgetKind.pnlSummary,
+      label: l10n.profitAndLoss,
+      icon: Icons.stacked_line_chart,
+      color: dashboardWidgetModuleColor(DashboardWidgetKind.pnlSummary),
+    ),
+    DashboardWidgetKindMeta(
+      kind: DashboardWidgetKind.pnlCollections,
+      label: l10n.pnlCollections,
+      icon: Icons.payments_outlined,
+      color: dashboardWidgetModuleColor(DashboardWidgetKind.pnlCollections),
+    ),
+    DashboardWidgetKindMeta(
+      kind: DashboardWidgetKind.profitTrend,
+      label: l10n.profitTrend,
+      icon: Icons.show_chart,
+      color: dashboardWidgetModuleColor(DashboardWidgetKind.profitTrend),
     ),
     DashboardWidgetKindMeta(
       kind: DashboardWidgetKind.periodFilter,

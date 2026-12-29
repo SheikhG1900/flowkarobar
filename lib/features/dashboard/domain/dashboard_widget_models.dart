@@ -9,8 +9,10 @@ enum DashboardWidgetKind {
   netCredit,
   receivablesSummary,
   payablesSummary,
+
   /// Portfolio AR aging (all contacts' open SALE balances by due bucket).
   receivableAging,
+
   /// Portfolio AP aging (all contacts' open PURCHASE balances by due bucket).
   payableAging,
   recentTransactions,
@@ -46,11 +48,22 @@ enum DashboardWidgetKind {
   // distinct from the stats-grid salesSummary / purchasesSummary above.
   salesTrend,
   purchasesTrend,
+
+  /// Delivery-based gross profit for the shared dashboard period.
+  pnlSummary,
+
+  /// Monthly revenue / COGS / gross profit bars for the dashboard period.
+  profitTrend,
+
+  /// Period sales collected vs still due (cash / credit, not gross profit).
+  pnlCollections,
   // Shared period filter — applies to the Sales/Purchases Summary widgets
   // (and any future widget that reads `dashboardPeriodProvider`).
   periodFilter,
+
   /// Shared preset strip. Always shown above the selected preset widgets.
   presets,
+
   /// Cashbook-specific pinned entity cards, arranged inside this widget.
   pinnedItems,
   // Entity widgets

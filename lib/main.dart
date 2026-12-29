@@ -358,18 +358,14 @@ class _FlowpaisaAppState extends ConsumerState<FlowpaisaApp>
               appearanceOverrides.schemeSecondaryContainerLight,
           schemeOnSecondaryContainer:
               appearanceOverrides.schemeOnSecondaryContainerLight,
-          schemeSurface:
-              appearanceOverrides.schemeSurfaceLight,
-          schemeOnSurface:
-              appearanceOverrides.schemeOnSurfaceLight,
+          schemeSurface: appearanceOverrides.schemeSurfaceLight,
+          schemeOnSurface: appearanceOverrides.schemeOnSurfaceLight,
           schemeSurfaceContainerHighest:
               appearanceOverrides.schemeSurfaceContainerHighestLight,
           schemeOnSurfaceVariant:
               appearanceOverrides.schemeOnSurfaceVariantLight,
-          schemeOutline:
-              appearanceOverrides.schemeOutlineLight,
-          schemeOutlineVariant:
-              appearanceOverrides.schemeOutlineVariantLight),
+          schemeOutline: appearanceOverrides.schemeOutlineLight,
+          schemeOutlineVariant: appearanceOverrides.schemeOutlineVariantLight),
       darkTheme: AppTheme.darkTheme(currentLocale.languageCode, currentFont,
           primaryColor: activeColor,
           letterSpacing: letterSpacing,
@@ -386,18 +382,14 @@ class _FlowpaisaAppState extends ConsumerState<FlowpaisaApp>
               appearanceOverrides.schemeSecondaryContainerDark,
           schemeOnSecondaryContainer:
               appearanceOverrides.schemeOnSecondaryContainerDark,
-          schemeSurface:
-              appearanceOverrides.schemeSurfaceDark,
-          schemeOnSurface:
-              appearanceOverrides.schemeOnSurfaceDark,
+          schemeSurface: appearanceOverrides.schemeSurfaceDark,
+          schemeOnSurface: appearanceOverrides.schemeOnSurfaceDark,
           schemeSurfaceContainerHighest:
               appearanceOverrides.schemeSurfaceContainerHighestDark,
           schemeOnSurfaceVariant:
               appearanceOverrides.schemeOnSurfaceVariantDark,
-          schemeOutline:
-              appearanceOverrides.schemeOutlineDark,
-          schemeOutlineVariant:
-              appearanceOverrides.schemeOutlineVariantDark),
+          schemeOutline: appearanceOverrides.schemeOutlineDark,
+          schemeOutlineVariant: appearanceOverrides.schemeOutlineVariantDark),
       themeMode: currentThemeMode,
 
       // Home
@@ -1179,8 +1171,7 @@ class _DashboardBodyScrollState extends ConsumerState<_DashboardBodyScroll> {
                       ref.watch(activeBusinessProvider.select((c) => c.color));
                   final showPrivacyHighlight =
                       ref.watch(showDashboardPrivacyHighlightProvider);
-                  final reorderMode =
-                      ref.watch(dashboardReorderModeProvider);
+                  final reorderMode = ref.watch(dashboardReorderModeProvider);
                   final theme = Theme.of(context);
                   final l10n = AppLocalizations.of(context)!;
                   return EntranceAnimation(
@@ -1209,8 +1200,7 @@ class _DashboardBodyScrollState extends ConsumerState<_DashboardBodyScroll> {
                               onDone: () {
                                 ref
                                     .read(dashboardVisibilityProvider.notifier)
-                                    .setVisibility(
-                                        DashboardVisibility.visible);
+                                    .setVisibility(DashboardVisibility.visible);
                               },
                               onAdd: () => _DashboardTab._showAddWidgetSheet(
                                   context, ref, theme, l10n),
@@ -1481,11 +1471,8 @@ class _DashboardTab extends ConsumerWidget {
                             _showAddWidgetSheet(context, ref, theme, l10n),
                         style: FilledButton.styleFrom(
                           backgroundColor: Color.alphaBlend(
-                            ref
-                                .watch(activeBusinessProvider)
-                                .color
-                                .withValues(alpha: theme.brightness ==
-                                        Brightness.dark
+                            ref.watch(activeBusinessProvider).color.withValues(
+                                alpha: theme.brightness == Brightness.dark
                                     ? 0.28
                                     : 0.16),
                             theme.colorScheme.surface,
@@ -1629,6 +1616,11 @@ class _DashboardTab extends ConsumerWidget {
       case DashboardWidgetKind.stockValue:
       case DashboardWidgetKind.stockSummary:
         return AppColors.dashboardSectionColor;
+      case DashboardWidgetKind.pnlSummary:
+      case DashboardWidgetKind.profitTrend:
+        return AppColors.analyticsSectionColor;
+      case DashboardWidgetKind.pnlCollections:
+        return AppColors.receivableColor;
       case DashboardWidgetKind.recentOrders:
       case DashboardWidgetKind.recentTransactions:
         return AppColors.transactionsSectionColor;
@@ -1744,6 +1736,17 @@ class _DashboardTab extends ConsumerWidget {
         Icons.pie_chart_outline
       ),
       (
+        DashboardWidgetKind.pnlSummary,
+        l10n.profitAndLoss,
+        Icons.stacked_line_chart
+      ),
+      (
+        DashboardWidgetKind.pnlCollections,
+        l10n.pnlCollections,
+        Icons.payments_outlined
+      ),
+      (DashboardWidgetKind.profitTrend, l10n.profitTrend, Icons.show_chart),
+      (
         DashboardWidgetKind.periodFilter,
         l10n.periodFilter,
         Icons.filter_alt_outlined
@@ -1822,8 +1825,7 @@ class _DashboardTab extends ConsumerWidget {
                       selectedKinds.contains(e.$1);
                 }).toList();
                 final hiddenCount = summaryKinds.length - visibleKinds.length;
-                final canToggleExpand =
-                    hiddenCount > 0 || showAllWidgets;
+                final canToggleExpand = hiddenCount > 0 || showAllWidgets;
 
                 return SingleChildScrollView(
                   child: Column(
@@ -1870,9 +1872,8 @@ class _DashboardTab extends ConsumerWidget {
                                 color: checked
                                     ? accent
                                     : theme.colorScheme.onSurface,
-                                fontWeight: checked
-                                    ? FontWeight.bold
-                                    : FontWeight.w500,
+                                fontWeight:
+                                    checked ? FontWeight.bold : FontWeight.w500,
                               ),
                               selectedColor: accent.withValues(alpha: 0.18),
                               side: BorderSide(
@@ -1996,8 +1997,7 @@ class _DashboardTab extends ConsumerWidget {
                             ),
                             value: showQuickButton,
                             onChanged: (v) => ref
-                                .read(
-                                    showBottomBarQuickButtonProvider.notifier)
+                                .read(showBottomBarQuickButtonProvider.notifier)
                                 .setVisibility(v),
                           );
                         },
@@ -2038,7 +2038,8 @@ class _DashboardTab extends ConsumerWidget {
       for (final preset in hidden)
         ListTile(
           title: Text(dashboardPresetDisplayName(l10n, preset)),
-          subtitle: preset.isBuiltIn ? Text(l10n.appearancePresetBuiltIn) : null,
+          subtitle:
+              preset.isBuiltIn ? Text(l10n.appearancePresetBuiltIn) : null,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2205,7 +2206,6 @@ class _DashboardTab extends ConsumerWidget {
       ),
     );
   }
-
 
   Widget _buildQuickActions(BuildContext context, WidgetRef ref,
       AppLocalizations l10n, bool isPremium) {
@@ -2564,10 +2564,10 @@ class _DashboardEditActionsBar extends ConsumerWidget {
     final accent = activeCashbook.color;
     // foreColor() is for text on light surfaces — not on a filled accent
     // button. Pick white/black from the button fill's own luminance.
-    final onFilled = ThemeData.estimateBrightnessForColor(accent) ==
-            Brightness.dark
-        ? Colors.white
-        : const Color(0xFF1A1A1A);
+    final onFilled =
+        ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
+            ? Colors.white
+            : const Color(0xFF1A1A1A);
     final addForeground = activeCashbook.foreColor(context);
     final isDark = theme.brightness == Brightness.dark;
     final addFill = Color.alphaBlend(
@@ -3553,14 +3553,13 @@ class _DashboardHeroContent extends ConsumerWidget {
                                 .when(
                                 skipLoadingOnRefresh: true,
                                 data: heroRollingAmount,
-                                loading: () =>
-                                    (!hasAccounts && lastStats != null)
-                                        ? heroRollingAmount(
-                                            lastStats.totalBalance +
-                                                heroCombineAddends
-                                                    .availableCash,
-                                          )
-                                        : const SizedBox(height: 26),
+                                loading: () => (!hasAccounts &&
+                                        lastStats != null)
+                                    ? heroRollingAmount(
+                                        lastStats.totalBalance +
+                                            heroCombineAddends.availableCash,
+                                      )
+                                    : const SizedBox(height: 26),
                                 error: (_, __) => heroError(),
                               ),
                     _DashboardTab._buildFilterChip(
@@ -3575,7 +3574,6 @@ class _DashboardHeroContent extends ConsumerWidget {
     );
   }
 }
-
 
 class _QuickActionButton extends StatefulWidget {
   final IconData icon;
@@ -4090,7 +4088,6 @@ class _SettingsTab extends ConsumerWidget {
     );
   }
 }
-
 
 class _BottomBarNotchPainter extends CustomPainter {
   final Color color;

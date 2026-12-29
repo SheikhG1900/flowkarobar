@@ -7246,7 +7246,31 @@ class AppLocalizationsHi extends AppLocalizations {
   String get dashboardPresetAssets => 'संपत्ति';
 
   @override
+  String get dashboardPresetProfit => 'लाभ';
+
+  @override
   String get dashboardPresetCurrent => 'वर्तमान';
+
+  @override
+  String get pnlCollections => 'वसूली बनाम बकाया';
+
+  @override
+  String get profitTrend => 'लाभ रुझान';
+
+  @override
+  String get pnlDeliveryHint => 'डिलीवरी पर मान्य';
+
+  @override
+  String get pnlCollectionsHint => 'अवधि की बिक्री पर वसूली और बकाया';
+
+  @override
+  String get periodCollected => 'वसूली';
+
+  @override
+  String get periodStillDue => 'अभी देय';
+
+  @override
+  String get last12MonthsTrend => 'पिछले 12 महीने';
 
   @override
   String get dashboardHiddenPresets => 'छिपे हुए प्रीसेट';

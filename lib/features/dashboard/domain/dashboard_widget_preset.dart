@@ -49,8 +49,12 @@ List<DashboardWidgetConfig> get defaultDashboardWidgetLayout => [
 /// Kinds shown in the customize-sheet when collapsed ("Show more" reveals the
 /// rest). Always unioned with whatever is already on the dashboard so users can
 /// toggle active widgets without expanding.
-Set<DashboardWidgetKind> get defaultDashboardWidgetKinds =>
-    defaultDashboardWidgetLayout.map((c) => c.kind).toSet();
+Set<DashboardWidgetKind> get defaultDashboardWidgetKinds => {
+      ...defaultDashboardWidgetLayout.map((c) => c.kind),
+      DashboardWidgetKind.pnlSummary,
+      DashboardWidgetKind.pnlCollections,
+      DashboardWidgetKind.profitTrend,
+    };
 
 /// Named dashboard arrangement. Built-ins ship in code; user presets and the
 /// selected id live in SharedPreferences so every cashbook on this device
@@ -160,6 +164,7 @@ class DashboardWidgetPresets {
   static const stockId = 'builtin_stock';
   static const creditsId = 'builtin_credits';
   static const assetsId = 'builtin_assets';
+  static const profitId = 'builtin_profit';
   static const migratedCurrentId = 'user_migrated_current';
 
   /// Removed built-ins. Kept so stored selection/hidden ids can be remapped.
@@ -174,6 +179,7 @@ class DashboardWidgetPresets {
         stock,
         credits,
         assets,
+        profit,
       ];
 
   static String remapLegacyId(String id) {
@@ -271,6 +277,23 @@ class DashboardWidgetPresets {
       DashboardWidgetConfig(kind: DashboardWidgetKind.stockValue),
       DashboardWidgetConfig(kind: DashboardWidgetKind.netCredit),
       DashboardWidgetConfig(kind: DashboardWidgetKind.cashFlow),
+      DashboardWidgetConfig(kind: DashboardWidgetKind.pinnedItems),
+    ],
+  );
+
+  static const profit = DashboardWidgetPreset(
+    id: profitId,
+    name: 'Profit',
+    isBuiltIn: true,
+    widgets: [
+      DashboardWidgetConfig(
+        kind: DashboardWidgetKind.quickActions,
+        quickActionCodes: ['analytics', 'new_sale', 'products'],
+      ),
+      DashboardWidgetConfig(kind: DashboardWidgetKind.periodFilter),
+      DashboardWidgetConfig(kind: DashboardWidgetKind.pnlSummary),
+      DashboardWidgetConfig(kind: DashboardWidgetKind.pnlCollections),
+      DashboardWidgetConfig(kind: DashboardWidgetKind.profitTrend),
       DashboardWidgetConfig(kind: DashboardWidgetKind.pinnedItems),
     ],
   );

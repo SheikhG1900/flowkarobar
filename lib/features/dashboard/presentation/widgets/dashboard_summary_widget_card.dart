@@ -31,7 +31,10 @@ import 'package:flowpaisa/features/categories/domain/category_budget_models.dart
 import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
 import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:flowpaisa/features/accounts/presentation/screens/accounts_screen.dart';
+import 'package:flowpaisa/features/analytics/domain/analytics_models.dart';
+import 'package:flowpaisa/features/analytics/presentation/providers/analytics_provider.dart';
 import 'package:flowpaisa/features/analytics/presentation/screens/analytics_screen.dart';
+import 'package:flowpaisa/features/orders/presentation/orders_navigation.dart';
 import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
 import 'package:flowpaisa/features/voice_command/presentation/screens/voice_add_screen.dart';
 import 'package:flowpaisa/features/receipt_scan/presentation/screens/scan_receipt_screen.dart';
@@ -503,6 +506,45 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             theme,
             l10n,
             currency,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.pnlSummary:
+        return wrapRemove(
+          _buildPnlSummaryWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            periodFilter,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.pnlCollections:
+        return wrapRemove(
+          _buildPnlCollectionsWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            periodFilter,
+            onRemove: () => _removeAt(ref, layoutIndex),
+          ),
+          () => _removeAt(ref, layoutIndex),
+        );
+      case DashboardWidgetKind.profitTrend:
+        return wrapRemove(
+          _buildProfitTrendWidget(
+            context,
+            ref,
+            theme,
+            l10n,
+            currency,
+            periodFilter,
             onRemove: () => _removeAt(ref, layoutIndex),
           ),
           () => _removeAt(ref, layoutIndex),
@@ -1459,6 +1501,669 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+
+  void _openPnlAnalytics(WidgetRef ref, BuildContext context) {
+    final period = ref.read(dashboardPeriodProvider);
+    final range = period ?? DateRangeState.year(DateTime.now().year);
+    ref.read(selectedDateRangeProvider.notifier).updateRange(range);
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AnalyticsScreen()),
+    );
+  }
+
+  String? _pnlMarginPercent(double profit, double revenue) {
+    if (revenue.abs() < 0.001) return null;
+    return '${((profit / revenue) * 100).toStringAsFixed(1)}%';
+  }
+
+  /// Delivery-based P&L: revenue, cost of goods, and gross profit for the
+  /// shared dashboard period. Does not mix cash Income / Expense.
+  Widget _buildPnlSummaryWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency,
+    DateRangeState? periodFilter, {
+    required VoidCallback onRemove,
+  }) {
+    final pnlAsync = ref.watch(dashboardPeriodGrossProfitProvider);
+    final lastPnl = ref.watch(lastDashboardGrossProfitProvider);
+    final keySuffix = periodFilter?.type.name ?? 'all';
+    final color = AppColors.analyticsSectionColor;
+
+    pnlAsync.whenData((p) {
+      Future.microtask(() {
+        if (context.mounted) {
+          ref.read(lastDashboardGrossProfitProvider.notifier).setLast(p);
+        }
+      });
+    });
+
+    final pnl = pnlAsync.value ?? lastPnl;
+    if (pnl == null && pnlAsync.isLoading) {
+      return _buildCardPlaceholder(theme);
+    }
+    final totals = pnl ?? DashboardGrossProfitTotals.empty;
+    if (currency == null) return _buildCardPlaceholder(theme);
+
+    final revenue = totals.revenue;
+    final cogs = totals.cogs;
+    final profit = totals.grossProfit;
+    final profitPercent = _pnlMarginPercent(profit, revenue);
+    final periodLabel =
+        DateRangeSelector.displayLabel(periodFilter, context, l10n);
+
+    return _wrapCard(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: HoverBorderCard(
+          key: ValueKey('pnl-summary-material-$keySuffix'),
+          accent: color,
+          borderRadius: 16,
+          padding: const EdgeInsets.all(12),
+          onTap: () => _openPnlAnalytics(ref, context),
+          onLongPress: () =>
+              _showSummaryActionsSheet(context, ref, onRemove, l10n),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.stacked_line_chart, color: color, size: 16),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l10n.profitAndLoss,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    periodLabel,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                l10n.pnlDeliveryHint,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontSize: 10,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildSmallStatItem(
+                      key: ValueKey('pnl-summary-revenue-$keySuffix'),
+                      theme: theme,
+                      color: AppColors.incomeColor,
+                      icon: Symbols.trending_up,
+                      label: l10n.periodRevenue,
+                      amount: revenue,
+                      currency: currency,
+                      onTap: () => _openPnlAnalytics(ref, context),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildSmallStatItem(
+                      key: ValueKey('pnl-summary-cogs-$keySuffix'),
+                      theme: theme,
+                      color: AppColors.expenseColor,
+                      icon: Symbols.trending_down,
+                      label: l10n.periodCogs,
+                      amount: cogs,
+                      currency: currency,
+                      onTap: () => _openPnlAnalytics(ref, context),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _buildBalanceRow(
+                key: ValueKey('pnl-summary-profit-$keySuffix'),
+                theme: theme,
+                currency: currency,
+                isReceivableHigher: profit >= 0,
+                amount: profit.abs(),
+                percent: profitPercent,
+                labelWhenHigher: l10n.categoryGrossProfit,
+                labelWhenLower: l10n.categoryGrossLoss,
+                gradientWhenHigher: AppColors.incomeGradient,
+                gradientWhenLower: AppColors.errorGradient,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Period sales collected vs still due. Cash and credit, kept separate from
+  /// delivery gross profit so unpaid deliveries do not look "matured".
+  Widget _buildPnlCollectionsWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency,
+    DateRangeState? periodFilter, {
+    required VoidCallback onRemove,
+  }) {
+    final collectionsAsync = ref.watch(dashboardPeriodSalesCollectionsProvider);
+    final last = ref.watch(lastDashboardSalesCollectionsProvider);
+    final stats = ref.watch(dashboardStatsProvider).value ??
+        ref.watch(lastDashboardStatsProvider);
+    final keySuffix = periodFilter?.type.name ?? 'all';
+    final color = AppColors.receivableColor;
+
+    collectionsAsync.whenData((value) {
+      Future.microtask(() {
+        if (context.mounted) {
+          ref
+              .read(lastDashboardSalesCollectionsProvider.notifier)
+              .setLast(value);
+        }
+      });
+    });
+
+    final summary = collectionsAsync.value ?? last;
+    if (summary == null && collectionsAsync.isLoading) {
+      return _buildCardPlaceholder(theme);
+    }
+    final trade = summary ?? TradePeriodSummary.empty;
+    if (currency == null) return _buildCardPlaceholder(theme);
+
+    final collected = trade.salesCollected;
+    final stillDue = trade.salesDue;
+    final billed = trade.salesBilled;
+    final rate = billed.abs() < 0.001
+        ? null
+        : '${((collected / billed) * 100).clamp(0, 999).toStringAsFixed(0)}%';
+    final outstanding = stats?.receivableOverall ?? 0;
+    final periodFilters = periodFilter == null
+        ? const OrdersListFilters()
+        : OrdersListFilters(dateRange: periodFilter);
+
+    return _wrapCard(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: HoverBorderCard(
+          key: ValueKey('pnl-collections-material-$keySuffix'),
+          accent: color,
+          borderRadius: 16,
+          padding: const EdgeInsets.all(12),
+          onLongPress: () =>
+              _showSummaryActionsSheet(context, ref, onRemove, l10n),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.payments_outlined, color: color, size: 18),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l10n.pnlCollections,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (rate != null)
+                    Text(
+                      rate,
+                      textDirection: TextDirection.ltr,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildSmallStatItem(
+                      key: ValueKey('pnl-collections-collected-$keySuffix'),
+                      theme: theme,
+                      color: AppColors.incomeColor,
+                      icon: Icons.call_received,
+                      label: l10n.periodCollected,
+                      amount: collected,
+                      currency: currency,
+                      onTap: () => _openOrdersList(
+                        ref,
+                        context,
+                        tab: 0,
+                        filters: periodFilters,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildSmallStatItem(
+                      key: ValueKey('pnl-collections-due-$keySuffix'),
+                      theme: theme,
+                      color: AppColors.receivableColor,
+                      icon: Icons.schedule_outlined,
+                      label: l10n.periodStillDue,
+                      amount: stillDue,
+                      currency: currency,
+                      onTap: () => _openOrdersList(
+                        ref,
+                        context,
+                        tab: 0,
+                        filters: periodFilters,
+                        amountMode: OrdersListAmountMode.outstanding,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _buildSmallStatItem(
+                key: ValueKey('pnl-collections-outstanding-$keySuffix'),
+                theme: theme,
+                color: AppColors.receivableColor,
+                icon: Icons.call_received,
+                label: l10n.outstanding,
+                amount: outstanding,
+                currency: currency,
+                onTap: () => openOutstandingSalesOrders(context),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Monthly revenue vs COGS bars, with period gross profit as the headline.
+  Widget _buildProfitTrendWidget(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    AppLocalizations l10n,
+    dynamic currency,
+    DateRangeState? periodFilter, {
+    required VoidCallback onRemove,
+  }) {
+    final pnlAsync = ref.watch(dashboardPeriodGrossProfitProvider);
+    final lastPnl = ref.watch(lastDashboardGrossProfitProvider);
+    final trendAsync = ref.watch(dashboardPeriodGrossProfitTrendsProvider);
+    final lastTrends = ref.watch(lastDashboardGrossProfitTrendsProvider);
+    // Income green keeps white headline text readable even when the user has
+    // customized the analytics accent to a light color.
+    final color = AppColors.incomeColor;
+
+    pnlAsync.whenData((p) {
+      Future.microtask(() {
+        if (context.mounted) {
+          ref.read(lastDashboardGrossProfitProvider.notifier).setLast(p);
+        }
+      });
+    });
+    trendAsync.whenData((t) {
+      Future.microtask(() {
+        if (context.mounted) {
+          ref.read(lastDashboardGrossProfitTrendsProvider.notifier).setLast(t);
+        }
+      });
+    });
+
+    final pnl = pnlAsync.value ?? lastPnl;
+    final trends = trendAsync.value ?? lastTrends ?? const <GrossProfitTrend>[];
+    if (pnl == null && pnlAsync.isLoading && trends.isEmpty) {
+      return _buildCardPlaceholder(theme);
+    }
+    if (currency == null) return _buildCardPlaceholder(theme);
+
+    final totals = pnl ?? DashboardGrossProfitTotals.empty;
+    final profit = totals.grossProfit;
+    final profitPercent = _pnlMarginPercent(profit, totals.revenue);
+    final periodLabel = periodFilter != null
+        ? DateRangeSelector.displayLabel(periodFilter, context, l10n)
+        : l10n.last12MonthsTrend;
+    final hasData = trends.any(
+      (t) => t.revenue.abs() > 0.001 || t.cogs.abs() > 0.001,
+    );
+    var maxY = 0.0;
+    for (final t in trends) {
+      if (t.revenue > maxY) maxY = t.revenue;
+      if (t.cogs > maxY) maxY = t.cogs;
+    }
+    if (maxY <= 0) maxY = 1;
+
+    final gradientCardDecoration = BoxDecoration(
+      gradient: LinearGradient(
+        colors: [color, color.withValues(alpha: 0.82)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: BorderRadius.circular(12),
+      boxShadow: [
+        BoxShadow(
+          color: color.withValues(alpha: 0.28),
+          blurRadius: 8,
+          offset: const Offset(0, 3),
+        ),
+      ],
+    );
+
+    return _wrapCard(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: gradientCardDecoration,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              accountCardDecorativeBackgroundIcon(
+                Icons.stacked_line_chart,
+                offset: -4,
+                size: 220,
+                opacity: 0.14,
+                mirrorInRtl: false,
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => _openPnlAnalytics(ref, context),
+                      onLongPress: () => _showSummaryActionsSheet(
+                          context, ref, onRemove, l10n),
+                      hoverColor: Colors.transparent,
+                      highlightColor: Colors.transparent,
+                      splashColor: Colors.white.withValues(alpha: 0.06),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.stacked_line_chart,
+                                  color: Colors.white.withValues(alpha: 0.88),
+                                  size: 14,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  profit >= 0
+                                      ? l10n.categoryGrossProfit
+                                      : l10n.categoryGrossLoss,
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.88),
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              periodLabel,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.65),
+                                fontWeight: FontWeight.w400,
+                                fontSize: 9,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    AmountFormatter.formatWithCurrency(
+                                        profit.abs(), currency),
+                                    style: theme.textTheme.titleLarge?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 20,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  if (profitPercent != null) ...[
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      profitPercent,
+                                      textDirection: TextDirection.ltr,
+                                      style:
+                                          theme.textTheme.labelSmall?.copyWith(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.85),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              l10n.pnlDeliveryHint,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.7),
+                                fontSize: 9,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (!hasData)
+                    SizedBox(
+                      height: 120,
+                      child: Center(
+                        child: Text(
+                          l10n.noGrossProfitPeriod,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _profitTrendLegendDot(
+                                Colors.white.withValues(alpha: 0.92),
+                                l10n.periodRevenue,
+                              ),
+                              const SizedBox(width: 12),
+                              _profitTrendLegendDot(
+                                Colors.white.withValues(alpha: 0.45),
+                                l10n.periodCogs,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          SizedBox(
+                            height: 120,
+                            child: trends.length <= 6
+                                ? BarChart(
+                                    _profitTrendChartData(
+                                      context,
+                                      trends,
+                                      currency,
+                                      maxY,
+                                    ),
+                                  )
+                                : SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: SizedBox(
+                                      width: trends.length * 48.0,
+                                      child: BarChart(
+                                        _profitTrendChartData(
+                                          context,
+                                          trends,
+                                          currency,
+                                          maxY,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 6),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  BarChartData _profitTrendChartData(
+    BuildContext context,
+    List<GrossProfitTrend> trends,
+    dynamic currency,
+    double maxY,
+  ) {
+    return BarChartData(
+      alignment: BarChartAlignment.spaceAround,
+      maxY: maxY * 1.15,
+      barTouchData: BarTouchData(
+        handleBuiltInTouches: true,
+        touchTooltipData: BarTouchTooltipData(
+          getTooltipColor: (_) => Colors.black54,
+          getTooltipItem: (group, groupIndex, rod, rodIndex) {
+            if (groupIndex < 0 || groupIndex >= trends.length) {
+              return null;
+            }
+            final month = AppDateFormatter.formatMonth(
+              trends[groupIndex].month,
+              context: context,
+            );
+            return BarTooltipItem(
+              '$month\n${AmountFormatter.formatWithCurrency(rod.toY, currency)}',
+              const TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            );
+          },
+        ),
+      ),
+      titlesData: FlTitlesData(
+        show: true,
+        bottomTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            reservedSize: 22,
+            getTitlesWidget: (value, meta) {
+              final index = value.toInt();
+              if (index < 0 || index >= trends.length) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  AppDateFormatter.formatMonth(
+                    trends[index].month,
+                    context: context,
+                  ),
+                  style: TextStyle(
+                    fontSize: 9,
+                    color: Colors.white.withValues(alpha: 0.8),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        leftTitles: const AxisTitles(
+          sideTitles: SideTitles(showTitles: false),
+        ),
+        topTitles: const AxisTitles(
+          sideTitles: SideTitles(showTitles: false),
+        ),
+        rightTitles: const AxisTitles(
+          sideTitles: SideTitles(showTitles: false),
+        ),
+      ),
+      gridData: const FlGridData(show: false),
+      borderData: FlBorderData(show: false),
+      barGroups: trends.asMap().entries.map((entry) {
+        final data = entry.value;
+        return BarChartGroupData(
+          x: entry.key,
+          barsSpace: 2,
+          barRods: [
+            BarChartRodData(
+              toY: data.revenue,
+              width: 8,
+              color: Colors.white.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(3),
+            ),
+            BarChartRodData(
+              toY: data.cogs,
+              width: 8,
+              color: Colors.white.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ],
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _profitTrendLegendDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.88),
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 

@@ -13,6 +13,8 @@ import 'package:flowpaisa/features/categories/domain/category_budget_models.dart
 import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
 import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
+import 'package:flowpaisa/features/analytics/domain/analytics_models.dart';
+import 'package:flowpaisa/features/analytics/presentation/providers/analytics_provider.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowpaisa/shared/models/date_range_state.dart';
 import 'package:flowpaisa/shared/providers/database_provider.dart';
@@ -267,6 +269,66 @@ final lastDashboardGrossProfitProvider = NotifierProvider<
     LastDashboardGrossProfitNotifier,
     DashboardGrossProfitTotals?>(LastDashboardGrossProfitNotifier.new);
 
+/// Last 12 months when the dashboard period is cleared; otherwise the selected
+/// range. Caps monthly P&L trend queries so all-time does not scan 1970–2100.
+DateRangeState dashboardProfitTrendRange(DateRangeState? range) {
+  if (range != null) return range;
+  final now = DateTime.now();
+  return DateRangeState(
+    startDate: DateTime(now.year, now.month - 11, 1),
+    endDate: DateTime(now.year, now.month, now.day, 23, 59, 59),
+    type: DateRangeType.custom,
+  );
+}
+
+/// Monthly delivery-based revenue / COGS / gross profit for the dashboard
+/// period. Refreshes when live P&L totals change.
+final dashboardPeriodGrossProfitTrendsProvider =
+    FutureProvider<List<GrossProfitTrend>>((ref) async {
+  ref.watch(activeBusinessProvider);
+  ref.watch(dashboardPeriodGrossProfitProvider);
+  final range = dashboardProfitTrendRange(ref.watch(dashboardPeriodProvider));
+  return ref
+      .watch(analyticsRepositoryProvider)
+      .getGrossProfitTrendsForRange(range.startDate, range.endDate);
+});
+
+class LastDashboardGrossProfitTrendsNotifier
+    extends Notifier<List<GrossProfitTrend>?> {
+  @override
+  List<GrossProfitTrend>? build() => null;
+
+  void setLast(List<GrossProfitTrend>? value) => state = value;
+}
+
+final lastDashboardGrossProfitTrendsProvider = NotifierProvider<
+    LastDashboardGrossProfitTrendsNotifier,
+    List<GrossProfitTrend>?>(LastDashboardGrossProfitTrendsNotifier.new);
+
+/// Period sales billed, collected, and still due. Cash / credit figures —
+/// not delivery gross profit.
+final dashboardPeriodSalesCollectionsProvider =
+    FutureProvider<TradePeriodSummary>((ref) async {
+  ref.watch(activeBusinessProvider);
+  ref.watch(allOrdersStreamProvider);
+  final range = dashboardGrossProfitRange(ref.watch(dashboardPeriodProvider));
+  return ref
+      .watch(analyticsRepositoryProvider)
+      .getTradePeriodSummary(range.startDate, range.endDate);
+});
+
+class LastDashboardSalesCollectionsNotifier
+    extends Notifier<TradePeriodSummary?> {
+  @override
+  TradePeriodSummary? build() => null;
+
+  void setLast(TradePeriodSummary? value) => state = value;
+}
+
+final lastDashboardSalesCollectionsProvider = NotifierProvider<
+    LastDashboardSalesCollectionsNotifier,
+    TradePeriodSummary?>(LastDashboardSalesCollectionsNotifier.new);
+
 /// Billed sale-order total for the selected dashboard period (all-time when
 /// the period is cleared). Same figure as Sales Summary: non-cancelled SALE
 /// orders' `totalAmount`, not P&L delivery revenue.
@@ -396,8 +458,7 @@ final totalExpenseProvider = Provider<double>((ref) {
 // disagreed with the order-detail math).
 
 /// Days-ahead threshold used by the dashboard "expiring lots" widget.
-const int dashboardExpiringLotsDaysThreshold =
-    productExpiringLotsDaysThreshold;
+const int dashboardExpiringLotsDaysThreshold = productExpiringLotsDaysThreshold;
 
 /// Sales/Purchases totals for the selected [dashboardPeriodProvider] range —
 /// used by the Sales/Purchases Summary widgets' headline total, order count
