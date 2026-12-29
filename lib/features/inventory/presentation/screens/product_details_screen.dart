@@ -21,7 +21,7 @@ import 'package:flowpaisa/shared/widgets/batch_label_widgets.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
 import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
-import 'package:flowpaisa/shared/widgets/ltr_number_field.dart';
+import 'package:flowpaisa/shared/widgets/stepper_qty_input.dart';
 import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
 
 enum _LotFilter { open, all, consumed }
@@ -3100,58 +3100,32 @@ class _DiscardDamagedSheetState extends ConsumerState<_DiscardDamagedSheet> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  IconButton(
+                                  StepperQtyIconButton(
                                     onPressed: !available || qty <= 0
                                         ? null
                                         : () => _nudge(-1),
-                                    visualDensity: VisualDensity.compact,
-                                    constraints: const BoxConstraints(
-                                      minWidth: 36,
-                                      minHeight: 40,
-                                    ),
-                                    icon: const Icon(Icons.remove, size: 18),
+                                    icon: Icons.remove,
                                   ),
-                                  SizedBox(
-                                    width: 56,
-                                    child: LtrNumberField(
-                                      controller: _qty,
-                                      enabled: available,
-                                      textAlign: TextAlign.center,
-                                      decoration: const InputDecoration(
-                                        isDense: true,
-                                        border: InputBorder.none,
-                                        enabledBorder: InputBorder.none,
-                                        focusedBorder: InputBorder.none,
-                                        filled: false,
-                                        contentPadding: EdgeInsets.symmetric(
-                                          vertical: 8,
-                                        ),
-                                        hintText: '0',
-                                      ),
-                                      onChanged: (_) {
-                                        final parsed = double.tryParse(
-                                          _qty.text.trim(),
-                                        );
-                                        if (parsed != null &&
-                                            parsed > _max + 1e-9) {
-                                          _setQty(_max);
-                                        } else {
-                                          setState(() {});
-                                        }
-                                      },
-                                    ),
+                                  StepperQtyInput(
+                                    controller: _qty,
+                                    enabled: available,
+                                    onChanged: (_) => setState(() {}),
+                                    onClamp: () {
+                                      final parsed = double.tryParse(
+                                        _qty.text.trim(),
+                                      );
+                                      if (parsed != null &&
+                                          parsed > _max + 1e-9) {
+                                        _setQty(_max);
+                                      }
+                                    },
                                   ),
-                                  IconButton(
+                                  StepperQtyIconButton(
                                     onPressed:
                                         !available || qty + 1e-9 >= _max
                                             ? null
                                             : () => _nudge(1),
-                                    visualDensity: VisualDensity.compact,
-                                    constraints: const BoxConstraints(
-                                      minWidth: 36,
-                                      minHeight: 40,
-                                    ),
-                                    icon: const Icon(Icons.add, size: 18),
+                                    icon: Icons.add,
                                   ),
                                 ],
                               ),

@@ -36,6 +36,7 @@ import 'package:flowpaisa/shared/widgets/entity_picker_sheet.dart';
 import 'package:flowpaisa/shared/widgets/app_floating_action_button.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/ltr_number_field.dart';
+import 'package:flowpaisa/shared/widgets/stepper_qty_input.dart';
 import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
 import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
 
@@ -2881,55 +2882,30 @@ class _ReturnDamagedSheetState extends ConsumerState<_ReturnDamagedSheet> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(
+                          StepperQtyIconButton(
                             onPressed: !available || qty <= 0
                                 ? null
                                 : () => _nudgeQty(line.uuid, -1, max),
-                            visualDensity: VisualDensity.compact,
-                            constraints: const BoxConstraints(
-                              minWidth: 36,
-                              minHeight: 40,
-                            ),
-                            icon: const Icon(Icons.remove, size: 18),
+                            icon: Icons.remove,
                           ),
-                          SizedBox(
-                            width: 56,
-                            child: LtrNumberField(
-                              controller: controller,
-                              enabled: available,
-                              textAlign: TextAlign.center,
-                              decoration: const InputDecoration(
-                                isDense: true,
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                filled: false,
-                                contentPadding:
-                                    EdgeInsets.symmetric(vertical: 8),
-                                hintText: '0',
-                              ),
-                              onChanged: (_) {
-                                final parsed = double.tryParse(
-                                  controller.text.trim(),
-                                );
-                                if (parsed != null && parsed > max + 1e-9) {
-                                  _setQty(line.uuid, max, max);
-                                } else {
-                                  setState(() {});
-                                }
-                              },
-                            ),
+                          StepperQtyInput(
+                            controller: controller,
+                            enabled: available,
+                            onChanged: (_) => setState(() {}),
+                            onClamp: () {
+                              final parsed = double.tryParse(
+                                controller.text.trim(),
+                              );
+                              if (parsed != null && parsed > max + 1e-9) {
+                                _setQty(line.uuid, max, max);
+                              }
+                            },
                           ),
-                          IconButton(
+                          StepperQtyIconButton(
                             onPressed: !available || qty + 1e-9 >= max
                                 ? null
                                 : () => _nudgeQty(line.uuid, 1, max),
-                            visualDensity: VisualDensity.compact,
-                            constraints: const BoxConstraints(
-                              minWidth: 36,
-                              minHeight: 40,
-                            ),
-                            icon: const Icon(Icons.add, size: 18),
+                            icon: Icons.add,
                           ),
                         ],
                       ),
@@ -3947,8 +3923,14 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
       String? batchLabel,
       DateTime? expiryDate,
     })>[];
+    final itemsById = {for (final item in widget.items) item.uuid: item};
     for (final entry in _qtyByItem.entries) {
-      final qty = double.tryParse(entry.value.text.trim()) ?? 0;
+      final item = itemsById[entry.key];
+      if (item == null) continue;
+      final open = _openQty(item);
+      final qty = (double.tryParse(entry.value.text.trim()) ?? 0)
+          .clamp(0, open)
+          .toDouble();
       if (qty > 1e-9) {
         final batch = _batchByItem[entry.key]?.text.trim();
         lines.add((
@@ -4152,75 +4134,32 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                IconButton(
+                                                StepperQtyIconButton(
                                                   onPressed: qty <= 0
                                                       ? null
                                                       : () => setPkg(qty - 1),
-                                                  visualDensity:
-                                                      VisualDensity.compact,
-                                                  constraints:
-                                                      const BoxConstraints(
-                                                    minWidth: 36,
-                                                    minHeight: 40,
-                                                  ),
-                                                  icon: const Icon(
-                                                    Icons.remove,
-                                                    size: 18,
-                                                  ),
+                                                  icon: Icons.remove,
                                                 ),
-                                                SizedBox(
-                                                  width: 56,
-                                                  child: LtrNumberField(
-                                                    controller: entry.value,
-                                                    textAlign: TextAlign.center,
-                                                    decoration:
-                                                        const InputDecoration(
-                                                      isDense: true,
-                                                      border: InputBorder.none,
-                                                      enabledBorder:
-                                                          InputBorder.none,
-                                                      focusedBorder:
-                                                          InputBorder.none,
-                                                      filled: false,
-                                                      contentPadding:
-                                                          EdgeInsets.symmetric(
-                                                        vertical: 8,
-                                                      ),
-                                                      hintText: '0',
-                                                    ),
-                                                    onChanged: (value) {
-                                                      final parsed =
-                                                          double.tryParse(
-                                                        value.trim(),
-                                                      );
-                                                      if (parsed == null) {
-                                                        setState(() {});
-                                                        return;
-                                                      }
-                                                      if (parsed >
-                                                          open + 1e-9) {
-                                                        setPkg(open);
-                                                      } else {
-                                                        setState(() {});
-                                                      }
-                                                    },
-                                                  ),
+                                                StepperQtyInput(
+                                                  controller: entry.value,
+                                                  onChanged: (_) =>
+                                                      setState(() {}),
+                                                  onClamp: () {
+                                                    final parsed =
+                                                        double.tryParse(
+                                                      entry.value.text.trim(),
+                                                    );
+                                                    if (parsed != null &&
+                                                        parsed > open + 1e-9) {
+                                                      setPkg(open);
+                                                    }
+                                                  },
                                                 ),
-                                                IconButton(
+                                                StepperQtyIconButton(
                                                   onPressed: qty + 1e-9 >= open
                                                       ? null
                                                       : () => setPkg(qty + 1),
-                                                  visualDensity:
-                                                      VisualDensity.compact,
-                                                  constraints:
-                                                      const BoxConstraints(
-                                                    minWidth: 36,
-                                                    minHeight: 40,
-                                                  ),
-                                                  icon: const Icon(
-                                                    Icons.add,
-                                                    size: 18,
-                                                  ),
+                                                  icon: Icons.add,
                                                 ),
                                               ],
                                             ),
@@ -4366,7 +4305,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        IconButton(
+                                        StepperQtyIconButton(
                                           onPressed: qty <= 0
                                               ? null
                                               : () => _nudgeQty(
@@ -4374,47 +4313,22 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                                     -1,
                                                     open,
                                                   ),
-                                          visualDensity: VisualDensity.compact,
-                                          constraints: const BoxConstraints(
-                                            minWidth: 36,
-                                            minHeight: 40,
-                                          ),
-                                          icon: const Icon(Icons.remove,
-                                              size: 18),
+                                          icon: Icons.remove,
                                         ),
-                                        SizedBox(
-                                          width: 56,
-                                          child: LtrNumberField(
-                                            controller: entry.value,
-                                            textAlign: TextAlign.center,
-                                            decoration: InputDecoration(
-                                              isDense: true,
-                                              border: InputBorder.none,
-                                              enabledBorder: InputBorder.none,
-                                              focusedBorder: InputBorder.none,
-                                              filled: false,
-                                              contentPadding:
-                                                  const EdgeInsets.symmetric(
-                                                vertical: 8,
-                                              ),
-                                              hintText: '0',
-                                            ),
-                                            onChanged: (value) {
-                                              final parsed =
-                                                  double.tryParse(value.trim());
-                                              if (parsed == null) {
-                                                setState(() {});
-                                                return;
-                                              }
-                                              if (parsed > open + 1e-9) {
-                                                _setQty(item.uuid, open, open);
-                                              } else {
-                                                setState(() {});
-                                              }
-                                            },
-                                          ),
+                                        StepperQtyInput(
+                                          controller: entry.value,
+                                          onChanged: (_) => setState(() {}),
+                                          onClamp: () {
+                                            final parsed = double.tryParse(
+                                              entry.value.text.trim(),
+                                            );
+                                            if (parsed != null &&
+                                                parsed > open + 1e-9) {
+                                              _setQty(item.uuid, open, open);
+                                            }
+                                          },
                                         ),
-                                        IconButton(
+                                        StepperQtyIconButton(
                                           onPressed: qty + 1e-9 >= open
                                               ? null
                                               : () => _nudgeQty(
@@ -4422,12 +4336,7 @@ class _ShipmentQtySheetState extends ConsumerState<_ShipmentQtySheet> {
                                                     1,
                                                     open,
                                                   ),
-                                          visualDensity: VisualDensity.compact,
-                                          constraints: const BoxConstraints(
-                                            minWidth: 36,
-                                            minHeight: 40,
-                                          ),
-                                          icon: const Icon(Icons.add, size: 18),
+                                          icon: Icons.add,
                                         ),
                                       ],
                                     ),
@@ -4910,57 +4819,30 @@ class _PurchaseReturnSheetState extends ConsumerState<_PurchaseReturnSheet> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        IconButton(
+                                        StepperQtyIconButton(
                                           onPressed: qty <= 0
                                               ? null
                                               : () => setQty(qty - 1),
-                                          visualDensity: VisualDensity.compact,
-                                          constraints: const BoxConstraints(
-                                            minWidth: 36,
-                                            minHeight: 40,
-                                          ),
-                                          icon: const Icon(Icons.remove,
-                                              size: 18),
+                                          icon: Icons.remove,
                                         ),
-                                        SizedBox(
-                                          width: 56,
-                                          child: LtrNumberField(
-                                            controller: entry.value,
-                                            textAlign: TextAlign.center,
-                                            decoration: const InputDecoration(
-                                              isDense: true,
-                                              border: InputBorder.none,
-                                              enabledBorder: InputBorder.none,
-                                              focusedBorder: InputBorder.none,
-                                              filled: false,
-                                              contentPadding:
-                                                  EdgeInsets.symmetric(
-                                                      vertical: 8),
-                                              hintText: '0',
-                                            ),
-                                            onChanged: (_) {
-                                              final parsed = double.tryParse(
-                                                entry.value.text.trim(),
-                                              );
-                                              if (parsed != null &&
-                                                  parsed > maxQty + 1e-9) {
-                                                setQty(maxQty);
-                                              } else {
-                                                setState(() {});
-                                              }
-                                            },
-                                          ),
+                                        StepperQtyInput(
+                                          controller: entry.value,
+                                          onChanged: (_) => setState(() {}),
+                                          onClamp: () {
+                                            final parsed = double.tryParse(
+                                              entry.value.text.trim(),
+                                            );
+                                            if (parsed != null &&
+                                                parsed > maxQty + 1e-9) {
+                                              setQty(maxQty);
+                                            }
+                                          },
                                         ),
-                                        IconButton(
+                                        StepperQtyIconButton(
                                           onPressed: qty + 1e-9 >= maxQty
                                               ? null
                                               : () => setQty(qty + 1),
-                                          visualDensity: VisualDensity.compact,
-                                          constraints: const BoxConstraints(
-                                            minWidth: 36,
-                                            minHeight: 40,
-                                          ),
-                                          icon: const Icon(Icons.add, size: 18),
+                                          icon: Icons.add,
                                         ),
                                       ],
                                     ),
@@ -5660,54 +5542,29 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              IconButton(
+                              StepperQtyIconButton(
                                 onPressed:
                                     qty <= 0 ? null : () => setQty(qty - 1),
-                                visualDensity: VisualDensity.compact,
-                                constraints: const BoxConstraints(
-                                  minWidth: 36,
-                                  minHeight: 40,
-                                ),
-                                icon: const Icon(Icons.remove, size: 18),
+                                icon: Icons.remove,
                               ),
-                              SizedBox(
-                                width: 56,
-                                child: LtrNumberField(
-                                  controller: entry.value,
-                                  textAlign: TextAlign.center,
-                                  decoration: const InputDecoration(
-                                    isDense: true,
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    filled: false,
-                                    contentPadding:
-                                        EdgeInsets.symmetric(vertical: 8),
-                                    hintText: '0',
-                                  ),
-                                  onChanged: (_) {
-                                    final parsed = double.tryParse(
-                                      entry.value.text.trim(),
-                                    );
-                                    if (parsed != null &&
-                                        parsed > open + 1e-9) {
-                                      setQty(open);
-                                    } else {
-                                      setState(() {});
-                                    }
-                                  },
-                                ),
+                              StepperQtyInput(
+                                controller: entry.value,
+                                onChanged: (_) => setState(() {}),
+                                onClamp: () {
+                                  final parsed = double.tryParse(
+                                    entry.value.text.trim(),
+                                  );
+                                  if (parsed != null &&
+                                      parsed > open + 1e-9) {
+                                    setQty(open);
+                                  }
+                                },
                               ),
-                              IconButton(
+                              StepperQtyIconButton(
                                 onPressed: qty + 1e-9 >= open
                                     ? null
                                     : () => setQty(qty + 1),
-                                visualDensity: VisualDensity.compact,
-                                constraints: const BoxConstraints(
-                                  minWidth: 36,
-                                  minHeight: 40,
-                                ),
-                                icon: const Icon(Icons.add, size: 18),
+                                icon: Icons.add,
                               ),
                             ],
                           ),
@@ -5839,54 +5696,29 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              IconButton(
+                              StepperQtyIconButton(
                                 onPressed:
                                     qty <= 0 ? null : () => setPkg(qty - 1),
-                                visualDensity: VisualDensity.compact,
-                                constraints: const BoxConstraints(
-                                  minWidth: 36,
-                                  minHeight: 40,
-                                ),
-                                icon: const Icon(Icons.remove, size: 18),
+                                icon: Icons.remove,
                               ),
-                              SizedBox(
-                                width: 56,
-                                child: LtrNumberField(
-                                  controller: entry.value,
-                                  textAlign: TextAlign.center,
-                                  decoration: const InputDecoration(
-                                    isDense: true,
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    filled: false,
-                                    contentPadding:
-                                        EdgeInsets.symmetric(vertical: 8),
-                                    hintText: '0',
-                                  ),
-                                  onChanged: (_) {
-                                    final parsed = double.tryParse(
-                                      entry.value.text.trim(),
-                                    );
-                                    if (parsed != null &&
-                                        parsed > open + 1e-9) {
-                                      setPkg(open);
-                                    } else {
-                                      setState(() {});
-                                    }
-                                  },
-                                ),
+                              StepperQtyInput(
+                                controller: entry.value,
+                                onChanged: (_) => setState(() {}),
+                                onClamp: () {
+                                  final parsed = double.tryParse(
+                                    entry.value.text.trim(),
+                                  );
+                                  if (parsed != null &&
+                                      parsed > open + 1e-9) {
+                                    setPkg(open);
+                                  }
+                                },
                               ),
-                              IconButton(
+                              StepperQtyIconButton(
                                 onPressed: qty + 1e-9 >= open
                                     ? null
                                     : () => setPkg(qty + 1),
-                                visualDensity: VisualDensity.compact,
-                                constraints: const BoxConstraints(
-                                  minWidth: 36,
-                                  minHeight: 40,
-                                ),
-                                icon: const Icon(Icons.add, size: 18),
+                                icon: Icons.add,
                               ),
                             ],
                           ),

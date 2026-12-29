@@ -33,8 +33,10 @@ class LtrNumberField extends StatelessWidget {
   final bool readOnly;
   final int? maxLength;
   final TextAlign? textAlign;
+  final TextAlignVertical? textAlignVertical;
   final List<TextInputFormatter>? inputFormatters;
   final TextInputType keyboardType;
+  final GestureTapCallback? onTap;
 
   const LtrNumberField({
     super.key,
@@ -48,9 +50,11 @@ class LtrNumberField extends StatelessWidget {
     this.readOnly = false,
     this.maxLength,
     this.textAlign,
+    this.textAlignVertical,
     this.inputFormatters,
     this.keyboardType =
         const TextInputType.numberWithOptions(decimal: true),
+    this.onTap,
   });
 
   @override
@@ -67,9 +71,11 @@ class LtrNumberField extends StatelessWidget {
         keyboardType: keyboardType,
         inputFormatters: inputFormatters ?? ltrDecimalInputFormatters,
         textAlign: textAlign ?? TextAlign.start,
+        textAlignVertical: textAlignVertical,
         decoration: decoration,
         validator: validator,
         onChanged: onChanged,
+        onTap: onTap,
       ),
     );
   }
