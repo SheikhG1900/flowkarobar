@@ -1279,11 +1279,26 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  GestureDetector(
+                  _PeriodBarChart(
                     key: ValueKey(
-                        'trade-summary-chart-${isSale ? "sale" : "purchase"}'),
-                    onTap: openPeriodOrders,
-                    child: _PeriodBarChart(data: chartData, color: color),
+                      'trade-summary-chart-${isSale ? "sale" : "purchase"}-${periodRange?.startDate}-${chartData.length}',
+                    ),
+                    data: chartData,
+                    color: color,
+                    l10n: l10n,
+                    currency: currency,
+                    dateFormat: ref.watch(userProfileProvider).dateFormat,
+                    detailsIcon: isSale
+                        ? Icons.point_of_sale_rounded
+                        : Icons.shopping_cart_outlined,
+                    onShowDayDetails: (day) => _openOrdersList(
+                      ref,
+                      context,
+                      tab: tab,
+                      filters: OrdersListFilters(
+                        dateRange: DateRangeState.custom(day, day),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -1989,53 +2004,15 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                       ),
                     )
                   else
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _profitTrendLegendDot(
-                                Colors.white.withValues(alpha: 0.92),
-                                l10n.periodRevenue,
-                              ),
-                              const SizedBox(width: 12),
-                              _profitTrendLegendDot(
-                                Colors.white.withValues(alpha: 0.45),
-                                l10n.periodCogs,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          SizedBox(
-                            height: 120,
-                            child: trends.length <= 6
-                                ? BarChart(
-                                    _profitTrendChartData(
-                                      context,
-                                      trends,
-                                      currency,
-                                      maxY,
-                                    ),
-                                  )
-                                : SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: SizedBox(
-                                      width: trends.length * 48.0,
-                                      child: BarChart(
-                                        _profitTrendChartData(
-                                          context,
-                                          trends,
-                                          currency,
-                                          maxY,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                          ),
-                        ],
+                    _ProfitTrendChart(
+                      key: ValueKey(
+                        'profit-trend-${periodFilter?.type.name ?? 'all'}-${periodFilter?.startDate}',
                       ),
+                      trends: trends,
+                      theme: theme,
+                      l10n: l10n,
+                      currency: currency,
+                      maxY: maxY,
                     ),
                   const SizedBox(height: 6),
                 ],
@@ -2044,126 +2021,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-
-  BarChartData _profitTrendChartData(
-    BuildContext context,
-    List<GrossProfitTrend> trends,
-    dynamic currency,
-    double maxY,
-  ) {
-    return BarChartData(
-      alignment: BarChartAlignment.spaceAround,
-      maxY: maxY * 1.15,
-      barTouchData: BarTouchData(
-        handleBuiltInTouches: true,
-        touchTooltipData: BarTouchTooltipData(
-          getTooltipColor: (_) => Colors.black54,
-          getTooltipItem: (group, groupIndex, rod, rodIndex) {
-            if (groupIndex < 0 || groupIndex >= trends.length) {
-              return null;
-            }
-            final month = AppDateFormatter.formatMonth(
-              trends[groupIndex].month,
-              context: context,
-            );
-            return BarTooltipItem(
-              '$month\n${AmountFormatter.formatWithCurrency(rod.toY, currency)}',
-              const TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-              ),
-            );
-          },
-        ),
-      ),
-      titlesData: FlTitlesData(
-        show: true,
-        bottomTitles: AxisTitles(
-          sideTitles: SideTitles(
-            showTitles: true,
-            reservedSize: 22,
-            getTitlesWidget: (value, meta) {
-              final index = value.toInt();
-              if (index < 0 || index >= trends.length) {
-                return const SizedBox.shrink();
-              }
-              return Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  AppDateFormatter.formatMonth(
-                    trends[index].month,
-                    context: context,
-                  ),
-                  style: TextStyle(
-                    fontSize: 9,
-                    color: Colors.white.withValues(alpha: 0.8),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        leftTitles: const AxisTitles(
-          sideTitles: SideTitles(showTitles: false),
-        ),
-        topTitles: const AxisTitles(
-          sideTitles: SideTitles(showTitles: false),
-        ),
-        rightTitles: const AxisTitles(
-          sideTitles: SideTitles(showTitles: false),
-        ),
-      ),
-      gridData: const FlGridData(show: false),
-      borderData: FlBorderData(show: false),
-      barGroups: trends.asMap().entries.map((entry) {
-        final data = entry.value;
-        return BarChartGroupData(
-          x: entry.key,
-          barsSpace: 2,
-          barRods: [
-            BarChartRodData(
-              toY: data.revenue,
-              width: 8,
-              color: Colors.white.withValues(alpha: 0.92),
-              borderRadius: BorderRadius.circular(3),
-            ),
-            BarChartRodData(
-              toY: data.cogs,
-              width: 8,
-              color: Colors.white.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ],
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _profitTrendLegendDot(Color color, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.88),
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
     );
   }
 
@@ -5316,18 +5173,166 @@ class _AnimatedPressScaleState extends State<_AnimatedPressScale>
 /// month's accent color — the same per-month palette used for date chips
 /// on the Transactions list — so months stay visually distinct even when
 /// several are shown side by side.
-class _PeriodBarChart extends StatelessWidget {
+class _PeriodBarChart extends StatefulWidget {
   final List<DailyOrderTotal> data;
   final Color color;
+  final AppLocalizations l10n;
+  final dynamic currency;
+  final String? dateFormat;
+  final IconData detailsIcon;
+  final ValueChanged<DateTime> onShowDayDetails;
 
-  const _PeriodBarChart({required this.data, required this.color});
+  const _PeriodBarChart({
+    super.key,
+    required this.data,
+    required this.color,
+    required this.l10n,
+    required this.currency,
+    required this.detailsIcon,
+    required this.onShowDayDetails,
+    this.dateFormat,
+  });
+
+  @override
+  State<_PeriodBarChart> createState() => _PeriodBarChartState();
+}
+
+class _PeriodBarChartState extends State<_PeriodBarChart> {
+  DateTime? _selectedDate;
+  final ScrollController _scrollController = ScrollController();
+  double _viewportWidth = 0;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PeriodBarChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.data.length != widget.data.length ||
+        (widget.data.isNotEmpty &&
+            oldWidget.data.isNotEmpty &&
+            (oldWidget.data.first.date != widget.data.first.date ||
+                oldWidget.data.last.date != widget.data.last.date))) {
+      _selectedDate = null;
+    }
+  }
+
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  bool _dayHasData(DailyOrderTotal day) =>
+      day.count > 0 || day.total.abs() > 0.001;
+
+  void _selectDay(DailyOrderTotal day) {
+    setState(() {
+      if (_selectedDate != null && _sameDay(_selectedDate!, day.date)) {
+        _selectedDate = null;
+      } else {
+        _selectedDate = day.date;
+      }
+    });
+    _scrollSelectedIntoView();
+  }
+
+  void _moveSelection(int direction) {
+    final dataDays = [
+      for (final day in widget.data)
+        if (_dayHasData(day)) day,
+    ];
+    if (dataDays.isEmpty) return;
+
+    final selected = _selectedDate;
+    final DailyOrderTotal next;
+    if (selected == null) {
+      next = direction > 0 ? dataDays.first : dataDays.last;
+    } else {
+      final currentPos = dataDays.indexWhere((d) => _sameDay(d.date, selected));
+      if (currentPos == -1) {
+        next = direction > 0 ? dataDays.first : dataDays.last;
+      } else {
+        var nextPos = currentPos + direction;
+        if (nextPos < 0) nextPos = dataDays.length - 1;
+        if (nextPos >= dataDays.length) nextPos = 0;
+        next = dataDays[nextPos];
+      }
+    }
+    setState(() => _selectedDate = next.date);
+    _scrollSelectedIntoView();
+  }
+
+  double _offsetForDate(DateTime date) {
+    const spacing = 16.0;
+    var offset = 0.0;
+    final monthGroups = <List<DailyOrderTotal>>[];
+    for (final d in widget.data) {
+      if (monthGroups.isEmpty ||
+          monthGroups.last.last.date.year != d.date.year ||
+          monthGroups.last.last.date.month != d.date.month) {
+        monthGroups.add([d]);
+      } else {
+        monthGroups.last.add(d);
+      }
+    }
+    for (var i = 0; i < monthGroups.length; i++) {
+      if (i > 0) offset += spacing;
+      final days = monthGroups[i];
+      final isWeekLike = days.length <= 7;
+      final groupWidth = (isWeekLike ? 14.0 : 8.0) + (isWeekLike ? 10.0 : 6.0);
+      for (var j = 0; j < days.length; j++) {
+        if (_sameDay(days[j].date, date)) {
+          return offset + j * groupWidth + groupWidth / 2;
+        }
+      }
+      offset += _MonthBarChartBlock.widthFor(days);
+    }
+    return offset;
+  }
+
+  void _scrollSelectedIntoView() {
+    final selected = _selectedDate;
+    if (selected == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final center = _offsetForDate(selected);
+      final target = (center - _viewportWidth / 2)
+          .clamp(0.0, _scrollController.position.maxScrollExtent);
+      _scrollController.animateTo(
+        target,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  DailyOrderTotal? get _selectedDay {
+    final selected = _selectedDate;
+    if (selected == null) return null;
+    for (final day in widget.data) {
+      if (_sameDay(day.date, selected)) return day;
+    }
+    return null;
+  }
+
+  double get _runningTotal {
+    final selected = _selectedDate;
+    if (selected == null) return 0;
+    var total = 0.0;
+    for (final day in widget.data) {
+      total += day.total;
+      if (_sameDay(day.date, selected)) break;
+    }
+    return total;
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (data.isEmpty) return const SizedBox.shrink();
+    if (widget.data.isEmpty) return const SizedBox.shrink();
 
     final monthGroups = <List<DailyOrderTotal>>[];
-    for (final d in data) {
+    for (final d in widget.data) {
       if (monthGroups.isEmpty ||
           monthGroups.last.last.date.year != d.date.year ||
           monthGroups.last.last.date.month != d.date.month) {
@@ -5338,6 +5343,8 @@ class _PeriodBarChart extends StatelessWidget {
     }
     final isSingleGroup = monthGroups.length == 1;
     const spacing = 16.0;
+    final selectedDay = _selectedDay;
+    final theme = Theme.of(context);
 
     final blocks = <Widget>[];
     var totalWidth = 0.0;
@@ -5350,28 +5357,283 @@ class _PeriodBarChart extends StatelessWidget {
       totalWidth += _MonthBarChartBlock.widthFor(days);
       blocks.add(_MonthBarChartBlock(
         days: days,
-        color: color,
+        color: widget.color,
         showLabel: !isSingleGroup,
+        selectedDate: _selectedDate,
+        onDayTap: _selectDay,
       ));
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final row = Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: blocks,
-        );
-        // Centered when it all fits; otherwise a left-aligned, scrollable row.
-        if (totalWidth <= constraints.maxWidth) {
-          return Align(alignment: Alignment.topCenter, child: row);
+    return TapRegion(
+      onTapOutside: (_) {
+        if (_selectedDate != null) {
+          setState(() => _selectedDate = null);
         }
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: row,
-        );
       },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          _viewportWidth = constraints.maxWidth;
+          final row = Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: blocks,
+          );
+          final chart = totalWidth <= constraints.maxWidth
+              ? Align(alignment: Alignment.topCenter, child: row)
+              : SingleChildScrollView(
+                  controller: _scrollController,
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  child: row,
+                );
+          final isRtl = Directionality.of(context) == TextDirection.rtl;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  chart,
+                  Positioned(
+                    top: isSingleGroup ? 2 : 18,
+                    left: 8,
+                    right: 8,
+                    child: IgnorePointer(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) {
+                          final offset = Tween<Offset>(
+                            begin: const Offset(0, -0.08),
+                            end: Offset.zero,
+                          ).animate(animation);
+                          return FadeTransition(
+                            opacity: animation,
+                            child: SlideTransition(
+                              position: offset,
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: selectedDay == null
+                            ? const SizedBox.shrink(
+                                key: ValueKey('trade-summary-day-empty'),
+                              )
+                            : Align(
+                                alignment: Alignment.topCenter,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 276,
+                                  ),
+                                  child: _TradeDaySummary(
+                                    key: ValueKey(selectedDay.date),
+                                    day: selectedDay,
+                                    runningTotal: _runningTotal,
+                                    theme: theme,
+                                    l10n: widget.l10n,
+                                    currency: widget.currency,
+                                    color: widget.color,
+                                    dateFormat: widget.dateFormat,
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 2, 8, 0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton.filled(
+                      key: const ValueKey('trade-summary-day-details'),
+                      onPressed: _selectedDate == null
+                          ? null
+                          : () {
+                              final day = _selectedDate!;
+                              widget.onShowDayDetails(
+                                DateTime(day.year, day.month, day.day),
+                              );
+                            },
+                      tooltip: widget.l10n.showDetails,
+                      icon: Icon(widget.detailsIcon, size: 18),
+                      style: IconButton.styleFrom(
+                        backgroundColor: _selectedDate == null
+                            ? theme.colorScheme.onSurface
+                                .withValues(alpha: 0.08)
+                            : widget.color,
+                        foregroundColor: _selectedDate == null
+                            ? theme.colorScheme.onSurface
+                                .withValues(alpha: 0.35)
+                            : Colors.white,
+                        disabledBackgroundColor:
+                            theme.colorScheme.onSurface.withValues(alpha: 0.08),
+                        disabledForegroundColor:
+                            theme.colorScheme.onSurface.withValues(alpha: 0.35),
+                        padding: const EdgeInsets.all(8),
+                        minimumSize: const Size(36, 36),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        IconButton(
+                          key: const ValueKey('trade-summary-prev-day'),
+                          onPressed: () => _moveSelection(isRtl ? 1 : -1),
+                          icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                          style: IconButton.styleFrom(
+                            foregroundColor: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          key: const ValueKey('trade-summary-next-day'),
+                          onPressed: () => _moveSelection(isRtl ? -1 : 1),
+                          icon: const Icon(Icons.arrow_forward_ios, size: 18),
+                          style: IconButton.styleFrom(
+                            foregroundColor: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TradeDaySummary extends StatelessWidget {
+  final DailyOrderTotal day;
+  final double runningTotal;
+  final ThemeData theme;
+  final AppLocalizations l10n;
+  final dynamic currency;
+  final Color color;
+  final String? dateFormat;
+
+  const _TradeDaySummary({
+    super.key,
+    required this.day,
+    required this.runningTotal,
+    required this.theme,
+    required this.l10n,
+    required this.currency,
+    required this.color,
+    this.dateFormat,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = theme.brightness == Brightness.dark;
+    final fill = isDark ? Color.lerp(color, Colors.black, 0.62)! : Colors.white;
+    final titleColor = isDark ? Colors.white : Colors.black87;
+    final labelColor =
+        isDark ? Colors.white.withValues(alpha: 0.72) : Colors.black54;
+    final countColor = isDark ? Colors.white : Colors.black87;
+    final amountColor = isDark ? Color.lerp(color, Colors.white, 0.28)! : color;
+
+    Widget stat(String label, String value, {bool emphasize = false}) {
+      return Expanded(
+        child: Column(
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: labelColor,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 10,
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                  color: emphasize ? amountColor : countColor,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final amount = currency != null
+        ? AmountFormatter.formatWithCurrency(day.total, currency)
+        : day.total.toStringAsFixed(2);
+    final running = currency != null
+        ? AmountFormatter.formatWithCurrency(runningTotal, currency)
+        : runningTotal.toStringAsFixed(2);
+
+    final radius = BorderRadius.circular(12);
+    final card = Material(
+      color: fill,
+      elevation: isDark ? 0 : 8,
+      shadowColor: Colors.black.withValues(alpha: 0.35),
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: isDark
+            ? BorderSide(color: color.withValues(alpha: 0.55))
+            : BorderSide.none,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              AppDateFormatter.formatDate(day.date, pattern: dateFormat),
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: titleColor,
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                stat(l10n.orders, '${day.count}'),
+                stat(l10n.dayTotal, amount, emphasize: true),
+                stat(l10n.runningTotal, running, emphasize: true),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!isDark) return card;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color:
+                Color.lerp(Colors.white, color, 0.28)!.withValues(alpha: 0.38),
+            blurRadius: 18,
+            spreadRadius: 0.4,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: card,
     );
   }
 }
@@ -5380,11 +5642,15 @@ class _MonthBarChartBlock extends StatelessWidget {
   final List<DailyOrderTotal> days;
   final Color color;
   final bool showLabel;
+  final DateTime? selectedDate;
+  final ValueChanged<DailyOrderTotal> onDayTap;
 
   const _MonthBarChartBlock({
     required this.days,
     required this.color,
     required this.showLabel,
+    required this.selectedDate,
+    required this.onDayTap,
   });
 
   static bool _isWeekLike(List<DailyOrderTotal> days) => days.length <= 7;
@@ -5466,7 +5732,7 @@ class _MonthBarChartBlock extends StatelessWidget {
           ),
           child: SizedBox(
             width: chartWidth.toDouble(),
-            height: 72,
+            height: 248,
             child: BarChart(
               BarChartData(
                 alignment: BarChartAlignment.spaceAround,
@@ -5482,7 +5748,19 @@ class _MonthBarChartBlock extends StatelessWidget {
                       color: tickColor.withValues(alpha: 0.15), strokeWidth: 1),
                 ),
                 borderData: FlBorderData(show: false),
-                barTouchData: const BarTouchData(enabled: false),
+                barTouchData: BarTouchData(
+                  enabled: true,
+                  handleBuiltInTouches: false,
+                  touchExtraThreshold: const EdgeInsets.all(10),
+                  touchCallback: (event, response) {
+                    if (event is! FlTapUpEvent) return;
+                    final index = response?.spot?.touchedBarGroupIndex;
+                    if (index == null || index < 0 || index >= days.length) {
+                      return;
+                    }
+                    onDayTap(days[index]);
+                  },
+                ),
                 titlesData: FlTitlesData(
                   show: true,
                   leftTitles: const AxisTitles(
@@ -5494,49 +5772,48 @@ class _MonthBarChartBlock extends StatelessWidget {
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 18,
+                      reservedSize: 22,
                       getTitlesWidget: (value, meta) {
                         final index = value.toInt();
                         if (index < 0 || index >= days.length) {
                           return const SizedBox.shrink();
                         }
+                        Widget label;
                         if (isWeekLike) {
                           final weekday = AppDateFormatter.formatDate(
                               days[index].date,
                               pattern: 'E');
-                          final label =
+                          final text =
                               weekday.isNotEmpty ? weekday.substring(0, 1) : '';
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              label,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontSize: 9,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                          label = Text(
+                            text,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 9,
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                           );
-                        }
-                        // Date number every [labelStep] days; a short tick
-                        // mark (no digits) on the days in between.
-                        if (index % labelStep == 0) {
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              '${days[index].date.day}',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontSize: 8,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                        } else if (index % labelStep == 0) {
+                          label = Text(
+                            '${days[index].date.day}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 8,
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                           );
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Container(
+                        } else {
+                          label = Container(
                             width: 1,
                             height: 6,
                             color: tickColor,
+                          );
+                        }
+                        return SideTitleWidget(
+                          meta: meta,
+                          space: 4,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => onDayTap(days[index]),
+                            child: label,
                           ),
                         );
                       },
@@ -5544,15 +5821,21 @@ class _MonthBarChartBlock extends StatelessWidget {
                   ),
                 ),
                 barGroups: days.asMap().entries.map((e) {
+                  final selected = selectedDate != null &&
+                      selectedDate!.year == e.value.date.year &&
+                      selectedDate!.month == e.value.date.month &&
+                      selectedDate!.day == e.value.date.day;
+                  final dimOthers = selectedDate != null && !selected;
+                  final base = e.value.total > 0
+                      ? _weekdayVariant(color, e.value.date.weekday)
+                      : color.withValues(alpha: 0.15);
                   return BarChartGroupData(
                     x: e.key,
                     barRods: [
                       BarChartRodData(
                         toY: e.value.total,
-                        color: e.value.total > 0
-                            ? _weekdayVariant(color, e.value.date.weekday)
-                            : color.withValues(alpha: 0.15),
-                        width: barWidth,
+                        color: dimOthers ? base.withValues(alpha: 0.35) : base,
+                        width: selected ? barWidth + 2 : barWidth,
                         borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(3)),
                       ),
@@ -5685,6 +5968,444 @@ class _StockHealthDonut extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+String? _profitTrendMarginPercent(double profit, double revenue) {
+  if (revenue.abs() < 0.001) return null;
+  return '${((profit / revenue) * 100).toStringAsFixed(1)}%';
+}
+
+/// Monthly P&L bars. Tap a month to keep a summary card open, same
+/// selection pattern as the Income / Expense trend charts.
+class _ProfitTrendChart extends StatefulWidget {
+  final List<GrossProfitTrend> trends;
+  final ThemeData theme;
+  final AppLocalizations l10n;
+  final dynamic currency;
+  final double maxY;
+
+  const _ProfitTrendChart({
+    super.key,
+    required this.trends,
+    required this.theme,
+    required this.l10n,
+    required this.currency,
+    required this.maxY,
+  });
+
+  @override
+  State<_ProfitTrendChart> createState() => _ProfitTrendChartState();
+}
+
+class _ProfitTrendChartState extends State<_ProfitTrendChart> {
+  int? _selectedIndex;
+
+  @override
+  void didUpdateWidget(covariant _ProfitTrendChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.trends.length != widget.trends.length ||
+        (widget.trends.isNotEmpty &&
+            oldWidget.trends.isNotEmpty &&
+            oldWidget.trends.first.month != widget.trends.first.month)) {
+      _selectedIndex = null;
+    } else if (_selectedIndex != null &&
+        _selectedIndex! >= widget.trends.length) {
+      _selectedIndex = null;
+    }
+  }
+
+  bool _monthHasData(GrossProfitTrend trend) =>
+      trend.revenue.abs() > 0.001 || trend.cogs.abs() > 0.001;
+
+  void _selectIndex(int index) {
+    if (index < 0 || index >= widget.trends.length) return;
+    setState(() {
+      _selectedIndex = _selectedIndex == index ? null : index;
+    });
+  }
+
+  void _moveSelection(int direction) {
+    final dataIndices = <int>[
+      for (var i = 0; i < widget.trends.length; i++)
+        if (_monthHasData(widget.trends[i])) i,
+    ];
+    if (dataIndices.isEmpty) return;
+
+    final int newIndex;
+    if (_selectedIndex == null) {
+      newIndex = direction > 0 ? dataIndices.first : dataIndices.last;
+    } else {
+      final currentPos = dataIndices.indexOf(_selectedIndex!);
+      if (currentPos == -1) {
+        newIndex = direction > 0 ? dataIndices.first : dataIndices.last;
+      } else {
+        var nextPos = currentPos + direction;
+        if (nextPos < 0) nextPos = dataIndices.length - 1;
+        if (nextPos >= dataIndices.length) nextPos = 0;
+        newIndex = dataIndices[nextPos];
+      }
+    }
+    setState(() => _selectedIndex = newIndex);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = (_selectedIndex != null &&
+            _selectedIndex! >= 0 &&
+            _selectedIndex! < widget.trends.length)
+        ? widget.trends[_selectedIndex!]
+        : null;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
+    return TapRegion(
+      onTapOutside: (_) {
+        if (_selectedIndex != null) {
+          setState(() => _selectedIndex = null);
+        }
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _profitTrendLegendDot(
+                  Colors.white.withValues(alpha: 0.92),
+                  widget.l10n.periodRevenue,
+                ),
+                const SizedBox(width: 12),
+                _profitTrendLegendDot(
+                  Colors.white.withValues(alpha: 0.45),
+                  widget.l10n.periodCogs,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 188,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: widget.trends.length <= 6
+                        ? BarChart(_chartData())
+                        : SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: SizedBox(
+                              width: widget.trends.length * 48.0,
+                              child: BarChart(_chartData()),
+                            ),
+                          ),
+                  ),
+                  Positioned(
+                    top: 2,
+                    left: 4,
+                    right: 4,
+                    child: IgnorePointer(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) {
+                          final offset = Tween<Offset>(
+                            begin: const Offset(0, -0.08),
+                            end: Offset.zero,
+                          ).animate(animation);
+                          return FadeTransition(
+                            opacity: animation,
+                            child: SlideTransition(
+                              position: offset,
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: selected == null
+                            ? const SizedBox.shrink(
+                                key: ValueKey('profit-trend-summary-empty'),
+                              )
+                            : Align(
+                                alignment: Alignment.topCenter,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 276,
+                                  ),
+                                  child: _ProfitTrendMonthSummary(
+                                    key: ValueKey(selected.month),
+                                    trend: selected,
+                                    theme: widget.theme,
+                                    l10n: widget.l10n,
+                                    currency: widget.currency,
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    onPressed: () => _moveSelection(isRtl ? 1 : -1),
+                    icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                    style: IconButton.styleFrom(
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: () => _moveSelection(isRtl ? -1 : 1),
+                    icon: const Icon(Icons.arrow_forward_ios, size: 18),
+                    style: IconButton.styleFrom(
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  BarChartData _chartData() {
+    return BarChartData(
+      alignment: BarChartAlignment.spaceAround,
+      maxY: widget.maxY * 1.15,
+      barTouchData: BarTouchData(
+        handleBuiltInTouches: false,
+        touchCallback: (FlTouchEvent event, BarTouchResponse? response) {
+          if (event is! FlTapUpEvent) return;
+          final index = response?.spot?.touchedBarGroupIndex;
+          if (index == null) return;
+          _selectIndex(index);
+        },
+      ),
+      titlesData: FlTitlesData(
+        show: true,
+        bottomTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            reservedSize: 22,
+            getTitlesWidget: (value, meta) {
+              final index = value.toInt();
+              if (index < 0 || index >= widget.trends.length) {
+                return const SizedBox.shrink();
+              }
+              final isSelected = _selectedIndex == index;
+              return SideTitleWidget(
+                meta: meta,
+                space: 4,
+                child: GestureDetector(
+                  onTap: () => _selectIndex(index),
+                  child: Text(
+                    AppDateFormatter.formatMonth(
+                      widget.trends[index].month,
+                      context: context,
+                    ),
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight:
+                          isSelected ? FontWeight.bold : FontWeight.normal,
+                      color: Colors.white.withValues(
+                        alpha: isSelected ? 1 : 0.8,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        leftTitles: const AxisTitles(
+          sideTitles: SideTitles(showTitles: false),
+        ),
+        topTitles: const AxisTitles(
+          sideTitles: SideTitles(showTitles: false),
+        ),
+        rightTitles: const AxisTitles(
+          sideTitles: SideTitles(showTitles: false),
+        ),
+      ),
+      gridData: const FlGridData(show: false),
+      borderData: FlBorderData(show: false),
+      barGroups: widget.trends.asMap().entries.map((entry) {
+        final data = entry.value;
+        final isSelected = _selectedIndex == entry.key;
+        final dimOthers = _selectedIndex != null && !isSelected;
+        Color barColor(double alpha) => Colors.white.withValues(
+              alpha: dimOthers ? alpha * 0.4 : alpha,
+            );
+        return BarChartGroupData(
+          x: entry.key,
+          barsSpace: 2,
+          barRods: [
+            BarChartRodData(
+              toY: data.revenue,
+              width: isSelected ? 10 : 8,
+              color: barColor(0.92),
+              borderRadius: BorderRadius.circular(3),
+            ),
+            BarChartRodData(
+              toY: data.cogs,
+              width: isSelected ? 10 : 8,
+              color: barColor(0.45),
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ],
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _profitTrendLegendDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.88),
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfitTrendMonthSummary extends StatelessWidget {
+  final GrossProfitTrend trend;
+  final ThemeData theme;
+  final AppLocalizations l10n;
+  final dynamic currency;
+
+  const _ProfitTrendMonthSummary({
+    super.key,
+    required this.trend,
+    required this.theme,
+    required this.l10n,
+    required this.currency,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final profit = trend.grossProfit;
+    final percent = _profitTrendMarginPercent(profit, trend.revenue);
+    final profitLabel =
+        profit >= 0 ? l10n.categoryGrossProfit : l10n.categoryGrossLoss;
+    final profitColor =
+        profit >= 0 ? AppColors.incomeColor : AppColors.expenseColor;
+
+    Widget stat(String label, String value, Color color, {String? extra}) {
+      return Expanded(
+        child: Column(
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: Colors.black54,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 10,
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            if (extra != null)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  extra,
+                  maxLines: 1,
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    color: color.withValues(alpha: 0.85),
+                    fontWeight: FontWeight.w600,
+                    fontSize: 10,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    return Material(
+      color: Colors.white,
+      elevation: 8,
+      shadowColor: Colors.black.withValues(alpha: 0.35),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              AppDateFormatter.formatMonthYear(trend.month, context: context),
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: Colors.black87,
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                stat(
+                  l10n.periodRevenue,
+                  AmountFormatter.formatWithCurrency(trend.revenue, currency),
+                  AppColors.incomeColor,
+                ),
+                stat(
+                  l10n.periodCogs,
+                  AmountFormatter.formatWithCurrency(trend.cogs, currency),
+                  AppColors.expenseColor,
+                ),
+                stat(
+                  profitLabel,
+                  AmountFormatter.formatWithCurrency(profit.abs(), currency),
+                  profitColor,
+                  extra: percent,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
