@@ -6,6 +6,7 @@ import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
+import 'package:flowpaisa/core/utils/localization_helper.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:flowpaisa/features/accounts/presentation/widgets/account_picker.dart';
@@ -1113,7 +1114,10 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
                   if (charge.description.text.trim().isNotEmpty &&
                       charge.amountValue > 0)
                     _SummaryRow(
-                      label: charge.description.text.trim(),
+                      label: LocalizationHelper.localizeOrderChargeDescription(
+                        l10n,
+                        charge.description.text.trim(),
+                      ),
                       value: charge.amountValue,
                       ref: ref,
                     ),

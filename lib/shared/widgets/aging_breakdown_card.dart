@@ -123,37 +123,17 @@ class AgingBreakdownCard extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          '$title · $label',
-                          style: theme.textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      Text(
-                        AmountFormatter.formatWithCurrency(
-                          breakdown.amountFor(bucket),
-                          currency,
-                        ),
-                        textDirection: TextDirection.ltr,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: color,
-                        ),
-                      ),
-                    ],
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                  child: _AgingGridCell(
+                    label: '$title · $label',
+                    amount: AmountFormatter.formatWithCurrency(
+                      breakdown.amountFor(bucket),
+                      currency,
+                    ),
+                    color: color,
+                    hasValue: true,
+                    isLight: theme.brightness == Brightness.light,
+                    muted: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 Expanded(

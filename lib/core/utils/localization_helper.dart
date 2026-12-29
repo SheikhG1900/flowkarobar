@@ -187,6 +187,22 @@ class LocalizationHelper {
         return relationship;
     }
   }
+
+  /// Preset packing/delivery charge names are stored in the language used
+  /// when they were added. Show them in the current UI language.
+  static String localizeOrderChargeDescription(
+    AppLocalizations l10n,
+    String description,
+  ) {
+    final value = description.trim();
+    if (value.isEmpty) return value;
+    for (final code in const ['en', 'hi', 'ur']) {
+      final other = lookupAppLocalizations(Locale(code));
+      if (value == other.packingCharge) return l10n.packingCharge;
+      if (value == other.deliveryCharge) return l10n.deliveryCharge;
+    }
+    return value;
+  }
 }
 
 extension LocalizationExtension on String {

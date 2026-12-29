@@ -5,6 +5,7 @@ import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
+import 'package:flowpaisa/core/utils/localization_helper.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:flowpaisa/features/accounts/presentation/widgets/account_picker.dart';
@@ -1258,7 +1259,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               ),
             ...?(chargesAsync.asData?.value.where((c) => c.amount > 0).map(
                   (c) => _AmountRow(
-                    label: c.description,
+                    label: LocalizationHelper.localizeOrderChargeDescription(
+                      l10n,
+                      c.description,
+                    ),
                     value: c.amount,
                     ref: ref,
                   ),

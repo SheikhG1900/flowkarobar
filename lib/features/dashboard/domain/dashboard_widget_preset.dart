@@ -253,7 +253,6 @@ class DashboardWidgetPresets {
       DashboardWidgetConfig(kind: DashboardWidgetKind.receivableAging),
       DashboardWidgetConfig(kind: DashboardWidgetKind.payableAging),
       DashboardWidgetConfig(kind: DashboardWidgetKind.refundDue),
-      DashboardWidgetConfig(kind: DashboardWidgetKind.contactsSummary),
       DashboardWidgetConfig(kind: DashboardWidgetKind.pinnedItems),
     ],
   );
