@@ -37,6 +37,8 @@ import 'package:flowpaisa/features/settings/presentation/providers/settings_prov
 import 'package:flowpaisa/features/transactions/presentation/screens/export_screen.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/documents_screen.dart';
 import 'package:flowpaisa/features/settings/presentation/screens/user_guide_screen.dart';
+import 'package:flowpaisa/features/orders/domain/orders_list_filters.dart';
+import 'package:flowpaisa/features/orders/presentation/orders_navigation.dart';
 import 'package:flowpaisa/features/orders/presentation/screens/orders_list_screen.dart';
 import 'package:flowpaisa/features/orders/presentation/screens/add_order_screen.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_action_sheet.dart';
@@ -1043,8 +1045,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         break;
       case 'orders':
         icon = Icons.receipt_long;
-        onTap = () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const OrdersListScreen()));
+        onTap = () => openOrdersList(
+              context,
+              tab: 0,
+              filters: OrdersListFilters.initial(),
+            );
         break;
       case 'categories':
         icon = Icons.category_outlined;
@@ -2348,29 +2353,13 @@ class _DashboardTab extends ConsumerWidget {
                       icon: Icons.receipt_long,
                       label: l10n.toCollect,
                       gradient: AppColors.receivablesSectionGradient,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                const OrdersListScreen(initialTab: 0),
-                          ),
-                        );
-                      },
+                      onTap: () => openOutstandingSalesOrders(context),
                     ),
                     _QuickActionButton(
                       icon: Icons.payments_outlined,
                       label: l10n.toPay,
                       gradient: AppColors.payablesSectionGradient,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                const OrdersListScreen(initialTab: 1),
-                          ),
-                        );
-                      },
+                      onTap: () => openOutstandingPurchaseOrders(context),
                     ),
                     _QuickActionButton(
                       icon: Icons.category_outlined,
@@ -2506,8 +2495,11 @@ class _DashboardTab extends ConsumerWidget {
         break;
       case 'orders':
         icon = Icons.receipt_long;
-        onTap = () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const OrdersListScreen()));
+        onTap = () => openOrdersList(
+              context,
+              tab: 0,
+              filters: OrdersListFilters.initial(),
+            );
         break;
       case 'categories':
         icon = Icons.category_outlined;

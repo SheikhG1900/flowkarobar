@@ -5,24 +5,17 @@ import 'package:flowpaisa/features/orders/presentation/providers/orders_list_ui_
 import 'package:flowpaisa/features/orders/presentation/screens/order_detail_screen.dart';
 import 'package:flowpaisa/features/orders/presentation/screens/orders_list_screen.dart';
 
-/// Unpaid / partially paid sales or purchases — outstanding trade balances.
-const OrdersListFilters kOpenTradePaymentFilters = OrdersListFilters(
-  paymentStatuses: {'UNPAID', 'PARTIALLY_PAID'},
-);
-
 void openOrdersList(
   BuildContext context, {
   required int tab,
   OrdersListFilters filters = const OrdersListFilters(),
-  OrdersListAmountMode? amountMode,
+  OrdersListAmountMode amountMode = OrdersListAmountMode.billed,
 }) {
   final notifier = ProviderScope.containerOf(context, listen: false)
       .read(ordersListUiProvider.notifier);
   notifier.setTabIndex(tab);
   notifier.setFilters(filters);
-  if (amountMode != null) {
-    notifier.setAmountMode(amountMode);
-  }
+  notifier.setAmountMode(amountMode);
   Navigator.push(
     context,
     MaterialPageRoute(
@@ -35,7 +28,6 @@ void openOutstandingSalesOrders(BuildContext context) {
   openOrdersList(
     context,
     tab: 0,
-    filters: kOpenTradePaymentFilters,
     amountMode: OrdersListAmountMode.outstanding,
   );
 }
@@ -44,7 +36,6 @@ void openOutstandingPurchaseOrders(BuildContext context) {
   openOrdersList(
     context,
     tab: 1,
-    filters: kOpenTradePaymentFilters,
     amountMode: OrdersListAmountMode.outstanding,
   );
 }

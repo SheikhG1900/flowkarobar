@@ -1,6 +1,6 @@
 import 'package:flowpaisa/core/database/database.dart';
 
-enum OrderFulfillmentMeasure { quantity, packages }
+enum OrderFulfillmentMeasure { quantity, packages, stock }
 
 /// Order-level delivery/receive leftover derived from lines and packages.
 class OrderFulfillmentProgress {
@@ -41,8 +41,47 @@ double _netObligationPackageQty(OrderLineGroup group) =>
         .clamp(0, double.infinity)
         .toDouble();
 
-/// Builds a single order-level ratio when the order has one consistent measure.
-/// Mixed packages + loose lines, or mixed units, return null.
+double _lineDone(Order order, OrderItem item) {
+  final done =
+      order.orderType == 'SALE' ? item.deliveredQuantity : item.receivedQuantity;
+  return done.clamp(0, double.infinity).toDouble();
+}
+
+OrderFulfillmentProgress? _progressFromTotals({
+  required double done,
+  required double obligation,
+  required OrderFulfillmentMeasure measure,
+}) {
+  if (obligation <= 1e-9) return null;
+  return OrderFulfillmentProgress(
+    done: done.clamp(0, obligation).toDouble(),
+    obligation: obligation,
+    measure: measure,
+  );
+}
+
+OrderFulfillmentProgress? _stockProgress({
+  required Order order,
+  required List<OrderItem> items,
+}) {
+  var done = 0.0;
+  var obligation = 0.0;
+  for (final item in items) {
+    obligation += _netObligationQty(item);
+    done += _lineDone(order, item);
+  }
+  return _progressFromTotals(
+    done: done,
+    obligation: obligation,
+    measure: OrderFulfillmentMeasure.stock,
+  );
+}
+
+/// Builds a single order-level ratio for pending and partial fulfillment.
+///
+/// Same-unit loose lines stay a quantity total. Package-only orders stay a
+/// package total. Mixed units or packages plus loose lines roll up physical
+/// stock quantities so the list can still show `done / obligation`.
 OrderFulfillmentProgress? orderFulfillmentProgress({
   required Order order,
   required List<OrderItem> items,
@@ -54,41 +93,44 @@ OrderFulfillmentProgress? orderFulfillmentProgress({
   final hasPackages = liveGroups.isNotEmpty;
   final hasLoose = looseItems.isNotEmpty;
 
-  if (hasPackages && hasLoose) return null;
-
-  if (hasPackages) {
+  if (hasPackages && !hasLoose) {
     var done = 0.0;
     var obligation = 0.0;
     for (final group in liveGroups) {
       done += group.deliveredPackageQty;
       obligation += _netObligationPackageQty(group);
     }
-    if (obligation <= 1e-9) return null;
-    return OrderFulfillmentProgress(
+    return _progressFromTotals(
       done: done,
       obligation: obligation,
       measure: OrderFulfillmentMeasure.packages,
     );
   }
 
-  if (!hasLoose) return null;
-
-  final units = looseItems.map((i) => _normUnit(i.unit)).toSet();
-  if (units.length > 1) return null;
-
-  final isSale = order.orderType == 'SALE';
-  var done = 0.0;
-  var obligation = 0.0;
-  for (final item in looseItems) {
-    obligation += _netObligationQty(item);
-    done += isSale ? item.deliveredQuantity : item.receivedQuantity;
+  if (!hasLoose && !hasPackages) {
+    return _stockProgress(order: order, items: liveItems);
   }
-  if (obligation <= 1e-9) return null;
-  return OrderFulfillmentProgress(
-    done: done,
-    obligation: obligation,
-    measure: OrderFulfillmentMeasure.quantity,
-  );
+
+  if (!hasPackages) {
+    final units = looseItems.map((i) => _normUnit(i.unit)).toSet();
+    if (units.length > 1) {
+      return _stockProgress(order: order, items: looseItems);
+    }
+
+    var done = 0.0;
+    var obligation = 0.0;
+    for (final item in looseItems) {
+      obligation += _netObligationQty(item);
+      done += _lineDone(order, item);
+    }
+    return _progressFromTotals(
+      done: done,
+      obligation: obligation,
+      measure: OrderFulfillmentMeasure.quantity,
+    );
+  }
+
+  return _stockProgress(order: order, items: liveItems);
 }
 
 Map<String, OrderFulfillmentProgress> buildOrderFulfillmentProgressMap({

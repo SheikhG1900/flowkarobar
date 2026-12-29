@@ -717,9 +717,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             ref,
             context,
             tab: isSale ? 0 : 1,
-            filters: const OrdersListFilters(
-              paymentStatuses: {'UNPAID', 'PARTIALLY_PAID'},
-            ),
             amountMode: OrdersListAmountMode.outstanding,
           ),
           onRemove: onRemove,
@@ -810,6 +807,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             filters: const OrdersListFilters(
               deliveryStatuses: {'PENDING', 'PARTIALLY_DELIVERED'},
             ),
+            amountMode: OrdersListAmountMode.billed,
           ),
           onRemove: onRemove,
           key: ValueKey(
@@ -1232,6 +1230,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                 'PARTIALLY_DELIVERED',
                               },
                             ),
+                            amountMode: OrdersListAmountMode.billed,
                           ),
                         ),
                       ),
@@ -3332,7 +3331,8 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                 onTap: () => _openOrdersList(
                   ref,
                   context,
-                  tab: 0,
+                  tab: isReceivableHigher ? 0 : 1,
+                  amountMode: OrdersListAmountMode.outstanding,
                 ),
                 onLongPress: () => _showSummaryActionsSheet(
                   context,
@@ -4067,14 +4067,12 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     BuildContext context, {
     required int tab,
     OrdersListFilters filters = const OrdersListFilters(),
-    OrdersListAmountMode? amountMode,
+    OrdersListAmountMode amountMode = OrdersListAmountMode.billed,
   }) {
     final notifier = ref.read(ordersListUiProvider.notifier);
     notifier.setTabIndex(tab);
     notifier.setFilters(filters);
-    if (amountMode != null) {
-      notifier.setAmountMode(amountMode);
-    }
+    notifier.setAmountMode(amountMode);
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -4371,9 +4369,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                 ref,
                                 context,
                                 tab: 0,
-                                filters: const OrdersListFilters(
-                                  paymentStatuses: {'UNPAID', 'PARTIALLY_PAID'},
-                                ),
                                 amountMode: OrdersListAmountMode.outstanding,
                               ),
                             ),
@@ -4387,9 +4382,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                 ref,
                                 context,
                                 tab: 1,
-                                filters: const OrdersListFilters(
-                                  paymentStatuses: {'UNPAID', 'PARTIALLY_PAID'},
-                                ),
                                 amountMode: OrdersListAmountMode.outstanding,
                               ),
                             ),

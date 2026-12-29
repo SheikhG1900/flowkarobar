@@ -42,7 +42,8 @@ class OrdersRepository {
         .watch();
   }
 
-  /// Order-level `done / obligation` for pending and partial fulfillment.
+  /// Order-level `done / obligation` for pending and partial fulfillment,
+  /// including mixed-unit and package-plus-loose orders.
   Stream<Map<String, OrderFulfillmentProgress>> watchFulfillmentProgress() {
     final ordersStream = (_db.select(_db.orders)
           ..where((o) => o.isDeleted.equals(false)))

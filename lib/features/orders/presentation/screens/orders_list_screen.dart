@@ -380,9 +380,9 @@ class _OrdersTab extends ConsumerWidget {
             case OrdersListAmountMode.billed:
               return true;
             case OrdersListAmountMode.outstanding:
-              return orderHasOpenBalance(order);
+              return !orderIsCancelled(order) && orderHasOpenBalance(order);
             case OrdersListAmountMode.refundDue:
-              return orderHasRefundDue(order);
+              return !orderIsCancelled(order) && orderHasRefundDue(order);
           }
         }).toList();
         if (filtered.isEmpty) {

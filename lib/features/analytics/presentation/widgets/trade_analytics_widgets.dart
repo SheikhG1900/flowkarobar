@@ -21,21 +21,17 @@ void openAnalyticsOrders(
   BuildContext context,
   WidgetRef ref, {
   required int tab,
-  Set<String> paymentStatuses = const {},
   DateRangeState? dateRange,
+  bool allTime = false,
+  OrdersListAmountMode amountMode = OrdersListAmountMode.billed,
 }) {
-  final range = dateRange ?? ref.read(selectedDateRangeProvider);
+  final range = allTime
+      ? null
+      : (dateRange ?? ref.read(selectedDateRangeProvider));
   final notifier = ref.read(ordersListUiProvider.notifier);
-  notifier.setFilters(
-    OrdersListFilters(
-      dateRange: range,
-      paymentStatuses: paymentStatuses,
-    ),
-  );
-  if (paymentStatuses.contains('UNPAID') ||
-      paymentStatuses.contains('PARTIALLY_PAID')) {
-    notifier.setAmountMode(OrdersListAmountMode.outstanding);
-  }
+  notifier.setTabIndex(tab);
+  notifier.setFilters(OrdersListFilters(dateRange: range));
+  notifier.setAmountMode(amountMode);
   Navigator.push(
     context,
     MaterialPageRoute(
@@ -170,6 +166,7 @@ class TradeSalesPurchasesCard extends ConsumerWidget {
                               context,
                               ref,
                               tab: 0,
+                              allTime: selectedData == null,
                               dateRange: selectedData == null
                                   ? null
                                   : DateRangeState.month(selectedData.month),
@@ -197,6 +194,7 @@ class TradeSalesPurchasesCard extends ConsumerWidget {
                               context,
                               ref,
                               tab: 1,
+                              allTime: selectedData == null,
                               dateRange: selectedData == null
                                   ? null
                                   : DateRangeState.month(selectedData.month),

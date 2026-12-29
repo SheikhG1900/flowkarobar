@@ -21,7 +21,6 @@ import 'package:flowpaisa/features/contacts/presentation/screens/contacts_list_s
 import 'package:flowpaisa/features/catalog/presentation/screens/catalogs_list_screen.dart';
 import 'package:flowpaisa/features/catalog/presentation/screens/selling_products_list_screen.dart';
 import 'package:flowpaisa/features/inventory/presentation/screens/products_list_screen.dart';
-import 'package:flowpaisa/features/orders/presentation/screens/orders_list_screen.dart';
 import 'package:flowpaisa/features/production/presentation/screens/production_orders_list_screen.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -441,11 +440,7 @@ class _SyncStatusSectionState extends ConsumerState<SyncStatusSection>
                             builder: (_) => const CatalogsListScreen()),
                       );
                 case 'orders':
-                  return () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const OrdersListScreen()),
-                      );
+                  return () => openOrdersList(context, tab: 0);
                 case 'recipes':
                   return () => Navigator.push(
                         context,

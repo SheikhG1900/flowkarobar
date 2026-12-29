@@ -18,6 +18,7 @@ import 'package:flowpaisa/features/transactions/domain/models.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/transactions_list_screen.dart';
 import 'package:flowpaisa/features/analytics/presentation/widgets/trade_analytics_widgets.dart';
+import 'package:flowpaisa/features/orders/presentation/providers/orders_list_ui_provider.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/core/utils/icon_helper.dart';
 import 'package:flowpaisa/core/utils/localization_helper.dart';
@@ -821,7 +822,8 @@ class _FinancialSummaryCard extends ConsumerWidget {
                             context,
                             ref,
                             tab: 1,
-                            paymentStatuses: const {'UNPAID', 'PARTIALLY_PAID'},
+                            allTime: true,
+                            amountMode: OrdersListAmountMode.outstanding,
                           );
                         },
                       ),
@@ -839,7 +841,8 @@ class _FinancialSummaryCard extends ConsumerWidget {
                             context,
                             ref,
                             tab: 0,
-                            paymentStatuses: const {'UNPAID', 'PARTIALLY_PAID'},
+                            allTime: true,
+                            amountMode: OrdersListAmountMode.outstanding,
                           );
                         },
                       ),
@@ -913,7 +916,15 @@ class _FinancialSummaryCard extends ConsumerWidget {
                 // Trade net (receivable - payable)
                 InkWell(
                   onTap: () {
-                    openAnalyticsOrders(context, ref, tab: 0);
+                    final net = selectedSummary.totalReceivable -
+                        selectedSummary.totalPayable;
+                    openAnalyticsOrders(
+                      context,
+                      ref,
+                      tab: net >= 0 ? 0 : 1,
+                      allTime: true,
+                      amountMode: OrdersListAmountMode.outstanding,
+                    );
                   },
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
