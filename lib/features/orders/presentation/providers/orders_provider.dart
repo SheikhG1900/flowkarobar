@@ -4,6 +4,7 @@ import 'package:flowpaisa/features/inventory/presentation/providers/inventory_pr
 import 'package:flowpaisa/features/orders/data/orders_repository.dart';
 import 'package:flowpaisa/features/orders/data/invoice_pdf_service.dart';
 import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
+import 'package:flowpaisa/features/orders/domain/order_fulfillment_progress.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
 import 'package:flowpaisa/shared/providers/database_provider.dart';
 
@@ -24,6 +25,11 @@ final allOrdersStreamProvider = StreamProvider<List<Order>>((ref) {
 final ordersByTypeStreamProvider =
     StreamProvider.family<List<Order>, String>((ref, orderType) {
   return ref.watch(ordersRepositoryProvider).watchOrdersByType(orderType);
+});
+
+final orderFulfillmentProgressProvider =
+    StreamProvider<Map<String, OrderFulfillmentProgress>>((ref) {
+  return ref.watch(ordersRepositoryProvider).watchFulfillmentProgress();
 });
 
 final allReturnsStreamProvider = StreamProvider<List<OrderReturn>>((ref) {

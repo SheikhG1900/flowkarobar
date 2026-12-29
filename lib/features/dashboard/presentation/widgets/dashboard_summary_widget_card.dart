@@ -720,6 +720,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             filters: const OrdersListFilters(
               paymentStatuses: {'UNPAID', 'PARTIALLY_PAID'},
             ),
+            amountMode: OrdersListAmountMode.outstanding,
           ),
           onRemove: onRemove,
           key: ValueKey(
@@ -765,6 +766,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
             filters: const OrdersListFilters(
               refundStatuses: {OrderRefundStatus.due},
             ),
+            amountMode: OrdersListAmountMode.refundDue,
           ),
           onRemove: onRemove,
           key: const ValueKey('summary-card-refund-due'),
@@ -4065,10 +4067,14 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     BuildContext context, {
     required int tab,
     OrdersListFilters filters = const OrdersListFilters(),
+    OrdersListAmountMode? amountMode,
   }) {
     final notifier = ref.read(ordersListUiProvider.notifier);
     notifier.setTabIndex(tab);
     notifier.setFilters(filters);
+    if (amountMode != null) {
+      notifier.setAmountMode(amountMode);
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -4368,6 +4374,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                 filters: const OrdersListFilters(
                                   paymentStatuses: {'UNPAID', 'PARTIALLY_PAID'},
                                 ),
+                                amountMode: OrdersListAmountMode.outstanding,
                               ),
                             ),
                           if (config.quickActionCodes == null ||
@@ -4383,6 +4390,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                 filters: const OrdersListFilters(
                                   paymentStatuses: {'UNPAID', 'PARTIALLY_PAID'},
                                 ),
+                                amountMode: OrdersListAmountMode.outstanding,
                               ),
                             ),
                           if (config.quickActionCodes == null ||

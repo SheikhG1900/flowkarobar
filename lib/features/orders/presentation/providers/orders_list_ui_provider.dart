@@ -2,22 +2,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/features/orders/domain/orders_list_filters.dart';
 import 'package:flowpaisa/shared/models/date_range_state.dart';
 
+enum OrdersListAmountMode { billed, outstanding, refundDue }
+
 class OrdersListUiState {
   final OrdersListFilters filters;
   final int tabIndex;
+  final OrdersListAmountMode amountMode;
 
   const OrdersListUiState({
     required this.filters,
     required this.tabIndex,
+    this.amountMode = OrdersListAmountMode.billed,
   });
 
   OrdersListUiState copyWith({
     OrdersListFilters? filters,
     int? tabIndex,
+    OrdersListAmountMode? amountMode,
   }) {
     return OrdersListUiState(
       filters: filters ?? this.filters,
       tabIndex: tabIndex ?? this.tabIndex,
+      amountMode: amountMode ?? this.amountMode,
     );
   }
 }
@@ -37,6 +43,11 @@ class OrdersListUiNotifier extends Notifier<OrdersListUiState> {
 
   void setFilters(OrdersListFilters filters) {
     state = state.copyWith(filters: filters);
+  }
+
+  void setAmountMode(OrdersListAmountMode mode) {
+    if (state.amountMode == mode) return;
+    state = state.copyWith(amountMode: mode);
   }
 
   void setDateRange(DateRangeState? range) {

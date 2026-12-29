@@ -30,6 +30,8 @@ double orderRefundDue(Order order) {
 
 bool orderHasOpenBalance(Order order) => orderBalanceDue(order) > 0.001;
 
+bool orderHasRefundDue(Order order) => orderRefundDue(order) > 0.001;
+
 bool orderIsCancelled(Order order) => order.deliveryStatus == 'CANCELLED';
 
 /// Trade AR/AP candidate: not deleted, not cancelled, still has balance due.

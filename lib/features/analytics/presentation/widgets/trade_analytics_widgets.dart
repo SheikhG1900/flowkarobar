@@ -25,12 +25,17 @@ void openAnalyticsOrders(
   DateRangeState? dateRange,
 }) {
   final range = dateRange ?? ref.read(selectedDateRangeProvider);
-  ref.read(ordersListUiProvider.notifier).setFilters(
-        OrdersListFilters(
-          dateRange: range,
-          paymentStatuses: paymentStatuses,
-        ),
-      );
+  final notifier = ref.read(ordersListUiProvider.notifier);
+  notifier.setFilters(
+    OrdersListFilters(
+      dateRange: range,
+      paymentStatuses: paymentStatuses,
+    ),
+  );
+  if (paymentStatuses.contains('UNPAID') ||
+      paymentStatuses.contains('PARTIALLY_PAID')) {
+    notifier.setAmountMode(OrdersListAmountMode.outstanding);
+  }
   Navigator.push(
     context,
     MaterialPageRoute(

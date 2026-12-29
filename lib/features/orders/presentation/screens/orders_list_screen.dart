@@ -5,6 +5,8 @@ import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
+import 'package:flowpaisa/features/orders/domain/order_balance.dart';
+import 'package:flowpaisa/features/orders/domain/order_fulfillment_progress.dart';
 import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
 import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
@@ -216,6 +218,19 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen>
                   ref.read(ordersListUiProvider.notifier).setFilters(next),
               onOpenFilters: _openStatusFilters,
             ),
+          AnimatedBuilder(
+            animation: _tabController,
+            builder: (context, _) {
+              if (_tabController.index > 1) return const SizedBox.shrink();
+              return _OrdersAmountModeBar(
+                isSale: _tabController.index == 0,
+                mode: ui.amountMode,
+                onChanged: (mode) => ref
+                    .read(ordersListUiProvider.notifier)
+                    .setAmountMode(mode),
+              );
+            },
+          ),
           Expanded(
             child: TabBarView(
               controller: _tabController,
@@ -226,6 +241,7 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen>
                   emptyMessage: l10n.noSalesYet,
                   emptyIcon: Icons.point_of_sale_rounded,
                   filters: filters,
+                  amountMode: ui.amountMode,
                 ),
                 _OrdersTab(
                   orderType: orderTypePurchase,
@@ -233,6 +249,7 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen>
                   emptyMessage: l10n.noPurchasesYet,
                   emptyIcon: Icons.shopping_cart_outlined,
                   filters: filters,
+                  amountMode: ui.amountMode,
                 ),
                 _ReturnsTab(
                   contactNames: contactNames,
@@ -265,12 +282,76 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen>
   }
 }
 
+class _OrdersAmountModeBar extends StatelessWidget {
+  final bool isSale;
+  final OrdersListAmountMode mode;
+  final ValueChanged<OrdersListAmountMode> onChanged;
+
+  const _OrdersAmountModeBar({
+    required this.isSale,
+    required this.mode,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final outstandingLabel = isSale ? l10n.receivableTag : l10n.payableTag;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<OrdersListAmountMode>(
+          showSelectedIcon: false,
+          expandedInsets: EdgeInsets.zero,
+          style: const ButtonStyle(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          segments: [
+            ButtonSegment(
+              value: OrdersListAmountMode.billed,
+              label: Text(
+                l10n.billed,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            ButtonSegment(
+              value: OrdersListAmountMode.outstanding,
+              label: Text(
+                outstandingLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            ButtonSegment(
+              value: OrdersListAmountMode.refundDue,
+              label: Text(
+                l10n.refundDue,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+          selected: {mode},
+          onSelectionChanged: (next) {
+            if (next.isEmpty) return;
+            onChanged(next.first);
+          },
+        ),
+      ),
+    );
+  }
+}
+
 class _OrdersTab extends ConsumerWidget {
   final String orderType;
   final Map<String, String> contactNames;
   final String emptyMessage;
   final IconData emptyIcon;
   final OrdersListFilters filters;
+  final OrdersListAmountMode amountMode;
 
   const _OrdersTab({
     required this.orderType,
@@ -278,6 +359,7 @@ class _OrdersTab extends ConsumerWidget {
     required this.emptyMessage,
     required this.emptyIcon,
     required this.filters,
+    required this.amountMode,
   });
 
   @override
@@ -285,16 +367,30 @@ class _OrdersTab extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final accent = orderTypeColor(orderType);
     final ordersAsync = ref.watch(ordersByTypeStreamProvider(orderType));
+    final progressMap =
+        ref.watch(orderFulfillmentProgressProvider).value ?? const {};
 
     return ordersAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text(l10n.errorOccurred(e.toString()))),
       data: (orders) {
-        final filtered = orders.where(filters.matchesOrder).toList();
+        final inPeriod = orders.where(filters.matchesOrder).toList();
+        final filtered = inPeriod.where((order) {
+          switch (amountMode) {
+            case OrdersListAmountMode.billed:
+              return true;
+            case OrdersListAmountMode.outstanding:
+              return orderHasOpenBalance(order);
+            case OrdersListAmountMode.refundDue:
+              return orderHasRefundDue(order);
+          }
+        }).toList();
         if (filtered.isEmpty) {
           return OrderEmptyState(
             icon: emptyIcon,
-            message: filters.hasActiveStatusFilters || filters.dateRange != null
+            message: inPeriod.isNotEmpty ||
+                    filters.hasActiveStatusFilters ||
+                    filters.dateRange != null
                 ? l10n.noResultsFound
                 : emptyMessage,
             color: accent,
@@ -314,6 +410,8 @@ class _OrdersTab extends ConsumerWidget {
             return _OrderCard(
               order: order,
               contactName: contactNames[order.contactUuid],
+              amountMode: amountMode,
+              progress: progressMap[order.uuid],
             );
           },
         );
@@ -325,8 +423,15 @@ class _OrdersTab extends ConsumerWidget {
 class _OrderCard extends ConsumerWidget {
   final Order order;
   final String? contactName;
+  final OrdersListAmountMode amountMode;
+  final OrderFulfillmentProgress? progress;
 
-  const _OrderCard({required this.order, required this.contactName});
+  const _OrderCard({
+    required this.order,
+    required this.contactName,
+    required this.amountMode,
+    required this.progress,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -342,11 +447,29 @@ class _OrderCard extends ConsumerWidget {
       order.orderDate,
       pattern: dateFormat,
     );
-    final amountFontSize =
-        AmountFormatter.getFontSize(order.totalAmount).clamp(15.0, 22.0);
-    final amountPrefix = isSale ? '\u200E+' : '\u200E-';
     final leadingIcon =
         isSale ? Icons.point_of_sale_rounded : Icons.shopping_cart_outlined;
+    final amountValue = switch (amountMode) {
+      OrdersListAmountMode.billed => order.totalAmount,
+      OrdersListAmountMode.outstanding => orderBalanceDue(order),
+      OrdersListAmountMode.refundDue => orderRefundDue(order),
+    };
+    final amountColor = switch (amountMode) {
+      OrdersListAmountMode.billed => typeColor,
+      OrdersListAmountMode.outstanding =>
+        isSale ? AppColors.receivableColor : AppColors.payableColor,
+      OrdersListAmountMode.refundDue => refundStatusColor(OrderRefundStatus.due),
+    };
+    final amountIcon = switch (amountMode) {
+      OrdersListAmountMode.billed => leadingIcon,
+      OrdersListAmountMode.outstanding =>
+        isSale ? Icons.call_received : Icons.call_made,
+      OrdersListAmountMode.refundDue => Icons.currency_exchange_outlined,
+    };
+    final amountFontSize =
+        AmountFormatter.getFontSize(amountValue).clamp(15.0, 22.0);
+    final ratio = progress;
+    final showRatio = ratio != null && orderShowsFulfillmentRatio(order);
 
     return Stack(
       clipBehavior: Clip.none,
@@ -437,14 +560,36 @@ class _OrderCard extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    '$amountPrefix ${formatOrderAmount(ref, order.totalAmount)}',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: typeColor,
-                      fontWeight: FontWeight.w800,
-                      fontSize: amountFontSize,
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(amountIcon, size: 16, color: amountColor),
+                        const SizedBox(width: 4),
+                        Text(
+                          formatOrderAmount(ref, amountValue),
+                          textDirection: TextDirection.ltr,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: amountColor,
+                            fontWeight: FontWeight.w800,
+                            fontSize: amountFontSize,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  if (showRatio) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '${AmountFormatter.formatQuantity(ratio.done)} / ${AmountFormatter.formatQuantity(ratio.obligation)}',
+                      textDirection: TextDirection.ltr,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: deliveryStatusColor(order.deliveryStatus),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 6),
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -697,23 +842,27 @@ class _ReturnCard extends ConsumerWidget {
                     )
                   else if (!returnView.isClaimed &&
                       returnView.orderTotalAmount > 1e-9)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(leadingIcon, size: 16, color: typeColor),
-                        const SizedBox(width: 4),
-                        Text(
-                          formatOrderAmount(
-                            ref,
-                            returnView.orderTotalAmount,
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(leadingIcon, size: 16, color: typeColor),
+                          const SizedBox(width: 4),
+                          Text(
+                            formatOrderAmount(
+                              ref,
+                              returnView.orderTotalAmount,
+                            ),
+                            textDirection: TextDirection.ltr,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: typeColor,
+                              fontWeight: FontWeight.w800,
+                              fontSize: amountFontSize,
+                            ),
                           ),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: typeColor,
-                            fontWeight: FontWeight.w800,
-                            fontSize: amountFontSize,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   const SizedBox(height: 6),
                   Row(

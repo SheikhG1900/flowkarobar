@@ -14,11 +14,15 @@ void openOrdersList(
   BuildContext context, {
   required int tab,
   OrdersListFilters filters = const OrdersListFilters(),
+  OrdersListAmountMode? amountMode,
 }) {
   final notifier = ProviderScope.containerOf(context, listen: false)
       .read(ordersListUiProvider.notifier);
   notifier.setTabIndex(tab);
   notifier.setFilters(filters);
+  if (amountMode != null) {
+    notifier.setAmountMode(amountMode);
+  }
   Navigator.push(
     context,
     MaterialPageRoute(
@@ -28,11 +32,21 @@ void openOrdersList(
 }
 
 void openOutstandingSalesOrders(BuildContext context) {
-  openOrdersList(context, tab: 0, filters: kOpenTradePaymentFilters);
+  openOrdersList(
+    context,
+    tab: 0,
+    filters: kOpenTradePaymentFilters,
+    amountMode: OrdersListAmountMode.outstanding,
+  );
 }
 
 void openOutstandingPurchaseOrders(BuildContext context) {
-  openOrdersList(context, tab: 1, filters: kOpenTradePaymentFilters);
+  openOrdersList(
+    context,
+    tab: 1,
+    filters: kOpenTradePaymentFilters,
+    amountMode: OrdersListAmountMode.outstanding,
+  );
 }
 
 void openOrderDetail(BuildContext context, String orderUuid) {

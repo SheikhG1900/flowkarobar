@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:rxdart/rxdart.dart';
 import 'package:flowpaisa/core/constants/app_constants.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/features/catalog/domain/catalog_pricing.dart';
@@ -8,6 +9,7 @@ import 'package:flowpaisa/features/inventory/domain/order_costing.dart';
 import 'package:flowpaisa/features/orders/domain/bundle_pricing.dart';
 import 'package:flowpaisa/features/orders/domain/order_balance.dart';
 import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
+import 'package:flowpaisa/features/orders/domain/order_fulfillment_progress.dart';
 import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
 import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
@@ -38,6 +40,29 @@ class OrdersRepository {
               (o) => o.isDeleted.equals(false) & o.orderType.equals(orderType))
           ..orderBy([(o) => OrderingTerm.desc(o.orderDate)]))
         .watch();
+  }
+
+  /// Order-level `done / obligation` for pending and partial fulfillment.
+  Stream<Map<String, OrderFulfillmentProgress>> watchFulfillmentProgress() {
+    final ordersStream = (_db.select(_db.orders)
+          ..where((o) => o.isDeleted.equals(false)))
+        .watch();
+    final itemsStream = (_db.select(_db.orderItems)
+          ..where((i) => i.isDeleted.equals(false)))
+        .watch();
+    final groupsStream = (_db.select(_db.orderLineGroups)
+          ..where((g) => g.isDeleted.equals(false)))
+        .watch();
+    return Rx.combineLatest3(
+      ordersStream,
+      itemsStream,
+      groupsStream,
+      (orders, items, groups) => buildOrderFulfillmentProgressMap(
+        orders: orders,
+        items: items,
+        groups: groups,
+      ),
+    );
   }
 
   Stream<List<OrderReturn>> watchAllReturns() {
