@@ -17,8 +17,6 @@ import 'package:flowpaisa/features/notifications/presentation/providers/notifica
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'dart:async';
-import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
-import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
@@ -1019,8 +1017,6 @@ class BackupNotifier extends Notifier<BackupState> {
     // logo / reload flashes when multiple sync-success events fire in a row.
 
     // FutureProviders that do not listen to table streams — must be refreshed.
-    ref.invalidate(totalPendingPayablesProvider);
-    ref.invalidate(totalPendingReceivablesProvider);
     ref.invalidate(dashboardWidgetLayoutProvider);
     ref.invalidate(dashboardPinnedItemsProvider);
 

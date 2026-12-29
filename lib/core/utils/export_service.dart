@@ -12,10 +12,10 @@ import 'package:path/path.dart' as p;
 import 'package:flowpaisa/core/utils/icon_helper.dart';
 import 'package:flowpaisa/features/transactions/data/transactions_repository.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/features/payables/data/payables_repository.dart';
-import 'package:flowpaisa/features/receivables/data/receivables_repository.dart';
 import 'package:flowpaisa/features/analytics/data/analytics_repository.dart';
 import 'package:flowpaisa/features/orders/domain/order_aging.dart';
+import 'package:flowpaisa/features/orders/domain/order_balance.dart';
+import 'package:drift/drift.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
@@ -967,9 +967,6 @@ class ExportService {
   }) async {
     final logoSvgString = await ExportService.loadAppReportLogoSvg();
 
-    final payablesRepository = PayablesRepository(_database);
-    final receivablesRepository = ReceivablesRepository(_database);
-
     // Fetch all data
     final List<TransactionWithDetails> transactionsWithDetails;
     if (filters != null) {
@@ -983,10 +980,16 @@ class ExportService {
       transactionsWithDetails = await _transactionsRepository
           .getTransactionsWithDetailsByDateRange(startDate, endDate);
     }
-    var payablesWithContacts = await payablesRepository
-        .getPayablesWithContactsByDateRange(startDate, endDate);
-    var receivablesWithContacts = await receivablesRepository
-        .getReceivablesWithContactsByDateRange(startDate, endDate);
+    var payablesWithContacts = await _openTradeBalancesWithContacts(
+      orderType: 'PURCHASE',
+      startDate: startDate,
+      endDate: endDate,
+    );
+    var receivablesWithContacts = await _openTradeBalancesWithContacts(
+      orderType: 'SALE',
+      startDate: startDate,
+      endDate: endDate,
+    );
 
     if (!includePayablesAndReceivables) {
       payablesWithContacts = [];
@@ -995,42 +998,15 @@ class ExportService {
 
     // Apply filters to payables and receivables to match screen/UI behavior
     if (filters != null) {
-      // 1. If category filter is applied, filter payables/receivables that are linked to transactions of those categories
+      // Order-derived AR/AP rows are not linked to transaction categories/tags.
       if (filters.categoryUuids != null && filters.categoryUuids!.isNotEmpty) {
-        payablesWithContacts = payablesWithContacts.where((p) {
-          final isLinkedExpenseMatch = p.payable.linkedExpenseUuid != null && 
-              transactionsWithDetails.any((t) => t.transaction.uuid == p.payable.linkedExpenseUuid);
-          final isLinkedIncomeMatch = p.payable.linkedIncomeUuid != null && 
-              transactionsWithDetails.any((t) => t.transaction.uuid == p.payable.linkedIncomeUuid);
-          return isLinkedExpenseMatch || isLinkedIncomeMatch;
-        }).toList();
-
-        receivablesWithContacts = receivablesWithContacts.where((r) {
-          final isLinkedExpenseMatch = r.receivable.linkedExpenseUuid != null && 
-              transactionsWithDetails.any((t) => t.transaction.uuid == r.receivable.linkedExpenseUuid);
-          final isLinkedIncomeMatch = r.receivable.linkedIncomeUuid != null && 
-              transactionsWithDetails.any((t) => t.transaction.uuid == r.receivable.linkedIncomeUuid);
-          return isLinkedExpenseMatch || isLinkedIncomeMatch;
-        }).toList();
+        payablesWithContacts = [];
+        receivablesWithContacts = [];
       }
 
-      // If tag filter is applied, filter payables/receivables that are linked to transactions of those tags
       if (filters.tagUuids != null && filters.tagUuids!.isNotEmpty) {
-        payablesWithContacts = payablesWithContacts.where((p) {
-          final isLinkedExpenseMatch = p.payable.linkedExpenseUuid != null && 
-              transactionsWithDetails.any((t) => t.transaction.uuid == p.payable.linkedExpenseUuid);
-          final isLinkedIncomeMatch = p.payable.linkedIncomeUuid != null && 
-              transactionsWithDetails.any((t) => t.transaction.uuid == p.payable.linkedIncomeUuid);
-          return isLinkedExpenseMatch || isLinkedIncomeMatch;
-        }).toList();
-
-        receivablesWithContacts = receivablesWithContacts.where((r) {
-          final isLinkedExpenseMatch = r.receivable.linkedExpenseUuid != null && 
-              transactionsWithDetails.any((t) => t.transaction.uuid == r.receivable.linkedExpenseUuid);
-          final isLinkedIncomeMatch = r.receivable.linkedIncomeUuid != null && 
-              transactionsWithDetails.any((t) => t.transaction.uuid == r.receivable.linkedIncomeUuid);
-          return isLinkedExpenseMatch || isLinkedIncomeMatch;
-        }).toList();
+        payablesWithContacts = [];
+        receivablesWithContacts = [];
       }
 
       // 2. If contact filter is applied
@@ -1063,18 +1039,18 @@ class ExportService {
       // 5. If amount filter is active (minAmount or maxAmount), match the due/pending amounts of payables/receivables
       if (filters.minAmount != null) {
         payablesWithContacts = payablesWithContacts
-            .where((p) => p.payable.amount >= filters.minAmount!)
+            .where((p) => p.amount >= filters.minAmount!)
             .toList();
         receivablesWithContacts = receivablesWithContacts
-            .where((r) => r.receivable.amount >= filters.minAmount!)
+            .where((r) => r.amount >= filters.minAmount!)
             .toList();
       }
       if (filters.maxAmount != null) {
         payablesWithContacts = payablesWithContacts
-            .where((p) => p.payable.amount <= filters.maxAmount!)
+            .where((p) => p.amount <= filters.maxAmount!)
             .toList();
         receivablesWithContacts = receivablesWithContacts
-            .where((r) => r.receivable.amount <= filters.maxAmount!)
+            .where((r) => r.amount <= filters.maxAmount!)
             .toList();
       }
 
@@ -1332,18 +1308,18 @@ class ExportService {
     }
 
     for (var payable in payablesWithContacts) {
-      if (payable.payable.status == 'PAID') {
-        totalPayablePaid += payable.payable.amount;
+      if (payable.status == 'PAID') {
+        totalPayablePaid += payable.amount;
       } else {
-        totalPayablePending += payable.payable.amount;
+        totalPayablePending += payable.amount;
       }
     }
 
     for (var receivable in receivablesWithContacts) {
-      if (receivable.receivable.status == 'RECEIVED') {
-        totalReceivableReceived += receivable.receivable.amount;
+      if (receivable.status == 'RECEIVED' || receivable.status == 'PAID') {
+        totalReceivableReceived += receivable.amount;
       } else {
-        totalReceivablePending += receivable.receivable.amount;
+        totalReceivablePending += receivable.amount;
       }
     }
 
@@ -1908,7 +1884,7 @@ class ExportService {
                         const pw.BoxDecoration(color: PdfColors.grey200),
                   ),
                   ...payablesWithContacts.map((item) {
-                    final p = item.payable;
+                    final p = item;
                     final contactColor = item.contact != null
                         ? getContactPdfColor(item.contact!.name)
                         : PdfColors.grey600;
@@ -2059,7 +2035,7 @@ class ExportService {
                         const pw.BoxDecoration(color: PdfColors.grey200),
                   ),
                   ...receivablesWithContacts.map((item) {
-                    final r = item.receivable;
+                    final r = item;
                     final contactColor = item.contact != null
                         ? getContactPdfColor(item.contact!.name)
                         : PdfColors.grey600;
@@ -7192,4 +7168,68 @@ extension InvoicePdfExporter on ExportService {
 
     return rows;
   }
+
+  Future<List<_TradeBalanceExportRow>> _openTradeBalancesWithContacts({
+    required String orderType,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final orders = await (_database.select(_database.orders)
+          ..where((o) =>
+              o.orderType.equals(orderType) & o.isDeleted.equals(false)))
+        .get();
+    final open = orders.where((o) {
+      if (!orderIsOpenTradeBalance(o, orderType: orderType)) return false;
+      return o.orderDate
+              .isAfter(startDate.subtract(const Duration(seconds: 1))) &&
+          o.orderDate.isBefore(endDate.add(const Duration(seconds: 1)));
+    }).toList();
+
+    final contactUuids = open
+        .map((o) => o.contactUuid)
+        .whereType<String>()
+        .where((uuid) => uuid.isNotEmpty)
+        .toSet();
+    final contactsByUuid = <String, Contact>{};
+    if (contactUuids.isNotEmpty) {
+      final contacts = await (_database.select(_database.contacts)
+            ..where((c) => c.uuid.isIn(contactUuids.toList())))
+          .get();
+      for (final contact in contacts) {
+        contactsByUuid[contact.uuid] = contact;
+      }
+    }
+
+    return open.map((o) {
+      final due = orderBalanceDue(o);
+      final status = o.paymentStatus == 'UNPAID'
+          ? 'PENDING'
+          : (due <= 0.001 ? 'PAID' : 'PARTIAL');
+      return _TradeBalanceExportRow(
+        contact: o.contactUuid == null
+            ? null
+            : contactsByUuid[o.contactUuid!],
+        amount: due,
+        date: o.orderDate,
+        status: status,
+        description: o.notes,
+      );
+    }).toList();
+  }
+}
+
+class _TradeBalanceExportRow {
+  final Contact? contact;
+  final double amount;
+  final DateTime date;
+  final String status;
+  final String? description;
+
+  const _TradeBalanceExportRow({
+    required this.contact,
+    required this.amount,
+    required this.date,
+    required this.status,
+    required this.description,
+  });
 }

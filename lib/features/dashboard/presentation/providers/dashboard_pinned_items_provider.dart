@@ -3,8 +3,7 @@ import 'package:flowpaisa/features/accounts/presentation/providers/accounts_prov
 import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
 import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
-import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
-import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
+import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/features/settings/data/user_preferences_repository.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
@@ -39,8 +38,7 @@ class DashboardPinnedItemsNotifier
     final txRepo = ref.read(transactionsRepositoryProvider);
     final catRepo = ref.read(categoriesRepositoryProvider);
     final contactRepo = ref.read(contactsRepositoryProvider);
-    final payRepo = ref.read(payablesRepositoryProvider);
-    final recRepo = ref.read(receivablesRepositoryProvider);
+    final ordersRepo = ref.read(ordersRepositoryProvider);
     final accRepo = ref.read(accountsRepositoryProvider);
 
     final kept = <DashboardWidgetConfig>[];
@@ -56,9 +54,13 @@ class DashboardPinnedItemsNotifier
         case DashboardWidgetKind.contact:
           exists = await contactRepo.getContactByUuid(uuid) != null;
         case DashboardWidgetKind.payable:
-          exists = await payRepo.getPayableByUuid(uuid) != null;
+          final payableOrder = await ordersRepo.getOrder(uuid);
+          exists =
+              payableOrder != null && payableOrder.orderType == 'PURCHASE';
         case DashboardWidgetKind.receivable:
-          exists = await recRepo.getReceivableByUuid(uuid) != null;
+          final receivableOrder = await ordersRepo.getOrder(uuid);
+          exists =
+              receivableOrder != null && receivableOrder.orderType == 'SALE';
         case DashboardWidgetKind.account:
           exists = await accRepo.getAccountByUuid(uuid) != null;
         default:

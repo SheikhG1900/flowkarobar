@@ -7,14 +7,8 @@ import "package:flowpaisa/core/utils/amount_formatter.dart";
 import "package:flowpaisa/features/whatsapp/domain/models/shared_data_models.dart";
 import "package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart";
 import "package:flowpaisa/features/transactions/presentation/widgets/transaction_details_dialog.dart";
-import "package:flowpaisa/features/receivables/domain/models.dart";
-import "package:flowpaisa/features/payables/domain/models.dart";
-import "package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart";
-import "package:flowpaisa/features/payables/presentation/providers/payables_provider.dart";
 import "package:flowpaisa/shared/providers/currency_provider.dart";
 import "package:flowpaisa/features/transactions/presentation/screens/add_transaction_screen.dart";
-import "package:flowpaisa/features/payables/presentation/widgets/payable_details_dialog.dart";
-import "package:flowpaisa/features/receivables/presentation/widgets/receivable_details_dialog.dart";
 
 class ImportDialog extends ConsumerStatefulWidget {
   final SharedData sharedData;
@@ -32,7 +26,6 @@ class _ImportDialogState extends ConsumerState<ImportDialog> {
   bool _isImporting = false;
   bool _alreadyImported = false;
   bool _isSettledUpdate = false;
-  dynamic _existingItemWithLinkedData;
   String? _existingTransactionUuid;
 
   @override
@@ -51,32 +44,13 @@ class _ImportDialogState extends ConsumerState<ImportDialog> {
         "ImportDialog: Checking externalId: $externalId, type: $sharedType, status: $sharedStatus");
 
     try {
-      final payablesRepo = ref.read(payablesRepositoryProvider);
-      final payable = await payablesRepo.getPayableByExternalLinkId(externalId);
-      if (payable != null) {
+      final txRepo = ref.read(transactionsRepositoryProvider);
+      final transaction =
+          await txRepo.getTransactionByExternalLinkId(externalId);
+      if (transaction != null) {
         exists = true;
-        _existingItemWithLinkedData =
-            await payablesRepo.getPayableWithLinkedDataByUuid(payable.uuid);
-        debugPrint("ImportDialog: Found matching Payable.");
-      } else {
-        final receivablesRepo = ref.read(receivablesRepositoryProvider);
-        final receivable =
-            await receivablesRepo.getReceivableByExternalLinkId(externalId);
-        if (receivable != null) {
-          exists = true;
-          _existingItemWithLinkedData = await receivablesRepo
-              .getReceivableWithLinkedDataByUuid(receivable.uuid);
-          debugPrint("ImportDialog: Found matching Receivable.");
-        } else {
-          final txRepo = ref.read(transactionsRepositoryProvider);
-          final transaction =
-              await txRepo.getTransactionByExternalLinkId(externalId);
-          if (transaction != null) {
-            exists = true;
-            _existingTransactionUuid = transaction.uuid;
-            debugPrint("ImportDialog: Found matching Transaction.");
-          }
-        }
+        _existingTransactionUuid = transaction.uuid;
+        debugPrint("ImportDialog: Found matching Transaction.");
       }
 
       if (mounted) {
@@ -93,23 +67,7 @@ class _ImportDialogState extends ConsumerState<ImportDialog> {
 
   void _navigateToDetails() {
     Navigator.of(context).pop();
-    if (_existingItemWithLinkedData is ReceivableWithLinkedData) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => ReceivableDetailsDialog(
-              receivableUuid: _existingItemWithLinkedData.receivable.uuid),
-        ),
-      );
-    } else if (_existingItemWithLinkedData is PayableWithLinkedData) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => PayableDetailsDialog(
-              payableUuid: _existingItemWithLinkedData.payable.uuid),
-        ),
-      );
-    } else if (_existingTransactionUuid != null) {
+    if (_existingTransactionUuid != null) {
       Navigator.push(
         context,
         MaterialPageRoute(

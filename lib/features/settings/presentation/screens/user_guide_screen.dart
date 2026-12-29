@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/add_transaction_screen.dart';
-import 'package:flowpaisa/features/receivables/presentation/screens/receivables_list_screen.dart';
-import 'package:flowpaisa/features/payables/presentation/screens/payables_list_screen.dart';
+import 'package:flowpaisa/features/orders/presentation/orders_navigation.dart';
 import 'package:flowpaisa/features/backup/presentation/screens/backup_screen.dart';
 
 class UserGuideScreen extends StatefulWidget {
@@ -115,24 +114,14 @@ class _UserGuideScreenState extends State<UserGuideScreen> {
                       question: l10n.receivables,
                       answer: l10n.guideTrackReceivablesStep,
                       tourAction: (context) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const ReceivablesListScreen(),
-                          ),
-                        );
+                        openOutstandingSalesOrders(context);
                       },
                     ),
                     _GuideItem(
                       question: l10n.payables,
                       answer: l10n.guideTrackPayablesStep,
                       tourAction: (context) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const PayablesListScreen(),
-                          ),
-                        );
+                        openOutstandingPurchaseOrders(context);
                       },
                     ),
                   ],

@@ -9,15 +9,14 @@ import 'package:flowpaisa/core/utils/localization_helper.dart';
 import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_details_dialog.dart';
-import 'package:flowpaisa/features/payables/presentation/widgets/payable_details_dialog.dart';
-import 'package:flowpaisa/features/receivables/presentation/widgets/receivable_details_dialog.dart';
 import 'package:flowpaisa/features/contacts/presentation/screens/contact_details_screen.dart';
 import 'package:flowpaisa/features/categories/presentation/screens/category_details_screen.dart';
 import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
-import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
-import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
+import 'package:flowpaisa/features/orders/domain/order_balance.dart';
+import 'package:flowpaisa/features/orders/presentation/orders_navigation.dart';
+import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
 import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/core/utils/category_helper.dart';
@@ -290,50 +289,31 @@ class _DashboardEntityWidgetCardState
           error: (_, __) => const SizedBox.shrink(),
         );
       case DashboardWidgetKind.payable:
-        final async = ref.watch(payableWithLinkedDataProvider(uuid));
-        return async.when(
-          skipLoadingOnRefresh: true,
-          data: (item) {
-            if (item == null) return const SizedBox.shrink();
-            final contactName = item.contact?.name ?? '';
-            return _buildCard(
-              context,
-              ref,
-              theme,
-              l10n,
-              currency,
-              kind: config.kind,
-              entityUuid: uuid,
-              key: ValueKey('entity-payable-$uuid'),
-              leadingChild: contactName.isNotEmpty
-                  ? _buildContactAvatar(contactName,
-                      key: ValueKey('entity-payable-icon-$uuid'))
-                  : null,
-              title: item.contact?.name ?? l10n.payable,
-              subtitle: item.payable.dueDate != null
-                  ? AppDateFormatter.formatDate(item.payable.dueDate!)
-                  : item.payable.status,
-              amount: item.payable.amount,
-              isExpense: true,
-              color: AppColors.payableColor,
-              amountColor: AppColors.payableColor,
-              onTap: () => _openPayable(context, uuid),
-              onRemove: () => _unpin(ref),
-              contentKey: ValueKey('entity-payable-content-col-$uuid'),
-              amountKey: ValueKey('entity-payable-amount-$uuid'),
-            );
-          },
-          loading: () => _buildCardPlaceholder(theme,
-              key: ValueKey('entity-payable-loading-$uuid')),
-          error: (_, __) => const SizedBox.shrink(),
-        );
       case DashboardWidgetKind.receivable:
-        final async = ref.watch(receivableWithLinkedDataProvider(uuid));
-        return async.when(
+        final orderAsync = ref.watch(singleOrderProvider(uuid));
+        final contactsAsync = ref.watch(contactsListProvider);
+        final isPayable = config.kind == DashboardWidgetKind.payable;
+        return orderAsync.when(
           skipLoadingOnRefresh: true,
-          data: (item) {
-            if (item == null) return const SizedBox.shrink();
-            final contactName = item.contact?.name ?? '';
+          data: (order) {
+            if (order == null) return const SizedBox.shrink();
+            if (isPayable && order.orderType != 'PURCHASE') {
+              return const SizedBox.shrink();
+            }
+            if (!isPayable && order.orderType != 'SALE') {
+              return const SizedBox.shrink();
+            }
+            Contact? contact;
+            final contactUuid = order.contactUuid;
+            if (contactUuid != null) {
+              for (final c in contactsAsync.value ?? const <Contact>[]) {
+                if (c.uuid == contactUuid) {
+                  contact = c;
+                  break;
+                }
+              }
+            }
+            final contactName = contact?.name ?? '';
             return _buildCard(
               context,
               ref,
@@ -342,27 +322,36 @@ class _DashboardEntityWidgetCardState
               currency,
               kind: config.kind,
               entityUuid: uuid,
-              key: ValueKey('entity-receivable-$uuid'),
+              key: ValueKey(
+                  'entity-${isPayable ? 'payable' : 'receivable'}-$uuid'),
               leadingChild: contactName.isNotEmpty
                   ? _buildContactAvatar(contactName,
-                      key: ValueKey('entity-receivable-icon-$uuid'))
+                      key: ValueKey(
+                          'entity-${isPayable ? 'payable' : 'receivable'}-icon-$uuid'))
                   : null,
-              title: item.contact?.name ?? l10n.receivableTag,
-              subtitle: item.receivable.dueDate != null
-                  ? AppDateFormatter.formatDate(item.receivable.dueDate!)
-                  : item.receivable.status,
-              amount: item.receivable.amount,
-              isExpense: false,
-              color: AppColors.receivableColor,
-              amountColor: AppColors.receivableColor,
-              onTap: () => _openReceivable(context, uuid),
+              title: contact?.name ??
+                  (isPayable ? l10n.payable : l10n.receivableTag),
+              subtitle: AppDateFormatter.formatDate(
+                  order.dueDate ?? order.orderDate),
+              amount: orderBalanceDue(order),
+              isExpense: isPayable,
+              color: isPayable
+                  ? AppColors.payableColor
+                  : AppColors.receivableColor,
+              amountColor: isPayable
+                  ? AppColors.payableColor
+                  : AppColors.receivableColor,
+              onTap: () => openOrderDetail(context, uuid),
               onRemove: () => _unpin(ref),
-              contentKey: ValueKey('entity-receivable-content-col-$uuid'),
-              amountKey: ValueKey('entity-receivable-amount-$uuid'),
+              contentKey: ValueKey(
+                  'entity-${isPayable ? 'payable' : 'receivable'}-content-col-$uuid'),
+              amountKey: ValueKey(
+                  'entity-${isPayable ? 'payable' : 'receivable'}-amount-$uuid'),
             );
           },
           loading: () => _buildCardPlaceholder(theme,
-              key: ValueKey('entity-receivable-loading-$uuid')),
+              key: ValueKey(
+                  'entity-${isPayable ? 'payable' : 'receivable'}-loading-$uuid')),
           error: (_, __) => const SizedBox.shrink(),
         );
       case DashboardWidgetKind.account:
@@ -714,23 +703,6 @@ class _DashboardEntityWidgetCardState
     );
   }
 
-  void _openPayable(BuildContext context, String uuid) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => PayableDetailsDialog(payableUuid: uuid),
-      ),
-    );
-  }
-
-  void _openReceivable(BuildContext context, String uuid) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ReceivableDetailsDialog(receivableUuid: uuid),
-      ),
-    );
-  }
 
   void _openAccount(BuildContext context, String uuid) {
     Navigator.push(

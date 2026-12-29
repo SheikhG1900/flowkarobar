@@ -9,10 +9,7 @@ import 'package:flowpaisa/shared/widgets/import_classification_sheet.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_details_dialog.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
-import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
-import 'package:flowpaisa/features/payables/presentation/widgets/payable_details_dialog.dart';
-import 'package:flowpaisa/features/receivables/presentation/widgets/receivable_details_dialog.dart';
+import 'package:flowpaisa/features/orders/presentation/orders_navigation.dart';
 import 'package:flowpaisa/features/contacts/presentation/screens/contact_details_screen.dart';
 import 'package:flowpaisa/features/categories/presentation/screens/category_details_screen.dart';
 import 'package:flowpaisa/features/accounts/presentation/screens/account_detail_screen.dart';
@@ -128,24 +125,8 @@ class DeepLinkHandler {
         );
         break;
       case 'payable':
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => PayableDetailsDialog(
-              payableUuid: result.uuid,
-            ),
-          ),
-        );
-        break;
       case 'receivable':
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ReceivableDetailsDialog(
-              receivableUuid: result.uuid,
-            ),
-          ),
-        );
+        openOrderDetail(context, result.uuid);
         break;
       case 'account':
         Navigator.push(
@@ -180,21 +161,9 @@ class DeepLinkHandler {
 
     bool alreadyImported = false;
     try {
-      final payable = await ref
-          .read(payablesRepositoryProvider)
-          .getPayableByExternalLinkId(sharedData.externalLinkId);
-      if (payable != null) alreadyImported = true;
-      if (!alreadyImported) {
-        final receivable = await ref
-            .read(receivablesRepositoryProvider)
-            .getReceivableByExternalLinkId(sharedData.externalLinkId);
-        if (receivable != null) alreadyImported = true;
-      }
-      if (!alreadyImported) {
-        alreadyImported = await ref
-            .read(transactionsRepositoryProvider)
-            .checkIfExternalLinkExists(sharedData.externalLinkId);
-      }
+      alreadyImported = await ref
+          .read(transactionsRepositoryProvider)
+          .checkIfExternalLinkExists(sharedData.externalLinkId);
     } catch (e) {
       debugPrint('DeepLinkHandler: Error checking if already imported: $e');
     }

@@ -267,7 +267,6 @@ class DashboardWidgetPresets {
         quickActionCodes: ['accounts', 'products'],
       ),
       DashboardWidgetConfig(kind: DashboardWidgetKind.netWorthOverview),
-      DashboardWidgetConfig(kind: DashboardWidgetKind.balance),
       DashboardWidgetConfig(kind: DashboardWidgetKind.accountsSlider),
       DashboardWidgetConfig(kind: DashboardWidgetKind.stockValue),
       DashboardWidgetConfig(kind: DashboardWidgetKind.netCredit),

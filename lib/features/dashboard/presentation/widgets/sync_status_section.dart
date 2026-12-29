@@ -15,8 +15,7 @@ import 'package:flowpaisa/features/transactions/presentation/screens/documents_s
 import 'package:flowpaisa/features/transactions/presentation/screens/transactions_list_screen.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
 import 'package:flowpaisa/features/accounts/presentation/screens/accounts_screen.dart';
-import 'package:flowpaisa/features/payables/presentation/screens/payables_list_screen.dart';
-import 'package:flowpaisa/features/receivables/presentation/screens/receivables_list_screen.dart';
+import 'package:flowpaisa/features/orders/presentation/orders_navigation.dart';
 import 'package:flowpaisa/features/categories/presentation/screens/categories_list_screen.dart';
 import 'package:flowpaisa/features/contacts/presentation/screens/contacts_list_screen.dart';
 import 'package:flowpaisa/features/catalog/presentation/screens/catalogs_list_screen.dart';
@@ -417,17 +416,9 @@ class _SyncStatusSectionState extends ConsumerState<SyncStatusSection>
                         ),
                       );
                 case 'receivables':
-                  return () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const ReceivablesListScreen()),
-                      );
+                  return () => openOutstandingSalesOrders(context);
                 case 'payables':
-                  return () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const PayablesListScreen()),
-                      );
+                  return () => openOutstandingPurchaseOrders(context);
                 case 'documents':
                   return () => Navigator.push(
                         context,

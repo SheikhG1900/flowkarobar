@@ -3,13 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/features/transactions/data/transactions_repository.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/features/receivables/data/receivables_repository.dart';
-import 'package:flowpaisa/features/payables/data/payables_repository.dart';
 import 'package:flowpaisa/features/categories/data/categories_repository.dart';
 import 'package:flowpaisa/features/contacts/data/contacts_repository.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
-import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
 import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
 import 'package:flowpaisa/shared/providers/database_provider.dart';
@@ -21,8 +17,6 @@ final transactionServiceProvider = Provider<TransactionService>((ref) {
   return TransactionService(
     database: ref.watch(databaseProvider),
     transactionsRepository: ref.watch(transactionsRepositoryProvider),
-    receivablesRepository: ref.watch(receivablesRepositoryProvider),
-    payablesRepository: ref.watch(payablesRepositoryProvider),
     categoriesRepository: ref.watch(categoriesRepositoryProvider),
     contactsRepository: ref.watch(contactsRepositoryProvider),
   );
@@ -31,16 +25,12 @@ final transactionServiceProvider = Provider<TransactionService>((ref) {
 class TransactionService {
   final AppDatabase database;
   final TransactionsRepository transactionsRepository;
-  final ReceivablesRepository receivablesRepository;
-  final PayablesRepository payablesRepository;
   final CategoriesRepository categoriesRepository;
   final ContactsRepository contactsRepository;
 
   TransactionService({
     required this.database,
     required this.transactionsRepository,
-    required this.receivablesRepository,
-    required this.payablesRepository,
     required this.categoriesRepository,
     required this.contactsRepository,
   });

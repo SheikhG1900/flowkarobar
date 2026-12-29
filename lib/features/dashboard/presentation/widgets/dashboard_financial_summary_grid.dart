@@ -6,12 +6,7 @@ import 'package:flowpaisa/features/analytics/presentation/providers/analytics_pr
 import 'package:flowpaisa/features/analytics/presentation/screens/analytics_screen.dart';
 import 'package:flowpaisa/features/dashboard/domain/models.dart';
 import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_provider.dart';
-import 'package:flowpaisa/features/payables/domain/models.dart';
-import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
-import 'package:flowpaisa/features/payables/presentation/screens/payables_list_screen.dart';
-import 'package:flowpaisa/features/receivables/domain/models.dart';
-import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
-import 'package:flowpaisa/features/receivables/presentation/screens/receivables_list_screen.dart';
+import 'package:flowpaisa/features/orders/presentation/orders_navigation.dart';
 import 'package:flowpaisa/features/transactions/domain/models.dart';
 import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowpaisa/features/transactions/presentation/screens/transactions_list_screen.dart';
@@ -275,17 +270,7 @@ class DashboardFinancialSummaryGrid extends ConsumerWidget {
                   ),
                   color: AppColors.receivableColor,
                   icon: Icons.call_received,
-                  onTap: () {
-                    ref
-                        .read(receivablesPaginatedProvider('PENDING').notifier)
-                        .applyFilters(ReceivableFilters());
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const ReceivablesListScreen(),
-                      ),
-                    );
-                  },
+                  onTap: () => openOutstandingSalesOrders(context),
                 ),
                 _SummaryItem(
                   label: l10n.payableTag,
@@ -299,17 +284,7 @@ class DashboardFinancialSummaryGrid extends ConsumerWidget {
                   ),
                   color: AppColors.payableColor,
                   icon: Icons.call_made,
-                  onTap: () {
-                    ref
-                        .read(payablesPaginatedProvider('PENDING').notifier)
-                        .applyFilters(PayableFilters());
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const PayablesListScreen(),
-                      ),
-                    );
-                  },
+                  onTap: () => openOutstandingPurchaseOrders(context),
                 ),
                 _SummaryItem(
                   label: l10n.netCredit,

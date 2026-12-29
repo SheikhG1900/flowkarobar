@@ -5,10 +5,7 @@ import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
 import 'package:flowpaisa/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
-import 'package:flowpaisa/features/receivables/presentation/screens/receivables_list_screen.dart';
-import 'package:flowpaisa/features/receivables/presentation/widgets/receivable_details_dialog.dart';
-import 'package:flowpaisa/features/payables/presentation/screens/payables_list_screen.dart';
-import 'package:flowpaisa/features/payables/presentation/widgets/payable_details_dialog.dart';
+import 'package:flowpaisa/features/orders/presentation/orders_navigation.dart';
 import 'package:flowpaisa/features/accounts/presentation/screens/account_detail_screen.dart';
 import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowpaisa/features/backup/presentation/screens/backup_screen.dart';
@@ -215,18 +212,18 @@ class NotificationsScreen extends ConsumerWidget {
     switch (notification.type) {
       case NotificationType.receivable:
         if (notification.entityId != null) {
-          screen = ReceivableDetailsDialog(receivableUuid: notification.entityId!);
+          openOrderDetail(context, notification.entityId!);
         } else {
-          screen = const ReceivablesListScreen();
+          openOutstandingSalesOrders(context);
         }
-        break;
+        return;
       case NotificationType.payable:
         if (notification.entityId != null) {
-          screen = PayableDetailsDialog(payableUuid: notification.entityId!);
+          openOrderDetail(context, notification.entityId!);
         } else {
-          screen = const PayablesListScreen();
+          openOutstandingPurchaseOrders(context);
         }
-        break;
+        return;
       case NotificationType.creditCard:
         if (notification.entityId != null) {
           screen = AccountDetailScreen(accountUuid: notification.entityId!);
