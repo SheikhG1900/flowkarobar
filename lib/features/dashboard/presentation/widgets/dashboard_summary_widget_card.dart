@@ -25,12 +25,6 @@ import 'package:flowpaisa/features/transactions/presentation/providers/transacti
 import 'package:flowpaisa/features/transactions/presentation/screens/transactions_list_screen.dart';
 import 'package:flowpaisa/features/contacts/presentation/screens/contacts_list_screen.dart';
 import 'package:flowpaisa/features/categories/presentation/screens/categories_list_screen.dart';
-import 'package:flowpaisa/features/receivables/presentation/screens/receivables_list_screen.dart';
-import 'package:flowpaisa/features/receivables/presentation/providers/receivables_provider.dart';
-import 'package:flowpaisa/features/receivables/domain/models.dart';
-import 'package:flowpaisa/features/payables/presentation/screens/payables_list_screen.dart';
-import 'package:flowpaisa/features/payables/presentation/providers/payables_provider.dart';
-import 'package:flowpaisa/features/payables/domain/models.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
 import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
 import 'package:flowpaisa/features/categories/domain/category_budget_models.dart';
@@ -2797,6 +2791,21 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
     );
   }
 
+  /// Dark appearance money colors are pastel so they read on dark surfaces.
+  /// Filled hero cards still need a deep fill for white titles.
+  Color _heroFillColor(Color color, Brightness brightness) {
+    if (brightness != Brightness.dark) return color;
+    if (color.computeLuminance() <= 0.38) return color;
+    return Color.lerp(color, Colors.black, 0.50)!;
+  }
+
+  /// White chips need deeper amount colors when theme tokens are pastel.
+  Color _chipInkColor(Color color, Brightness brightness) {
+    if (brightness != Brightness.dark) return color;
+    if (color.computeLuminance() <= 0.32) return color;
+    return Color.lerp(color, Colors.black, 0.45)!;
+  }
+
   Widget _buildNetWorthWidget(
     BuildContext context,
     WidgetRef ref,
@@ -2968,8 +2977,10 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
         final receivable = statsAsync.value?.receivableOverall ?? 0;
         final payable = statsAsync.value?.payableOverall ?? 0;
         final netWorth = accountBalance + stockValue + receivable - payable;
+        final isDark = theme.brightness == Brightness.dark;
         final accent =
             netWorth >= 0 ? AppColors.receivableColor : AppColors.payableColor;
+        final fill = _heroFillColor(accent, theme.brightness);
         final totalStr = currency != null
             ? AmountFormatter.formatWithCurrency(netWorth, currency)
             : netWorth.toStringAsFixed(2);
@@ -2985,11 +2996,12 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
           required String label,
           required double amount,
         }) {
+          final ink = _chipInkColor(color, theme.brightness);
           return Container(
             key: key,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.7),
+              color: Colors.white.withValues(alpha: isDark ? 0.92 : 0.7),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Column(
@@ -2997,13 +3009,13 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Icon(icon, color: color, size: 14),
+                    Icon(icon, color: ink, size: 14),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         label,
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: Colors.black54,
+                          color: isDark ? Colors.black87 : Colors.black54,
                           fontWeight: FontWeight.bold,
                           fontSize: 10,
                         ),
@@ -3019,7 +3031,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                       ? AmountFormatter.formatWithCurrency(amount, currency)
                       : amount.toStringAsFixed(2),
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: color,
+                    color: ink,
                     fontWeight: FontWeight.w900,
                     fontSize: 14,
                   ),
@@ -3033,14 +3045,14 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
 
         final gradientCardDecoration = BoxDecoration(
           gradient: LinearGradient(
-            colors: [accent, accent.withValues(alpha: 0.82)],
+            colors: [fill, fill.withValues(alpha: 0.82)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: accent.withValues(alpha: 0.28),
+              color: fill.withValues(alpha: 0.28),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -3138,16 +3150,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                   child: whiteStat(
                                     key: const ValueKey(
                                         'net-worth-overview-account-balance'),
-                                    // Frosted white chips need dark ink.
-                                    // Dark-theme primary is light-on-dark, so
-                                    // blend toward black for this chip only.
-                                    color: theme.brightness == Brightness.dark
-                                        ? Color.lerp(
-                                            theme.colorScheme.primary,
-                                            Colors.black,
-                                            0.52,
-                                          )!
-                                        : theme.colorScheme.primary,
+                                    color: theme.colorScheme.primary,
                                     icon: Symbols.account_balance,
                                     label: l10n.netWorth,
                                     amount: accountBalance,
@@ -3187,8 +3190,13 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                     // payableColor (amber) is too light to
                                     // read well on the frosted white chip —
                                     // darken it a bit for this value only.
-                                    color: Color.lerp(AppColors.payableColor,
-                                        Colors.black, 0.12)!,
+                                    color: isDark
+                                        ? AppColors.payableColor
+                                        : Color.lerp(
+                                            AppColors.payableColor,
+                                            Colors.black,
+                                            0.12,
+                                          )!,
                                     icon: Symbols.call_made,
                                     label: l10n.payableTag,
                                     amount: payable,
@@ -4353,37 +4361,14 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                               icon: Symbols.account_balance_wallet,
                               label: l10n.receivableTag,
                               gradient: AppColors.receivablesSectionGradient,
-                              onTap: () {
-                                // Clear filters and search before navigating
-                                final pendingNotifier = ref.read(
-                                    receivablesPaginatedProvider('PENDING')
-                                        .notifier);
-                                pendingNotifier.updateSearchQuery('');
-                                pendingNotifier
-                                    .applyFilters(ReceivableFilters());
-
-                                final overdueNotifier = ref.read(
-                                    receivablesPaginatedProvider('OVERDUE')
-                                        .notifier);
-                                overdueNotifier.updateSearchQuery('');
-                                overdueNotifier
-                                    .applyFilters(ReceivableFilters());
-
-                                final receivedNotifier = ref.read(
-                                    receivablesPaginatedProvider('RECEIVED')
-                                        .notifier);
-                                receivedNotifier.updateSearchQuery('');
-                                receivedNotifier
-                                    .applyFilters(ReceivableFilters());
-
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        const ReceivablesListScreen(),
-                                  ),
-                                );
-                              },
+                              onTap: () => _openOrdersList(
+                                ref,
+                                context,
+                                tab: 0,
+                                filters: const OrdersListFilters(
+                                  paymentStatuses: {'UNPAID', 'PARTIALLY_PAID'},
+                                ),
+                              ),
                             ),
                           if (config.quickActionCodes == null ||
                               config.quickActionCodes!.contains('payables'))
@@ -4391,33 +4376,14 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                               icon: Icons.payment_outlined,
                               label: l10n.payables,
                               gradient: AppColors.payablesSectionGradient,
-                              onTap: () {
-                                // Clear filters and search before navigating
-                                final pendingNotifier = ref.read(
-                                    payablesPaginatedProvider('PENDING')
-                                        .notifier);
-                                pendingNotifier.updateSearchQuery('');
-                                pendingNotifier.applyFilters(PayableFilters());
-
-                                final overdueNotifier = ref.read(
-                                    payablesPaginatedProvider('OVERDUE')
-                                        .notifier);
-                                overdueNotifier.updateSearchQuery('');
-                                overdueNotifier.applyFilters(PayableFilters());
-
-                                final paidNotifier = ref.read(
-                                    payablesPaginatedProvider('PAID').notifier);
-                                paidNotifier.updateSearchQuery('');
-                                paidNotifier.applyFilters(PayableFilters());
-
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        const PayablesListScreen(),
-                                  ),
-                                );
-                              },
+                              onTap: () => _openOrdersList(
+                                ref,
+                                context,
+                                tab: 1,
+                                filters: const OrdersListFilters(
+                                  paymentStatuses: {'UNPAID', 'PARTIALLY_PAID'},
+                                ),
+                              ),
                             ),
                           if (config.quickActionCodes == null ||
                               config.quickActionCodes!.contains('categories'))
