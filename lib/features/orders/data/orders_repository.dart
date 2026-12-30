@@ -8,6 +8,7 @@ import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
 import 'package:flowpaisa/features/inventory/domain/order_costing.dart';
 import 'package:flowpaisa/features/orders/domain/bundle_pricing.dart';
 import 'package:flowpaisa/features/orders/domain/order_balance.dart';
+import 'package:flowpaisa/features/orders/domain/order_edit_policy.dart';
 import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
 import 'package:flowpaisa/features/orders/domain/order_fulfillment_progress.dart';
 import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
@@ -139,16 +140,20 @@ class OrdersRepository {
 
   /// Amount still owed by the customer (sale) / to the supplier (purchase).
   ///
-  /// Uses live payment + return-credit sums (not cached [Order.amountPaid]) so
+  /// Uses live payment, refund, and return-credit sums (not cached fields) so
   /// values stay correct after bulk settlement and other external writes.
+  /// Remaining due is effective total minus net paid (`paid − cashRefunded`).
   Future<double> getBalanceDueForOrder(String orderUuid) async {
     final order = await getOrder(orderUuid);
     if (order == null) return 0;
     final paid = await getPaidAmountForOrder(orderUuid);
+    final refunded = await getCashRefundedForOrder(orderUuid);
     final credit = await getReturnCreditForOrder(orderUuid);
     final effective =
         (order.totalAmount - credit).clamp(0, double.infinity).toDouble();
-    return (effective - paid).clamp(0, double.infinity).toDouble();
+    return (effective - orderNetPaidAmounts(paid, refunded))
+        .clamp(0, double.infinity)
+        .toDouble();
   }
 
   /// Re-emits whenever order-linked payment txs change, with the live paid sum.
@@ -465,12 +470,14 @@ class OrdersRepository {
     final credit = await getReturnCreditForOrder(orderUuid);
     final effective =
         (order.totalAmount - credit).clamp(0, double.infinity).toDouble();
-    final balanceDue = (effective - paid).clamp(0, double.infinity).toDouble();
+    final netPaid = orderNetPaidAmounts(paid, refunded);
+    final balanceDue =
+        (effective - netPaid).clamp(0, double.infinity).toDouble();
     final refundDue =
         (paid - refunded - effective).clamp(0, double.infinity).toDouble();
     final status = balanceDue <= 0.001
         ? 'PAID'
-        : paid <= 0
+        : netPaid <= 0.001
             ? 'UNPAID'
             : 'PARTIALLY_PAID';
     final refundStatus = refundDue > 0.001
@@ -517,6 +524,7 @@ class OrdersRepository {
     final order = await getOrder(orderUuid);
     if (order == null) return 0;
     final paid = await getPaidAmountForOrder(orderUuid);
+    final refunded = await getCashRefundedForOrder(orderUuid);
     final credit = await getReturnCreditForOrder(orderUuid);
     final effective =
         (order.totalAmount - credit).clamp(0, double.infinity).toDouble();
@@ -531,7 +539,9 @@ class OrdersRepository {
           .getSingleOrNull();
       excluded = tx?.amount ?? 0;
     }
-    return (effective - (paid - excluded)).clamp(0, double.infinity).toDouble();
+    return (effective - orderNetPaidAmounts(paid - excluded, refunded))
+        .clamp(0, double.infinity)
+        .toDouble();
   }
 
   /// Live (uncached) reverse-cash still owed — for write-path caps.
@@ -1735,7 +1745,8 @@ class OrdersRepository {
     required bool isSale,
   }) async {
     final contact = await (_db.select(_db.contacts)
-          ..where((c) => c.uuid.equals(contactUuid) & c.isDeleted.equals(false)))
+          ..where(
+              (c) => c.uuid.equals(contactUuid) & c.isDeleted.equals(false)))
         .getSingleOrNull();
     if (contact == null) return;
     if (isSale && contact.isCustomer) return;
@@ -2065,6 +2076,707 @@ class OrdersRepository {
       }
     }
     return out;
+  }
+
+  Future<bool> canFullyEditOrder(String orderUuid) async {
+    final order = await getOrder(orderUuid);
+    if (order == null) return false;
+    final items = await getItemsForOrder(orderUuid);
+    final groups = order.orderType == 'SALE'
+        ? await getGroupsForOrder(orderUuid)
+        : const <OrderLineGroup>[];
+    return orderCanFullyEdit(
+      order: order,
+      items: items,
+      groups: groups,
+    );
+  }
+
+  Future<bool> canAdjustOrderQuantities(String orderUuid) async {
+    final order = await getOrder(orderUuid);
+    if (order == null) return false;
+    final items = await getItemsForOrder(orderUuid);
+    final groups = order.orderType == 'SALE'
+        ? await getGroupsForOrder(orderUuid)
+        : const <OrderLineGroup>[];
+    return orderCanAdjustQuantities(
+      order: order,
+      items: items,
+      groups: groups,
+    );
+  }
+
+  /// Full commercial rewrite while nothing has been delivered, received, or
+  /// claimed. Payments stay on the ledger; a lower total becomes refund due.
+  Future<void> updateUnfulfilledOrder({
+    required String orderUuid,
+    required String? contactUuid,
+    required DateTime orderDate,
+    required String? notes,
+    required double subtotal,
+    required double discountAmount,
+    required double taxRate,
+    required double taxAmount,
+    required double totalAmount,
+    required List<OrderCommercialLineInput> lines,
+    List<OrderChargeEditInput> charges = const [],
+  }) async {
+    await _db.transaction(() async {
+      final order = await getOrder(orderUuid);
+      if (order == null) {
+        throw StateError('Order not found');
+      }
+      final items = await getItemsForOrder(orderUuid);
+      final groups = order.orderType == 'SALE'
+          ? await getGroupsForOrder(orderUuid)
+          : const <OrderLineGroup>[];
+      if (!orderCanFullyEdit(
+        order: order,
+        items: items,
+        groups: groups,
+      )) {
+        throw StateError('Order cannot be fully edited after fulfillment');
+      }
+      if (lines.isEmpty) {
+        throw StateError('Add at least one item');
+      }
+
+      final now = DateTime.now();
+      await (_db.update(_db.orders)..where((o) => o.uuid.equals(orderUuid)))
+          .write(
+        OrdersCompanion(
+          contactUuid: Value(contactUuid),
+          orderDate: Value(orderDate),
+          notes: Value(notes),
+          subtotal: Value(subtotal),
+          discountAmount: Value(discountAmount),
+          taxRate: Value(taxRate),
+          taxAmount: Value(taxAmount),
+          totalAmount: Value(totalAmount),
+          isNotSynced: const Value(true),
+          updatedAt: Value(now),
+        ),
+      );
+
+      if (order.orderType == 'SALE') {
+        await _replaceUnfulfilledSaleLines(
+          orderUuid: orderUuid,
+          existingItems: items,
+          existingGroups: groups,
+          lines: lines,
+          now: now,
+        );
+      } else {
+        await _replaceUnfulfilledPurchaseLines(
+          orderUuid: orderUuid,
+          existingItems: items,
+          lines: lines,
+          now: now,
+        );
+        await _stampPurchasePlannedCosts(orderUuid);
+      }
+
+      // Sale extras stay on the order detail screen; purchase charges are
+      // edited on the create/edit form.
+      if (order.orderType != 'SALE') {
+        await _syncOrderCharges(
+          orderUuid: orderUuid,
+          charges: charges,
+          now: now,
+        );
+      }
+
+      if (contactUuid != null && contactUuid.isNotEmpty) {
+        await _ensureContactTradeRole(
+          contactUuid,
+          isSale: order.orderType == 'SALE',
+        );
+      }
+
+      await _refreshFulfillmentStatus(orderUuid);
+      await _refreshOrderPaymentStatus(orderUuid);
+    });
+  }
+
+  /// Change ordered quantities after fulfillment. Prices stay frozen.
+  /// New commercial lines may be appended.
+  Future<void> adjustOrderQuantities({
+    required String orderUuid,
+    required List<OrderQtyAdjustInput> quantities,
+    List<OrderCommercialLineInput> newLines = const [],
+  }) async {
+    await _db.transaction(() async {
+      final order = await getOrder(orderUuid);
+      if (order == null) {
+        throw StateError('Order not found');
+      }
+      final items = await getItemsForOrder(orderUuid);
+      final groups = order.orderType == 'SALE'
+          ? await getGroupsForOrder(orderUuid)
+          : const <OrderLineGroup>[];
+      if (!orderCanAdjustQuantities(
+        order: order,
+        items: items,
+        groups: groups,
+      )) {
+        throw StateError('Quantity adjust is only available after fulfillment');
+      }
+
+      final now = DateTime.now();
+      final itemsById = {for (final i in items) i.uuid: i};
+      final groupsById = {for (final g in groups) g.uuid: g};
+
+      for (final change in quantities) {
+        if (change.groupUuid != null && change.groupUuid!.isNotEmpty) {
+          final group = groupsById[change.groupUuid!];
+          if (group == null) {
+            throw StateError('Order line group not found');
+          }
+          final floor = orderGroupQtyFloor(group);
+          if (change.quantity + 1e-9 < floor) {
+            throw StateError('Quantity cannot go below fulfilled quantity');
+          }
+          if (change.quantity <= 1e-9) {
+            throw StateError('Fulfilled bundle cannot be removed');
+          }
+          await _updateGroupPackageQty(
+            group: group,
+            members: items.where((i) => i.groupUuid == group.uuid).toList(),
+            packageQty: change.quantity,
+            now: now,
+          );
+          continue;
+        }
+
+        final itemUuid = change.itemUuid;
+        if (itemUuid == null || itemUuid.isEmpty) continue;
+        final item = itemsById[itemUuid];
+        if (item == null) {
+          throw StateError('Order item not found');
+        }
+        if (item.groupUuid != null && item.groupUuid!.trim().isNotEmpty) {
+          continue;
+        }
+        final floor = orderItemQtyFloor(order, item);
+        if (change.quantity + 1e-9 < floor) {
+          throw StateError('Quantity cannot go below fulfilled quantity');
+        }
+        if (change.quantity <= 1e-9) {
+          if (floor > 1e-9) {
+            throw StateError('Fulfilled line cannot be removed');
+          }
+          await _softDeleteOrderItem(item.uuid, now);
+          continue;
+        }
+        await _updateStandaloneQty(
+            item: item, quantity: change.quantity, now: now);
+      }
+
+      if (newLines.isNotEmpty) {
+        await _appendCommercialLines(
+          order: order,
+          lines: newLines,
+          now: now,
+        );
+      }
+
+      final remainingItems = await getItemsForOrder(orderUuid);
+      final remainingGroups = order.orderType == 'SALE'
+          ? await getGroupsForOrder(orderUuid)
+          : const <OrderLineGroup>[];
+      if (remainingItems.isEmpty && remainingGroups.isEmpty) {
+        throw StateError('Add at least one item');
+      }
+
+      if (order.orderType == 'PURCHASE') {
+        await _stampPurchasePlannedCosts(orderUuid);
+      }
+      await _recomputeOrderTotalsFromLines(orderUuid);
+      await _refreshFulfillmentStatus(orderUuid);
+      await _refreshOrderPaymentStatus(orderUuid);
+    });
+  }
+
+  Future<void> _replaceUnfulfilledSaleLines({
+    required String orderUuid,
+    required List<OrderItem> existingItems,
+    required List<OrderLineGroup> existingGroups,
+    required List<OrderCommercialLineInput> lines,
+    required DateTime now,
+  }) async {
+    final keptItemIds = <String>{};
+    final keptGroupIds = <String>{};
+
+    for (final line in lines) {
+      final spUuid = line.sellingProductUuid?.trim();
+      final isBundle = spUuid != null && spUuid.isNotEmpty;
+      if (isBundle) {
+        final existingGroupId = line.existingGroupUuid?.trim();
+        if (existingGroupId != null &&
+            existingGroupId.isNotEmpty &&
+            existingGroups.any((g) => g.uuid == existingGroupId)) {
+          keptGroupIds.add(existingGroupId);
+          final group =
+              existingGroups.firstWhere((g) => g.uuid == existingGroupId);
+          final members = existingItems
+              .where((i) => i.groupUuid == existingGroupId)
+              .toList();
+          await _updateExistingSaleGroup(
+            group: group,
+            members: members,
+            line: line,
+            now: now,
+          );
+        } else {
+          final companions = await _expandSaleItemsForInsert(
+            orderUuid: orderUuid,
+            items: [_commercialToCompanion(orderUuid, line)],
+          );
+          for (final item in companions) {
+            await _insertOrderItem(item, now);
+          }
+        }
+        continue;
+      }
+
+      final existingId = line.existingItemUuid?.trim();
+      if (existingId != null &&
+          existingId.isNotEmpty &&
+          existingItems.any((i) =>
+              i.uuid == existingId &&
+              (i.groupUuid == null || i.groupUuid!.trim().isEmpty))) {
+        keptItemIds.add(existingId);
+        await _updateStandaloneCommercial(
+          itemUuid: existingId,
+          line: line,
+          now: now,
+        );
+      } else {
+        await _insertOrderItem(_commercialToCompanion(orderUuid, line), now);
+      }
+    }
+
+    for (final item in existingItems) {
+      final grouped =
+          item.groupUuid != null && item.groupUuid!.trim().isNotEmpty;
+      if (grouped) {
+        if (!keptGroupIds.contains(item.groupUuid)) {
+          await _softDeleteOrderItem(item.uuid, now);
+        }
+      } else if (!keptItemIds.contains(item.uuid)) {
+        await _softDeleteOrderItem(item.uuid, now);
+      }
+    }
+    for (final group in existingGroups) {
+      if (!keptGroupIds.contains(group.uuid)) {
+        await _softDeleteOrderGroup(group.uuid, now);
+      }
+    }
+  }
+
+  Future<void> _replaceUnfulfilledPurchaseLines({
+    required String orderUuid,
+    required List<OrderItem> existingItems,
+    required List<OrderCommercialLineInput> lines,
+    required DateTime now,
+  }) async {
+    final kept = <String>{};
+    for (final line in lines) {
+      final existingId = line.existingItemUuid?.trim();
+      if (existingId != null &&
+          existingId.isNotEmpty &&
+          existingItems.any((i) => i.uuid == existingId)) {
+        kept.add(existingId);
+        await _updateStandaloneCommercial(
+          itemUuid: existingId,
+          line: line,
+          now: now,
+        );
+      } else {
+        await _insertOrderItem(_commercialToCompanion(orderUuid, line), now);
+      }
+    }
+    for (final item in existingItems) {
+      if (!kept.contains(item.uuid)) {
+        await _softDeleteOrderItem(item.uuid, now);
+      }
+    }
+  }
+
+  Future<void> _updateExistingSaleGroup({
+    required OrderLineGroup group,
+    required List<OrderItem> members,
+    required OrderCommercialLineInput line,
+    required DateTime now,
+  }) async {
+    await (_db.update(_db.orderLineGroups)
+          ..where((g) => g.uuid.equals(group.uuid)))
+        .write(
+      OrderLineGroupsCompanion(
+        nameSnapshot: Value(line.productNameSnapshot),
+        catalogNameSnapshot: Value(line.catalogNameSnapshot),
+        catalogItemUuid: Value(line.catalogItemUuid),
+        sellingProductUuid: Value(line.sellingProductUuid),
+        packageQty: Value(line.quantity),
+        unit: Value(line.unit),
+        unitPrice: Value(line.unitPrice),
+        discountedUnitPrice: Value(line.discountedUnitPrice),
+        discountAmount: Value(line.discountAmount),
+        isNotSynced: const Value(true),
+        updatedAt: Value(now),
+      ),
+    );
+    await _reallocateGroupMembers(
+      members: members,
+      packageQty: line.quantity,
+      unitPrice: line.unitPrice,
+      discountedUnitPrice: line.discountedUnitPrice,
+      discountAmount: line.discountAmount,
+      now: now,
+    );
+  }
+
+  Future<void> _updateGroupPackageQty({
+    required OrderLineGroup group,
+    required List<OrderItem> members,
+    required double packageQty,
+    required DateTime now,
+  }) async {
+    final discUnit = group.discountedUnitPrice ?? group.unitPrice;
+    final discountAmount =
+        ((group.unitPrice - discUnit) * packageQty).clamp(0, double.infinity);
+    await (_db.update(_db.orderLineGroups)
+          ..where((g) => g.uuid.equals(group.uuid)))
+        .write(
+      OrderLineGroupsCompanion(
+        packageQty: Value(packageQty),
+        discountAmount: Value(discountAmount.toDouble()),
+        isNotSynced: const Value(true),
+        updatedAt: Value(now),
+      ),
+    );
+    await _reallocateGroupMembers(
+      members: members,
+      packageQty: packageQty,
+      unitPrice: group.unitPrice,
+      discountedUnitPrice: group.discountedUnitPrice,
+      discountAmount: discountAmount.toDouble(),
+      now: now,
+    );
+  }
+
+  Future<void> _reallocateGroupMembers({
+    required List<OrderItem> members,
+    required double packageQty,
+    required double unitPrice,
+    required double? discountedUnitPrice,
+    required double discountAmount,
+    required DateTime now,
+  }) async {
+    if (members.isEmpty) return;
+    final inputs = [
+      for (final m in members)
+        BundleComponentInput(
+          productUuid: m.productUuid ?? '',
+          productName: m.productNameSnapshot,
+          unit: m.unit,
+          isService: false,
+          bundleComponentQty: m.bundleComponentQty ?? 0,
+          individualUnitCost: m.purchasePriceSnapshot,
+          batchLabel: m.batchLabel,
+        ),
+    ];
+    final allocated = allocateBundlePrices(
+      components: inputs,
+      packageQty: packageQty,
+      bundleUnitPrice: unitPrice,
+      bundleDiscountedUnitPrice: discountedUnitPrice,
+      bundleDiscountAmount: discountAmount,
+    );
+    for (final a in allocated) {
+      final match = members
+          .where((m) =>
+              m.productUuid == a.productUuid &&
+              ((m.bundleComponentQty ?? 0) - a.bundleComponentQty).abs() < 1e-9)
+          .firstOrNull;
+      if (match == null) continue;
+      await (_db.update(_db.orderItems)
+            ..where((oi) => oi.uuid.equals(match.uuid)))
+          .write(
+        OrderItemsCompanion(
+          quantity: Value(a.quantity),
+          unitPrice: Value(a.unitPrice),
+          discountedUnitPrice: Value(a.discountedUnitPrice),
+          discountAmount: Value(a.discountAmount),
+          isNotSynced: const Value(true),
+          updatedAt: Value(now),
+        ),
+      );
+    }
+  }
+
+  Future<void> _updateStandaloneCommercial({
+    required String itemUuid,
+    required OrderCommercialLineInput line,
+    required DateTime now,
+  }) async {
+    await (_db.update(_db.orderItems)..where((oi) => oi.uuid.equals(itemUuid)))
+        .write(
+      OrderItemsCompanion(
+        productUuid: Value(line.productUuid),
+        catalogItemUuid: Value(line.catalogItemUuid),
+        sellingProductUuid: Value(line.sellingProductUuid),
+        productNameSnapshot: Value(line.productNameSnapshot),
+        catalogNameSnapshot: Value(line.catalogNameSnapshot),
+        quantity: Value(line.quantity),
+        unitPrice: Value(line.unitPrice),
+        discountedUnitPrice: Value(line.discountedUnitPrice),
+        discountAmount: Value(line.discountAmount),
+        purchasePriceSnapshot: Value(line.purchasePriceSnapshot),
+        unit: Value(line.unit),
+        isNotSynced: const Value(true),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> _updateStandaloneQty({
+    required OrderItem item,
+    required double quantity,
+    required DateTime now,
+  }) async {
+    final unit = saleLineUnitPrice(item);
+    final discountAmount =
+        ((item.unitPrice - unit) * quantity).clamp(0, double.infinity);
+    await (_db.update(_db.orderItems)..where((oi) => oi.uuid.equals(item.uuid)))
+        .write(
+      OrderItemsCompanion(
+        quantity: Value(quantity),
+        discountAmount: Value(discountAmount.toDouble()),
+        isNotSynced: const Value(true),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> _appendCommercialLines({
+    required Order order,
+    required List<OrderCommercialLineInput> lines,
+    required DateTime now,
+  }) async {
+    if (order.orderType == 'SALE') {
+      final companions = [
+        for (final line in lines) _commercialToCompanion(order.uuid, line),
+      ];
+      final expanded = await _expandSaleItemsForInsert(
+        orderUuid: order.uuid,
+        items: companions,
+      );
+      for (final item in expanded) {
+        await _insertOrderItem(item, now);
+      }
+      return;
+    }
+    for (final line in lines) {
+      await _insertOrderItem(_commercialToCompanion(order.uuid, line), now);
+    }
+  }
+
+  OrderItemsCompanion _commercialToCompanion(
+    String orderUuid,
+    OrderCommercialLineInput line,
+  ) {
+    return OrderItemsCompanion.insert(
+      uuid: const Uuid().v4(),
+      orderUuid: orderUuid,
+      productUuid: Value(line.productUuid),
+      catalogItemUuid: Value(line.catalogItemUuid),
+      sellingProductUuid: Value(line.sellingProductUuid),
+      productNameSnapshot: line.productNameSnapshot,
+      quantity: line.quantity,
+      unitPrice: line.unitPrice,
+      discountedUnitPrice: Value(line.discountedUnitPrice),
+      discountAmount: Value(line.discountAmount),
+      catalogNameSnapshot: Value(line.catalogNameSnapshot),
+      purchasePriceSnapshot: Value(line.purchasePriceSnapshot),
+      unit: Value(line.unit),
+    );
+  }
+
+  Future<void> _insertOrderItem(OrderItemsCompanion item, DateTime now) async {
+    await _db.into(_db.orderItems).insert(
+          item.copyWith(
+            isNotSynced: const Value(true),
+            createdAt: item.createdAt.present ? item.createdAt : Value(now),
+            updatedAt: Value(now),
+          ),
+        );
+  }
+
+  Future<void> _softDeleteOrderItem(String uuid, DateTime now) async {
+    await (_db.update(_db.orderItems)..where((oi) => oi.uuid.equals(uuid)))
+        .write(
+      OrderItemsCompanion(
+        isDeleted: const Value(true),
+        isNotSynced: const Value(true),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> _softDeleteOrderGroup(String uuid, DateTime now) async {
+    await (_db.update(_db.orderLineGroups)..where((g) => g.uuid.equals(uuid)))
+        .write(
+      OrderLineGroupsCompanion(
+        isDeleted: const Value(true),
+        isNotSynced: const Value(true),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> _syncOrderCharges({
+    required String orderUuid,
+    required List<OrderChargeEditInput> charges,
+    required DateTime now,
+  }) async {
+    final existing = await getChargesForOrder(orderUuid);
+    final kept = <String>{};
+    for (final charge in charges) {
+      final desc = charge.description.trim();
+      if (desc.isEmpty || charge.amount <= 0) continue;
+      final id = charge.uuid?.trim();
+      if (id != null && id.isNotEmpty && existing.any((c) => c.uuid == id)) {
+        kept.add(id);
+        await (_db.update(_db.orderCharges)..where((c) => c.uuid.equals(id)))
+            .write(
+          OrderChargesCompanion(
+            description: Value(desc),
+            amount: Value(charge.amount),
+            isNotSynced: const Value(true),
+            updatedAt: Value(now),
+          ),
+        );
+      } else {
+        final uuid = const Uuid().v4();
+        kept.add(uuid);
+        await _db.into(_db.orderCharges).insert(
+              OrderChargesCompanion.insert(
+                uuid: uuid,
+                orderUuid: orderUuid,
+                description: desc,
+                amount: Value(charge.amount),
+                isNotSynced: const Value(true),
+                createdAt: Value(now),
+                updatedAt: Value(now),
+              ),
+            );
+      }
+    }
+    for (final charge in existing) {
+      if (!kept.contains(charge.uuid)) {
+        await (_db.update(_db.orderCharges)
+              ..where((c) => c.uuid.equals(charge.uuid)))
+            .write(
+          OrderChargesCompanion(
+            isDeleted: const Value(true),
+            isNotSynced: const Value(true),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _stampPurchasePlannedCosts(String orderUuid) async {
+    final order = await getOrder(orderUuid);
+    if (order == null) return;
+    final items = await getItemsForOrder(orderUuid);
+    final plannedLines = [
+      for (final i in items)
+        OrderLineCostInput(
+          id: i.uuid,
+          quantity: i.quantity,
+          unitPrice: i.unitPrice,
+          lineDiscount: i.discountAmount,
+        ),
+    ];
+    final planned = computePlannedUnitCosts(
+      lines: plannedLines,
+      orderDiscount: orderHeaderDiscountResidual(
+        orderDiscountAmount: order.discountAmount,
+        lines: plannedLines,
+      ),
+    );
+    final now = DateTime.now();
+    for (final item in items) {
+      final cost = planned[item.uuid] ?? item.unitPrice;
+      await (_db.update(_db.orderItems)
+            ..where((oi) => oi.uuid.equals(item.uuid)))
+          .write(
+        OrderItemsCompanion(
+          purchasePriceSnapshot: Value(cost),
+          isNotSynced: const Value(true),
+          updatedAt: Value(now),
+        ),
+      );
+    }
+  }
+
+  Future<void> _recomputeOrderTotalsFromLines(String orderUuid) async {
+    final order = await getOrder(orderUuid);
+    if (order == null) return;
+    final items = await getItemsForOrder(orderUuid);
+    final groups = order.orderType == 'SALE'
+        ? await getGroupsForOrder(orderUuid)
+        : const <OrderLineGroup>[];
+    final charges = await getChargesForOrder(orderUuid);
+
+    var itemsNet = 0.0;
+    var discountTotal = 0.0;
+    final groupedIds = <String>{};
+    for (final g in groups) {
+      groupedIds.add(g.uuid);
+      final unit = g.discountedUnitPrice ?? g.unitPrice;
+      itemsNet += unit * g.packageQty;
+      discountTotal += g.discountAmount;
+    }
+    for (final item in items) {
+      if (item.groupUuid != null && groupedIds.contains(item.groupUuid)) {
+        continue;
+      }
+      itemsNet += saleLineUnitPrice(item) * item.quantity;
+      discountTotal += item.discountAmount;
+    }
+    final chargesTotal =
+        charges.fold<double>(0, (s, c) => s + (c.amount > 0 ? c.amount : 0));
+    final taxAmount =
+        (itemsNet * order.taxRate / 100).clamp(0, double.infinity).toDouble();
+    final subtotal = itemsNet + discountTotal;
+    final total =
+        (itemsNet + taxAmount + chargesTotal).clamp(0, double.infinity);
+
+    await (_db.update(_db.orders)..where((o) => o.uuid.equals(orderUuid)))
+        .write(
+      OrdersCompanion(
+        subtotal: Value(subtotal.toDouble()),
+        discountAmount: Value(discountTotal),
+        taxAmount: Value(taxAmount),
+        totalAmount: Value(total.toDouble()),
+        isNotSynced: const Value(true),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> _refreshFulfillmentStatus(String orderUuid) async {
+    final order = await getOrder(orderUuid);
+    if (order == null || order.deliveryStatus == 'CANCELLED') return;
+    if (order.orderType == 'SALE') {
+      await _refreshSaleDeliveryStatus(orderUuid);
+    } else {
+      await _inventory.refreshPurchaseDeliveryStatus(orderUuid);
+    }
   }
 
   // ==========================================

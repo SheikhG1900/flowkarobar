@@ -5,6 +5,9 @@ import 'package:flowpaisa/main.dart' as app;
 /// the running app. Launch with:
 /// `flutter run -d windows -t test_driver/driver_main.dart`
 Future<void> main() async {
-  enableFlutterDriverExtension();
+  // Keep the real Windows keyboard attached. The default mock text-input
+  // client lets Driver enter_text work, but physical typing only delivers
+  // editing keys such as Backspace.
+  enableFlutterDriverExtension(enableTextEntryEmulation: false);
   app.main();
 }

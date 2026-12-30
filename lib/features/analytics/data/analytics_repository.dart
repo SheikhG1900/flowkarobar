@@ -281,11 +281,11 @@ class AnalyticsRepository {
         final due = orderBalanceDue(o);
         if (o.orderType == 'SALE') {
           billedSales += billed;
-          collected += o.amountPaid;
+          collected += orderNetPaid(o);
           dueSales += due;
         } else if (o.orderType == 'PURCHASE') {
           billedPurchases += billed;
-          paid += o.amountPaid;
+          paid += orderNetPaid(o);
           duePurchases += due;
         }
       }
@@ -432,12 +432,12 @@ class AnalyticsRepository {
       if (o.orderType == 'SALE') {
         salesCount++;
         salesBilled += billed;
-        salesCollected += o.amountPaid;
+        salesCollected += orderNetPaid(o);
         salesDue += due;
       } else if (o.orderType == 'PURCHASE') {
         purchasesCount++;
         purchasesBilled += billed;
-        purchasesPaid += o.amountPaid;
+        purchasesPaid += orderNetPaid(o);
         purchasesDue += due;
       }
     }

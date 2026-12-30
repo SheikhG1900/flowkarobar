@@ -1144,6 +1144,45 @@ class AppLocalizationsHi extends AppLocalizations {
   String get orderCreated => 'ऑर्डर सफलतापूर्वक बनाया गया';
 
   @override
+  String get editOrder => 'ऑर्डर संपादित करें';
+
+  @override
+  String get editSale => 'बिक्री संपादित करें';
+
+  @override
+  String get editPurchase => 'खरीद संपादित करें';
+
+  @override
+  String get orderUpdated => 'ऑर्डर अपडेट हो गया';
+
+  @override
+  String get orderUpdatedRefundDue =>
+      'ऑर्डर अपडेट हो गया। अतिरिक्त भुगतान की राशि वापसी योग्य है।';
+
+  @override
+  String get orderEditLocked =>
+      'डिलीवरी या रिसीव शुरू होने के बाद यह ऑर्डर पूरी तरह संपादित नहीं किया जा सकता।';
+
+  @override
+  String get adjustOrderQuantities => 'मात्रा समायोजित करें';
+
+  @override
+  String get adjustOrderQuantitiesHint =>
+      'मात्रा स्वतंत्र रूप से बढ़ाई जा सकती है। घटाव पहले से डिलीवर, प्राप्त या क्लेम की गई मात्रा से कम नहीं हो सकता।';
+
+  @override
+  String get orderQtyBelowFulfilled =>
+      'मात्रा पूरी या क्लेम की गई मात्रा से कम नहीं हो सकती।';
+
+  @override
+  String get alreadyPaid => 'पहले से भुगतान';
+
+  @override
+  String fulfilledQty(String qty) {
+    return 'पूरा: $qty';
+  }
+
+  @override
   String get markDelivered => 'डिलीवर किया गया चिह्नित करें';
 
   @override

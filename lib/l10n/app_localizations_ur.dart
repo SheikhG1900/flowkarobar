@@ -1144,6 +1144,45 @@ class AppLocalizationsUr extends AppLocalizations {
   String get orderCreated => 'آرڈر کامیابی سے بنایا گیا';
 
   @override
+  String get editOrder => 'آرڈر میں ترمیم کریں';
+
+  @override
+  String get editSale => 'فروخت میں ترمیم کریں';
+
+  @override
+  String get editPurchase => 'خریداری میں ترمیم کریں';
+
+  @override
+  String get orderUpdated => 'آرڈر اپ ڈیٹ ہو گیا';
+
+  @override
+  String get orderUpdatedRefundDue =>
+      'آرڈر اپ ڈیٹ ہو گیا۔ ادا کی گئی اضافی رقم کی واپسی واجب ہے۔';
+
+  @override
+  String get orderEditLocked =>
+      'ڈیلیوری یا وصولی شروع ہونے کے بعد اس آرڈر میں مکمل ترمیم نہیں ہو سکتی۔';
+
+  @override
+  String get adjustOrderQuantities => 'مقدار درست کریں';
+
+  @override
+  String get adjustOrderQuantitiesHint =>
+      'مقدار آزادانہ بڑھائی جا سکتی ہے۔ کمی پہلے سے ڈیلیور، وصول یا کلیم شدہ مقدار سے کم نہیں ہو سکتی۔';
+
+  @override
+  String get orderQtyBelowFulfilled =>
+      'مقدار پوری یا کلیم شدہ مقدار سے کم نہیں ہو سکتی۔';
+
+  @override
+  String get alreadyPaid => 'پہلے سے ادا شدہ';
+
+  @override
+  String fulfilledQty(String qty) {
+    return 'پورا: $qty';
+  }
+
+  @override
   String get markDelivered => 'ڈیلیور شدہ کے طور پر نشان زد کریں';
 
   @override

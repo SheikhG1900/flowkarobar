@@ -188,7 +188,7 @@ class ContactsRepository {
             .getSingle()
             .then((row) => row.read(_database.transactions.uuid.count()) ?? 0);
 
-    // Order-derived AR/AP from live payment sums (not only cached amountPaid),
+    // Order-derived AR/AP from live payment and refund sums (not only cached fields),
     // so bulk settlement and other external writes stay accurate.
     final orders = await (_database.select(_database.orders)
           ..where((o) =>
@@ -207,10 +207,12 @@ class ContactsRepository {
     for (final o in orders) {
       if (orderIsCancelled(o)) continue;
       final paid = await _livePaidAmountForOrder(o);
+      final refunded = await _liveCashRefundedForOrder(o);
       final credit = o.returnCredit;
       final effective =
           (o.totalAmount - credit).clamp(0, double.infinity).toDouble();
-      final due = (effective - paid).clamp(0, double.infinity).toDouble();
+      final netPaid = orderNetPaidAmounts(paid, refunded);
+      final due = (effective - netPaid).clamp(0, double.infinity).toDouble();
 
       if (o.orderType == 'SALE') {
         if (due > 0.001) {
@@ -219,14 +221,14 @@ class ContactsRepository {
           receivableAging =
               receivableAging.add(agingBucketForOrder(o), due);
         }
-        totalReceived += paid;
+        totalReceived += netPaid;
       } else if (o.orderType == 'PURCHASE') {
         if (due > 0.001) {
           payablesCount++;
           totalPayable += due;
           payableAging = payableAging.add(agingBucketForOrder(o), due);
         }
-        totalPaid += paid;
+        totalPaid += netPaid;
       }
     }
 
@@ -251,6 +253,19 @@ class ContactsRepository {
           ..addColumns([_database.transactions.amount.sum()])
           ..where(_database.transactions.orderUuid.equals(order.uuid) &
               _database.transactions.type.equals(paymentType) &
+              _database.transactions.isOrderCost.equals(false) &
+              _database.transactions.isDeleted.equals(false)))
+        .getSingle()
+        .then((row) => row.read(_database.transactions.amount.sum()) ?? 0.0);
+  }
+
+  /// Live reverse-cash total (sale = CASH_OUT, purchase = CASH_IN).
+  Future<double> _liveCashRefundedForOrder(Order order) async {
+    final refundType = order.orderType == 'SALE' ? 'CASH_OUT' : 'CASH_IN';
+    return (_database.selectOnly(_database.transactions)
+          ..addColumns([_database.transactions.amount.sum()])
+          ..where(_database.transactions.orderUuid.equals(order.uuid) &
+              _database.transactions.type.equals(refundType) &
               _database.transactions.isOrderCost.equals(false) &
               _database.transactions.isDeleted.equals(false)))
         .getSingle()

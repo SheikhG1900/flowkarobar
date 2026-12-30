@@ -2206,6 +2206,72 @@ abstract class AppLocalizations {
   /// **'Order created successfully'**
   String get orderCreated;
 
+  /// No description provided for @editOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit order'**
+  String get editOrder;
+
+  /// No description provided for @editSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit sale'**
+  String get editSale;
+
+  /// No description provided for @editPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit purchase'**
+  String get editPurchase;
+
+  /// No description provided for @orderUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Order updated'**
+  String get orderUpdated;
+
+  /// No description provided for @orderUpdatedRefundDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Order updated. Refund is due for the extra amount paid.'**
+  String get orderUpdatedRefundDue;
+
+  /// No description provided for @orderEditLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This order can no longer be fully edited because fulfillment has started.'**
+  String get orderEditLocked;
+
+  /// No description provided for @adjustOrderQuantities.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust quantities'**
+  String get adjustOrderQuantities;
+
+  /// No description provided for @adjustOrderQuantitiesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can increase quantities freely. Decreases cannot go below what is already delivered, received, or claimed.'**
+  String get adjustOrderQuantitiesHint;
+
+  /// No description provided for @orderQtyBelowFulfilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity cannot be less than the fulfilled or claimed quantity.'**
+  String get orderQtyBelowFulfilled;
+
+  /// No description provided for @alreadyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Already paid'**
+  String get alreadyPaid;
+
+  /// No description provided for @fulfilledQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Fulfilled: {qty}'**
+  String fulfilledQty(String qty);
+
   /// No description provided for @markDelivered.
   ///
   /// In en, this message translates to:

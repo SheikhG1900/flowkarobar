@@ -12,10 +12,22 @@ double orderEffectiveTotal(Order order) {
       .toDouble();
 }
 
+/// Cash still applied to the invoice after reverse-cash refunds.
+/// Clamped at 0 so over-refunds cannot inflate [orderBalanceDue] above the
+/// invoice.
+double orderNetPaidAmounts(double paid, double refunded) {
+  return (paid - refunded).clamp(0, double.infinity).toDouble();
+}
+
+double orderNetPaid(Order order) {
+  return orderNetPaidAmounts(order.amountPaid, order.amountRefunded);
+}
+
 /// Amount still owed on the invoice (customer → us for SALE, us → supplier
-/// for PURCHASE). Never negative.
+/// for PURCHASE). Net paid is [Order.amountPaid] − [Order.amountRefunded].
+/// Never negative.
 double orderBalanceDue(Order order) {
-  return (orderEffectiveTotal(order) - order.amountPaid)
+  return (orderEffectiveTotal(order) - orderNetPaid(order))
       .clamp(0, double.infinity)
       .toDouble();
 }

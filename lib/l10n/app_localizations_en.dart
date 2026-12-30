@@ -1142,6 +1142,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderCreated => 'Order created successfully';
 
   @override
+  String get editOrder => 'Edit order';
+
+  @override
+  String get editSale => 'Edit sale';
+
+  @override
+  String get editPurchase => 'Edit purchase';
+
+  @override
+  String get orderUpdated => 'Order updated';
+
+  @override
+  String get orderUpdatedRefundDue =>
+      'Order updated. Refund is due for the extra amount paid.';
+
+  @override
+  String get orderEditLocked =>
+      'This order can no longer be fully edited because fulfillment has started.';
+
+  @override
+  String get adjustOrderQuantities => 'Adjust quantities';
+
+  @override
+  String get adjustOrderQuantitiesHint =>
+      'You can increase quantities freely. Decreases cannot go below what is already delivered, received, or claimed.';
+
+  @override
+  String get orderQtyBelowFulfilled =>
+      'Quantity cannot be less than the fulfilled or claimed quantity.';
+
+  @override
+  String get alreadyPaid => 'Already paid';
+
+  @override
+  String fulfilledQty(String qty) {
+    return 'Fulfilled: $qty';
+  }
+
+  @override
   String get markDelivered => 'Mark as Delivered';
 
   @override

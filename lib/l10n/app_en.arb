@@ -456,6 +456,24 @@
   "addAtLeastOneItem": "Add at least one item",
   "selectAccountForPayment": "Select an account to record the payment",
   "orderCreated": "Order created successfully",
+  "editOrder": "Edit order",
+  "editSale": "Edit sale",
+  "editPurchase": "Edit purchase",
+  "orderUpdated": "Order updated",
+  "orderUpdatedRefundDue": "Order updated. Refund is due for the extra amount paid.",
+  "orderEditLocked": "This order can no longer be fully edited because fulfillment has started.",
+  "adjustOrderQuantities": "Adjust quantities",
+  "adjustOrderQuantitiesHint": "You can increase quantities freely. Decreases cannot go below what is already delivered, received, or claimed.",
+  "orderQtyBelowFulfilled": "Quantity cannot be less than the fulfilled or claimed quantity.",
+  "alreadyPaid": "Already paid",
+  "fulfilledQty": "Fulfilled: {qty}",
+  "@fulfilledQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "markDelivered": "Mark as Delivered",
   "orderMarkedDelivered": "Order marked as delivered",
   "inboundFreight": "Inbound freight",

@@ -438,6 +438,24 @@
   "addAtLeastOneItem": "कम से कम एक आइटम जोड़ें",
   "selectAccountForPayment": "भुगतान दर्ज करने के लिए खाता चुनें",
   "orderCreated": "ऑर्डर सफलतापूर्वक बनाया गया",
+  "editOrder": "ऑर्डर संपादित करें",
+  "editSale": "बिक्री संपादित करें",
+  "editPurchase": "खरीद संपादित करें",
+  "orderUpdated": "ऑर्डर अपडेट हो गया",
+  "orderUpdatedRefundDue": "ऑर्डर अपडेट हो गया। अतिरिक्त भुगतान की राशि वापसी योग्य है।",
+  "orderEditLocked": "डिलीवरी या रिसीव शुरू होने के बाद यह ऑर्डर पूरी तरह संपादित नहीं किया जा सकता।",
+  "adjustOrderQuantities": "मात्रा समायोजित करें",
+  "adjustOrderQuantitiesHint": "मात्रा स्वतंत्र रूप से बढ़ाई जा सकती है। घटाव पहले से डिलीवर, प्राप्त या क्लेम की गई मात्रा से कम नहीं हो सकता।",
+  "orderQtyBelowFulfilled": "मात्रा पूरी या क्लेम की गई मात्रा से कम नहीं हो सकती।",
+  "alreadyPaid": "पहले से भुगतान",
+  "fulfilledQty": "पूरा: {qty}",
+  "@fulfilledQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "markDelivered": "डिलीवर किया गया चिह्नित करें",
   "orderMarkedDelivered": "ऑर्डर डिलीवर किया गया चिह्नित हुआ",
   "inboundFreight": "आवक भाड़ा",

@@ -18,12 +18,16 @@ import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
 import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowpaisa/features/inventory/presentation/screens/product_details_screen.dart';
 import 'package:flowpaisa/features/orders/data/orders_repository.dart';
+import 'package:flowpaisa/features/orders/domain/order_balance.dart';
 import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
 import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
 import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
 import 'package:flowpaisa/features/orders/domain/return_damaged_exception.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
+import 'package:flowpaisa/features/orders/domain/order_edit_policy.dart';
+import 'package:flowpaisa/features/orders/presentation/screens/add_order_screen.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
+import 'package:flowpaisa/features/orders/presentation/widgets/order_qty_adjust_sheet.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_return_detail_sheet.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
 import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
@@ -83,16 +87,23 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final paid = ref.read(orderPaidAmountProvider(order.uuid)).value ?? 0.0;
     final returnCredit =
         ref.read(orderReturnCreditProvider(order.uuid)).value ?? 0.0;
+    final cashRefunded =
+        ref.read(orderCashRefundedProvider(order.uuid)).value ?? 0.0;
     final balance = ref.read(orderBalanceDueProvider(order.uuid)).value ??
-        (order.totalAmount - returnCredit - paid)
+        (order.totalAmount -
+                returnCredit -
+                orderNetPaidAmounts(paid, cashRefunded))
             .clamp(0, double.infinity)
             .toDouble();
     final payableToCustomer =
         ref.read(orderPayableToCustomerProvider(order.uuid)).value ?? 0.0;
+    final repo = ref.read(ordersRepositoryProvider);
+    final orderItems = await repo.getItemsForOrder(order.uuid);
+    if (!mounted) return;
     final groups = isSale
-        ? (ref.read(orderLineGroupsStreamProvider(order.uuid)).value ??
-            const <OrderLineGroup>[])
+        ? await repo.getGroupsForOrder(order.uuid)
         : const <OrderLineGroup>[];
+    if (!mounted) return;
 
     final receivableFromSupplier = isSale
         ? 0.0
@@ -103,8 +114,6 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final canRefundSupplier = !isSale && receivableFromSupplier > 1e-9;
     final canDeliver = order.deliveryStatus != 'DELIVERED' &&
         order.deliveryStatus != 'CANCELLED';
-    final orderItems = ref.read(orderItemsStreamProvider(order.uuid)).value ??
-        const <OrderItem>[];
     final canReturnPackages = isSale &&
         (groups.any((g) => g.deliveredPackageQty > 1e-9) ||
             orderItems.any((i) =>
@@ -122,6 +131,16 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         !orderItems.any(
             (i) => i.deliveredQuantity > 1e-9 || i.receivedQuantity > 1e-9) &&
         !groups.any((g) => g.deliveredPackageQty > 1e-9);
+    final canEditOrder = orderCanFullyEdit(
+      order: order,
+      items: orderItems,
+      groups: groups,
+    );
+    final canAdjustQty = orderCanAdjustQuantities(
+      order: order,
+      items: orderItems,
+      groups: groups,
+    );
 
     final contacts = ref.read(contactsListProvider).value ?? const <Contact>[];
     final contact =
@@ -182,6 +201,30 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
+                    if (canEditOrder) ...[
+                      _OrderActionTile(
+                        icon: Icons.edit_outlined,
+                        color: typeColor,
+                        label: l10n.editOrder,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _editOrder(order);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (canAdjustQty) ...[
+                      _OrderActionTile(
+                        icon: Icons.tune_outlined,
+                        color: typeColor,
+                        label: l10n.adjustOrderQuantities,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _adjustOrderQuantities(order, orderItems, groups);
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     if (canPay) ...[
                       _OrderActionTile(
                         icon: Icons.payments_outlined,
@@ -287,6 +330,46 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         );
       },
     );
+  }
+
+  Future<void> _editOrder(Order order) async {
+    final updated = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddOrderScreen(
+          orderType: order.orderType,
+          existingOrderUuid: order.uuid,
+        ),
+      ),
+    );
+    if (updated == true && mounted) _refresh();
+  }
+
+  Future<void> _adjustOrderQuantities(
+    Order order,
+    List<OrderItem> items,
+    List<OrderLineGroup> groups,
+  ) async {
+    final saved = await showOrderQtyAdjustSheet(
+      context: context,
+      order: order,
+      items: items,
+      groups: groups,
+    );
+    if (!saved || !mounted) return;
+    final paid = await ref.read(ordersRepositoryProvider).getPaidAmountForOrder(
+          order.uuid,
+        );
+    final updated =
+        await ref.read(ordersRepositoryProvider).getOrder(order.uuid);
+    _refresh();
+    if (!mounted || updated == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    if (paid - (updated.totalAmount - updated.returnCredit) > 0.001) {
+      ToastUtils.showSuccessToast(context, ref, l10n.orderUpdatedRefundDue);
+    } else {
+      ToastUtils.showSuccessToast(context, ref, l10n.orderUpdated);
+    }
   }
 
   Future<void> _cancelOrder(Order order) async {
@@ -1034,7 +1117,9 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final cashRefunded =
         ref.watch(orderCashRefundedProvider(order.uuid)).value ?? 0.0;
     final balance = ref.watch(orderBalanceDueProvider(order.uuid)).value ??
-        (order.totalAmount - returnCredit - paid)
+        (order.totalAmount -
+                returnCredit -
+                orderNetPaidAmounts(paid, cashRefunded))
             .clamp(0, double.infinity)
             .toDouble();
     final payableToCustomer =
@@ -3671,73 +3756,85 @@ class _PaymentDialogState extends ConsumerState<_PaymentDialog> {
       isRtl: isRtl,
     );
     final maxLabel = formatOrderAmount(ref, _displayMaxAmount);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final maxDialogWidth =
+        (screenWidth - 48).clamp(280.0, 560.0).toDouble();
 
     return AlertDialog(
       title: Text(widget.title),
-      content: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              LtrNumberField(
-                controller: _amountController,
-                autofocus: true,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: ltrDecimalInputFormatters,
-                decoration: InputDecoration(
-                  labelText: l10n.amount,
-                  prefixText: affix.prefixText,
-                  suffixText: affix.suffixText,
-                  helperText: l10n.paymentExceedsBalance(maxLabel),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      constraints: BoxConstraints(
+        minWidth: 280,
+        maxWidth: maxDialogWidth,
+      ),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LtrNumberField(
+                  controller: _amountController,
+                  autofocus: true,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: ltrDecimalInputFormatters,
+                  decoration: InputDecoration(
+                    labelText: l10n.amount,
+                    prefixText: affix.prefixText,
+                    suffixText: affix.suffixText,
+                    helperText: l10n.paymentExceedsBalance(maxLabel),
+                  ),
+                  validator: (value) {
+                    final number = double.tryParse(value?.trim() ?? '');
+                    if (number == null || number <= 0) {
+                      return l10n.amountGreaterThanZero;
+                    }
+                    final rounded = AmountFormatter.roundToDecimals(
+                      number,
+                      _decimalPlaces,
+                    );
+                    if (rounded > _displayMaxAmount + 1e-9) {
+                      return l10n.paymentExceedsBalance(maxLabel);
+                    }
+                    return null;
+                  },
                 ),
-                validator: (value) {
-                  final number = double.tryParse(value?.trim() ?? '');
-                  if (number == null || number <= 0) {
-                    return l10n.amountGreaterThanZero;
-                  }
-                  final rounded = AmountFormatter.roundToDecimals(
-                    number,
-                    _decimalPlaces,
-                  );
-                  if (rounded > _displayMaxAmount + 1e-9) {
-                    return l10n.paymentExceedsBalance(maxLabel);
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              AccountPickerField(
-                selectedAccount:
-                    accounts.where((a) => a.uuid == _accountUuid).firstOrNull,
-                label: l10n.selectAccount,
-                onChanged: (account) =>
-                    setState(() => _accountUuid = account?.uuid),
-              ),
-              const SizedBox(height: 12),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.event_outlined),
-                title: Text(l10n.date),
-                subtitle: Text(
-                  AppDateFormatter.formatDate(_date, pattern: dateFormat),
+                const SizedBox(height: 12),
+                AccountPickerField(
+                  selectedAccount:
+                      accounts.where((a) => a.uuid == _accountUuid).firstOrNull,
+                  label: l10n.selectAccount,
+                  onChanged: (account) =>
+                      setState(() => _accountUuid = account?.uuid),
                 ),
-                trailing: const Icon(Icons.edit_outlined, size: 18),
-                onTap: _pickDate,
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _descriptionController,
-                maxLines: 3,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: l10n.description,
-                  alignLabelWithHint: true,
-                  hintText: l10n.notesLabel,
+                const SizedBox(height: 12),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.event_outlined),
+                  title: Text(l10n.date),
+                  subtitle: Text(
+                    AppDateFormatter.formatDate(_date, pattern: dateFormat),
+                  ),
+                  trailing: const Icon(Icons.edit_outlined, size: 18),
+                  onTap: _pickDate,
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _descriptionController,
+                  maxLines: 3,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: l10n.description,
+                    alignLabelWithHint: true,
+                    hintText: l10n.notesLabel,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -5554,8 +5651,7 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
                                   final parsed = double.tryParse(
                                     entry.value.text.trim(),
                                   );
-                                  if (parsed != null &&
-                                      parsed > open + 1e-9) {
+                                  if (parsed != null && parsed > open + 1e-9) {
                                     setQty(open);
                                   }
                                 },
@@ -5708,8 +5804,7 @@ class _ReturnPackagesSheetState extends ConsumerState<_ReturnPackagesSheet> {
                                   final parsed = double.tryParse(
                                     entry.value.text.trim(),
                                   );
-                                  if (parsed != null &&
-                                      parsed > open + 1e-9) {
+                                  if (parsed != null && parsed > open + 1e-9) {
                                     setPkg(open);
                                   }
                                 },

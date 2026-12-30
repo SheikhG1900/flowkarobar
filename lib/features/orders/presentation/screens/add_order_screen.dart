@@ -15,6 +15,8 @@ import 'package:flowpaisa/features/catalog/domain/catalog_sale_pick.dart';
 import 'package:flowpaisa/features/catalog/presentation/providers/catalog_provider.dart';
 import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
 import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
+import 'package:flowpaisa/features/orders/domain/order_balance.dart';
+import 'package:flowpaisa/features/orders/domain/order_edit_policy.dart';
 import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
@@ -50,10 +52,17 @@ class _OrderLine {
   /// Stock units available when the line was added (sale goods only). Not refreshed on qty edits.
   double? availableQuantity;
 
+  /// Existing standalone line uuid when editing an unfulfilled order.
+  String? existingItemUuid;
+
+  /// Existing bundle group uuid when editing an unfulfilled order.
+  String? existingGroupUuid;
+
   final TextEditingController quantity;
   final TextEditingController unitPrice;
   final TextEditingController discountedUnitPrice;
   final TextEditingController discount;
+
   /// Service sale COGS; stamped to [OrderItem.purchasePriceSnapshot].
   final TextEditingController unitCost;
 
@@ -144,9 +153,8 @@ class _OrderLine {
   double get effectiveListUnitPrice =>
       applyCatalogDiscounts ? listUnitPrice : unitPriceValue;
 
-  double get effectiveDiscountedUnitPrice => applyCatalogDiscounts
-      ? discountedUnitPriceValue
-      : unitPriceValue;
+  double get effectiveDiscountedUnitPrice =>
+      applyCatalogDiscounts ? discountedUnitPriceValue : unitPriceValue;
 
   double get discountValue {
     if (applyCatalogDiscounts) {
@@ -249,10 +257,11 @@ double _parse(TextEditingController controller) =>
     double.tryParse(controller.text.trim()) ?? 0;
 
 class _OrderChargeLine {
+  final String? uuid;
   final TextEditingController description;
   final TextEditingController amount;
 
-  _OrderChargeLine({String desc = '', double amountValue = 0})
+  _OrderChargeLine({this.uuid, String desc = '', double amountValue = 0})
       : description = TextEditingController(text: desc),
         amount = TextEditingController(
           text: amountValue <= 0
@@ -270,13 +279,18 @@ class _OrderChargeLine {
 
 class AddOrderScreen extends ConsumerStatefulWidget {
   final String orderType;
+
   /// When opened from a contact, pre-select that contact.
   final String? initialContactUuid;
+
+  /// When set, the screen edits an unfulfilled order instead of creating one.
+  final String? existingOrderUuid;
 
   const AddOrderScreen({
     super.key,
     required this.orderType,
     this.initialContactUuid,
+    this.existingOrderUuid,
   });
 
   @override
@@ -293,22 +307,28 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
 
   late String? _contactUuid;
   String? _accountUuid;
+
   /// User-selected sale catalog (must be an active catalog uuid).
   String? _saleCatalogUuid;
   bool _showAllContacts = false;
   bool _delivered = false;
   bool _saving = false;
   bool _appliedDefaultTax = false;
+  bool _loadingEdit = false;
+  double _alreadyPaid = 0;
+  double _alreadyRefunded = 0;
+
+  double get _netPaid => orderNetPaidAmounts(_alreadyPaid, _alreadyRefunded);
   DateTime _orderDate = DateTime.now();
 
   bool get _isSale => widget.orderType == orderTypeSale;
+  bool get _isEdit => widget.existingOrderUuid != null;
   Color get _color => orderTypeColor(widget.orderType);
 
   // Items net = sum of line totals (edited unit × qty). Do not derive from
   // list gross − discount: discount is clamped ≥ 0, so a price above list
   // left the summary at catalog list while the line UI showed the markup.
-  double get _itemsNet =>
-      _lines.fold<double>(0, (sum, l) => sum + l.lineTotal);
+  double get _itemsNet => _lines.fold<double>(0, (sum, l) => sum + l.lineTotal);
   double get _discountTotal =>
       _lines.fold<double>(0, (sum, l) => sum + l.discountValue);
   // Pre-discount base = net + discounts (list×qty for markdown; edited×qty
@@ -321,15 +341,18 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
         0,
         (sum, c) => sum + (c.amountValue > 0 ? c.amountValue : 0),
       );
-  double get _total =>
-      (_itemsNet + _taxAmount + _chargesTotal)
-          .clamp(0, double.infinity)
-          .toDouble();
+  double get _total => (_itemsNet + _taxAmount + _chargesTotal)
+      .clamp(0, double.infinity)
+      .toDouble();
 
   @override
   void initState() {
     super.initState();
     _contactUuid = widget.initialContactUuid;
+    if (_isEdit) {
+      _loadingEdit = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadExistingOrder());
+    }
   }
 
   @override
@@ -430,9 +453,8 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
   }
 
   void _addOrBumpCatalogLine(CatalogSalePick pick) {
-    final existing = _lines
-        .where((l) => l.catalogItemUuid == pick.item.uuid)
-        .firstOrNull;
+    final existing =
+        _lines.where((l) => l.catalogItemUuid == pick.item.uuid).firstOrNull;
     if (existing != null) {
       setState(() {
         existing.quantity.text =
@@ -461,8 +483,7 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
 
   Future<void> _pickContact() async {
     final contacts = ref.read(contactsListProvider).value ?? const <Contact>[];
-    final selected =
-        contacts.where((c) => c.uuid == _contactUuid).firstOrNull;
+    final selected = contacts.where((c) => c.uuid == _contactUuid).firstOrNull;
     final result = await showOrderContactPicker(
       context: context,
       ref: ref,
@@ -491,7 +512,8 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
         await ref.read(catalogRepositoryProvider).resolveSalePick(itemUuid);
     if (!mounted) return;
     if (pick == null) {
-      ToastUtils.showErrorToast(context, ref, l10n.saleLineCatalogRefreshFailed);
+      ToastUtils.showErrorToast(
+          context, ref, l10n.saleLineCatalogRefreshFailed);
       return;
     }
     setState(() => line.applyCatalogRefresh(pick));
@@ -501,160 +523,45 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
   }
 
   Future<void> _editDiscountedUnitPrice(_OrderLine line) async {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final currency = ref.read(currentCurrencyProvider).value;
     final currencyAffix = AmountFormatter.currencyAffix(
       currency?.symbol ?? ref.read(currencySymbolProvider),
       isRtl: isRtl,
     );
-    final controller = TextEditingController(
-      text: line.discountedUnitPrice.text,
-    );
-    final applied = await showModalBottomSheet<bool>(
+    final applied = await showModalBottomSheet<double>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) {
-        final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomInset),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.editDiscountedUnitPrice,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                line.displayName,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 16),
-              LtrNumberField(
-                controller: controller,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: l10n.discountedUnitPrice,
-                  helperText: l10n.discountedUnitPriceManualHint,
-                  prefixText: currencyAffix.prefixText,
-                  suffixText: currencyAffix.suffixText,
-                  filled: true,
-                ),
-              ),
-              const SizedBox(height: 16),
-              GradientButton(
-                label: l10n.save,
-                icon: Icons.check_rounded,
-                width: double.infinity,
-                gradient: AppColors.getPrimaryGradient(_color),
-                onPressed: () {
-                  final value = double.tryParse(controller.text.trim());
-                  if (value == null || value < 0) {
-                    ToastUtils.showErrorToast(
-                      sheetContext,
-                      ref,
-                      l10n.invalidNumber,
-                    );
-                    return;
-                  }
-                  line.discountedUnitPrice.text =
-                      AmountFormatter.formatQuantity(value);
-                  line.onDiscountedUnitPriceEdited();
-                  Navigator.pop(sheetContext, true);
-                },
-              ),
-            ],
-          ),
-        );
-      },
+      useSafeArea: true,
+      builder: (sheetContext) => _EditDiscountedUnitPriceSheet(
+        productName: line.displayName,
+        initialText: line.discountedUnitPrice.text,
+        currencyAffix: currencyAffix,
+        accent: _color,
+      ),
     );
-    controller.dispose();
-    if (applied == true && mounted) setState(() {});
+    if (applied == null || !mounted) return;
+    line.discountedUnitPrice.text = AmountFormatter.formatQuantity(applied);
+    line.onDiscountedUnitPriceEdited();
+    setState(() {});
   }
 
   Future<void> _editSalesTaxRate() async {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final controller = TextEditingController(
-      text: _taxRate > 0 ? AmountFormatter.formatQuantity(_taxRate) : '',
-    );
-    final applied = await showModalBottomSheet<bool>(
+    final applied = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) {
-        final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomInset),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.editSalesTax,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                l10n.salesTaxOnItemsHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 16),
-              LtrNumberField(
-                controller: controller,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: l10n.salesTaxPercent,
-                  suffixText: '%',
-                  prefixIcon: const Icon(Icons.percent_outlined),
-                  filled: true,
-                ),
-              ),
-              const SizedBox(height: 16),
-              GradientButton(
-                label: l10n.save,
-                icon: Icons.check_rounded,
-                width: double.infinity,
-                gradient: AppColors.getPrimaryGradient(_color),
-                onPressed: () {
-                  final text = controller.text.trim();
-                  if (text.isEmpty) {
-                    _taxController.text = '';
-                    Navigator.pop(sheetContext, true);
-                    return;
-                  }
-                  final value = double.tryParse(text);
-                  if (value == null || value < 0) {
-                    ToastUtils.showErrorToast(
-                      sheetContext,
-                      ref,
-                      l10n.invalidNumber,
-                    );
-                    return;
-                  }
-                  _taxController.text = AmountFormatter.formatQuantity(value);
-                  Navigator.pop(sheetContext, true);
-                },
-              ),
-            ],
-          ),
-        );
-      },
+      useSafeArea: true,
+      builder: (sheetContext) => _EditSalesTaxSheet(
+        initialText:
+            _taxRate > 0 ? AmountFormatter.formatQuantity(_taxRate) : '',
+        accent: _color,
+      ),
     );
-    controller.dispose();
-    if (applied == true && mounted) setState(() {});
+    if (applied == null || !mounted) return;
+    _taxController.text = applied;
+    setState(() {});
   }
 
   Future<void> _pickDate() async {
@@ -665,6 +572,154 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
     if (picked != null) setState(() => _orderDate = picked);
+  }
+
+  OrderCommercialLineInput _lineToInput(_OrderLine line) {
+    final discounted = line.applyCatalogDiscounts
+        ? line.discountedUnitPriceValue
+        : (line.quantityValue > 1e-9
+            ? line.lineTotal / line.quantityValue
+            : line.unitPriceValue);
+    final stampedCogs = line.isService
+        ? line.unitCostValue
+        : (line.product?.purchasePrice ?? line.unitCostValue);
+    return OrderCommercialLineInput(
+      existingItemUuid: line.existingItemUuid,
+      existingGroupUuid: line.existingGroupUuid,
+      productUuid: line.product?.uuid,
+      catalogItemUuid: line.catalogItemUuid,
+      sellingProductUuid: line.sellingProductUuid,
+      productNameSnapshot: line.displayName,
+      catalogNameSnapshot: line.catalogName,
+      quantity: line.quantityValue,
+      unitPrice: line.effectiveListUnitPrice,
+      discountedUnitPrice: discounted,
+      discountAmount: line.discountValue,
+      purchasePriceSnapshot: stampedCogs,
+      unit: line.unit,
+    );
+  }
+
+  Future<void> _loadExistingOrder() async {
+    final l10n = AppLocalizations.of(context)!;
+    final orderUuid = widget.existingOrderUuid;
+    if (orderUuid == null) return;
+    try {
+      final repo = ref.read(ordersRepositoryProvider);
+      final order = await repo.getOrder(orderUuid);
+      if (order == null) {
+        throw StateError(l10n.orderNotFound);
+      }
+      final allowed = await repo.canFullyEditOrder(orderUuid);
+      if (!allowed) {
+        throw StateError(l10n.orderEditLocked);
+      }
+      final items = await repo.getItemsForOrder(orderUuid);
+      final groups = _isSale
+          ? await repo.getGroupsForOrder(orderUuid)
+          : const <OrderLineGroup>[];
+      final charges = await repo.getChargesForOrder(orderUuid);
+      final paid = await repo.getPaidAmountForOrder(orderUuid);
+      final refunded = await repo.getCashRefundedForOrder(orderUuid);
+      final inventory = ref.read(inventoryRepositoryProvider);
+
+      final loaded = <_OrderLine>[];
+      for (final group in groups) {
+        final line = _OrderLine(
+          displayName: group.nameSnapshot,
+          unit: group.unit,
+          price: group.unitPrice,
+          defaultUnitCost: group.unitCostSnapshot,
+          catalogItemUuid: group.catalogItemUuid,
+          sellingProductUuid: group.sellingProductUuid,
+          listUnitPrice: group.unitPrice,
+          applyCatalogDiscounts: group.catalogItemUuid != null,
+          catalogName: group.catalogNameSnapshot,
+          initialDiscountedUnitPrice:
+              group.discountedUnitPrice ?? group.unitPrice,
+          initialDiscount: group.discountAmount,
+        );
+        line.existingGroupUuid = group.uuid;
+        line.quantity.text = AmountFormatter.formatQuantity(group.packageQty);
+        line.manualDiscountedPrice = true;
+        loaded.add(line);
+      }
+      for (final item in items) {
+        if (item.groupUuid != null && item.groupUuid!.trim().isNotEmpty) {
+          continue;
+        }
+        Product? product;
+        final productUuid = item.productUuid;
+        if (productUuid != null && productUuid.isNotEmpty) {
+          product = await inventory.getProduct(productUuid);
+        }
+        final discounted = item.discountedUnitPrice ??
+            (item.quantity > 1e-9
+                ? (item.unitPrice - item.discountAmount / item.quantity)
+                : item.unitPrice);
+        final line = _OrderLine(
+          displayName: item.productNameSnapshot,
+          unit: item.unit,
+          price: item.unitPrice,
+          defaultUnitCost: item.purchasePriceSnapshot,
+          product: product,
+          catalogItemUuid: item.catalogItemUuid,
+          sellingProductUuid: item.sellingProductUuid,
+          categoryUuid: product?.categoryUuid,
+          isService: product?.isService ?? false,
+          listUnitPrice: item.unitPrice,
+          applyCatalogDiscounts: item.catalogItemUuid != null,
+          catalogName: item.catalogNameSnapshot,
+          initialDiscountedUnitPrice: discounted,
+          initialDiscount: item.discountAmount,
+        );
+        line.existingItemUuid = item.uuid;
+        line.quantity.text = AmountFormatter.formatQuantity(item.quantity);
+        line.unitPrice.text = AmountFormatter.formatQuantity(item.unitPrice);
+        line.discount.text =
+            AmountFormatter.formatQuantity(item.discountAmount);
+        line.manualDiscountedPrice = true;
+        loaded.add(line);
+      }
+
+      if (!mounted) return;
+      setState(() {
+        for (final old in _lines) {
+          old.dispose();
+        }
+        _lines
+          ..clear()
+          ..addAll(loaded);
+        for (final old in _charges) {
+          old.dispose();
+        }
+        _charges
+          ..clear()
+          ..addAll([
+            for (final c in charges)
+              _OrderChargeLine(
+                uuid: c.uuid,
+                desc: c.description,
+                amountValue: c.amount,
+              ),
+          ]);
+        _contactUuid = order.contactUuid;
+        _orderDate = order.orderDate;
+        _notesController.text = order.notes ?? '';
+        _taxController.text = order.taxRate > 0
+            ? AmountFormatter.formatQuantity(order.taxRate)
+            : '';
+        _alreadyPaid = paid;
+        _alreadyRefunded = refunded;
+        _appliedDefaultTax = true;
+        _loadingEdit = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingEdit = false);
+      ToastUtils.showErrorToast(context, ref, l10n.errorOccurred(e.toString()));
+      Navigator.pop(context);
+    }
   }
 
   Future<void> _save() async {
@@ -682,13 +737,13 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
       total,
       decimalPlaces: decimals,
     );
-    if (payment > 0 && _accountUuid == null) {
+    if (!_isEdit && payment > 0 && _accountUuid == null) {
       ToastUtils.showErrorToast(context, ref, l10n.selectAccountForPayment);
       return;
     }
 
     final isPremium = PremiumGate.isPremium(ref);
-    if (_isSale && !isPremium) {
+    if (!_isEdit && _isSale && !isPremium) {
       final limits = await ref.read(receivableLimitsProvider.future);
       if (!mounted) return;
       if (!limits.canAdd) {
@@ -700,6 +755,38 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
     setState(() => _saving = true);
     try {
       final repository = ref.read(ordersRepositoryProvider);
+      if (_isEdit) {
+        final notes = _notesController.text.trim();
+        await repository.updateUnfulfilledOrder(
+          orderUuid: widget.existingOrderUuid!,
+          contactUuid: _contactUuid,
+          orderDate: _orderDate,
+          notes: notes.isEmpty ? null : notes,
+          subtotal: _subtotal,
+          discountAmount: _discountTotal,
+          taxRate: _taxRate,
+          taxAmount: _taxAmount,
+          totalAmount: total,
+          lines: [for (final line in _lines) _lineToInput(line)],
+          charges: [
+            for (final c in _charges)
+              if (c.description.text.trim().isNotEmpty && c.amountValue > 0)
+                OrderChargeEditInput(
+                  uuid: c.uuid,
+                  description: c.description.text.trim(),
+                  amount: c.amountValue,
+                ),
+          ],
+        );
+        if (!mounted) return;
+        if (_netPaid - total > 0.001) {
+          ToastUtils.showSuccessToast(context, ref, l10n.orderUpdatedRefundDue);
+        } else {
+          ToastUtils.showSuccessToast(context, ref, l10n.orderUpdated);
+        }
+        Navigator.pop(context, true);
+        return;
+      }
       final orderUuid = const Uuid().v4();
       final orderNumber = await repository.nextOrderNumber(widget.orderType);
       final notes = _notesController.text.trim();
@@ -847,12 +934,25 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
     }();
 
     final total = _total;
-    final payment = _parse(_paymentController).clamp(0, total).toDouble();
+    final payment = _isEdit
+        ? _netPaid
+        : _parse(_paymentController).clamp(0, total).toDouble();
+
+    if (_loadingEdit) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(_isSale ? l10n.editSale : l10n.editPurchase),
+        ),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
 
     return FormPageScaffold(
       accentColor: _color,
       appBar: AppBar(
-        title: Text(_isSale ? l10n.newSale : l10n.newPurchase),
+        title: Text(_isEdit
+            ? (_isSale ? l10n.editSale : l10n.editPurchase)
+            : (_isSale ? l10n.newSale : l10n.newPurchase)),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.pop(context),
@@ -1025,8 +1125,7 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
                         label: Text(l10n.packingCharge),
                         avatar:
                             const Icon(Icons.inventory_2_outlined, size: 16),
-                        onPressed: () =>
-                            _addCharge(preset: l10n.packingCharge),
+                        onPressed: () => _addCharge(preset: l10n.packingCharge),
                       ),
                     ],
                   ),
@@ -1131,75 +1230,117 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
                 ),
               ],
             ),
-            FormSectionCard(
-              title: l10n.sectionPayment,
-              icon: Icons.payments_outlined,
-              accentColor: _isSale
-                  ? AppColors.receivableColor
-                  : AppColors.payableColor,
-              trailing: TextButton(
-                onPressed: total <= 0 ||
-                        (payment > 0 && (payment - total).abs() <= 1e-9)
-                    ? null
-                    : () => _fillFullPayment(total),
-                child: Text(l10n.payFullAmount),
-              ),
-              children: [
-                Builder(
-                  builder: (context) {
-                    final isRtl =
-                        Directionality.of(context) == TextDirection.rtl;
-                    final affix = AmountFormatter.currencyAffix(
-                      ref.watch(currencySymbolProvider),
-                      isRtl: isRtl,
-                    );
-                    return LtrNumberField(
-                      controller: _paymentController,
-                      decoration: InputDecoration(
-                        labelText: l10n.paymentNow,
-                        prefixIcon: const Icon(Icons.payments_outlined),
-                        prefixText: affix.prefixText,
-                        suffixText: affix.suffixText,
-                        filled: true,
-                      ),
-                      onChanged: (_) => setState(() {}),
-                    );
-                  },
+            if (!_isEdit)
+              FormSectionCard(
+                title: l10n.sectionPayment,
+                icon: Icons.payments_outlined,
+                accentColor: _isSale
+                    ? AppColors.receivableColor
+                    : AppColors.payableColor,
+                trailing: TextButton(
+                  onPressed: total <= 0 ||
+                          (payment > 0 && (payment - total).abs() <= 1e-9)
+                      ? null
+                      : () => _fillFullPayment(total),
+                  child: Text(l10n.payFullAmount),
                 ),
-                if (payment > 0)
-                  AccountPickerField(
-                    selectedAccount: selectedAccount,
-                    label: l10n.selectAccount,
-                    onChanged: (account) =>
-                        setState(() => _accountUuid = account?.uuid),
+                children: [
+                  Builder(
+                    builder: (context) {
+                      final isRtl =
+                          Directionality.of(context) == TextDirection.rtl;
+                      final affix = AmountFormatter.currencyAffix(
+                        ref.watch(currencySymbolProvider),
+                        isRtl: isRtl,
+                      );
+                      return LtrNumberField(
+                        controller: _paymentController,
+                        decoration: InputDecoration(
+                          labelText: l10n.paymentNow,
+                          prefixIcon: const Icon(Icons.payments_outlined),
+                          prefixText: affix.prefixText,
+                          suffixText: affix.suffixText,
+                          filled: true,
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      );
+                    },
                   ),
-                if (total - payment > 0)
+                  if (payment > 0)
+                    AccountPickerField(
+                      selectedAccount: selectedAccount,
+                      label: l10n.selectAccount,
+                      onChanged: (account) =>
+                          setState(() => _accountUuid = account?.uuid),
+                    ),
+                  if (total - payment > 0)
+                    _SummaryRow(
+                      label: l10n.balanceDue,
+                      value: total - payment,
+                      ref: ref,
+                      color: _isSale
+                          ? AppColors.receivableColor
+                          : AppColors.payableColor,
+                      bold: true,
+                    ),
+                ],
+              )
+            else
+              FormSectionCard(
+                title: l10n.sectionPayment,
+                icon: Icons.payments_outlined,
+                accentColor: _isSale
+                    ? AppColors.receivableColor
+                    : AppColors.payableColor,
+                children: [
                   _SummaryRow(
-                    label: l10n.balanceDue,
-                    value: total - payment,
+                    label: l10n.alreadyPaid,
+                    value: _alreadyPaid,
                     ref: ref,
-                    color: _isSale
-                        ? AppColors.receivableColor
-                        : AppColors.payableColor,
-                    bold: true,
                   ),
-              ],
-            ),
+                  if (_alreadyRefunded > 0.001)
+                    _SummaryRow(
+                      label: l10n.cashRefunded,
+                      value: _alreadyRefunded,
+                      ref: ref,
+                      color: AppColors.expenseColor,
+                    ),
+                  if (total - _netPaid > 0.001)
+                    _SummaryRow(
+                      label: l10n.balanceDue,
+                      value: total - _netPaid,
+                      ref: ref,
+                      color: _isSale
+                          ? AppColors.receivableColor
+                          : AppColors.payableColor,
+                      bold: true,
+                    ),
+                  if (_netPaid - total > 0.001)
+                    _SummaryRow(
+                      label: l10n.refundDue,
+                      value: _netPaid - total,
+                      ref: ref,
+                      color: AppColors.warning,
+                      bold: true,
+                    ),
+                ],
+              ),
             FormSectionCard(
               title: l10n.sectionDelivery,
               icon: Icons.local_shipping_outlined,
               accentColor: _color,
               children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.markDelivered),
-                  subtitle: Text(
-                    _delivered ? l10n.delivered : l10n.deliveryPending,
+                if (!_isEdit)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.markDelivered),
+                    subtitle: Text(
+                      _delivered ? l10n.delivered : l10n.deliveryPending,
+                    ),
+                    value: _delivered,
+                    activeThumbColor: _color,
+                    onChanged: (value) => setState(() => _delivered = value),
                   ),
-                  value: _delivered,
-                  activeThumbColor: _color,
-                  onChanged: (value) => setState(() => _delivered = value),
-                ),
                 TextFormField(
                   controller: _notesController,
                   maxLines: 2,
@@ -1218,7 +1359,6 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
     );
   }
 }
-
 
 class _EmptyItemsHint extends StatelessWidget {
   final VoidCallback onAdd;
@@ -1331,16 +1471,14 @@ class _OrderLineCard extends ConsumerWidget {
 
     final storedCatalog = line.catalogName?.trim();
     final fallbackCatalog = catalogNameFallback?.trim();
-    final catalogLabel =
-        (storedCatalog != null && storedCatalog.isNotEmpty)
-            ? storedCatalog
-            : ((fallbackCatalog != null && fallbackCatalog.isNotEmpty)
-                ? fallbackCatalog
-                : null);
+    final catalogLabel = (storedCatalog != null && storedCatalog.isNotEmpty)
+        ? storedCatalog
+        : ((fallbackCatalog != null && fallbackCatalog.isNotEmpty)
+            ? fallbackCatalog
+            : null);
     final showSalePricing = isSale && line.applyCatalogDiscounts;
     final muted = theme.colorScheme.onSurfaceVariant;
-    final showRefresh =
-        showSalePricing && onRefreshFromCatalog != null;
+    final showRefresh = showSalePricing && onRefreshFromCatalog != null;
     final stockShort = isSale && line.isStockShort;
     final stockWarnColor = AppColors.warning;
     final borderColor = stockShort
@@ -1449,9 +1587,10 @@ class _OrderLineCard extends ConsumerWidget {
                                                     ? Icons.lock_open_rounded
                                                     : Icons.edit_outlined,
                                                 size: 16,
-                                                color: line.manualDiscountedPrice
-                                                    ? color
-                                                    : muted,
+                                                color:
+                                                    line.manualDiscountedPrice
+                                                        ? color
+                                                        : muted,
                                               ),
                                             ),
                                           ),
@@ -1747,15 +1886,12 @@ class _SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = (muted
-            ? theme.textTheme.bodyMedium
-            : theme.textTheme.bodyLarge)
-        ?.copyWith(
-      color: color ??
-          (muted ? theme.colorScheme.onSurfaceVariant : null),
-      fontWeight: bold
-          ? FontWeight.w700
-          : (muted ? FontWeight.w500 : FontWeight.w500),
+    final style =
+        (muted ? theme.textTheme.bodyMedium : theme.textTheme.bodyLarge)
+            ?.copyWith(
+      color: color ?? (muted ? theme.colorScheme.onSurfaceVariant : null),
+      fontWeight:
+          bold ? FontWeight.w700 : (muted ? FontWeight.w500 : FontWeight.w500),
     );
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1853,9 +1989,8 @@ class _SaleCatalogPicker extends ConsumerWidget {
     List<Catalog> catalogs,
     Catalog? selected,
   ) async {
-    final restricted = await ref
-        .read(catalogRepositoryProvider)
-        .catalogUuidsWithAssignments();
+    final restricted =
+        await ref.read(catalogRepositoryProvider).catalogUuidsWithAssignments();
     if (!context.mounted) return;
     final openIds = {
       for (final c in catalogs)
@@ -1920,8 +2055,7 @@ class _SaleCatalogPicker extends ConsumerWidget {
         final effectiveId = selectedCatalogUuid != null &&
                 catalogs.any((c) => c.uuid == selectedCatalogUuid)
             ? selectedCatalogUuid!
-            : (preferredId != null &&
-                    catalogs.any((c) => c.uuid == preferredId)
+            : (preferredId != null && catalogs.any((c) => c.uuid == preferredId)
                 ? preferredId
                 : catalogs.first.uuid);
         final selected =
@@ -1951,6 +2085,208 @@ class _SaleCatalogPicker extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _EditDiscountedUnitPriceSheet extends ConsumerStatefulWidget {
+  final String productName;
+  final String initialText;
+  final ({String? prefixText, String? suffixText}) currencyAffix;
+  final Color accent;
+
+  const _EditDiscountedUnitPriceSheet({
+    required this.productName,
+    required this.initialText,
+    required this.currencyAffix,
+    required this.accent,
+  });
+
+  @override
+  ConsumerState<_EditDiscountedUnitPriceSheet> createState() =>
+      _EditDiscountedUnitPriceSheetState();
+}
+
+class _EditDiscountedUnitPriceSheetState
+    extends ConsumerState<_EditDiscountedUnitPriceSheet> {
+  late final TextEditingController _controller;
+  late final FocusNode _focusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialText);
+    _focusNode = FocusNode();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final l10n = AppLocalizations.of(context)!;
+    final value = double.tryParse(_controller.text.trim());
+    if (value == null || value < 0) {
+      ToastUtils.showErrorToast(context, ref, l10n.invalidNumber);
+      return;
+    }
+    Navigator.pop(context, value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomInset),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.editDiscountedUnitPrice,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            widget.productName,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          LtrNumberField(
+            controller: _controller,
+            focusNode: _focusNode,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: l10n.discountedUnitPrice,
+              helperText: l10n.discountedUnitPriceManualHint,
+              prefixText: widget.currencyAffix.prefixText,
+              suffixText: widget.currencyAffix.suffixText,
+              filled: true,
+            ),
+          ),
+          const SizedBox(height: 16),
+          GradientButton(
+            label: l10n.save,
+            icon: Icons.check_rounded,
+            width: double.infinity,
+            gradient: AppColors.getPrimaryGradient(widget.accent),
+            onPressed: _submit,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EditSalesTaxSheet extends ConsumerStatefulWidget {
+  final String initialText;
+  final Color accent;
+
+  const _EditSalesTaxSheet({
+    required this.initialText,
+    required this.accent,
+  });
+
+  @override
+  ConsumerState<_EditSalesTaxSheet> createState() => _EditSalesTaxSheetState();
+}
+
+class _EditSalesTaxSheetState extends ConsumerState<_EditSalesTaxSheet> {
+  late final TextEditingController _controller;
+  late final FocusNode _focusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialText);
+    _focusNode = FocusNode();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final l10n = AppLocalizations.of(context)!;
+    final text = _controller.text.trim();
+    if (text.isEmpty) {
+      Navigator.pop(context, '');
+      return;
+    }
+    final value = double.tryParse(text);
+    if (value == null || value < 0) {
+      ToastUtils.showErrorToast(context, ref, l10n.invalidNumber);
+      return;
+    }
+    Navigator.pop(context, AmountFormatter.formatQuantity(value));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomInset),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.editSalesTax,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.salesTaxOnItemsHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          LtrNumberField(
+            controller: _controller,
+            focusNode: _focusNode,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: l10n.salesTaxPercent,
+              suffixText: '%',
+              prefixIcon: const Icon(Icons.percent_outlined),
+              filled: true,
+            ),
+          ),
+          const SizedBox(height: 16),
+          GradientButton(
+            label: l10n.save,
+            icon: Icons.check_rounded,
+            width: double.infinity,
+            gradient: AppColors.getPrimaryGradient(widget.accent),
+            onPressed: _submit,
+          ),
+        ],
+      ),
     );
   }
 }

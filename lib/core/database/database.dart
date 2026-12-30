@@ -999,7 +999,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? openConnection(fileName));
 
   @override
-  int get schemaVersion => 34;
+  int get schemaVersion => 35;
 
   // Compatibility getters and helpers for deprecated tables
   $ProductCategoriesTable get categories => productCategories;
@@ -1143,6 +1143,9 @@ class AppDatabase extends _$AppDatabase {
           if (from < 34) {
             await _migrateOrderBalanceCachesToV34();
           }
+          if (from < 35) {
+            await _refreshOrderPaymentStatusCachesToV35();
+          }
         },
       );
 
@@ -1211,15 +1214,17 @@ class AppDatabase extends _$AppDatabase {
         final refundedAmt = refunded.read<double>('c');
         final effective =
             (total - creditAmt).clamp(0, double.infinity).toDouble();
+        final netPaid =
+            (paidAmt - refundedAmt).clamp(0, double.infinity).toDouble();
         final balanceDue =
-            (effective - paidAmt).clamp(0, double.infinity).toDouble();
+            (effective - netPaid).clamp(0, double.infinity).toDouble();
         final refundDue = (paidAmt - refundedAmt - effective)
             .clamp(0, double.infinity)
             .toDouble();
 
         final paymentStatus = balanceDue <= 0.001
             ? 'PAID'
-            : paidAmt <= 0
+            : netPaid <= 0.001
                 ? 'UNPAID'
                 : 'PARTIALLY_PAID';
         final refundStatus = refundDue > 0.001
@@ -1243,6 +1248,50 @@ class AppDatabase extends _$AppDatabase {
     } catch (e) {
       if (kDebugMode) {
         print('Database migrate v34 order balance backfill skipped: $e');
+      }
+    }
+  }
+
+  /// Recompute payment_status from cached paid / refunded / return credit so
+  /// remaining due uses net paid (paid − cash refunds).
+  Future<void> _refreshOrderPaymentStatusCachesToV35() async {
+    try {
+      final orders = await customSelect(
+        'SELECT uuid, total_amount, amount_paid, amount_refunded, return_credit '
+        'FROM orders WHERE is_deleted = 0',
+      ).get();
+      for (final row in orders) {
+        final uuid = row.read<String>('uuid');
+        final total = row.read<double>('total_amount');
+        final paidAmt = row.read<double>('amount_paid');
+        final refundedAmt = row.read<double>('amount_refunded');
+        final creditAmt = row.read<double>('return_credit');
+        final effective =
+            (total - creditAmt).clamp(0, double.infinity).toDouble();
+        final netPaid =
+            (paidAmt - refundedAmt).clamp(0, double.infinity).toDouble();
+        final balanceDue =
+            (effective - netPaid).clamp(0, double.infinity).toDouble();
+        final refundDue = (paidAmt - refundedAmt - effective)
+            .clamp(0, double.infinity)
+            .toDouble();
+        final paymentStatus = balanceDue <= 0.001
+            ? 'PAID'
+            : netPaid <= 0.001
+                ? 'UNPAID'
+                : 'PARTIALLY_PAID';
+        final refundStatus = refundDue > 0.001
+            ? 'DUE'
+            : (refundedAmt > 0.001 ? 'SETTLED' : 'NONE');
+        await customStatement(
+          'UPDATE orders SET payment_status = ?, refund_status = ? '
+          'WHERE uuid = ?',
+          [paymentStatus, refundStatus, uuid],
+        );
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('Database migrate v35 order payment status skipped: $e');
       }
     }
   }

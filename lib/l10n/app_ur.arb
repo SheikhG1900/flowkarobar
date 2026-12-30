@@ -438,6 +438,24 @@
   "addAtLeastOneItem": "کم از کم ایک آئٹم شامل کریں",
   "selectAccountForPayment": "ادائیگی درج کرنے کے لیے اکاؤنٹ منتخب کریں",
   "orderCreated": "آرڈر کامیابی سے بنایا گیا",
+  "editOrder": "آرڈر میں ترمیم کریں",
+  "editSale": "فروخت میں ترمیم کریں",
+  "editPurchase": "خریداری میں ترمیم کریں",
+  "orderUpdated": "آرڈر اپ ڈیٹ ہو گیا",
+  "orderUpdatedRefundDue": "آرڈر اپ ڈیٹ ہو گیا۔ ادا کی گئی اضافی رقم کی واپسی واجب ہے۔",
+  "orderEditLocked": "ڈیلیوری یا وصولی شروع ہونے کے بعد اس آرڈر میں مکمل ترمیم نہیں ہو سکتی۔",
+  "adjustOrderQuantities": "مقدار درست کریں",
+  "adjustOrderQuantitiesHint": "مقدار آزادانہ بڑھائی جا سکتی ہے۔ کمی پہلے سے ڈیلیور، وصول یا کلیم شدہ مقدار سے کم نہیں ہو سکتی۔",
+  "orderQtyBelowFulfilled": "مقدار پوری یا کلیم شدہ مقدار سے کم نہیں ہو سکتی۔",
+  "alreadyPaid": "پہلے سے ادا شدہ",
+  "fulfilledQty": "پورا: {qty}",
+  "@fulfilledQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "markDelivered": "ڈیلیور شدہ کے طور پر نشان زد کریں",
   "orderMarkedDelivered": "آرڈر ڈیلیور شدہ نشان زد ہو گیا",
   "inboundFreight": "داخلی کرایہ",
