@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
+import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/catalog/domain/catalog_pricing.dart';
 import 'package:flowpaisa/features/catalog/presentation/providers/catalog_provider.dart';
 import 'package:flowpaisa/features/catalog/presentation/widgets/catalog_pricing_approach_picker.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
 import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
@@ -53,7 +55,10 @@ class _AddEditCatalogScreenState extends ConsumerState<AddEditCatalogScreen> {
       text: (c?.defaultMarkupOrMarginPercent ?? 0).toString(),
     );
     _defaultFixed = TextEditingController(
-      text: (c?.defaultFixedAmount ?? 0).toString(),
+      text: AmountFormatter.formatUnitAmount(
+        c?.defaultFixedAmount ?? 0,
+        ref.read(currencyDecimalPlacesProvider),
+      ),
     );
   }
 

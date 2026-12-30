@@ -57,7 +57,10 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
     _unitCost = TextEditingController(
       text: p == null || p.purchasePrice <= 0
           ? ''
-          : AmountFormatter.formatQuantity(p.purchasePrice),
+          : AmountFormatter.formatUnitAmount(
+              p.purchasePrice,
+              ref.read(currencyDecimalPlacesProvider),
+            ),
     );
     _categoryUuid = p?.categoryUuid;
     _isService = p?.isService ?? false;

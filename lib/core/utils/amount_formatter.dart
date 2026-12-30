@@ -170,6 +170,21 @@ class AmountFormatter {
     return formatQuantity(rounded, maxDecimals: 1);
   }
 
+  /// Unit cost / unit price precision: currency decimals plus 2 extra places
+  /// so small per-unit amounts stay usable (0-decimal currency → 2 places).
+  static int unitDecimalPlaces(int currencyDecimalPlaces) {
+    final places = currencyDecimalPlaces < 0 ? 0 : currencyDecimalPlaces;
+    return places + 2;
+  }
+
+  /// Unit amount for text fields. Rounded to [unitDecimalPlaces]; no thousands
+  /// separators so the value stays parseable.
+  static String formatUnitAmount(double amount, int currencyDecimalPlaces) {
+    if (!amount.isFinite) return '0';
+    final places = unitDecimalPlaces(currencyDecimalPlaces);
+    return roundToDecimals(amount, places).toStringAsFixed(places);
+  }
+
   /// Units / quantity: no decimals when the value is a whole number; otherwise
   /// minimal decimal digits (trailing zeros stripped).
   static String formatQuantity(double quantity, {int maxDecimals = 8}) {

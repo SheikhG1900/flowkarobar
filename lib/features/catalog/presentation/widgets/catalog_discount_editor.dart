@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
+import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/features/catalog/data/catalog_repository.dart';
 import 'package:flowpaisa/features/catalog/domain/catalog_discounts.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
@@ -16,11 +17,19 @@ class CatalogDiscountTierDraft {
     double minQuantity = 10,
     String discountType = CatalogDiscountType.percent,
     double discountValue = 0,
+    int currencyDecimalPlaces = 0,
   })  : minQty = TextEditingController(
           text: minQuantity == 0 ? '' : minQuantity.toString(),
         ),
         value = TextEditingController(
-          text: discountValue == 0 ? '' : discountValue.toString(),
+          text: discountValue == 0
+              ? ''
+              : (discountType == CatalogDiscountType.fixed
+                  ? AmountFormatter.formatUnitAmount(
+                      discountValue,
+                      currencyDecimalPlaces,
+                    )
+                  : discountValue.toString()),
         ),
         type = discountType;
 

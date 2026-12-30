@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
+import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/catalog/data/catalog_repository.dart';
 import 'package:flowpaisa/features/catalog/domain/catalog_discounts.dart';
@@ -13,6 +14,7 @@ import 'package:flowpaisa/features/catalog/presentation/widgets/catalog_pricing_
 import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/shared/widgets/entity_picker_sheet.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
 import 'package:flowpaisa/shared/widgets/gradient_button.dart';
@@ -60,7 +62,7 @@ class _AddCatalogItemsScreenState extends ConsumerState<AddCatalogItemsScreen>
   late final TabController _tabs;
   final _selected = <String>{};
   final _percent = TextEditingController(text: '0');
-  final _fixed = TextEditingController(text: '0');
+  late final TextEditingController _fixed;
   final _defaultDiscountValue = TextEditingController();
   final _tiers = <CatalogDiscountTierDraft>[];
   String _approach = CatalogPricingApproach.markup;
@@ -73,6 +75,12 @@ class _AddCatalogItemsScreenState extends ConsumerState<AddCatalogItemsScreen>
   void initState() {
     super.initState();
     _tabs = TabController(length: 2, vsync: this);
+    _fixed = TextEditingController(
+      text: AmountFormatter.formatUnitAmount(
+        0,
+        ref.read(currencyDecimalPlacesProvider),
+      ),
+    );
     _loadCatalogDefaults();
   }
 
@@ -87,7 +95,10 @@ class _AddCatalogItemsScreenState extends ConsumerState<AddCatalogItemsScreen>
     setState(() {
       _approach = approach;
       _percent.text = catalog.defaultMarkupOrMarginPercent.toString();
-      _fixed.text = catalog.defaultFixedAmount.toString();
+      _fixed.text = AmountFormatter.formatUnitAmount(
+        catalog.defaultFixedAmount,
+        ref.read(currencyDecimalPlacesProvider),
+      );
     });
   }
 

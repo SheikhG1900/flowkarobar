@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowpaisa/core/database/database.dart';
 import 'package:flowpaisa/core/theme/app_colors.dart';
+import 'package:flowpaisa/core/utils/amount_formatter.dart';
 import 'package:flowpaisa/core/utils/date_formatter.dart';
 import 'package:flowpaisa/core/utils/toast_utils.dart';
 import 'package:flowpaisa/features/catalog/data/catalog_repository.dart';
@@ -18,6 +19,7 @@ import 'package:flowpaisa/features/inventory/presentation/providers/inventory_pr
 import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
 import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowpaisa/shared/providers/currency_provider.dart';
 import 'package:flowpaisa/shared/widgets/app_floating_action_button.dart';
 import 'package:flowpaisa/shared/widgets/entity_picker_sheet.dart';
 import 'package:flowpaisa/shared/widgets/form_section_card.dart';
@@ -1093,8 +1095,16 @@ class _EditItemPricingSheetState
     _percent = TextEditingController(
       text: item.markupOrMarginPercent.toString(),
     );
-    _fixed = TextEditingController(text: item.fixedAmount.toString());
-    _sellOverride = TextEditingController(text: item.sellPrice.toString());
+    final currencyDecimals = ref.read(currencyDecimalPlacesProvider);
+    _fixed = TextEditingController(
+      text: AmountFormatter.formatUnitAmount(
+        item.fixedAmount,
+        currencyDecimals,
+      ),
+    );
+    _sellOverride = TextEditingController(
+      text: AmountFormatter.formatUnitAmount(item.sellPrice, currencyDecimals),
+    );
     _override = item.priceOverride;
     final defaultType = item.defaultDiscountType?.trim();
     _enableDefaultDiscount =
@@ -1106,7 +1116,12 @@ class _EditItemPricingSheetState
         : CatalogDiscountType.percent;
     _defaultDiscountValue = TextEditingController(
       text: item.defaultDiscountValue > 0
-          ? item.defaultDiscountValue.toString()
+          ? (_defaultDiscountType == CatalogDiscountType.fixed
+              ? AmountFormatter.formatUnitAmount(
+                  item.defaultDiscountValue,
+                  currencyDecimals,
+                )
+              : item.defaultDiscountValue.toString())
           : '',
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadTiers());
@@ -1127,6 +1142,7 @@ class _EditItemPricingSheetState
             discountValue: t.discountType == CatalogDiscountType.fixed
                 ? t.discountAmount
                 : t.discountPercentage,
+            currencyDecimalPlaces: ref.read(currencyDecimalPlacesProvider),
           ),
         );
       }

@@ -2348,7 +2348,12 @@ class _ManualLotSheetState extends ConsumerState<_ManualLotSheet> {
           : AmountFormatter.formatQuantity(lot.remainingQuantity),
     );
     _cost = TextEditingController(
-      text: lot == null ? '' : AmountFormatter.formatQuantity(lot.effectiveCost),
+      text: lot == null
+          ? ''
+          : AmountFormatter.formatUnitAmount(
+              lot.effectiveCost,
+              ref.read(currencyDecimalPlacesProvider),
+            ),
     );
     _batch = TextEditingController(text: lot?.batchLabel ?? '');
     _description = TextEditingController(text: lot?.description ?? '');

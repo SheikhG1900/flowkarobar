@@ -129,8 +129,12 @@ class _TabularRowInputState extends State<_TabularRowInput> {
     super.initState();
     _qtyController =
         TextEditingController(text: widget.row.quantity.toString());
-    _unitAmountController =
-        TextEditingController(text: widget.row.unitAmount.toString());
+    _unitAmountController = TextEditingController(
+      text: AmountFormatter.formatUnitAmount(
+        widget.row.unitAmount,
+        widget.decimalPlaces,
+      ),
+    );
     _descController = TextEditingController(text: widget.row.description);
     _descController.addListener(_onDescChanged);
   }

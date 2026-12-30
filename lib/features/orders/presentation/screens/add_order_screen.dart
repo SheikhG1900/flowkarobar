@@ -66,11 +66,14 @@ class _OrderLine {
   /// Service sale COGS; stamped to [OrderItem.purchasePriceSnapshot].
   final TextEditingController unitCost;
 
+  final int currencyDecimals;
+
   _OrderLine({
     required this.displayName,
     required this.unit,
     required double price,
     required double defaultUnitCost,
+    required this.currencyDecimals,
     this.product,
     this.catalogItemUuid,
     this.sellingProductUuid,
@@ -86,21 +89,27 @@ class _OrderLine {
     double initialDiscount = 0,
   })  : manualDiscountedPrice = false,
         quantity = TextEditingController(text: '1'),
-        unitPrice = TextEditingController(text: _plain(price)),
+        unitPrice = TextEditingController(
+          text: _unit(price, currencyDecimals),
+        ),
         discountedUnitPrice = TextEditingController(
-          text: _plain(initialDiscountedUnitPrice ?? price),
+          text: _unit(initialDiscountedUnitPrice ?? price, currencyDecimals),
         ),
         discount = TextEditingController(text: _plain(initialDiscount)),
-        unitCost = TextEditingController(text: _plain(defaultUnitCost));
+        unitCost = TextEditingController(
+          text: _unit(defaultUnitCost, currencyDecimals),
+        );
 
   factory _OrderLine.fromProduct({
     required Product product,
     required double price,
+    required int currencyDecimals,
     double? defaultUnitCost,
   }) {
     return _OrderLine(
       product: product,
       displayName: product.name,
+      currencyDecimals: currencyDecimals,
       unit: product.unit,
       categoryUuid: product.categoryUuid,
       isService: product.isService,
@@ -110,7 +119,10 @@ class _OrderLine {
     );
   }
 
-  factory _OrderLine.fromCatalogPick(CatalogSalePick pick) {
+  factory _OrderLine.fromCatalogPick(
+    CatalogSalePick pick, {
+    required int currencyDecimals,
+  }) {
     final discounted = pick.discountedUnitForQty(1);
     final discount = SaleLinePricing.lineDiscountFixed(
       listUnitPrice: pick.sellPrice,
@@ -119,6 +131,7 @@ class _OrderLine {
     );
     return _OrderLine(
       product: pick.product,
+      currencyDecimals: currencyDecimals,
       catalogItemUuid: pick.item.uuid,
       sellingProductUuid: pick.sellingProductUuid,
       displayName: pick.displayName,
@@ -218,8 +231,8 @@ class _OrderLine {
         quantity: quantityValue,
         tiers: discountTiers,
       );
-      discountedUnitPrice.text = _plain(after);
-      unitPrice.text = _plain(listUnitPrice);
+      discountedUnitPrice.text = _unit(after, currencyDecimals);
+      unitPrice.text = _unit(listUnitPrice, currencyDecimals);
     }
     _syncDiscountController();
   }
@@ -232,12 +245,12 @@ class _OrderLine {
 
   void applyCatalogRefresh(CatalogSalePick pick) {
     listUnitPrice = pick.sellPrice;
-    unitPrice.text = _plain(pick.sellPrice);
+    unitPrice.text = _unit(pick.sellPrice, currencyDecimals);
     defaultDiscountType = pick.item.defaultDiscountType;
     defaultDiscountValue = pick.item.defaultDiscountValue;
     discountTiers = List.of(pick.discountTiers);
     catalogName = pick.catalogName;
-    unitCost.text = _plain(pick.unitCost);
+    unitCost.text = _unit(pick.unitCost, currencyDecimals);
     manualDiscountedPrice = false;
     syncCatalogDiscountFromQty();
   }
@@ -251,6 +264,9 @@ class _OrderLine {
   }
 
   static String _plain(double value) => AmountFormatter.formatQuantity(value);
+
+  static String _unit(double value, int currencyDecimals) =>
+      AmountFormatter.formatUnitAmount(value, currencyDecimals);
 }
 
 double _parse(TextEditingController controller) =>
@@ -447,6 +463,7 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
       product: product,
       price: _isSale ? product.retailPrice : product.purchasePrice,
       defaultUnitCost: product.purchasePrice,
+      currencyDecimals: ref.read(currencyDecimalPlacesProvider),
     );
     setState(() => _lines.add(line));
     if (_isSale) _captureLineAvailableQty(line);
@@ -463,7 +480,10 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
       });
       return;
     }
-    final line = _OrderLine.fromCatalogPick(pick);
+    final line = _OrderLine.fromCatalogPick(
+      pick,
+      currencyDecimals: ref.read(currencyDecimalPlacesProvider),
+    );
     setState(() => _lines.add(line));
     if (_isSale) _captureLineAvailableQty(line);
   }
@@ -542,7 +562,10 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
       ),
     );
     if (applied == null || !mounted) return;
-    line.discountedUnitPrice.text = AmountFormatter.formatQuantity(applied);
+    line.discountedUnitPrice.text = AmountFormatter.formatUnitAmount(
+      applied,
+      ref.read(currencyDecimalPlacesProvider),
+    );
     line.onDiscountedUnitPriceEdited();
     setState(() {});
   }
@@ -630,6 +653,7 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
           unit: group.unit,
           price: group.unitPrice,
           defaultUnitCost: group.unitCostSnapshot,
+          currencyDecimals: ref.read(currencyDecimalPlacesProvider),
           catalogItemUuid: group.catalogItemUuid,
           sellingProductUuid: group.sellingProductUuid,
           listUnitPrice: group.unitPrice,
@@ -662,6 +686,7 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
           unit: item.unit,
           price: item.unitPrice,
           defaultUnitCost: item.purchasePriceSnapshot,
+          currencyDecimals: ref.read(currencyDecimalPlacesProvider),
           product: product,
           catalogItemUuid: item.catalogItemUuid,
           sellingProductUuid: item.sellingProductUuid,
@@ -675,7 +700,10 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
         );
         line.existingItemUuid = item.uuid;
         line.quantity.text = AmountFormatter.formatQuantity(item.quantity);
-        line.unitPrice.text = AmountFormatter.formatQuantity(item.unitPrice);
+        line.unitPrice.text = AmountFormatter.formatUnitAmount(
+          item.unitPrice,
+          ref.read(currencyDecimalPlacesProvider),
+        );
         line.discount.text =
             AmountFormatter.formatQuantity(item.discountAmount);
         line.manualDiscountedPrice = true;
