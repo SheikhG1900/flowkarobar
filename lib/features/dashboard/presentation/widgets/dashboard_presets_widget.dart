@@ -183,10 +183,6 @@ class DashboardPresetsWidget extends ConsumerWidget {
                     await ref
                         .read(dashboardWidgetPresetsProvider.notifier)
                         .select(preset.id);
-                    if (context.mounted) {
-                      ToastUtils.showSuccessToast(
-                          context, ref, l10n.dashboardPresetApplied);
-                    }
                   },
                   onHide: () async {
                     final hidden = await ref

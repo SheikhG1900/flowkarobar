@@ -1428,6 +1428,129 @@ class _DashboardTab extends ConsumerWidget {
     List<DashboardWidgetConfig> configs,
     bool reorderMode,
   ) {
+    final presetId =
+        ref.watch(dashboardWidgetPresetsProvider.select((c) => c.selectedId));
+    final Widget widgetsBody;
+    if (configs.isEmpty) {
+      widgetsBody = Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 32),
+          child: Column(
+            children: [
+              Icon(
+                Icons.dashboard_customize_outlined,
+                size: 48,
+                color: theme.colorScheme.outline.withValues(alpha: 0.5),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.noWidgetsOnDashboard,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                onPressed: () => _showAddWidgetSheet(context, ref, theme, l10n),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Color.alphaBlend(
+                    ref.watch(activeBusinessProvider).color.withValues(
+                        alpha:
+                            theme.brightness == Brightness.dark ? 0.28 : 0.16),
+                    theme.colorScheme.surface,
+                  ),
+                  foregroundColor:
+                      ref.watch(activeBusinessProvider).foreColor(context),
+                ),
+                icon: const Icon(Icons.add),
+                label: Text(l10n.addToDashboard),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (reorderMode) {
+      widgetsBody = ReorderableListView(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        buildDefaultDragHandles: false,
+        onReorder: (oldIndex, newIndex) {
+          if (newIndex > oldIndex) newIndex--;
+          ref
+              .read(dashboardWidgetLayoutProvider.notifier)
+              .reorder(oldIndex, newIndex);
+        },
+        children: [
+          for (var i = 0; i < configs.length; i++)
+            KeyedSubtree(
+              key: configs[i].kind.isEntity
+                  ? ValueKey('entity-${configs[i].entityUuid}')
+                  : ValueKey('summary-${configs[i].kind.name}'),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ReorderableDragStartListener(
+                    index: i,
+                    child: Padding(
+                      padding:
+                          const EdgeInsetsDirectional.only(end: 8, top: 16),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Colors.black26,
+                              blurRadius: 4,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          Icons.drag_handle,
+                          color: theme.colorScheme.onPrimary,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: configs[i].kind.isEntity
+                        ? DashboardEntityWidgetCard(
+                            config: configs[i],
+                          )
+                        : DashboardSummaryWidgetCard(
+                            config: configs[i],
+                            layoutIndex: i,
+                            reorderKey:
+                                ValueKey('summary-${configs[i].kind.name}'),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    } else {
+      widgetsBody = Column(
+        children: [
+          for (var i = 0; i < configs.length; i++)
+            configs[i].kind.isEntity
+                ? DashboardEntityWidgetCard(
+                    config: configs[i],
+                  )
+                : DashboardSummaryWidgetCard(
+                    config: configs[i],
+                    layoutIndex: i,
+                    reorderKey: ValueKey('summary-${configs[i].kind.name}'),
+                  ),
+        ],
+      );
+    }
+
     return RepaintBoundary(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
@@ -1447,129 +1570,29 @@ class _DashboardTab extends ConsumerWidget {
                 ),
               ),
             ],
-            if (configs.isEmpty)
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 32),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.dashboard_customize_outlined,
-                        size: 48,
-                        color: theme.colorScheme.outline.withValues(alpha: 0.5),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        l10n.noWidgetsOnDashboard,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      FilledButton.tonalIcon(
-                        onPressed: () =>
-                            _showAddWidgetSheet(context, ref, theme, l10n),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Color.alphaBlend(
-                            ref.watch(activeBusinessProvider).color.withValues(
-                                alpha: theme.brightness == Brightness.dark
-                                    ? 0.28
-                                    : 0.16),
-                            theme.colorScheme.surface,
-                          ),
-                          foregroundColor: ref
-                              .watch(activeBusinessProvider)
-                              .foreColor(context),
-                        ),
-                        icon: const Icon(Icons.add),
-                        label: Text(l10n.addToDashboard),
-                      ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                layoutBuilder: (currentChild, previousChildren) {
+                  return Stack(
+                    alignment: Alignment.topCenter,
+                    children: <Widget>[
+                      ...previousChildren,
+                      if (currentChild != null) currentChild,
                     ],
-                  ),
+                  );
+                },
+                child: KeyedSubtree(
+                  key: ValueKey('dashboard-preset-$presetId'),
+                  child: widgetsBody,
                 ),
-              )
-            else
-              reorderMode
-                  ? ReorderableListView(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      buildDefaultDragHandles: false,
-                      onReorder: (oldIndex, newIndex) {
-                        if (newIndex > oldIndex) newIndex--;
-                        ref
-                            .read(dashboardWidgetLayoutProvider.notifier)
-                            .reorder(oldIndex, newIndex);
-                      },
-                      children: [
-                        for (var i = 0; i < configs.length; i++)
-                          KeyedSubtree(
-                            key: configs[i].kind.isEntity
-                                ? ValueKey('entity-${configs[i].entityUuid}')
-                                : ValueKey('summary-${configs[i].kind.name}'),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ReorderableDragStartListener(
-                                  index: i,
-                                  child: Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                        end: 8, top: 16),
-                                    child: Container(
-                                      width: 36,
-                                      height: 36,
-                                      decoration: BoxDecoration(
-                                        color: theme.colorScheme.primary,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                            color: Colors.white, width: 2),
-                                        boxShadow: const [
-                                          BoxShadow(
-                                            color: Colors.black26,
-                                            blurRadius: 4,
-                                            offset: Offset(0, 2),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Icon(
-                                        Icons.drag_handle,
-                                        color: theme.colorScheme.onPrimary,
-                                        size: 20,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: configs[i].kind.isEntity
-                                      ? DashboardEntityWidgetCard(
-                                          config: configs[i],
-                                        )
-                                      : DashboardSummaryWidgetCard(
-                                          config: configs[i],
-                                          layoutIndex: i,
-                                          reorderKey: ValueKey(
-                                              'summary-${configs[i].kind.name}'),
-                                        ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    )
-                  : Column(
-                      children: [
-                        for (var i = 0; i < configs.length; i++)
-                          configs[i].kind.isEntity
-                              ? DashboardEntityWidgetCard(
-                                  config: configs[i],
-                                )
-                              : DashboardSummaryWidgetCard(
-                                  config: configs[i],
-                                  layoutIndex: i,
-                                  reorderKey: ValueKey(
-                                      'summary-${configs[i].kind.name}'),
-                                ),
-                      ],
-                    ),
+              ),
+            ),
           ],
         ),
       ),
@@ -2048,10 +2071,6 @@ class _DashboardTab extends ConsumerWidget {
                   await ref
                       .read(dashboardWidgetPresetsProvider.notifier)
                       .showHidden(preset.id);
-                  if (context.mounted) {
-                    ToastUtils.showSuccessToast(
-                        context, ref, l10n.dashboardPresetApplied);
-                  }
                 },
                 child: Text(l10n.dashboardShowPreset),
               ),
