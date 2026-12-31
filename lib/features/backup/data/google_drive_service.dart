@@ -630,7 +630,27 @@ class GoogleDriveService {
     });
   }
 
-  /// List all folders in appDataFolder to find other cashbooks
+  /// List every Drive page for an app-data query.
+  Future<List<drive.File>> _listFilesPaged(String query) async {
+    final files = <drive.File>[];
+    String? pageToken;
+    do {
+      final list = await _driveApi!.files.list(
+        q: query,
+        spaces: 'appDataFolder',
+        pageSize: 100,
+        pageToken: pageToken,
+        $fields: 'nextPageToken, files(id, name)',
+      );
+      if (list.files != null) {
+        files.addAll(list.files!);
+      }
+      pageToken = list.nextPageToken;
+    } while (pageToken != null && pageToken.isNotEmpty);
+    return files;
+  }
+
+  /// List all folders in appDataFolder to find other businesses
   Future<List<String>> listCashbookIds() async {
     return _executeWithRetry(() async {
       final rootFolderId = await _getRootBackupFolderId();
@@ -644,14 +664,10 @@ class GoogleDriveService {
       for (final parentId in [syncFolderId, backupFolderId]) {
         final query =
             "mimeType = 'application/vnd.google-apps.folder' and '$parentId' in parents and trashed = false";
-        final list = await _driveApi!.files.list(
-          q: query,
-          spaces: 'appDataFolder',
-          $fields: 'files(id, name)',
+        final folders = await _listFilesPaged(query);
+        allNames.addAll(
+          folders.map((f) => f.name).whereType<String>(),
         );
-        if (list.files != null) {
-          allNames.addAll(list.files!.map((f) => f.name!));
-        }
       }
 
       return allNames.toSet().toList();

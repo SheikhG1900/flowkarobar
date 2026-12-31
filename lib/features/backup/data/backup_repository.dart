@@ -13,7 +13,7 @@ class BackupRepository {
   BackupRepository(this._driveService);
 
   /// Get the path to the local database file
-  Future<File> getDatabaseFile({String? fileName}) async {
+  Future<File> getDatabaseFile({String? fileName, bool checkpoint = true}) async {
     final dbFolder = await getApplicationDocumentsDirectory();
     final rawName = fileName ?? 'flowkarobar';
     // `rawName` may contain an extension; Drift stores as '<name>.sqlite'.
@@ -21,7 +21,7 @@ class BackupRepository {
         rawName.replaceAll(RegExp(r'\.(db|sqlite)$'), '');
     
     // Ensure data is flushed to the main file
-    if (!kIsWeb) {
+    if (checkpoint && !kIsWeb) {
       await native.checkpointDatabase(logicalName);
     }
 
@@ -124,7 +124,7 @@ class BackupRepository {
       throw Exception('User not signed in');
     }
 
-    final dbFile = await getDatabaseFile(fileName: fileName);
+    final dbFile = await getDatabaseFile(fileName: fileName, checkpoint: false);
     
     // Download to a temp file first
     final tempDir = await getTemporaryDirectory();
@@ -141,15 +141,9 @@ class BackupRepository {
     // existing files for this database first.
     final walFile = File('${dbFile.path}-wal');
     final shmFile = File('${dbFile.path}-shm');
-    if (await dbFile.exists()) {
-      await dbFile.delete();
-    }
-    if (await walFile.exists()) {
-      await walFile.delete();
-    }
-    if (await shmFile.exists()) {
-      await shmFile.delete();
-    }
+    await _deleteWithRetry(dbFile);
+    await _deleteWithRetry(walFile);
+    await _deleteWithRetry(shmFile);
 
     await tempFile.copy(dbFile.path);
     await tempFile.delete();
@@ -158,6 +152,20 @@ class BackupRepository {
     final prefs = await SharedPreferences.getInstance();
     final key = cashbookId != null ? 'last_restore_time_$cashbookId' : 'last_restore_time';
     await prefs.setString(key, DateTime.now().toIso8601String());
+  }
+
+  Future<void> _deleteWithRetry(File file) async {
+    const attempts = 10;
+    for (var i = 0; i < attempts; i++) {
+      try {
+        if (!await file.exists()) return;
+        await file.delete();
+        return;
+      } on FileSystemException {
+        if (i == attempts - 1) rethrow;
+        await Future<void>.delayed(Duration(milliseconds: 120 * (i + 1)));
+      }
+    }
   }
 
   Future<DateTime?> getLastBackupTime({String? cashbookId}) async {

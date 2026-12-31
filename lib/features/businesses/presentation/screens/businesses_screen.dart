@@ -273,7 +273,7 @@ class BusinessesScreen extends ConsumerWidget {
                 if (!success) return; // Sign in failed or cancelled
               }
               if (context.mounted) {
-                _showCloudSelectionSheet(context, ref);
+                await _showCloudSelectionSheet(context, ref);
               }
             },
             tooltip: l10n.addFromCloud,
@@ -293,9 +293,10 @@ class BusinessesScreen extends ConsumerWidget {
     );
   }
 
-  void _showCloudSelectionSheet(BuildContext context, WidgetRef ref) {
-    // Refresh available businesses from cloud before showing
-    ref.read(backupProvider.notifier).loadAvailableCashbooks();
+  Future<void> _showCloudSelectionSheet(
+      BuildContext context, WidgetRef ref) async {
+    await ref.read(backupProvider.notifier).loadAvailableCashbooks();
+    if (!context.mounted) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -741,14 +742,10 @@ class BusinessesScreen extends ConsumerWidget {
                       await backupNotifier.restoreToCashbook(backupId, targetId,
                           l10n: l10n);
                     } catch (e) {
+                      // restoreToCashbook already stores lastErrorMessage; the
+                      // screen listener shows that toast. Avoid using ref after
+                      // the backup sheet has been disposed.
                       if (kDebugMode) print('Cloud restore failed: $e');
-                      if (rootContext.mounted) {
-                        ToastUtils.showErrorToast(
-                            rootContext,
-                            ref,
-                            l10n.errorOccurred(
-                                e.toString().replaceAll('Exception: ', '')));
-                      }
                     }
                   }());
                 }

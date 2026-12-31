@@ -224,22 +224,28 @@ class BusinessNotifier extends Notifier<List<Business>> {
           await db.close();
         }
       } else {
+        await releaseDatabaseFile(businessToDelete.dbPath);
         final dbFolder = await getApplicationDocumentsDirectory();
         final logicalName =
             businessToDelete.dbPath.replaceAll(RegExp(r'\.(db|sqlite)$'), '');
         final file = File(p.join(dbFolder.path, '$logicalName.sqlite'));
-        if (await file.exists()) {
-          await file.delete();
+        Future<void> deleteWithRetry(File target) async {
+          const attempts = 10;
+          for (var i = 0; i < attempts; i++) {
+            try {
+              if (!await target.exists()) return;
+              await target.delete();
+              return;
+            } on FileSystemException {
+              if (i == attempts - 1) rethrow;
+              await Future<void>.delayed(Duration(milliseconds: 120 * (i + 1)));
+            }
+          }
         }
 
-        final db = AppDatabase(fileName: '${businessToDelete.dbPath}.db');
-        try {
-          await (db.delete(db.syncMetadata)).go();
-        } catch (e) {
-          // Ignore
-        } finally {
-          await db.close();
-        }
+        await deleteWithRetry(file);
+        await deleteWithRetry(File('${file.path}-wal'));
+        await deleteWithRetry(File('${file.path}-shm'));
       }
     } catch (e) {
       print('Error deleting database file: $e');
@@ -330,33 +336,29 @@ class BusinessNotifier extends Notifier<List<Business>> {
         business.dbPath.replaceAll(RegExp(r'\.(db|sqlite)$'), '');
     final targetPath = p.join(dbFolder.path, '$logicalName.sqlite');
 
-    if (isActive) {
-      try {
-        final db = ref.read(databaseProvider);
-        await db.close();
-      } catch (e) {
-        // Ignore
-      }
-      clearDatabaseCache();
-    }
+    await releaseDatabaseFile(business.dbPath);
 
     final targetFile = File(targetPath);
     final walFile = File('$targetPath-wal');
     final shmFile = File('$targetPath-shm');
 
-    try {
-      if (await targetFile.exists()) {
-        await targetFile.delete();
+    Future<void> deleteWithRetry(File file) async {
+      const attempts = 10;
+      for (var i = 0; i < attempts; i++) {
+        try {
+          if (!await file.exists()) return;
+          await file.delete();
+          return;
+        } on FileSystemException {
+          if (i == attempts - 1) rethrow;
+          await Future<void>.delayed(Duration(milliseconds: 120 * (i + 1)));
+        }
       }
-      if (await walFile.exists()) {
-        await walFile.delete();
-      }
-      if (await shmFile.exists()) {
-        await shmFile.delete();
-      }
-    } catch (e) {
-      // Ignore
     }
+
+    await deleteWithRetry(targetFile);
+    await deleteWithRetry(walFile);
+    await deleteWithRetry(shmFile);
 
     await backupFile.copy(targetPath);
 

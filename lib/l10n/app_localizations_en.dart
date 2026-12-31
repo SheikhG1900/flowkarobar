@@ -1794,7 +1794,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get export => 'Export';
 
   @override
-  String get cashbooks => 'Cashbooks';
+  String get cashbooks => 'Businesses';
 
   @override
   String get transactions => 'Transactions';
@@ -2001,7 +2001,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteCashbookMessage(String name) {
-    return 'Are you sure you want to delete $name? This will permanently delete all data associated with this cashbook.';
+    return 'Are you sure you want to delete $name? This will permanently delete all data associated with this business.';
   }
 
   @override
@@ -2084,25 +2084,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get urdu => 'Urdu';
 
   @override
-  String get cashbookName => 'Cashbook Name';
+  String get cashbookName => 'Business Name';
 
   @override
-  String get createCashbook => 'Create Cashbook';
+  String get createCashbook => 'Create Business';
 
   @override
-  String get editCashbook => 'Edit Cashbook';
+  String get editCashbook => 'Edit Business';
 
   @override
-  String get deleteCashbook => 'Delete Cashbook';
+  String get deleteCashbook => 'Delete Business';
 
   @override
-  String get cashbookDeleted => 'Cashbook deleted successfully';
+  String get cashbookDeleted => 'Business deleted successfully';
 
   @override
-  String get cashbookAdded => 'Cashbook added successfully';
+  String get cashbookAdded => 'Business added successfully';
 
   @override
-  String get cashbookUpdated => 'Cashbook updated successfully';
+  String get cashbookUpdated => 'Business updated successfully';
 
   @override
   String get pleaseEnterName => 'Please enter a name';
@@ -2115,7 +2115,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get copyPreferencesSubtitle =>
-      'Categories and settings will be copied from the selected cashbook.';
+      'Categories and settings will be copied from the selected business.';
 
   @override
   String get none => 'None';
@@ -2847,11 +2847,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sync your data across all your devices using Google Drive. Your records are always up to date.';
 
   @override
-  String get featureMultipleCashbooksTitle => 'Unlimited Cashbooks';
+  String get featureMultipleCashbooksTitle => 'Unlimited Businesses';
 
   @override
   String get featureMultipleCashbooksDesc =>
-      'Create and manage as many additional cashbooks as you need for different businesses or personal use.';
+      'Create and manage as many additional businesses as you need for different shops, branches, or personal use.';
 
   @override
   String get featureUnlimitedSchedulesTitle => 'Unlimited Schedules';
@@ -3153,10 +3153,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveContact => 'Save Contact';
 
   @override
-  String get myCashbooks => 'My Cashbooks';
+  String get myCashbooks => 'My Businesses';
 
   @override
-  String get manageCashbooks => 'Manage multiple cashbooks';
+  String get manageCashbooks => 'Manage multiple businesses';
 
   @override
   String get manageContacts => 'Manage your contacts';
@@ -3221,7 +3221,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideGettingStartedDesc =>
-      'Learn how to add transactions and manage your cashbooks.';
+      'Learn how to add transactions and manage your businesses.';
 
   @override
   String get guideManagingMoney => 'Managing Money';
@@ -3266,11 +3266,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap the \'+\' button on the dashboard or transactions screen, enter the amount, select a category, and save.';
 
   @override
-  String get guideSwitchCashbook => 'How to switch cashbooks?';
+  String get guideSwitchCashbook => 'How to switch businesses?';
 
   @override
   String get guideSwitchCashbookStep =>
-      'Tap the cashbook name on the dashboard header to open the cashbook manager and select another one.';
+      'Tap the business name on the dashboard header to open the business manager and select another one.';
 
   @override
   String get guideTrackReceivables => 'Tracking Receivables';
@@ -3302,7 +3302,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideDeepLinksStep =>
-      'Tap the \'Share\' icon on any transaction or receivable. This generates a unique link. When the recipient clicks the link on their device, FlowKarobar will open and allow them to import that transaction into their own cashbook.';
+      'Tap the \'Share\' icon on any transaction or receivable. This generates a unique link. When the recipient clicks the link on their device, FlowKarobar will open and allow them to import that transaction into their own business.';
 
   @override
   String get guideImportDeepLink => 'How to import a shared transaction?';
@@ -3312,11 +3312,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'When you receive a FlowKarobar link via WhatsApp or message, simply tap it. The app will open a preview screen showing the details. Tap \'Import\' to add it to your records. If it\'s a settlement, it will update your existing pending record.';
 
   @override
-  String get guideSyncDevices => 'How to share cashbook to another device?';
+  String get guideSyncDevices => 'How to share a business to another device?';
 
   @override
   String get guideSyncDevicesStep =>
-      '1. Enable \'Google Drive Backup\' in Settings on your first device.\n2. On the second device, sign in with the SAME Google account.\n3. Go to Backup settings and tap \'Restore\' to download your cashbook data. Use \'Sync Now\' for ongoing real-time updates.';
+      '1. Enable \'Google Drive Backup\' in Settings on your first device.\n2. On the second device, sign in with the SAME Google account.\n3. Go to Backup settings and tap \'Restore\' to download your business data. Use \'Sync Now\' for ongoing real-time updates.';
 
   @override
   String get guideCloudBackup => 'Cloud Backup & Sync';
@@ -3468,11 +3468,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Let\'s take a quick tour to help you get started';
 
   @override
-  String get tourDashboardHeaderTitle => 'Cashbook Selector';
+  String get tourDashboardHeaderTitle => 'Business Selector';
 
   @override
   String get tourDashboardHeaderDesc =>
-      'Tap here to switch between your cashbooks or create a new one';
+      'Tap here to switch between your businesses or create a new one';
 
   @override
   String get tourBalanceTitle => 'Available Cash';
@@ -4447,7 +4447,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cannotRestoreActiveCashbook =>
-      'You cannot restore data into the active cashbook. Please switch to another cashbook first to release the file lock.';
+      'You cannot restore data into the active business. Please switch to another business first to release the file lock.';
 
   @override
   String get uncategorized => 'Uncategorized';
@@ -4584,7 +4584,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get deleteCashbookTitle => 'Delete Cashbook';
+  String get deleteCashbookTitle => 'Delete Business';
 
   @override
   String get deletePermanently => 'Delete Permanently';
@@ -4710,13 +4710,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateReceivable => 'Update Receivable';
 
   @override
-  String get newCashbook => 'New Cashbook';
+  String get newCashbook => 'New Business';
 
   @override
   String get freeLimitReached => 'Free Limit Reached';
 
   @override
-  String get cashbookNameHint => 'e.g., Personal, Business';
+  String get cashbookNameHint => 'e.g., Shop, Warehouse';
 
   @override
   String get selectIcon => 'Select Icon';
@@ -4725,13 +4725,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectColor => 'Select Color';
 
   @override
-  String get updateCashbook => 'Update Cashbook';
+  String get updateCashbook => 'Update Business';
 
   @override
-  String get noOtherCashbooks => 'No other cashbooks available to copy from.';
+  String get noOtherCashbooks => 'No other businesses available to copy from.';
 
   @override
-  String get selectSourceCashbook => 'Select Source Cashbook';
+  String get selectSourceCashbook => 'Select Source Business';
 
   @override
   String toTarget(String name) {
@@ -4762,7 +4762,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get copyCurrenciesOptionSubtitle =>
-      'Currency definitions from the source cashbook (names, symbols, codes)';
+      'Currency definitions from the source business (names, symbols, codes)';
 
   @override
   String get messageTemplatesDescription => 'WhatsApp message templates';
@@ -4792,7 +4792,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copy => 'Copy';
 
   @override
-  String get pleaseSelectSource => 'Please select a source cashbook';
+  String get pleaseSelectSource => 'Please select a source business';
 
   @override
   String get pleaseSelectAtLeastOne =>
@@ -4858,7 +4858,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectCloudFolderSubtitle =>
-      'Choose a cashbook folder to see its backups';
+      'Choose a business folder to see its backups';
 
   @override
   String get noCloudFoldersFound => 'No cloud folders found';
@@ -4905,11 +4905,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get googleDrive => 'Google Drive';
 
   @override
-  String get activeCashbook => 'Active Cashbook';
+  String get activeCashbook => 'Active Business';
 
   @override
   String get syncAndBackupApplyTo =>
-      'All sync and backup actions below apply to this cashbook only.';
+      'All sync and backup actions below apply to this business only.';
 
   @override
   String get synchronization => 'Synchronization';
@@ -5046,10 +5046,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterFileName => 'Please enter a file name';
 
   @override
-  String get addCashbook => 'Add Cashbook';
+  String get addCashbook => 'Add Business';
 
   @override
-  String get cashbookCreated => 'Cashbook created successfully';
+  String get cashbookCreated => 'Business created successfully';
 
   @override
   String get fontSelection => 'Font Selection';
@@ -5060,25 +5060,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get restoreToNewCashbookTitle => 'Restore to New Cashbook?';
+  String get restoreToNewCashbookTitle => 'Restore to New Business?';
 
   @override
   String restoreToNewCashbookMessage(String cloudCashbookName) {
-    return 'This backup belongs to \"$cloudCashbookName\". Restoring it will create a new cashbook entry on this device with its data.';
+    return 'This backup belongs to \"$cloudCashbookName\". Restoring it will create a new business entry on this device with its data.';
   }
 
   @override
-  String get overrideExistingCashbookTitle => 'Override Existing Cashbook?';
+  String get overrideExistingCashbookTitle => 'Override Existing Business?';
 
   @override
   String overrideExistingCashbookMessage(
       String cloudCashbookName, String activeCashbookName) {
-    return 'This backup belongs to \"$cloudCashbookName\". Restoring it will overwrite the data of your currently active cashbook, \"$activeCashbookName\".';
+    return 'This backup belongs to \"$cloudCashbookName\". Restoring it will overwrite the data of your currently active business, \"$activeCashbookName\".';
   }
 
   @override
   String restoreSuccessNew(String name) {
-    return 'Cashbook $name created successfully. You can switch to it from the home screen.';
+    return 'Business $name created successfully. You can switch to it from the home screen.';
   }
 
   @override
@@ -5124,11 +5124,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationSyncCompleteMessage(int count) {
-    return 'Successfully synced $count cashbook(s) in the background.';
+    return 'Successfully synced $count business(es) in the background.';
   }
 
   @override
-  String get cloudCashbooks => 'Cloud Cashbooks';
+  String get cloudCashbooks => 'Cloud Businesses';
 
   @override
   String get main => 'Main';
@@ -5260,7 +5260,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get urgent => 'URGENT';
 
   @override
-  String get deleteCloudCashbook => 'Delete Cloud Cashbook?';
+  String get deleteCloudCashbook => 'Delete Cloud Business?';
 
   @override
   String deleteCloudCashbookMessage(String name) {
@@ -5269,7 +5269,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudCashbookDeletedSuccess =>
-      'Cloud cashbook deleted successfully';
+      'Cloud business deleted successfully';
 
   @override
   String get myShare => 'My Share';
@@ -5470,13 +5470,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearCloudSubtitle =>
-      'Wipes history from Google Drive for this cashbook only';
+      'Wipes history from Google Drive for this business only';
 
   @override
-  String get addCloudCashbook => 'Add Cloud Cashbook';
+  String get addCloudCashbook => 'Add Cloud Business';
 
   @override
   String get addFromCloud => 'Add from Cloud';
+
+  @override
+  String get alreadyOnThisDevice => 'Already on this device';
+
+  @override
+  String get noCloudBusinessesFound => 'No businesses found in Google Drive.';
 
   @override
   String get bulkProcessConfirmation =>
@@ -5487,7 +5493,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String accountChangedMessage(String oldEmail, String newEmail) {
-    return 'You previously synced with $oldEmail, but are now logged into $newEmail.\n\nTo prevent data conflicts, your data will not sync correctly with this new drive until you clear the existing cloud data.\n\nPlease go to the Cashbooks screen, tap the menu (⋮) on your cashbook, and select \'Clear Cloud\'.';
+    return 'You previously synced with $oldEmail, but are now logged into $newEmail.\n\nTo prevent data conflicts, your data will not sync correctly with this new drive until you clear the existing cloud data.\n\nPlease go to the Businesses screen, tap the menu (⋮) on your business, and select \'Clear Cloud\'.';
   }
 
   @override
@@ -6161,7 +6167,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noWidgetsOnDashboard => 'No widgets on dashboard';
 
   @override
-  String get switchCashbook => 'Switch Cashbook';
+  String get switchCashbook => 'Switch Business';
 
   @override
   String get switchText => 'Switch';
@@ -6234,7 +6240,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingSyncBody =>
-      'Create separate Cashbooks for Home or Business. Personalize your Dashboard with custom widgets, and keep everything synced across all your devices.';
+      'Create separate businesses for home, shops, or other work. Personalize your Dashboard with custom widgets, and keep everything synced across all your devices.';
 
   @override
   String get guideAccountsTitle => 'Manage All Your Accounts';
@@ -6316,14 +6322,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashboardHeroCombineSubtitle =>
-      'Choose which other cashbooks to add to this cashbook\'s dashboard sales.';
+      'Choose which other businesses to add to this business\'s dashboard sales.';
 
   @override
   String get dashboardHeroCombineNoSummary => 'Open once to load amounts.';
 
   @override
   String get dashboardHeroCombineNoOthers =>
-      'There are no other cashbooks to include.';
+      'There are no other businesses to include.';
 
   @override
   String get itemizedDetails => 'Itemized Details';

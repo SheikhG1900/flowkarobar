@@ -3416,7 +3416,7 @@ abstract class AppLocalizations {
   /// No description provided for @cashbooks.
   ///
   /// In en, this message translates to:
-  /// **'Cashbooks'**
+  /// **'Businesses'**
   String get cashbooks;
 
   /// No description provided for @transactions.
@@ -3746,7 +3746,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteCashbookMessage.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure you want to delete {name}? This will permanently delete all data associated with this cashbook.'**
+  /// **'Are you sure you want to delete {name}? This will permanently delete all data associated with this business.'**
   String deleteCashbookMessage(String name);
 
   /// No description provided for @currencySetTo.
@@ -3902,43 +3902,43 @@ abstract class AppLocalizations {
   /// No description provided for @cashbookName.
   ///
   /// In en, this message translates to:
-  /// **'Cashbook Name'**
+  /// **'Business Name'**
   String get cashbookName;
 
   /// No description provided for @createCashbook.
   ///
   /// In en, this message translates to:
-  /// **'Create Cashbook'**
+  /// **'Create Business'**
   String get createCashbook;
 
   /// No description provided for @editCashbook.
   ///
   /// In en, this message translates to:
-  /// **'Edit Cashbook'**
+  /// **'Edit Business'**
   String get editCashbook;
 
   /// No description provided for @deleteCashbook.
   ///
   /// In en, this message translates to:
-  /// **'Delete Cashbook'**
+  /// **'Delete Business'**
   String get deleteCashbook;
 
   /// No description provided for @cashbookDeleted.
   ///
   /// In en, this message translates to:
-  /// **'Cashbook deleted successfully'**
+  /// **'Business deleted successfully'**
   String get cashbookDeleted;
 
   /// No description provided for @cashbookAdded.
   ///
   /// In en, this message translates to:
-  /// **'Cashbook added successfully'**
+  /// **'Business added successfully'**
   String get cashbookAdded;
 
   /// No description provided for @cashbookUpdated.
   ///
   /// In en, this message translates to:
-  /// **'Cashbook updated successfully'**
+  /// **'Business updated successfully'**
   String get cashbookUpdated;
 
   /// No description provided for @pleaseEnterName.
@@ -3962,7 +3962,7 @@ abstract class AppLocalizations {
   /// No description provided for @copyPreferencesSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Categories and settings will be copied from the selected cashbook.'**
+  /// **'Categories and settings will be copied from the selected business.'**
   String get copyPreferencesSubtitle;
 
   /// No description provided for @none.
@@ -5342,13 +5342,13 @@ abstract class AppLocalizations {
   /// No description provided for @featureMultipleCashbooksTitle.
   ///
   /// In en, this message translates to:
-  /// **'Unlimited Cashbooks'**
+  /// **'Unlimited Businesses'**
   String get featureMultipleCashbooksTitle;
 
   /// No description provided for @featureMultipleCashbooksDesc.
   ///
   /// In en, this message translates to:
-  /// **'Create and manage as many additional cashbooks as you need for different businesses or personal use.'**
+  /// **'Create and manage as many additional businesses as you need for different shops, branches, or personal use.'**
   String get featureMultipleCashbooksDesc;
 
   /// No description provided for @featureUnlimitedSchedulesTitle.
@@ -5906,13 +5906,13 @@ abstract class AppLocalizations {
   /// No description provided for @myCashbooks.
   ///
   /// In en, this message translates to:
-  /// **'My Cashbooks'**
+  /// **'My Businesses'**
   String get myCashbooks;
 
   /// No description provided for @manageCashbooks.
   ///
   /// In en, this message translates to:
-  /// **'Manage multiple cashbooks'**
+  /// **'Manage multiple businesses'**
   String get manageCashbooks;
 
   /// No description provided for @manageContacts.
@@ -6032,7 +6032,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideGettingStartedDesc.
   ///
   /// In en, this message translates to:
-  /// **'Learn how to add transactions and manage your cashbooks.'**
+  /// **'Learn how to add transactions and manage your businesses.'**
   String get guideGettingStartedDesc;
 
   /// No description provided for @guideManagingMoney.
@@ -6110,13 +6110,13 @@ abstract class AppLocalizations {
   /// No description provided for @guideSwitchCashbook.
   ///
   /// In en, this message translates to:
-  /// **'How to switch cashbooks?'**
+  /// **'How to switch businesses?'**
   String get guideSwitchCashbook;
 
   /// No description provided for @guideSwitchCashbookStep.
   ///
   /// In en, this message translates to:
-  /// **'Tap the cashbook name on the dashboard header to open the cashbook manager and select another one.'**
+  /// **'Tap the business name on the dashboard header to open the business manager and select another one.'**
   String get guideSwitchCashbookStep;
 
   /// No description provided for @guideTrackReceivables.
@@ -6170,7 +6170,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideDeepLinksStep.
   ///
   /// In en, this message translates to:
-  /// **'Tap the \'Share\' icon on any transaction or receivable. This generates a unique link. When the recipient clicks the link on their device, FlowKarobar will open and allow them to import that transaction into their own cashbook.'**
+  /// **'Tap the \'Share\' icon on any transaction or receivable. This generates a unique link. When the recipient clicks the link on their device, FlowKarobar will open and allow them to import that transaction into their own business.'**
   String get guideDeepLinksStep;
 
   /// No description provided for @guideImportDeepLink.
@@ -6188,13 +6188,13 @@ abstract class AppLocalizations {
   /// No description provided for @guideSyncDevices.
   ///
   /// In en, this message translates to:
-  /// **'How to share cashbook to another device?'**
+  /// **'How to share a business to another device?'**
   String get guideSyncDevices;
 
   /// No description provided for @guideSyncDevicesStep.
   ///
   /// In en, this message translates to:
-  /// **'1. Enable \'Google Drive Backup\' in Settings on your first device.\n2. On the second device, sign in with the SAME Google account.\n3. Go to Backup settings and tap \'Restore\' to download your cashbook data. Use \'Sync Now\' for ongoing real-time updates.'**
+  /// **'1. Enable \'Google Drive Backup\' in Settings on your first device.\n2. On the second device, sign in with the SAME Google account.\n3. Go to Backup settings and tap \'Restore\' to download your business data. Use \'Sync Now\' for ongoing real-time updates.'**
   String get guideSyncDevicesStep;
 
   /// No description provided for @guideCloudBackup.
@@ -6470,13 +6470,13 @@ abstract class AppLocalizations {
   /// No description provided for @tourDashboardHeaderTitle.
   ///
   /// In en, this message translates to:
-  /// **'Cashbook Selector'**
+  /// **'Business Selector'**
   String get tourDashboardHeaderTitle;
 
   /// No description provided for @tourDashboardHeaderDesc.
   ///
   /// In en, this message translates to:
-  /// **'Tap here to switch between your cashbooks or create a new one'**
+  /// **'Tap here to switch between your businesses or create a new one'**
   String get tourDashboardHeaderDesc;
 
   /// No description provided for @tourBalanceTitle.
@@ -8210,7 +8210,7 @@ abstract class AppLocalizations {
   /// No description provided for @cannotRestoreActiveCashbook.
   ///
   /// In en, this message translates to:
-  /// **'You cannot restore data into the active cashbook. Please switch to another cashbook first to release the file lock.'**
+  /// **'You cannot restore data into the active business. Please switch to another business first to release the file lock.'**
   String get cannotRestoreActiveCashbook;
 
   /// No description provided for @uncategorized.
@@ -8468,7 +8468,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteCashbookTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete Cashbook'**
+  /// **'Delete Business'**
   String get deleteCashbookTitle;
 
   /// No description provided for @deletePermanently.
@@ -8720,7 +8720,7 @@ abstract class AppLocalizations {
   /// No description provided for @newCashbook.
   ///
   /// In en, this message translates to:
-  /// **'New Cashbook'**
+  /// **'New Business'**
   String get newCashbook;
 
   /// No description provided for @freeLimitReached.
@@ -8732,7 +8732,7 @@ abstract class AppLocalizations {
   /// No description provided for @cashbookNameHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g., Personal, Business'**
+  /// **'e.g., Shop, Warehouse'**
   String get cashbookNameHint;
 
   /// No description provided for @selectIcon.
@@ -8750,19 +8750,19 @@ abstract class AppLocalizations {
   /// No description provided for @updateCashbook.
   ///
   /// In en, this message translates to:
-  /// **'Update Cashbook'**
+  /// **'Update Business'**
   String get updateCashbook;
 
   /// No description provided for @noOtherCashbooks.
   ///
   /// In en, this message translates to:
-  /// **'No other cashbooks available to copy from.'**
+  /// **'No other businesses available to copy from.'**
   String get noOtherCashbooks;
 
   /// No description provided for @selectSourceCashbook.
   ///
   /// In en, this message translates to:
-  /// **'Select Source Cashbook'**
+  /// **'Select Source Business'**
   String get selectSourceCashbook;
 
   /// No description provided for @toTarget.
@@ -8816,7 +8816,7 @@ abstract class AppLocalizations {
   /// No description provided for @copyCurrenciesOptionSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Currency definitions from the source cashbook (names, symbols, codes)'**
+  /// **'Currency definitions from the source business (names, symbols, codes)'**
   String get copyCurrenciesOptionSubtitle;
 
   /// No description provided for @messageTemplatesDescription.
@@ -8870,7 +8870,7 @@ abstract class AppLocalizations {
   /// No description provided for @pleaseSelectSource.
   ///
   /// In en, this message translates to:
-  /// **'Please select a source cashbook'**
+  /// **'Please select a source business'**
   String get pleaseSelectSource;
 
   /// No description provided for @pleaseSelectAtLeastOne.
@@ -8990,7 +8990,7 @@ abstract class AppLocalizations {
   /// No description provided for @selectCloudFolderSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Choose a cashbook folder to see its backups'**
+  /// **'Choose a business folder to see its backups'**
   String get selectCloudFolderSubtitle;
 
   /// No description provided for @noCloudFoldersFound.
@@ -9074,13 +9074,13 @@ abstract class AppLocalizations {
   /// No description provided for @activeCashbook.
   ///
   /// In en, this message translates to:
-  /// **'Active Cashbook'**
+  /// **'Active Business'**
   String get activeCashbook;
 
   /// No description provided for @syncAndBackupApplyTo.
   ///
   /// In en, this message translates to:
-  /// **'All sync and backup actions below apply to this cashbook only.'**
+  /// **'All sync and backup actions below apply to this business only.'**
   String get syncAndBackupApplyTo;
 
   /// No description provided for @synchronization.
@@ -9326,13 +9326,13 @@ abstract class AppLocalizations {
   /// No description provided for @addCashbook.
   ///
   /// In en, this message translates to:
-  /// **'Add Cashbook'**
+  /// **'Add Business'**
   String get addCashbook;
 
   /// No description provided for @cashbookCreated.
   ///
   /// In en, this message translates to:
-  /// **'Cashbook created successfully'**
+  /// **'Business created successfully'**
   String get cashbookCreated;
 
   /// No description provided for @fontSelection.
@@ -9350,32 +9350,32 @@ abstract class AppLocalizations {
   /// No description provided for @restoreToNewCashbookTitle.
   ///
   /// In en, this message translates to:
-  /// **'Restore to New Cashbook?'**
+  /// **'Restore to New Business?'**
   String get restoreToNewCashbookTitle;
 
   /// No description provided for @restoreToNewCashbookMessage.
   ///
   /// In en, this message translates to:
-  /// **'This backup belongs to \"{cloudCashbookName}\". Restoring it will create a new cashbook entry on this device with its data.'**
+  /// **'This backup belongs to \"{cloudCashbookName}\". Restoring it will create a new business entry on this device with its data.'**
   String restoreToNewCashbookMessage(String cloudCashbookName);
 
   /// No description provided for @overrideExistingCashbookTitle.
   ///
   /// In en, this message translates to:
-  /// **'Override Existing Cashbook?'**
+  /// **'Override Existing Business?'**
   String get overrideExistingCashbookTitle;
 
   /// No description provided for @overrideExistingCashbookMessage.
   ///
   /// In en, this message translates to:
-  /// **'This backup belongs to \"{cloudCashbookName}\". Restoring it will overwrite the data of your currently active cashbook, \"{activeCashbookName}\".'**
+  /// **'This backup belongs to \"{cloudCashbookName}\". Restoring it will overwrite the data of your currently active business, \"{activeCashbookName}\".'**
   String overrideExistingCashbookMessage(
       String cloudCashbookName, String activeCashbookName);
 
   /// No description provided for @restoreSuccessNew.
   ///
   /// In en, this message translates to:
-  /// **'Cashbook {name} created successfully. You can switch to it from the home screen.'**
+  /// **'Business {name} created successfully. You can switch to it from the home screen.'**
   String restoreSuccessNew(String name);
 
   /// No description provided for @restoreOptionOverride.
@@ -9459,13 +9459,13 @@ abstract class AppLocalizations {
   /// No description provided for @notificationSyncCompleteMessage.
   ///
   /// In en, this message translates to:
-  /// **'Successfully synced {count} cashbook(s) in the background.'**
+  /// **'Successfully synced {count} business(es) in the background.'**
   String notificationSyncCompleteMessage(int count);
 
   /// No description provided for @cloudCashbooks.
   ///
   /// In en, this message translates to:
-  /// **'Cloud Cashbooks'**
+  /// **'Cloud Businesses'**
   String get cloudCashbooks;
 
   /// No description provided for @main.
@@ -9693,7 +9693,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteCloudCashbook.
   ///
   /// In en, this message translates to:
-  /// **'Delete Cloud Cashbook?'**
+  /// **'Delete Cloud Business?'**
   String get deleteCloudCashbook;
 
   /// No description provided for @deleteCloudCashbookMessage.
@@ -9705,7 +9705,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudCashbookDeletedSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Cloud cashbook deleted successfully'**
+  /// **'Cloud business deleted successfully'**
   String get cloudCashbookDeletedSuccess;
 
   /// No description provided for @myShare.
@@ -10059,13 +10059,13 @@ abstract class AppLocalizations {
   /// No description provided for @clearCloudSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Wipes history from Google Drive for this cashbook only'**
+  /// **'Wipes history from Google Drive for this business only'**
   String get clearCloudSubtitle;
 
   /// No description provided for @addCloudCashbook.
   ///
   /// In en, this message translates to:
-  /// **'Add Cloud Cashbook'**
+  /// **'Add Cloud Business'**
   String get addCloudCashbook;
 
   /// No description provided for @addFromCloud.
@@ -10073,6 +10073,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add from Cloud'**
   String get addFromCloud;
+
+  /// No description provided for @alreadyOnThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Already on this device'**
+  String get alreadyOnThisDevice;
+
+  /// No description provided for @noCloudBusinessesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No businesses found in Google Drive.'**
+  String get noCloudBusinessesFound;
 
   /// No description provided for @bulkProcessConfirmation.
   ///
@@ -10089,7 +10101,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountChangedMessage.
   ///
   /// In en, this message translates to:
-  /// **'You previously synced with {oldEmail}, but are now logged into {newEmail}.\n\nTo prevent data conflicts, your data will not sync correctly with this new drive until you clear the existing cloud data.\n\nPlease go to the Cashbooks screen, tap the menu (⋮) on your cashbook, and select \'Clear Cloud\'.'**
+  /// **'You previously synced with {oldEmail}, but are now logged into {newEmail}.\n\nTo prevent data conflicts, your data will not sync correctly with this new drive until you clear the existing cloud data.\n\nPlease go to the Businesses screen, tap the menu (⋮) on your business, and select \'Clear Cloud\'.'**
   String accountChangedMessage(String oldEmail, String newEmail);
 
   /// No description provided for @understood.
@@ -11331,7 +11343,7 @@ abstract class AppLocalizations {
   /// No description provided for @switchCashbook.
   ///
   /// In en, this message translates to:
-  /// **'Switch Cashbook'**
+  /// **'Switch Business'**
   String get switchCashbook;
 
   /// No description provided for @switchText.
@@ -11463,7 +11475,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingSyncBody.
   ///
   /// In en, this message translates to:
-  /// **'Create separate Cashbooks for Home or Business. Personalize your Dashboard with custom widgets, and keep everything synced across all your devices.'**
+  /// **'Create separate businesses for home, shops, or other work. Personalize your Dashboard with custom widgets, and keep everything synced across all your devices.'**
   String get onboardingSyncBody;
 
   /// No description provided for @guideAccountsTitle.
@@ -11607,7 +11619,7 @@ abstract class AppLocalizations {
   /// No description provided for @dashboardHeroCombineSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Choose which other cashbooks to add to this cashbook\'s dashboard sales.'**
+  /// **'Choose which other businesses to add to this business\'s dashboard sales.'**
   String get dashboardHeroCombineSubtitle;
 
   /// No description provided for @dashboardHeroCombineNoSummary.
@@ -11619,7 +11631,7 @@ abstract class AppLocalizations {
   /// No description provided for @dashboardHeroCombineNoOthers.
   ///
   /// In en, this message translates to:
-  /// **'There are no other cashbooks to include.'**
+  /// **'There are no other businesses to include.'**
   String get dashboardHeroCombineNoOthers;
 
   /// No description provided for @itemizedDetails.

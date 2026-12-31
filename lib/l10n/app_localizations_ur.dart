@@ -1793,7 +1793,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get export => 'ایکسپورٹ';
 
   @override
-  String get cashbooks => 'کیش بکس';
+  String get cashbooks => 'کاروبار';
 
   @override
   String get transactions => 'لین دین';
@@ -2000,7 +2000,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String deleteCashbookMessage(String name) {
-    return 'کیا آپ واقعی \"$name\" کو حذف کرنا چاہتے ہیں؟ یہ اس کیش بک سے وابستہ تمام ڈیٹا کو مستقل طور پر حذف کر دے گا۔';
+    return 'کیا آپ واقعی \"$name\" کو حذف کرنا چاہتے ہیں؟ یہ اس کاروبار سے وابستہ تمام ڈیٹا کو مستقل طور پر حذف کر دے گا۔';
   }
 
   @override
@@ -2083,25 +2083,25 @@ class AppLocalizationsUr extends AppLocalizations {
   String get urdu => 'اردو';
 
   @override
-  String get cashbookName => 'کیش بک کا نام';
+  String get cashbookName => 'کاروبار کا نام';
 
   @override
-  String get createCashbook => 'کیش بک بنائیں';
+  String get createCashbook => 'کاروبار بنائیں';
 
   @override
-  String get editCashbook => 'کیش بک میں ترمیم کریں';
+  String get editCashbook => 'کاروبار میں ترمیم کریں';
 
   @override
-  String get deleteCashbook => 'کیش بک حذف کریں';
+  String get deleteCashbook => 'کاروبار حذف کریں';
 
   @override
-  String get cashbookDeleted => 'کیش بک کامیابی سے حذف کر دی گئی';
+  String get cashbookDeleted => 'کاروبار کامیابی سے حذف کر دیا گیا';
 
   @override
-  String get cashbookAdded => 'کیش بک کامیابی سے شامل کر دی گئی';
+  String get cashbookAdded => 'کاروبار کامیابی سے شامل کر دیا گیا';
 
   @override
-  String get cashbookUpdated => 'کیش بک کامیابی سے اپ ڈیٹ کر دی گئی';
+  String get cashbookUpdated => 'کاروبار کامیابی سے اپ ڈیٹ کر دیا گیا';
 
   @override
   String get pleaseEnterName => 'براہ کرم نام درج کریں';
@@ -2114,7 +2114,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get copyPreferencesSubtitle =>
-      'زمرہ جات اور ترجیحات منتخب کردہ کیش بک سے کاپی کی جائیں گی۔';
+      'زمرہ جات اور ترجیحات منتخب کردہ کاروبار سے کاپی کی جائیں گی۔';
 
   @override
   String get none => 'کوئی نہیں';
@@ -2851,11 +2851,11 @@ class AppLocalizationsUr extends AppLocalizations {
       'گوگل ڈرائیو کا استعمال کرتے ہوئے اپنے تمام آلات پر اپنا ڈیٹا سنک کریں۔ آپ کے ریکارڈ ہمیشہ اپ ٹو ڈیٹ رہتے ہیں۔';
 
   @override
-  String get featureMultipleCashbooksTitle => 'لامحدود کیش بکس';
+  String get featureMultipleCashbooksTitle => 'لامحدود کاروبار';
 
   @override
   String get featureMultipleCashbooksDesc =>
-      'مختلف کاروباروں یا ذاتی استعمال کے لیے جتنی ضرورت ہو اضافی کیش بکس بنائیں اور ان کا انتظام کریں۔';
+      'مختلف دکانوں، شاخوں یا ذاتی استعمال کے لیے جتنی ضرورت ہو اضافی کاروبار بنائیں اور ان کا انتظام کریں۔';
 
   @override
   String get featureUnlimitedSchedulesTitle => 'لامحدود شیڈولز';
@@ -3159,10 +3159,10 @@ class AppLocalizationsUr extends AppLocalizations {
   String get saveContact => 'رابطہ محفوظ کریں';
 
   @override
-  String get myCashbooks => 'میری کیش بکس';
+  String get myCashbooks => 'میرے کاروبار';
 
   @override
-  String get manageCashbooks => 'متعدد کیش بکس کا انتظام کریں';
+  String get manageCashbooks => 'متعدد کاروبار کا انتظام کریں';
 
   @override
   String get manageContacts => 'اپنے رابطوں کا انتظام کریں';
@@ -3228,7 +3228,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get guideGettingStartedDesc =>
-      'لین دین شامل کرنا اور اپنی کیش بکس کا انتظام کرنا سیکھیں۔';
+      'لین دین شامل کرنا اور اپنے کاروبار کا انتظام کرنا سیکھیں۔';
 
   @override
   String get guideManagingMoney => 'پیسوں کا انتظام';
@@ -3273,11 +3273,11 @@ class AppLocalizationsUr extends AppLocalizations {
       'ڈیش بورڈ یا ٹرانزیکشن اسکرین پر \'+\' بٹن پر ٹیپ کریں، رقم درج کریں، زمرہ منتخب کریں، اور محفوظ کریں۔';
 
   @override
-  String get guideSwitchCashbook => 'کیش بک کیسے تبدیل کریں؟';
+  String get guideSwitchCashbook => 'کاروبار کیسے تبدیل کریں؟';
 
   @override
   String get guideSwitchCashbookStep =>
-      'کیش بک مینیجر کھولنے کے لیے ڈیش بورڈ ہیڈر پر کیش بک کے نام پر ٹیپ کریں اور دوسرا منتخب کریں۔';
+      'کاروبار مینیجر کھولنے کے لیے ڈیش بورڈ ہیڈر پر کاروبار کے نام پر ٹیپ کریں اور دوسرا منتخب کریں۔';
 
   @override
   String get guideTrackReceivables => 'وصولیوں کو ٹریک کرنا';
@@ -3310,7 +3310,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get guideDeepLinksStep =>
-      'کسی بھی لین دین یا وصولی پر \'Share\' آئیکن پر ٹیپ کریں۔ یہ ایک منفرد لنک تیار کرتا ہے۔ جب وصول کنندہ اپنے آلے پر لنک پر کلک کرے گا، تو FlowKarobar کھل جائے گا اور انہیں اس لین دین کو اپنی کیش بک میں درآمد (Import) کرنے کی اجازت دے گا۔';
+      'کسی بھی لین دین یا وصولی پر \'Share\' آئیکن پر ٹیپ کریں۔ یہ ایک منفرد لنک تیار کرتا ہے۔ جب وصول کنندہ اپنے آلے پر لنک پر کلک کرے گا، تو FlowKarobar کھل جائے گا اور انہیں اس لین دین کو اپنے کاروبار میں درآمد (Import) کرنے کی اجازت دے گا۔';
 
   @override
   String get guideImportDeepLink => 'شیئر کردہ لین دین کو کیسے درآمد کریں؟';
@@ -3320,11 +3320,11 @@ class AppLocalizationsUr extends AppLocalizations {
       'جب آپ کو واٹس ایپ یا میسج کے ذریعے FlowKarobar لنک ملے، تو بس اس پر ٹیپ کریں۔ ایپ تفصیلات دکھاتے ہوئے ایک پریویو اسکرین کھولے گی۔ اسے اپنے ریکارڈ میں شامل کرنے کے لیے \'Import\' پر ٹیپ کریں۔ اگر یہ تصفیہ (Settlement) ہے، تو یہ آپ کے موجودہ زیر التواء ریکارڈ کو اپ ڈیٹ کر دے گا۔';
 
   @override
-  String get guideSyncDevices => 'کیش بک کو دوسرے آلے پر کیسے شیئر کریں؟';
+  String get guideSyncDevices => 'کاروبار کو دوسرے آلے پر کیسے شیئر کریں؟';
 
   @override
   String get guideSyncDevicesStep =>
-      '1. اپنے پہلے آلے پر سیٹنگز میں \'Google Drive Backup\' فعال کریں۔\n2. دوسرے آلے پر، اسی گوگل اکاؤنٹ سے سائن ان کریں۔\n3. بیک اپ سیٹنگز میں جائیں اور اپنا کیش بک ڈیٹا ڈاؤن لوڈ کرنے کے لیے \'Restore\' پر ٹیپ کریں۔ مسلسل ریئل ٹائم اپ ڈیٹس کے لیے \'Sync Now\' استعمال کریں۔';
+      '1. اپنے پہلے آلے پر سیٹنگز میں \'Google Drive Backup\' فعال کریں۔\n2. دوسرے آلے پر، اسی گوگل اکاؤنٹ سے سائن ان کریں۔\n3. بیک اپ سیٹنگز میں جائیں اور اپنا کاروبار ڈیٹا ڈاؤن لوڈ کرنے کے لیے \'Restore\' پر ٹیپ کریں۔ مسلسل ریئل ٹائم اپ ڈیٹس کے لیے \'Sync Now\' استعمال کریں۔';
 
   @override
   String get guideCloudBackup => 'کلاؤڈ بیک اپ اور سنک';
@@ -3471,18 +3471,18 @@ class AppLocalizationsUr extends AppLocalizations {
   String get onboardingResetSuccess => 'ایپ ٹور کامیابی سے ری سیٹ ہو گیا';
 
   @override
-  String get tourWelcome => 'Cashbook میں خوش آمدید!';
+  String get tourWelcome => 'FlowKarobar میں خوش آمدید!';
 
   @override
   String get tourWelcomeDesc =>
       'شروع کرنے میں آپ کی مدد کے لیے ایک مختصر ٹور لیں';
 
   @override
-  String get tourDashboardHeaderTitle => 'کیش بک منتخب کنندہ';
+  String get tourDashboardHeaderTitle => 'کاروبار منتخب کنندہ';
 
   @override
   String get tourDashboardHeaderDesc =>
-      'اپنی کیش بکس کے درمیان سوئچ کرنے یا نیا بنانے کے لیے یہاں ٹیپ کریں';
+      'اپنے کاروبار کے درمیان سوئچ کرنے یا نیا بنانے کے لیے یہاں ٹیپ کریں';
 
   @override
   String get tourBalanceTitle => 'دستیاب رقم';
@@ -4459,7 +4459,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get cannotRestoreActiveCashbook =>
-      'آپ فعال کیش بک میں ڈیٹا بحال نہیں کر سکتے۔ فائل لاک ختم کرنے کے لیے براہ کرم پہلے کسی دوسری کیش بک پر سوئچ کریں۔';
+      'آپ فعال کاروبار میں ڈیٹا بحال نہیں کر سکتے۔ فائل لاک ختم کرنے کے لیے براہ کرم پہلے کسی دوسرے کاروبار پر سوئچ کریں۔';
 
   @override
   String get uncategorized => 'بغیر زمرہ';
@@ -4599,7 +4599,7 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
-  String get deleteCashbookTitle => 'کیش بک حذف کریں';
+  String get deleteCashbookTitle => 'کاروبار حذف کریں';
 
   @override
   String get deletePermanently => 'مستقل طور پر حذف کریں';
@@ -4725,13 +4725,13 @@ class AppLocalizationsUr extends AppLocalizations {
   String get updateReceivable => 'وصولی اپ ڈیٹ کریں';
 
   @override
-  String get newCashbook => 'نئی کیش بک';
+  String get newCashbook => 'نیا کاروبار';
 
   @override
   String get freeLimitReached => 'مفت حد ختم ہو گئی';
 
   @override
-  String get cashbookNameHint => 'مثلاً ذاتی، کاروبار';
+  String get cashbookNameHint => 'مثلاً دکان، گودام';
 
   @override
   String get selectIcon => 'آئیکن منتخب کریں';
@@ -4740,14 +4740,14 @@ class AppLocalizationsUr extends AppLocalizations {
   String get selectColor => 'رنگ منتخب کریں';
 
   @override
-  String get updateCashbook => 'کیش بک اپ ڈیٹ کریں';
+  String get updateCashbook => 'کاروبار اپ ڈیٹ کریں';
 
   @override
   String get noOtherCashbooks =>
-      'کاپی کرنے کے لیے کوئی دوسری کیش بک دستیاب نہیں ہے۔';
+      'کاپی کرنے کے لیے کوئی دوسرا کاروبار دستیاب نہیں ہے۔';
 
   @override
-  String get selectSourceCashbook => 'ماخذ کیش بک منتخب کریں';
+  String get selectSourceCashbook => 'ماخذ کاروبار منتخب کریں';
 
   @override
   String toTarget(String name) {
@@ -4778,7 +4778,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get copyCurrenciesOptionSubtitle =>
-      'ماخذ کیش بُک کی کرنسی کی تعریفیں (نام، علامت، کوڈ)';
+      'ماخذ کاروبار کی کرنسی کی تعریفیں (نام، علامت، کوڈ)';
 
   @override
   String get messageTemplatesDescription => 'واٹس ایپ میسج ٹیمپلیٹس';
@@ -4807,7 +4807,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get copy => 'کاپی کریں';
 
   @override
-  String get pleaseSelectSource => 'براہ کرم ماخذ کیش بک منتخب کریں';
+  String get pleaseSelectSource => 'براہ کرم ماخذ کاروبار منتخب کریں';
 
   @override
   String get pleaseSelectAtLeastOne =>
@@ -4873,7 +4873,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get selectCloudFolderSubtitle =>
-      'بیک اپ دیکھنے کے لیے کیش بک فولڈر منتخب کریں';
+      'بیک اپ دیکھنے کے لیے کاروبار فولڈر منتخب کریں';
 
   @override
   String get noCloudFoldersFound => 'کوئی کلاؤڈ فولڈر نہیں ملا';
@@ -4921,11 +4921,11 @@ class AppLocalizationsUr extends AppLocalizations {
   String get googleDrive => 'گوگل ڈرائیو';
 
   @override
-  String get activeCashbook => 'فعال کیش بک';
+  String get activeCashbook => 'فعال کاروبار';
 
   @override
   String get syncAndBackupApplyTo =>
-      'نیچے دی گئی تمام سنک اور بیک اپ کارروائیاں صرف اسی کیش بک پر لاگو ہوتی ہیں۔';
+      'نیچے دی گئی تمام سنک اور بیک اپ کارروائیاں صرف اسی کاروبار پر لاگو ہوتی ہیں۔';
 
   @override
   String get synchronization => 'سنکرونائزیشن';
@@ -5063,10 +5063,10 @@ class AppLocalizationsUr extends AppLocalizations {
   String get enterFileName => 'براہ کرم فائل کا نام درج کریں';
 
   @override
-  String get addCashbook => 'کیش بک شامل کریں';
+  String get addCashbook => 'کاروبار شامل کریں';
 
   @override
-  String get cashbookCreated => 'کیش بک کامیابی سے بن گئی';
+  String get cashbookCreated => 'کاروبار کامیابی سے بن گیا';
 
   @override
   String get fontSelection => 'فونٹ کا انتخاب';
@@ -5077,26 +5077,26 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
-  String get restoreToNewCashbookTitle => 'نئی کیش بک میں بحال کریں؟';
+  String get restoreToNewCashbookTitle => 'نئے کاروبار میں بحال کریں؟';
 
   @override
   String restoreToNewCashbookMessage(String cloudCashbookName) {
-    return 'یہ بیک اپ $cloudCashbookName کا ہے۔ اسے بحال کرنے سے اس ڈیوائس پر اس کے ڈیٹا کے ساتھ ایک نئی کیش بک انٹری بن جائے گی۔';
+    return 'یہ بیک اپ $cloudCashbookName کا ہے۔ اسے بحال کرنے سے اس ڈیوائس پر اس کے ڈیٹا کے ساتھ ایک نیا کاروبار بن جائے گا۔';
   }
 
   @override
   String get overrideExistingCashbookTitle =>
-      'موجودہ کیش بک کو اوور رائٹ کریں؟';
+      'موجودہ کاروبار کو اوور رائٹ کریں؟';
 
   @override
   String overrideExistingCashbookMessage(
       String cloudCashbookName, String activeCashbookName) {
-    return 'یہ بیک اپ $cloudCashbookName کا ہے۔ اسے بحال کرنے سے آپ کی موجودہ فعال کیش بک $activeCashbookName کا ڈیٹا اوور رائٹ ہو جائے گا۔';
+    return 'یہ بیک اپ $cloudCashbookName کا ہے۔ اسے بحال کرنے سے آپ کے موجودہ فعال کاروبار $activeCashbookName کا ڈیٹا اوور رائٹ ہو جائے گا۔';
   }
 
   @override
   String restoreSuccessNew(String name) {
-    return 'کیش بک $name کامیابی سے بن گئی۔ آپ اسے ہوم اسکرین سے تبدیل کر سکتے ہیں۔';
+    return 'کاروبار $name کامیابی سے بن گیا۔ آپ اسے ہوم اسکرین سے تبدیل کر سکتے ہیں۔';
   }
 
   @override
@@ -5142,11 +5142,11 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String notificationSyncCompleteMessage(int count) {
-    return 'بیک گراؤنڈ میں $count کیش بکس کامیابی سے سنک ہو گئی ہیں۔';
+    return 'بیک گراؤنڈ میں $count کاروبار کامیابی سے سنک ہو گئے ہیں۔';
   }
 
   @override
-  String get cloudCashbooks => 'کلاؤڈ کیش بکس';
+  String get cloudCashbooks => 'کلاؤڈ کاروبار';
 
   @override
   String get main => 'مین';
@@ -5279,7 +5279,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get urgent => 'فوری';
 
   @override
-  String get deleteCloudCashbook => 'کلاؤڈ کیش بک حذف کریں؟';
+  String get deleteCloudCashbook => 'کلاؤڈ کاروبار حذف کریں؟';
 
   @override
   String deleteCloudCashbookMessage(String name) {
@@ -5288,7 +5288,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get cloudCashbookDeletedSuccess =>
-      'کلاؤڈ کیش بک کامیابی سے حذف کر دی گئی';
+      'کلاؤڈ کاروبار کامیابی سے حذف کر دیا گیا';
 
   @override
   String get myShare => 'میرا حصہ';
@@ -5490,13 +5490,19 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get clearCloudSubtitle =>
-      'صرف اسی کیش بک کے لیے گوگل ڈرائیو سے ہسٹری صاف کرتا ہے';
+      'صرف اسی کاروبار کے لیے گوگل ڈرائیو سے ہسٹری صاف کرتا ہے';
 
   @override
-  String get addCloudCashbook => 'کلاؤڈ کیش بک شامل کریں';
+  String get addCloudCashbook => 'کلاؤڈ کاروبار شامل کریں';
 
   @override
   String get addFromCloud => 'کلاؤڈ سے شامل کریں';
+
+  @override
+  String get alreadyOnThisDevice => 'پہلے سے اس آلے پر موجود ہے';
+
+  @override
+  String get noCloudBusinessesFound => 'گوگل ڈرائیو میں کوئی کاروبار نہیں ملا۔';
 
   @override
   String get bulkProcessConfirmation =>
@@ -5507,7 +5513,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String accountChangedMessage(String oldEmail, String newEmail) {
-    return 'آپ نے پہلے $oldEmail کے ساتھ سنک کیا تھا، لیکن اب $newEmail میں لاگ ان ہیں۔\n\nڈیٹا کے تصادم کو روکنے کے لیے، آپ کا ڈیٹا اس نئی ڈرائیو کے ساتھ اس وقت تک درست طریقے سے سنک نہیں ہوگا جب تک آپ موجودہ کلاؤڈ ڈیٹا کو صاف نہیں کرتے۔\n\nبراہ کرم Cashbooks اسکرین پر جائیں، اپنے cashbook پر مینو (⋮) کو تھپتھپائیں، اور \'کلاؤڈ صاف کریں\' کو منتخب کریں۔';
+    return 'آپ نے پہلے $oldEmail کے ساتھ سنک کیا تھا، لیکن اب $newEmail میں لاگ ان ہیں۔\n\nڈیٹا کے تصادم کو روکنے کے لیے، آپ کا ڈیٹا اس نئی ڈرائیو کے ساتھ اس وقت تک درست طریقے سے سنک نہیں ہوگا جب تک آپ موجودہ کلاؤڈ ڈیٹا کو صاف نہیں کرتے۔\n\nبراہ کرم کاروبار اسکرین پر جائیں، اپنے کاروبار پر مینو (⋮) کو تھپتھپائیں، اور \'کلاؤڈ صاف کریں\' کو منتخب کریں۔';
   }
 
   @override
@@ -6178,7 +6184,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get noWidgetsOnDashboard => 'ڈیش بورڈ پر کوئی ویجٹ نہیں ہے';
 
   @override
-  String get switchCashbook => 'کیش بک تبدیل کریں';
+  String get switchCashbook => 'کاروبار تبدیل کریں';
 
   @override
   String get switchText => 'تبدیل کریں';
@@ -6251,7 +6257,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get onboardingSyncBody =>
-      'گھر یا کاروبار کے لیے علیحدہ کیش بکس بنائیں۔ کسٹم وجیٹس کے ساتھ اپنے ڈیش بورڈ کو اپنی مرضی کے مطابق بنائیں، اور تمام آلات پر ڈیٹا سنک رکھیں۔';
+      'گھر، دکان یا دوسرے کام کے لیے علیحدہ کاروبار بنائیں۔ کسٹم وجیٹس کے ساتھ اپنے ڈیش بورڈ کو اپنی مرضی کے مطابق بنائیں، اور تمام آلات پر ڈیٹا سنک رکھیں۔';
 
   @override
   String get guideAccountsTitle => 'اپنے تمام اکاؤنٹس کا نظم کریں';
@@ -6333,7 +6339,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get dashboardHeroCombineSubtitle =>
-      'اس کیش بُک کی ڈیش بورڈ فروخت میں کون سی دوسری کیش بُکیں شامل کرنی ہیں، منتخب کریں۔';
+      'اس کاروبار کی ڈیش بورڈ فروخت میں کون سے دوسرے کاروبار شامل کرنے ہیں، منتخب کریں۔';
 
   @override
   String get dashboardHeroCombineNoSummary =>
@@ -6341,7 +6347,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get dashboardHeroCombineNoOthers =>
-      'شامل کرنے کے لیے کوئی دوسری کیش بُک نہیں۔';
+      'شامل کرنے کے لیے کوئی دوسرا کاروبار نہیں۔';
 
   @override
   String get itemizedDetails => 'آئٹم وار تفصیلات';

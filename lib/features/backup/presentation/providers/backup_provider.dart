@@ -201,11 +201,24 @@ class BackupNotifier extends Notifier<BackupState> {
 
     ref.onDispose(() {
       _postSyncRefreshCoalesceTimer?.cancel();
+      _dbWatcherSubscription?.cancel();
+      for (final sub in _unsyncedCountSubscriptions) {
+        sub.cancel();
+      }
+      _unsyncedCountSubscriptions.clear();
     });
 
     // Watch for cashbook changes to refresh state
     ref.listen(activeBusinessProvider, (previous, next) {
       if (previous?.id != next.id) {
+        // Drop watchers on the previous database immediately so a later restore
+        // can close that SQLite file on Windows.
+        _dbWatcherSubscription?.cancel();
+        _dbWatcherSubscription = null;
+        for (final sub in _unsyncedCountSubscriptions) {
+          sub.cancel();
+        }
+        _unsyncedCountSubscriptions.clear();
         _init();
       }
     });
@@ -353,27 +366,39 @@ class BackupNotifier extends Notifier<BackupState> {
     state = state.copyWith(isLoading: false);
   }
 
+  int _cloudFolderNameScore(String name) => name.split('|').length;
+
   Future<void> _loadAvailableCashbooks() async {
-    if (!_driveService.isSignedIn || !_driveService.isDriveApiInitialized)
-      return;
+    if (!_driveService.isSignedIn) return;
+    if (!_driveService.isDriveApiInitialized) {
+      await _driveService.init();
+    }
+    if (!_driveService.isDriveApiInitialized) return;
     try {
       final folderNames = await _driveService.listCashbookIds();
       final Map<String, CloudCashbookMetadata> metadataMap = {};
+      final Map<String, String> bestFolderName = {};
       final List<String> ids = [];
 
       for (final name in folderNames) {
-        if (name == 'FlowKarobar Backups' || name == 'Flowpaisa Backups') {
+        if (name == 'FlowKarobar Backups' ||
+            name == 'Flowpaisa Backups' ||
+            name == 'Sync Data' ||
+            name == 'Backups') {
           continue;
         }
 
         final parts = name.split('|');
-        final id = parts[0];
+        final id = parts[0].trim();
+        if (id.isEmpty) continue;
 
-        // Skip if we already processed this ID (prevents duplicates)
-        if (ids.contains(id)) continue;
+        final existingName = bestFolderName[id];
+        if (existingName != null &&
+            _cloudFolderNameScore(existingName) >= _cloudFolderNameScore(name)) {
+          continue;
+        }
 
-        // Default values
-        String cashbookName = id == 'default' ? 'Main' : 'Cloud DB';
+        String cashbookName = id == 'default' ? 'Main Business' : 'Cloud DB';
         String color = '#757575';
         String icon = Symbols.account_balance_wallet.codePoint.toString();
 
@@ -383,7 +408,10 @@ class BackupNotifier extends Notifier<BackupState> {
           icon = parts[3];
         }
 
-        ids.add(id);
+        if (!ids.contains(id)) {
+          ids.add(id);
+        }
+        bestFolderName[id] = name;
         metadataMap[id] = CloudCashbookMetadata(
           id: id,
           name: cashbookName,
@@ -392,25 +420,13 @@ class BackupNotifier extends Notifier<BackupState> {
         );
       }
 
-      // Ensure the active cashbook ID is in the list and has its current metadata
-      final activeCashbook = ref.read(activeBusinessProvider);
-      if (!ids.contains(activeCashbook.id)) {
-        ids.insert(0, activeCashbook.id);
-      }
-      metadataMap[activeCashbook.id] = CloudCashbookMetadata(
-        id: activeCashbook.id,
-        name: activeCashbook.name,
-        color: activeCashbook.colorCode,
-        icon: activeCashbook.iconCodePoint ?? '',
-      );
-
       state = state.copyWith(
         availableCashbookIds: ids,
         cashbookMetadata: metadataMap,
       );
     } catch (e) {
       if (kDebugMode) {
-        print('Failed to load available cashbooks from cloud: $e');
+        print('Failed to load available businesses from cloud: $e');
       }
     }
   }
@@ -1322,31 +1338,30 @@ class BackupNotifier extends Notifier<BackupState> {
         if (kDebugMode) print('[BackupNotifier] Created new local cashbook entry for ID: $cashbookId');
       }
 
-      // 3. If active, we MUST close the database before repository.restore overwrites it
+      // 3. Close any open SQLite connection for this file before overwrite.
+      // Inactive businesses can still be locked after a switch on Windows.
       final isActive = ref.read(activeBusinessIdProvider) == cashbookId;
-      if (isActive) {
-        if (kDebugMode) print('[BackupNotifier] Active cashbook. Closing database connection...');
-        try {
-          final db = ref.read(databaseProvider);
-          await db.close();
-          if (kDebugMode) print('[BackupNotifier] Database closed successfully');
-        } catch (e) {
-          if (kDebugMode) print('[BackupNotifier] Warning: Error closing database: $e');
-        }
-        clearDatabaseCache();
+      if (kDebugMode) {
+        print(
+            '[BackupNotifier] Releasing database file lock for restore. active=$isActive path=$dbPath');
       }
+      await releaseDatabaseFile(dbPath);
 
-      // 4. Restore the data to the correct file path
-      if (kDebugMode) print('[BackupNotifier] Calling repository.restore...');
-      await _repository.restore(fileId,
-          fileName: dbPath, cashbookId: cashbookId);
-      if (kDebugMode) print('[BackupNotifier] repository.restore completed');
-
-      // 5. Invalidate providers to refresh UI
-      if (isActive) {
-        if (kDebugMode) print('[BackupNotifier] Invalidating providers to refresh UI...');
-        ref.invalidate(databaseProvider);
-        ref.invalidate(activeBusinessProvider);
+      try {
+        // 4. Restore the data to the correct file path
+        if (kDebugMode) print('[BackupNotifier] Calling repository.restore...');
+        await _repository.restore(fileId,
+            fileName: dbPath, cashbookId: cashbookId);
+        if (kDebugMode) print('[BackupNotifier] repository.restore completed');
+      } finally {
+        // Re-open the active database even if restore failed after the close.
+        if (isActive) {
+          if (kDebugMode) {
+            print('[BackupNotifier] Invalidating providers to refresh UI...');
+          }
+          ref.invalidate(databaseProvider);
+          ref.invalidate(activeBusinessProvider);
+        }
       }
 
       state = state.copyWith(
@@ -1626,7 +1641,12 @@ class BackupNotifier extends Notifier<BackupState> {
     try {
       state = state.copyWith(isLoading: true, error: null);
       final activeCashbook = ref.read(activeBusinessProvider);
-      await _repository.restore(fileId, fileName: activeCashbook.dbPath);
+      await releaseDatabaseFile(activeCashbook.dbPath);
+      try {
+        await _repository.restore(fileId, fileName: activeCashbook.dbPath);
+      } finally {
+        ref.invalidate(databaseProvider);
+      }
       state = state.copyWith(isLoading: false);
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());

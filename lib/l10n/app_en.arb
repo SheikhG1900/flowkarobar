@@ -746,7 +746,7 @@
   "paste": "Paste",
   "import": "Import",
   "export": "Export",
-  "cashbooks": "Cashbooks",
+  "cashbooks": "Businesses",
   "transactions": "Transactions",
   "settings": "Settings",
   "totalBalance": "Total Balance",
@@ -944,7 +944,7 @@
       }
     }
   },
-  "deleteCashbookMessage": "Are you sure you want to delete {name}? This will permanently delete all data associated with this cashbook.",
+  "deleteCashbookMessage": "Are you sure you want to delete {name}? This will permanently delete all data associated with this business.",
   "@deleteCashbookMessage": {
     "placeholders": {
       "name": {
@@ -991,17 +991,17 @@
   "hindi": "Hindi",
   "english": "English",
   "urdu": "Urdu",
-  "cashbookName": "Cashbook Name",
-  "createCashbook": "Create Cashbook",
-  "editCashbook": "Edit Cashbook",
-  "deleteCashbook": "Delete Cashbook",
-  "cashbookDeleted": "Cashbook deleted successfully",
-  "cashbookAdded": "Cashbook added successfully",
-  "cashbookUpdated": "Cashbook updated successfully",
+  "cashbookName": "Business Name",
+  "createCashbook": "Create Business",
+  "editCashbook": "Edit Business",
+  "deleteCashbook": "Delete Business",
+  "cashbookDeleted": "Business deleted successfully",
+  "cashbookAdded": "Business added successfully",
+  "cashbookUpdated": "Business updated successfully",
   "pleaseEnterName": "Please enter a name",
   "copyPreferences": "Copy Preferences",
   "copyPreferencesFrom": "Copy Preferences From",
-  "copyPreferencesSubtitle": "Categories and settings will be copied from the selected cashbook.",
+  "copyPreferencesSubtitle": "Categories and settings will be copied from the selected business.",
   "none": "None",
   "howMuch": "How much?",
   "amountHint": "0.00",
@@ -1383,8 +1383,8 @@
   "featureTemplatesDesc": "Customize WhatsApp message templates for reminders, receipts, and sharing in multiple languages.",
   "featureMultiDeviceSyncTitle": "Multi-Device Sync",
   "featureMultiDeviceSyncDesc": "Sync your data across all your devices using Google Drive. Your records are always up to date.",
-  "featureMultipleCashbooksTitle": "Unlimited Cashbooks",
-  "featureMultipleCashbooksDesc": "Create and manage as many additional cashbooks as you need for different businesses or personal use.",
+  "featureMultipleCashbooksTitle": "Unlimited Businesses",
+  "featureMultipleCashbooksDesc": "Create and manage as many additional businesses as you need for different shops, branches, or personal use.",
   "featureUnlimitedSchedulesTitle": "Unlimited Schedules",
   "featureUnlimitedSchedulesDesc": "Set up unlimited recurring transaction schedules for your regular incomes and expenses.",
   "featureUnlimitedVoiceExtractionTitle": "Unlimited Voice Smart Extraction",
@@ -1522,8 +1522,8 @@
   "addressNotesOptional": "Address / Notes (Optional)",
   "updateContact": "Update Contact",
   "saveContact": "Save Contact",
-  "myCashbooks": "My Cashbooks",
-  "manageCashbooks": "Manage multiple cashbooks",
+  "myCashbooks": "My Businesses",
+  "manageCashbooks": "Manage multiple businesses",
   "manageContacts": "Manage your contacts",
   "manageCategories": "Manage product categories, stock, and profit",
   "manageCurrencies": "Manage currencies",
@@ -1553,7 +1553,7 @@
   "developerName": "TamataSoft",
   "userGuide": "User Guide",
   "guideGettingStarted": "Getting Started",
-  "guideGettingStartedDesc": "Learn how to add transactions and manage your cashbooks.",
+  "guideGettingStartedDesc": "Learn how to add transactions and manage your businesses.",
   "guideManagingMoney": "Managing Money",
   "guideManagingMoneyDesc": "Track your income, expenses, receivables, and payables.",
   "guideRelationships": "Relationships & Linked Transactions",
@@ -1566,8 +1566,8 @@
   "guideCustomizationDesc": "Personalize categories, currencies, themes, and languages.",
   "guideAddTransaction": "How to add a transaction?",
   "guideAddTransactionStep": "Tap the '+' button on the dashboard or transactions screen, enter the amount, select a category, and save.",
-  "guideSwitchCashbook": "How to switch cashbooks?",
-  "guideSwitchCashbookStep": "Tap the cashbook name on the dashboard header to open the cashbook manager and select another one.",
+  "guideSwitchCashbook": "How to switch businesses?",
+  "guideSwitchCashbookStep": "Tap the business name on the dashboard header to open the business manager and select another one.",
   "guideTrackReceivables": "Tracking Receivables",
   "guideTrackReceivablesStep": "Use the 'Receivables' section to track money people owe you. You can mark them as received to automatically create income.",
   "guideTrackPayablesStep": "Use the 'Payables' section to track money you owe to others. You can mark them as paid to automatically create expense.",
@@ -1576,11 +1576,11 @@
   "guideSplitBill": "How to use Split Bill?",
   "guideSplitBillStep": "When adding an expense, tap 'Split Bill'. You can divide the total amount among multiple contacts equally or by percentage. The app will create individual receivables for each person's share.",
   "guideDeepLinks": "Sharing via Deep Links",
-  "guideDeepLinksStep": "Tap the 'Share' icon on any transaction or receivable. This generates a unique link. When the recipient clicks the link on their device, FlowKarobar will open and allow them to import that transaction into their own cashbook.",
+  "guideDeepLinksStep": "Tap the 'Share' icon on any transaction or receivable. This generates a unique link. When the recipient clicks the link on their device, FlowKarobar will open and allow them to import that transaction into their own business.",
   "guideImportDeepLink": "How to import a shared transaction?",
   "guideImportDeepLinkStep": "When you receive a FlowKarobar link via WhatsApp or message, simply tap it. The app will open a preview screen showing the details. Tap 'Import' to add it to your records. If it's a settlement, it will update your existing pending record.",
-  "guideSyncDevices": "How to share cashbook to another device?",
-  "guideSyncDevicesStep": "1. Enable 'Google Drive Backup' in Settings on your first device.\n2. On the second device, sign in with the SAME Google account.\n3. Go to Backup settings and tap 'Restore' to download your cashbook data. Use 'Sync Now' for ongoing real-time updates.",
+  "guideSyncDevices": "How to share a business to another device?",
+  "guideSyncDevicesStep": "1. Enable 'Google Drive Backup' in Settings on your first device.\n2. On the second device, sign in with the SAME Google account.\n3. Go to Backup settings and tap 'Restore' to download your business data. Use 'Sync Now' for ongoing real-time updates.",
   "guideCloudBackup": "Cloud Backup & Sync",
   "guideCloudBackupStep": "Enable Google Drive backup in Settings to keep your data safe and sync across multiple devices.",
   "guideScanReceipt": "Receipt Scanning",
@@ -1651,8 +1651,8 @@
   "onboardingResetSuccess": "App tour reset successfully",
   "tourWelcome": "Welcome to FlowKarobar!",
   "tourWelcomeDesc": "Let's take a quick tour to help you get started",
-  "tourDashboardHeaderTitle": "Cashbook Selector",
-  "tourDashboardHeaderDesc": "Tap here to switch between your cashbooks or create a new one",
+  "tourDashboardHeaderTitle": "Business Selector",
+  "tourDashboardHeaderDesc": "Tap here to switch between your businesses or create a new one",
   "tourBalanceTitle": "Available Cash",
   "tourBalanceDesc": "Your total available cash balance is displayed here. This updates automatically as you add transactions",
   "tourCashFlowTitle": "Cash Flow",
@@ -2140,7 +2140,7 @@
   "bulkOffsetOppositeHint": "Clear the other side first, then apply this amount to the remaining balance.",
   "bulkSettlementAccountHint": "Payments and offsets are recorded against this account.",
   "bulkSettlementCompleted": "Bulk settlement completed",
-  "cannotRestoreActiveCashbook": "You cannot restore data into the active cashbook. Please switch to another cashbook first to release the file lock.",
+  "cannotRestoreActiveCashbook": "You cannot restore data into the active business. Please switch to another business first to release the file lock.",
   "uncategorized": "Uncategorized",
   "categoriesSummaryIncludeInTotal": "Include in total",
   "editSchedule": "Edit Schedule",
@@ -2208,8 +2208,8 @@
       }
     }
   },
-  "deleteCashbookTitle": "Delete Cashbook",
-  "deleteCashbookMessage": "Are you sure you want to delete {name}? This will permanently delete all data associated with this cashbook.",
+  "deleteCashbookTitle": "Delete Business",
+  "deleteCashbookMessage": "Are you sure you want to delete {name}? This will permanently delete all data associated with this business.",
   "@deleteCashbookMessage": {
     "placeholders": {
       "name": {
@@ -2258,14 +2258,14 @@
   "friday": "Friday",
   "saturday": "Saturday",
   "updateReceivable": "Update Receivable",
-  "newCashbook": "New Cashbook",
+  "newCashbook": "New Business",
   "freeLimitReached": "Free Limit Reached",
-  "cashbookNameHint": "e.g., Personal, Business",
+  "cashbookNameHint": "e.g., Shop, Warehouse",
   "selectIcon": "Select Icon",
   "selectColor": "Select Color",
-  "updateCashbook": "Update Cashbook",
-  "noOtherCashbooks": "No other cashbooks available to copy from.",
-  "selectSourceCashbook": "Select Source Cashbook",
+  "updateCashbook": "Update Business",
+  "noOtherCashbooks": "No other businesses available to copy from.",
+  "selectSourceCashbook": "Select Source Business",
   "toTarget": "To: {name}",
   "@toTarget": {
     "placeholders": {
@@ -2281,7 +2281,7 @@
   "copyDateFormatAndFonts": "Date format & fonts",
   "copyDateFormatAndFontsSubtitle": "App language, fonts per language, date format, and selected currency for amounts",
   "copyCurrenciesOption": "Currencies",
-  "copyCurrenciesOptionSubtitle": "Currency definitions from the source cashbook (names, symbols, codes)",
+  "copyCurrenciesOptionSubtitle": "Currency definitions from the source business (names, symbols, codes)",
   "messageTemplatesDescription": "WhatsApp message templates",
   "copyContacts": "Contacts",
   "copyContactsDescription": "Contact names, phone numbers, and emails",
@@ -2290,7 +2290,7 @@
   "copyDashboardWidgets": "Dashboard widgets",
   "copyDashboardWidgetsDescription": "Widget layout, privacy and financial summary toggles, bottom quick action, and dashboard visibility",
   "copy": "Copy",
-  "pleaseSelectSource": "Please select a source cashbook",
+  "pleaseSelectSource": "Please select a source business",
   "pleaseSelectAtLeastOne": "Please select at least one item to copy",
   "preferencesCopied": "Preferences copied successfully",
   "errorCopyingPreferences": "Error copying preferences: {error}",
@@ -2317,7 +2317,7 @@
   "backgroundRestoreStarted": "Restore started in background",
   "restoreSuccessfulFor": "Restore successful for {name}",
   "selectCloudFolder": "Select Cloud Folder",
-  "selectCloudFolderSubtitle": "Choose a cashbook folder to see its backups",
+  "selectCloudFolderSubtitle": "Choose a business folder to see its backups",
   "cloudBackupsFor": "Backups for {name}",
   "noCloudFoldersFound": "No cloud folders found",
   "@restoreSuccessfulFor": {
@@ -2346,8 +2346,8 @@
   "saving": "Saving...",
   "transactionDeletedSuccessfully": "Transaction deleted successfully",
   "googleDrive": "Google Drive",
-  "activeCashbook": "Active Cashbook",
-  "syncAndBackupApplyTo": "All sync and backup actions below apply to this cashbook only.",
+  "activeCashbook": "Active Business",
+  "syncAndBackupApplyTo": "All sync and backup actions below apply to this business only.",
   "synchronization": "Synchronization",
   "syncActive": "Sync active",
   "syncDescription": "Synchronization keeps your data updated across all your devices by merging small changes. It is fast and runs automatically.",
@@ -2419,8 +2419,8 @@
   "fileName": "File Name",
   "enterFileName": "Please enter a file name",
   "openFile": "Open File",
-  "addCashbook": "Add Cashbook",
-  "cashbookCreated": "Cashbook created successfully",
+  "addCashbook": "Add Business",
+  "cashbookCreated": "Business created successfully",
   "fontSelection": "Font Selection",
   "fontChanged": "Font changed to {fontName}",
   "@fontChanged": {
@@ -2430,8 +2430,8 @@
       }
     }
   },
-  "restoreToNewCashbookTitle": "Restore to New Cashbook?",
-  "restoreToNewCashbookMessage": "This backup belongs to \"{cloudCashbookName}\". Restoring it will create a new cashbook entry on this device with its data.",
+  "restoreToNewCashbookTitle": "Restore to New Business?",
+  "restoreToNewCashbookMessage": "This backup belongs to \"{cloudCashbookName}\". Restoring it will create a new business entry on this device with its data.",
   "@restoreToNewCashbookMessage": {
     "placeholders": {
       "cloudCashbookName": {
@@ -2439,8 +2439,8 @@
       }
     }
   },
-  "overrideExistingCashbookTitle": "Override Existing Cashbook?",
-  "overrideExistingCashbookMessage": "This backup belongs to \"{cloudCashbookName}\". Restoring it will overwrite the data of your currently active cashbook, \"{activeCashbookName}\".",
+  "overrideExistingCashbookTitle": "Override Existing Business?",
+  "overrideExistingCashbookMessage": "This backup belongs to \"{cloudCashbookName}\". Restoring it will overwrite the data of your currently active business, \"{activeCashbookName}\".",
   "@overrideExistingCashbookMessage": {
     "placeholders": {
       "cloudCashbookName": {
@@ -2451,7 +2451,7 @@
       }
     }
   },
-  "restoreSuccessNew": "Cashbook {name} created successfully. You can switch to it from the home screen.",
+  "restoreSuccessNew": "Business {name} created successfully. You can switch to it from the home screen.",
   "@restoreSuccessNew": {
     "placeholders": {
       "name": {
@@ -2481,7 +2481,7 @@
     }
   },
   "notificationSyncCompleteTitle": "Background Sync Complete",
-  "notificationSyncCompleteMessage": "Successfully synced {count} cashbook(s) in the background.",
+  "notificationSyncCompleteMessage": "Successfully synced {count} business(es) in the background.",
   "@notificationSyncCompleteMessage": {
     "placeholders": {
       "count": {
@@ -2490,7 +2490,7 @@
     }
   },
   "processing": "Processing...",
-  "cloudCashbooks": "Cloud Cashbooks",
+  "cloudCashbooks": "Cloud Businesses",
   "main": "Main",
   "cloudDb": "Cloud DB",
   "versions": "Versions",
@@ -2584,7 +2584,7 @@
     }
   },
   "urgent": "URGENT",
-  "deleteCloudCashbook": "Delete Cloud Cashbook?",
+  "deleteCloudCashbook": "Delete Cloud Business?",
   "deleteCloudCashbookMessage": "Are you sure you want to delete \"{name}\" from Google Drive? This will delete all its backups and sync data. This action cannot be undone.",
   "@deleteCloudCashbookMessage": {
     "placeholders": {
@@ -2593,7 +2593,7 @@
       }
     }
   },
-  "cloudCashbookDeletedSuccess": "Cloud cashbook deleted successfully",
+  "cloudCashbookDeletedSuccess": "Cloud business deleted successfully",
   "myShare": "My Share",
   "split": "Split",
   "add": "Add",
@@ -2695,12 +2695,14 @@
   "cloudDataCleared": "Selected cloud data cleared successfully",
   "deleteLocalOnlyNote": "Note: Your cloud backups and sync data will remain safe on Google Drive.",
   "alsoClearCloud": "Also clear cloud backup",
-  "clearCloudSubtitle": "Wipes history from Google Drive for this cashbook only",
-  "addCloudCashbook": "Add Cloud Cashbook",
+  "clearCloudSubtitle": "Wipes history from Google Drive for this business only",
+  "addCloudCashbook": "Add Cloud Business",
   "addFromCloud": "Add from Cloud",
+  "alreadyOnThisDevice": "Already on this device",
+  "noCloudBusinessesFound": "No businesses found in Google Drive.",
   "bulkProcessConfirmation": "Are you sure you want to process all outstanding items for this contact?",
   "accountChangedTitle": "Google Drive Account Changed",
-  "accountChangedMessage": "You previously synced with {oldEmail}, but are now logged into {newEmail}.\n\nTo prevent data conflicts, your data will not sync correctly with this new drive until you clear the existing cloud data.\n\nPlease go to the Cashbooks screen, tap the menu (⋮) on your cashbook, and select 'Clear Cloud'.",
+  "accountChangedMessage": "You previously synced with {oldEmail}, but are now logged into {newEmail}.\n\nTo prevent data conflicts, your data will not sync correctly with this new drive until you clear the existing cloud data.\n\nPlease go to the Businesses screen, tap the menu (⋮) on your business, and select 'Clear Cloud'.",
   "@accountChangedMessage": {
     "placeholders": {
       "oldEmail": {
@@ -3000,7 +3002,7 @@
   "showDashboardWidgetArea": "Show Dashboard Widgets",
   "showDashboardWidgetAreaDesc": "Display the customizable widget section on the dashboard",
   "noWidgetsOnDashboard": "No widgets on dashboard",
-  "switchCashbook": "Switch Cashbook",
+  "switchCashbook": "Switch Business",
   "switchText": "Switch",
   "totalIncome": "Total Income",
   "totalExpenses": "Total Expenses",
@@ -3022,7 +3024,7 @@
   "onboardingCollaborationTitle": "Real-time Collaboration",
   "onboardingCollaborationBody": "Track Receivables and Payables by contact. Send professional WhatsApp reminders using customized message templates to ensure you always get paid on time.",
   "onboardingSyncTitle": "Organized & Personalized",
-  "onboardingSyncBody": "Create separate Cashbooks for Home or Business. Personalize your Dashboard with custom widgets, and keep everything synced across all your devices.",
+  "onboardingSyncBody": "Create separate businesses for home, shops, or other work. Personalize your Dashboard with custom widgets, and keep everything synced across all your devices.",
   "guideAccountsTitle": "Manage All Your Accounts",
   "guideAccountsBody": "Track Cash, Bank, and Savings accounts in one place. See your total Net Worth automatically calculated from your assets and liabilities.",
   "guideCreditCardsTitle": "Credit Card Management",
@@ -3046,9 +3048,9 @@
   "editTransfer": "Edit Transfer",
   "updateTransfer": "Update Transfer",
   "dashboardHeroCombineTitle": "View combined sales",
-  "dashboardHeroCombineSubtitle": "Choose which other cashbooks to add to this cashbook's dashboard sales.",
+  "dashboardHeroCombineSubtitle": "Choose which other businesses to add to this business's dashboard sales.",
   "dashboardHeroCombineNoSummary": "Open once to load amounts.",
-  "dashboardHeroCombineNoOthers": "There are no other cashbooks to include.",
+  "dashboardHeroCombineNoOthers": "There are no other businesses to include.",
   "itemizedDetails": "Itemized Details",
   "addItemizedDetails": "Add Itemized Details",
   "itemizedHeaderQuantityLabel": "{quantity} units",

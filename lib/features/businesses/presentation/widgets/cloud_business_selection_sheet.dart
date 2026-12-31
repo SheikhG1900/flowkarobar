@@ -10,6 +10,24 @@ import 'package:flowkarobar/l10n/app_localizations.dart';
 class CloudBusinessSelectionSheet extends ConsumerWidget {
   const CloudBusinessSelectionSheet({super.key});
 
+  Color _parseColor(String raw) {
+    try {
+      final hex = raw.replaceFirst('#', '');
+      if (hex.length == 6) {
+        return Color(int.parse('FF$hex', radix: 16));
+      }
+      if (hex.length == 8) {
+        return Color(int.parse(hex, radix: 16));
+      }
+    } catch (_) {}
+    return const Color(0xFF757575);
+  }
+
+  String _shortId(String id) {
+    if (id.length <= 8) return id;
+    return '${id.substring(0, 8)}...';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final backupState = ref.watch(backupProvider);
@@ -17,11 +35,10 @@ class CloudBusinessSelectionSheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
 
-    // Filter cloud businesses that are not present locally
     final localIds = localBusinesses.map((c) => c.id).toSet();
     final cloudBusinesses = backupState.availableCashbookIds
-        .where((id) => !localIds.contains(id))
-        .map((id) => backupState.cashbookMetadata[id]!)
+        .map((id) => backupState.cashbookMetadata[id])
+        .whereType<CloudCashbookMetadata>()
         .toList();
 
     return Container(
@@ -76,7 +93,7 @@ class CloudBusinessSelectionSheet extends ConsumerWidget {
                         size: 48, color: theme.disabledColor),
                     const SizedBox(height: 16),
                     Text(
-                      l10n.noOtherCashbooks,
+                      l10n.noCloudBusinessesFound,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(color: theme.disabledColor),
@@ -92,10 +109,10 @@ class CloudBusinessSelectionSheet extends ConsumerWidget {
                 itemCount: cloudBusinesses.length,
                 itemBuilder: (context, index) {
                   final cloudCb = cloudBusinesses[index];
-                  final color =
-                      Color(int.parse(cloudCb.color.replaceFirst('#', '0xFF')));
+                  final alreadyLocal = localIds.contains(cloudCb.id);
+                  final color = _parseColor(cloudCb.color);
                   final iconData = IconHelper.getIconData(cloudCb.icon) ??
-                      Icons.account_balance_wallet;
+                      Icons.storefront_outlined;
 
                   return Container(
                     margin: const EdgeInsets.only(bottom: 12),
@@ -104,32 +121,43 @@ class CloudBusinessSelectionSheet extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: theme.dividerColor),
                     ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.all(12),
-                      leading: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.all(12),
+                        leading: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(iconData, color: color, size: 24),
                         ),
-                        child: Icon(iconData, color: color, size: 24),
+                        title: Text(
+                          cloudCb.name,
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          alreadyLocal
+                              ? l10n.alreadyOnThisDevice
+                              : 'ID: ${_shortId(cloudCb.id)}',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        trailing: alreadyLocal
+                            ? Icon(Icons.check_circle_outline,
+                                color: theme.colorScheme.primary)
+                            : IconButton(
+                                icon: const Icon(Icons.add_circle_outline),
+                                color: theme.colorScheme.primary,
+                                onPressed: () =>
+                                    _importCloudBusiness(context, ref, cloudCb),
+                              ),
+                        onTap: alreadyLocal
+                            ? null
+                            : () =>
+                                _importCloudBusiness(context, ref, cloudCb),
                       ),
-                      title: Text(
-                        cloudCb.name,
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(
-                        'ID: ${cloudCb.id.substring(0, 8)}...',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.add_circle_outline),
-                        color: theme.colorScheme.primary,
-                        onPressed: () =>
-                            _importCloudBusiness(context, ref, cloudCb),
-                      ),
-                      onTap: () => _importCloudBusiness(context, ref, cloudCb),
                     ),
                   );
                 },
@@ -144,6 +172,10 @@ class CloudBusinessSelectionSheet extends ConsumerWidget {
   Future<void> _importCloudBusiness(BuildContext context, WidgetRef ref,
       CloudCashbookMetadata cloudCb) async {
     final l10n = AppLocalizations.of(context)!;
+    final alreadyLocal = ref
+        .read(businessesProvider)
+        .any((business) => business.id == cloudCb.id);
+    if (alreadyLocal) return;
 
     try {
       final newBusiness = Business(
@@ -151,7 +183,8 @@ class CloudBusinessSelectionSheet extends ConsumerWidget {
         name: cloudCb.name,
         colorCode: cloudCb.color,
         iconCodePoint: cloudCb.icon,
-        dbPath: 'business_${cloudCb.id}',
+        dbPath:
+            cloudCb.id == 'default' ? 'flowkarobar' : 'business_${cloudCb.id}',
         createdAt: DateTime.now(),
       );
 

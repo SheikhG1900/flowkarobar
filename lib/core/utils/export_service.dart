@@ -2985,7 +2985,7 @@ class ExportService {
                           ),
                           pw.SizedBox(height: 4),
                           _buildText(
-                            details.account?.name ?? 'Cashbook',
+                            details.account?.name ?? 'Business',
                             style: const pw.TextStyle(
                                 fontSize: 10, color: PdfColors.grey600),
                           ),
@@ -3003,7 +3003,7 @@ class ExportService {
                           ),
                           pw.SizedBox(height: 4),
                           _buildText(
-                            details.account?.name ?? 'Cashbook',
+                            details.account?.name ?? 'Business',
                             style: const pw.TextStyle(
                                 fontSize: 10, color: PdfColors.grey600),
                           ),

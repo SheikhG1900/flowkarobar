@@ -48,6 +48,7 @@ class SyncEngine {
   final AppDatabase _db;
   final GoogleDriveService _driveService;
   final Business _cashbook;
+  final Map<String, Set<String>> _tableColumns = {};
 
   SyncEngine({
     required AppDatabase db,
@@ -56,6 +57,19 @@ class SyncEngine {
   })  : _db = db,
         _driveService = driveService,
         _cashbook = cashbook;
+
+  Future<Set<String>> _columnsFor(String sqlTable) async {
+    final cached = _tableColumns[sqlTable];
+    if (cached != null) return cached;
+    final rows =
+        await _db.customSelect('PRAGMA table_info($sqlTable)').get();
+    final columns = rows
+        .map((row) => row.data['name']?.toString())
+        .whereType<String>()
+        .toSet();
+    _tableColumns[sqlTable] = columns;
+    return columns;
+  }
 
   Future<void> sync() async {
     // Enable WAL mode for this connection
@@ -825,6 +839,10 @@ class SyncEngine {
               if (value is bool) return value ? 1 : 0;
               return value;
             });
+            // product_batches no longer uses stock_quantity; keep it on products.
+            if (tableName == 'product_batches') {
+              data.remove('stock_quantity');
+            }
             return data;
           }).toList();
         }
@@ -952,10 +970,29 @@ class SyncEngine {
 
     final sqlTable = SyncTables.sqlTableName(tableName);
 
+    // Older lots stored remaining qty in stock_quantity. Current schema uses
+    // total_quantity / consumed_quantity, and fresh DBs no longer have stock_quantity.
+    if (sqlTable == 'product_batches' && sqlData.containsKey('stock_quantity')) {
+      final total = sqlData['total_quantity'];
+      final totalQty = total is num
+          ? total.toDouble()
+          : double.tryParse(total?.toString() ?? '') ?? 0;
+      if (total == null || totalQty == 0) {
+        sqlData['total_quantity'] = sqlData['stock_quantity'];
+      }
+      sqlData.remove('stock_quantity');
+    }
+
     // user_preferences uses key as sync identity; id is auto-increment and differs per device.
     // Excluding id avoids UNIQUE constraint on id when applying remote rows.
     if (sqlTable == 'user_preferences') {
       sqlData.remove('id');
+    }
+
+    // Cloud payloads can still carry columns that a newer local schema dropped.
+    final existingColumns = await _columnsFor(sqlTable);
+    if (existingColumns.isNotEmpty) {
+      sqlData.removeWhere((key, _) => !existingColumns.contains(key));
     }
 
     final columns = sqlData.keys.join(', ');
