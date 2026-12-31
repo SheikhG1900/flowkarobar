@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flowkarobar/features/backup/data/google_drive_service.dart';
 import 'package:flowkarobar/features/backup/domain/models/sync_manifest.dart';
 import 'package:flowkarobar/core/database/connection/native.dart' as native;
+import 'package:flowkarobar/core/storage/app_storage_paths.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
@@ -14,7 +15,6 @@ class BackupRepository {
 
   /// Get the path to the local database file
   Future<File> getDatabaseFile({String? fileName, bool checkpoint = true}) async {
-    final dbFolder = await getApplicationDocumentsDirectory();
     final rawName = fileName ?? 'flowkarobar';
     // `rawName` may contain an extension; Drift stores as '<name>.sqlite'.
     final logicalName =
@@ -25,7 +25,7 @@ class BackupRepository {
       await native.checkpointDatabase(logicalName);
     }
 
-    final file = File(p.join(dbFolder.path, '$logicalName.sqlite'));
+    final file = await AppStoragePaths.databaseFile(logicalName);
     // ignore: avoid_print
     print(
         '[BackupRepository] Resolved local DB file for backup/restore: ${file.path}');

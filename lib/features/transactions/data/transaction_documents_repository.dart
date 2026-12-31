@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:flowkarobar/core/database/database.dart';
 import 'package:flowkarobar/features/transactions/domain/models.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:flowkarobar/core/storage/app_storage_paths.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
@@ -14,12 +14,7 @@ class TransactionDocumentsRepository {
 
   /// Get the local documents directory path
   Future<Directory> getDocumentsDirectory() async {
-    final appDir = await getApplicationDocumentsDirectory();
-    final docDir = Directory(p.join(appDir.path, 'documents', cashbookId));
-    if (!await docDir.exists()) {
-      await docDir.create(recursive: true);
-    }
-    return docDir;
+    return AppStoragePaths.attachmentsDirectory(cashbookId);
   }
 
   /// Watch active documents for a specific transaction

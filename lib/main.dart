@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/storage/app_storage_paths.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flowkarobar/core/theme/app_theme.dart';
 import 'package:flowkarobar/core/theme/app_colors.dart';
@@ -112,6 +113,11 @@ void main() async {
 
   // Initialize SharedPreferences
   final prefs = await SharedPreferences.getInstance();
+
+  // Relocate FlowKarobar files under Documents/flowKarobar before any DB open.
+  if (!kIsWeb) {
+    await AppStoragePaths.migrateLegacyDocumentsLayout();
+  }
 
   // Initialize Firebase
   try {

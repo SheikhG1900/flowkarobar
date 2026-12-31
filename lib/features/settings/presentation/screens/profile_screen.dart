@@ -16,7 +16,7 @@ import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:flowkarobar/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'package:flowkarobar/core/storage/app_storage_paths.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -183,11 +183,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       );
       if (picked == null || !mounted) return;
 
-      final docs = await getApplicationDocumentsDirectory();
-      final dir = Directory(p.join(docs.path, 'invoice_branding'));
-      if (!await dir.exists()) {
-        await dir.create(recursive: true);
-      }
+      final dir = await AppStoragePaths.invoiceBrandingDirectory();
       final ext = p.extension(picked.path).toLowerCase();
       final safeExt =
           (ext == '.png' || ext == '.jpg' || ext == '.jpeg' || ext == '.webp')

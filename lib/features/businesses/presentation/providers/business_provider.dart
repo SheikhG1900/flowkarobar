@@ -10,8 +10,7 @@ import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
+import 'package:flowkarobar/core/storage/app_storage_paths.dart';
 import 'package:drift/drift.dart';
 import 'package:flowkarobar/core/database/database.dart';
 import 'package:flowkarobar/features/backup/presentation/providers/backup_provider.dart';
@@ -225,10 +224,9 @@ class BusinessNotifier extends Notifier<List<Business>> {
         }
       } else {
         await releaseDatabaseFile(businessToDelete.dbPath);
-        final dbFolder = await getApplicationDocumentsDirectory();
         final logicalName =
             businessToDelete.dbPath.replaceAll(RegExp(r'\.(db|sqlite)$'), '');
-        final file = File(p.join(dbFolder.path, '$logicalName.sqlite'));
+        final file = await AppStoragePaths.databaseFile(logicalName);
         Future<void> deleteWithRetry(File target) async {
           const attempts = 10;
           for (var i = 0; i < attempts; i++) {
@@ -297,11 +295,9 @@ class BusinessNotifier extends Notifier<List<Business>> {
       if (!kIsWeb) {
         unawaited(Future.delayed(const Duration(seconds: 5), () async {
           try {
-            final dbFolder = await getApplicationDocumentsDirectory();
             final logicalName =
                 oldDbPath.replaceAll(RegExp(r'\.(db|sqlite)$'), '');
-            final oldFile =
-                File(p.join(dbFolder.path, '$logicalName.sqlite'));
+            final oldFile = await AppStoragePaths.databaseFile(logicalName);
 
             final walFile = File('${oldFile.path}-wal');
             final shmFile = File('${oldFile.path}-shm');
@@ -331,10 +327,9 @@ class BusinessNotifier extends Notifier<List<Business>> {
     final business = state.firstWhere((c) => c.id == id);
     final isActive = ref.read(activeBusinessIdProvider) == id;
 
-    final dbFolder = await getApplicationDocumentsDirectory();
     final logicalName =
         business.dbPath.replaceAll(RegExp(r'\.(db|sqlite)$'), '');
-    final targetPath = p.join(dbFolder.path, '$logicalName.sqlite');
+    final targetPath = (await AppStoragePaths.databaseFile(logicalName)).path;
 
     await releaseDatabaseFile(business.dbPath);
 

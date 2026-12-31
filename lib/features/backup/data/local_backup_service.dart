@@ -5,6 +5,7 @@ import 'package:flowkarobar/features/businesses/domain/models/business.dart';
 import 'package:flowkarobar/core/utils/native_share.dart';
 import 'package:flowkarobar/core/utils/date_formatter.dart';
 import 'package:flowkarobar/core/database/connection/native.dart' as native;
+import 'package:flowkarobar/core/storage/app_storage_paths.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
@@ -13,7 +14,6 @@ class LocalBackupService {
   /// Prepares a database backup file in the temporary directory
   static Future<String> prepareBackupFile(Business cashbook) async {
     // `cashbook.dbPath` is a logical name; Drift stores as '<name>.sqlite'.
-    final dbFolder = await getApplicationDocumentsDirectory();
     final logicalName =
         cashbook.dbPath.replaceAll(RegExp(r'\.(db|sqlite)$'), '');
     
@@ -22,7 +22,7 @@ class LocalBackupService {
       await native.checkpointDatabase(logicalName);
     }
 
-    final dbFile = File(p.join(dbFolder.path, '$logicalName.sqlite'));
+    final dbFile = await AppStoragePaths.databaseFile(logicalName);
 
     // Debug logging to help diagnose path issues
     // (Will appear in debug console when running the app)

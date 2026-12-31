@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flowkarobar/core/storage/app_storage_paths.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flowkarobar/shared/providers/database_provider.dart';
@@ -201,7 +202,10 @@ class UserProfileNotifier extends Notifier<UserProfileState> {
     final phone = await _repository.getUserPhone();
     final address = await _repository.getUserAddress();
     final companyName = await _repository.getCompanyName();
-    final businessLogoPath = await _repository.getBusinessLogoPath();
+    var businessLogoPath = await _repository.getBusinessLogoPath();
+    if (!kIsWeb) {
+      businessLogoPath = await AppStoragePaths.resolveLogoPath(businessLogoPath);
+    }
     final businessTaxId = await _repository.getBusinessTaxId();
     final invoiceNotes = await _repository.getDefaultInvoiceNotes();
     final currency = await _repository.getCurrency();

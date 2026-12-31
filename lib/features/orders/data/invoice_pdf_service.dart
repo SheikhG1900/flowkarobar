@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/storage/app_storage_paths.dart';
 import 'package:flowkarobar/core/utils/export_service.dart';
 import 'package:flowkarobar/features/currencies/data/currencies_repository.dart';
 import 'package:flowkarobar/features/settings/data/user_preferences_repository.dart';
@@ -52,7 +53,10 @@ class InvoicePdfService {
       result['business_tax_id'] = taxId;
     }
     if (logoPath != null && logoPath.trim().isNotEmpty) {
-      result['business_logo_path'] = logoPath.trim();
+      final resolved = await AppStoragePaths.resolveLogoPath(logoPath.trim());
+      if (resolved != null && resolved.trim().isNotEmpty) {
+        result['business_logo_path'] = resolved.trim();
+      }
     }
 
     return result;

@@ -22,6 +22,7 @@ import 'package:flowkarobar/core/utils/date_formatter.dart';
 import 'package:flowkarobar/core/utils/amount_formatter.dart';
 import 'package:flowkarobar/features/catalog/domain/catalog_discounts.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:flowkarobar/core/storage/app_storage_paths.dart';
 import 'package:csv/csv.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:pdf/pdf.dart';
@@ -761,7 +762,7 @@ class ExportService {
       // Save to file
       final directory = await (useCache
           ? getTemporaryDirectory()
-          : getApplicationDocumentsDirectory());
+          : AppStoragePaths.exportsDirectory());
       final fileName =
           'flowkarobar_export_${AppDateFormatter.formatForFileName(DateTime.now())}.csv';
       final file = File('${directory.path}/$fileName');
@@ -2404,7 +2405,7 @@ class ExportService {
 
       final directory = await (useCache
           ? getTemporaryDirectory()
-          : getApplicationDocumentsDirectory());
+          : AppStoragePaths.exportsDirectory());
       final fileName =
           'flowkarobar_export_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
       final file = File('${directory.path}/$fileName');
@@ -2464,8 +2465,9 @@ class ExportService {
       // 2. Fetch all active documents
       final List<TransactionDocument> documents = [];
 
-      final appDir = await getApplicationDocumentsDirectory();
-      final docDir = Directory(p.join(appDir.path, 'documents', _transactionsRepository.cashbookId));
+      final docDir = await AppStoragePaths.attachmentsDirectory(
+        _transactionsRepository.cashbookId,
+      );
 
       // Group by transactionUuid, only for matching transactions
       final Map<String, List<TransactionDocument>> groupedDocs = {};
