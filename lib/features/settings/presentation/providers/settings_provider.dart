@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
-import 'package:flowpaisa/features/settings/data/user_preferences_repository.dart';
-import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
+import 'package:flowkarobar/features/settings/data/user_preferences_repository.dart';
+import 'package:flowkarobar/features/premium/domain/premium_provider.dart';
 
-import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
-import 'package:flowpaisa/shared/widgets/batch_label_widgets.dart';
+import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
+import 'package:flowkarobar/shared/widgets/batch_label_widgets.dart';
 
 // User Preferences Repository Provider
 final userPreferencesRepositoryProvider =

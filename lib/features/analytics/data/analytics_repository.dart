@@ -1,12 +1,12 @@
 import 'package:drift/drift.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/analytics/domain/analytics_models.dart';
-import 'package:flowpaisa/features/categories/data/categories_repository.dart';
-import 'package:flowpaisa/features/categories/domain/category_catalog.dart';
-import 'package:flowpaisa/features/orders/domain/order_aging.dart';
-import 'package:flowpaisa/features/orders/domain/order_balance.dart';
-import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/shared/models/date_range_state.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/analytics/domain/analytics_models.dart';
+import 'package:flowkarobar/features/categories/data/categories_repository.dart';
+import 'package:flowkarobar/features/categories/domain/category_catalog.dart';
+import 'package:flowkarobar/features/orders/domain/order_aging.dart';
+import 'package:flowkarobar/features/orders/domain/order_balance.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart';
+import 'package:flowkarobar/shared/models/date_range_state.dart';
 import 'package:rxdart/rxdart.dart';
 
 class AnalyticsRepository {

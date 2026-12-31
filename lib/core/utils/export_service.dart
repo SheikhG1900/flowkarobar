@@ -1,26 +1,26 @@
-import 'package:flowpaisa/core/utils/tabular_parser.dart';
-import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
-import 'package:flowpaisa/features/accounts/data/accounts_repository.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/utils/tabular_parser.dart';
+import 'package:flowkarobar/features/accounts/domain/models/account_models.dart';
+import 'package:flowkarobar/features/accounts/data/accounts_repository.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/utils/native_share.dart';
+import 'package:flowkarobar/core/utils/native_share.dart';
 import 'package:path/path.dart' as p;
-import 'package:flowpaisa/core/utils/icon_helper.dart';
-import 'package:flowpaisa/features/transactions/data/transactions_repository.dart';
-import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/features/analytics/data/analytics_repository.dart';
-import 'package:flowpaisa/features/orders/domain/order_aging.dart';
-import 'package:flowpaisa/features/orders/domain/order_balance.dart';
+import 'package:flowkarobar/core/utils/icon_helper.dart';
+import 'package:flowkarobar/features/transactions/data/transactions_repository.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart';
+import 'package:flowkarobar/features/analytics/data/analytics_repository.dart';
+import 'package:flowkarobar/features/orders/domain/order_aging.dart';
+import 'package:flowkarobar/features/orders/domain/order_balance.dart';
 import 'package:drift/drift.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/date_formatter.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_discounts.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/date_formatter.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_discounts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:csv/csv.dart';
 import 'package:share_plus/share_plus.dart';
@@ -763,7 +763,7 @@ class ExportService {
           ? getTemporaryDirectory()
           : getApplicationDocumentsDirectory());
       final fileName =
-          'flowpaisa_export_${AppDateFormatter.formatForFileName(DateTime.now())}.csv';
+          'flowkarobar_export_${AppDateFormatter.formatForFileName(DateTime.now())}.csv';
       final file = File('${directory.path}/$fileName');
 
       // Use UTF-8 with BOM for Excel compatibility with Unicode characters
@@ -2406,7 +2406,7 @@ class ExportService {
           ? getTemporaryDirectory()
           : getApplicationDocumentsDirectory());
       final fileName =
-          'flowpaisa_export_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
+          'flowkarobar_export_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
       final file = File('${directory.path}/$fileName');
       await file.writeAsBytes(pdfBytes);
 

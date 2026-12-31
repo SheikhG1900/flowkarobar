@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/features/orders/domain/return_batch_labels.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 /// Case-insensitive exclusive-label matching (always includes system DAMAGED).
 Set<String> normalizeExclusiveBatchLabels(Iterable<String> labels) {

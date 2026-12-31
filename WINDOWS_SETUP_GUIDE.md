@@ -1,6 +1,6 @@
-# Flowpaisa Windows Setup Guide
+# FlowKarobar Windows Setup Guide
 
-This guide covers running and building Flowpaisa on Windows desktop.
+This guide covers running and building FlowKarobar on Windows desktop.
 
 ## Prerequisites
 
@@ -78,7 +78,7 @@ flutter run -d windows
 flutter build windows
 ```
 
-Output: `build\windows\x64\runner\Release\flowpaisa.exe`
+Output: `build\windows\x64\runner\Release\flowkarobar.exe`
 
 ## Google Drive sign-in on Windows
 

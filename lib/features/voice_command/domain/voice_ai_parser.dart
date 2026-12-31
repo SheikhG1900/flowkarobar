@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:flowpaisa/core/entity_extraction/entity_extraction_base.dart';
-import 'package:flowpaisa/features/transactions/domain/models/parsed_transaction_input.dart';
-import 'package:flowpaisa/core/extensions/list_extensions.dart';
-import 'package:flowpaisa/core/extensions/string_extensions.dart';
+import 'package:flowkarobar/core/entity_extraction/entity_extraction_base.dart';
+import 'package:flowkarobar/features/transactions/domain/models/parsed_transaction_input.dart';
+import 'package:flowkarobar/core/extensions/list_extensions.dart';
+import 'package:flowkarobar/core/extensions/string_extensions.dart';
 
 /// Voice-command specific AI parser using ML Kit entities + rule based logic.
 class VoiceAiParser extends BaseTransactionAiParser {

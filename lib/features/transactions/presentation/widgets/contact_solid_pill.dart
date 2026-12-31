@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
 
 /// A centralized contact solid gradient pill styled consistently across transaction lists.
 class ContactSolidPill extends StatelessWidget {

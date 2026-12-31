@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
-import 'package:flowpaisa/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
+import 'package:flowkarobar/features/onboarding/presentation/screens/onboarding_screen.dart';
 
 /// Tracks whether the marketing intro wizard has been completed (persisted in prefs).
 class OnboardingCompletedNotifier extends Notifier<bool> {

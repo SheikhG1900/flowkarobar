@@ -2,8 +2,8 @@ import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
-import 'package:flowpaisa/core/entity_extraction/entity_extraction_base.dart';
-import 'package:flowpaisa/features/transactions/domain/models/parsed_transaction_input.dart';
+import 'package:flowkarobar/core/entity_extraction/entity_extraction_base.dart';
+import 'package:flowkarobar/features/transactions/domain/models/parsed_transaction_input.dart';
 
 /// Direction to search for the amount line relative to the label (below, above, or same line).
 enum _SearchDirection { below, above, side }

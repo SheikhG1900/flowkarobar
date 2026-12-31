@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_sale_pick.dart';
-import 'package:flowpaisa/features/catalog/presentation/providers/catalog_provider.dart';
-import 'package:flowpaisa/features/orders/domain/order_edit_policy.dart';
-import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
-import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
-import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/widgets/gradient_button.dart';
-import 'package:flowpaisa/shared/widgets/stepper_qty_input.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_sale_pick.dart';
+import 'package:flowkarobar/features/catalog/presentation/providers/catalog_provider.dart';
+import 'package:flowkarobar/features/orders/domain/order_edit_policy.dart';
+import 'package:flowkarobar/features/orders/presentation/providers/orders_provider.dart';
+import 'package:flowkarobar/features/orders/presentation/widgets/order_entity_pickers.dart';
+import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/widgets/gradient_button.dart';
+import 'package:flowkarobar/shared/widgets/stepper_qty_input.dart';
 
 class _AdjustRow {
   final String? itemUuid;

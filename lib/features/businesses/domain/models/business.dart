@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:flowpaisa/core/utils/icon_helper.dart';
+import 'package:flowkarobar/core/utils/icon_helper.dart';
 
 class Business {
   final String id;

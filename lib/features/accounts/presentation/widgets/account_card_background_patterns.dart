@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
+import 'package:flowkarobar/features/accounts/domain/models/account_models.dart';
 
 /// Large corner watermark. [offset] and [size] default to the
 /// account/cashbook slider look; other callers (e.g. dashboard summary

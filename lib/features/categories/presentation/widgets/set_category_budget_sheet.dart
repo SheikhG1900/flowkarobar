@@ -2,15 +2,15 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
-import 'package:flowpaisa/shared/providers/currency_provider.dart';
-import 'package:flowpaisa/shared/widgets/amount_snap_bar.dart';
-import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
-import 'package:flowpaisa/shared/widgets/limit_countdown_badge.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/features/categories/presentation/providers/categories_provider.dart';
+import 'package:flowkarobar/shared/providers/currency_provider.dart';
+import 'package:flowkarobar/shared/widgets/amount_snap_bar.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/shared/widgets/limit_countdown_badge.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 Future<void> showSetCategoryBudgetSheet(
   BuildContext context, {

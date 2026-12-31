@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/features/analytics/presentation/providers/analytics_provider.dart';
-import 'package:flowpaisa/features/analytics/presentation/screens/analytics_screen.dart';
-import 'package:flowpaisa/features/dashboard/domain/models.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_provider.dart';
-import 'package:flowpaisa/features/orders/presentation/orders_navigation.dart';
-import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/transactions_list_screen.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/providers/currency_provider.dart';
-import 'package:flowpaisa/shared/widgets/rolling_amount.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/features/analytics/presentation/providers/analytics_provider.dart';
+import 'package:flowkarobar/features/analytics/presentation/screens/analytics_screen.dart';
+import 'package:flowkarobar/features/dashboard/domain/models.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:flowkarobar/features/orders/presentation/orders_navigation.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart';
+import 'package:flowkarobar/features/transactions/presentation/providers/transactions_provider.dart';
+import 'package:flowkarobar/features/transactions/presentation/screens/transactions_list_screen.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/providers/currency_provider.dart';
+import 'package:flowkarobar/shared/widgets/rolling_amount.dart';
 
 /// Cash flow, lending/credit, and P&L boxes used by the dashboard header
 /// Financial Summary.

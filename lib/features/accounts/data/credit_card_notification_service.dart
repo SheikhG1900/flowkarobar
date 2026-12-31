@@ -1,7 +1,7 @@
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/features/accounts/data/accounts_repository.dart';
-import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
-import 'package:flowpaisa/features/notifications/presentation/providers/notification_provider.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/features/accounts/data/accounts_repository.dart';
+import 'package:flowkarobar/features/accounts/domain/models/account_models.dart';
+import 'package:flowkarobar/features/notifications/presentation/providers/notification_provider.dart';
 
 /// Checks all active credit card accounts and generates payment due notifications.
 ///

@@ -1,6 +1,7 @@
 {
   "projects": {
-    "flowpaisa": "flow-paisa"
+    "default": "flowkarobar",
+    "flowkarobar": "flowkarobar"
   },
   "targets": {},
   "etags": {}

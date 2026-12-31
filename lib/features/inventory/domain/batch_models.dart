@@ -1,4 +1,4 @@
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/database/database.dart';
 
 /// Manual lot reason when [ProductBatche.isManual] is true.
 abstract final class ManualBatchType {

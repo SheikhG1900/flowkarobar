@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/utils/icon_helper.dart';
-import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/utils/icon_helper.dart';
+import 'package:flowkarobar/features/accounts/domain/models/account_models.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Box showing account icon (above) and name (below) in the account's color.

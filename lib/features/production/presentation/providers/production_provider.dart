@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/production/data/production_repository.dart';
-import 'package:flowpaisa/features/production/data/recipe_repository.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/production/data/production_repository.dart';
+import 'package:flowkarobar/features/production/data/recipe_repository.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
 
 final productionRepositoryProvider = Provider<ProductionRepository>((ref) {
   final db = ref.watch(databaseProvider);

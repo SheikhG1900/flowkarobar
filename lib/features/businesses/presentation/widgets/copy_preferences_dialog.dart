@@ -1,17 +1,17 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/businesses/domain/models/business.dart';
-import 'package:flowpaisa/features/businesses/domain/preferences_copy_service.dart';
-import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
-import 'package:flowpaisa/features/currencies/presentation/providers/currencies_provider.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/shared/providers/currency_provider.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/features/businesses/domain/models/business.dart';
+import 'package:flowkarobar/features/businesses/domain/preferences_copy_service.dart';
+import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowkarobar/features/currencies/presentation/providers/currencies_provider.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowkarobar/shared/providers/currency_provider.dart';
 
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 class CopyPreferencesSheet extends ConsumerStatefulWidget {
   final String targetBusinessId;

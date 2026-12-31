@@ -1,26 +1,87 @@
 {
   "project_info": {
-    "project_number": "1023275580584",
-    "project_id": "flow-paisa",
-    "storage_bucket": "flow-paisa.firebasestorage.app"
+    "project_number": "644372518880",
+    "project_id": "flowkarobar",
+    "storage_bucket": "flowkarobar.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1023275580584:android:134757a9588468a079569d",
+        "mobilesdk_app_id": "1:644372518880:android:654a4f5a7cef767c07bd85",
         "android_client_info": {
-          "package_name": "com.tamatasoft.flowpaisa"
+          "package_name": "com.flowkarobar.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "644372518880-ooja1oem85d7l2ejdioshdt4pfuihg1f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.flowkarobar.app",
+            "certificate_hash": "8ae426efecb5ce5dcd53be4d48bc5611a6532668"
+          }
+        },
+        {
+          "client_id": "644372518880-27f3fo6o7i6sjpkqlc7i0iq7gprh2obe.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyBSkUzQAgt8e1ojXDuyJI86I7O-txpVlgI"
+          "current_key": "AIzaSyDZBWruuVOdFTncWm2bRWWzmvOzgC2gFdI"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "644372518880-27f3fo6o7i6sjpkqlc7i0iq7gprh2obe.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "644372518880-61r0faliqgq5lai8is77seosg6qcuu9h.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.flowkarobar.app"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:644372518880:android:23da984e3d32a4d007bd85",
+        "android_client_info": {
+          "package_name": "com.tamatasoft.flowpaisa"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "644372518880-27f3fo6o7i6sjpkqlc7i0iq7gprh2obe.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZBWruuVOdFTncWm2bRWWzmvOzgC2gFdI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "644372518880-27f3fo6o7i6sjpkqlc7i0iq7gprh2obe.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "644372518880-61r0faliqgq5lai8is77seosg6qcuu9h.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.flowkarobar.app"
+              }
+            }
+          ]
         }
       }
     }

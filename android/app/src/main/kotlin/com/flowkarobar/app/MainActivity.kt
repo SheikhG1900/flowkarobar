@@ -1,4 +1,4 @@
-package com.tamatasoft.flowpaisa
+package com.flowkarobar.app
 
 import android.content.ContentValues
 import android.content.Intent
@@ -13,7 +13,7 @@ import java.io.File
 import java.io.FileInputStream
 
 class MainActivity: FlutterActivity() {
-    private val CHANNEL = "com.tamatasoft.flowpaisa/native_share"
+    private val CHANNEL = "com.flowkarobar.app/native_share"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/catalog/data/catalog_repository.dart';
-import 'package:flowpaisa/features/catalog/data/selling_product_repository.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_availability.dart';
-import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/catalog/data/catalog_repository.dart';
+import 'package:flowkarobar/features/catalog/data/selling_product_repository.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_availability.dart';
+import 'package:flowkarobar/features/inventory/presentation/providers/inventory_provider.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
 
 final sellingProductRepositoryProvider =
     Provider<SellingProductRepository>((ref) {

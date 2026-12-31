@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/core/utils/date_formatter.dart';
-import 'package:flowpaisa/features/accounts/presentation/widgets/account_card_background_patterns.dart';
-import 'package:flowpaisa/features/orders/domain/order_aging.dart';
-import 'package:flowpaisa/features/orders/domain/order_balance.dart';
-import 'package:flowpaisa/features/orders/presentation/screens/order_detail_screen.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/widgets/form_section_card.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/core/utils/date_formatter.dart';
+import 'package:flowkarobar/features/accounts/presentation/widgets/account_card_background_patterns.dart';
+import 'package:flowkarobar/features/orders/domain/order_aging.dart';
+import 'package:flowkarobar/features/orders/domain/order_balance.dart';
+import 'package:flowkarobar/features/orders/presentation/screens/order_detail_screen.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/widgets/form_section_card.dart';
 
 /// Aging report card: optional gradient hero total + bucket grid.
 ///

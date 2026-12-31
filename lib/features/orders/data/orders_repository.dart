@@ -1,21 +1,21 @@
 import 'package:drift/drift.dart';
 import 'package:rxdart/rxdart.dart';
-import 'package:flowpaisa/core/constants/app_constants.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_pricing.dart';
-import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
-import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
-import 'package:flowpaisa/features/inventory/domain/order_costing.dart';
-import 'package:flowpaisa/features/orders/domain/bundle_pricing.dart';
-import 'package:flowpaisa/features/orders/domain/order_balance.dart';
-import 'package:flowpaisa/features/orders/domain/order_edit_policy.dart';
-import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
-import 'package:flowpaisa/features/orders/domain/order_fulfillment_progress.dart';
-import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
-import 'package:flowpaisa/features/orders/domain/order_return_disposition.dart';
-import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
-import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
-import 'package:flowpaisa/features/orders/domain/return_damaged_exception.dart';
+import 'package:flowkarobar/core/constants/app_constants.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_pricing.dart';
+import 'package:flowkarobar/features/inventory/data/inventory_repository.dart';
+import 'package:flowkarobar/features/inventory/domain/batch_models.dart';
+import 'package:flowkarobar/features/inventory/domain/order_costing.dart';
+import 'package:flowkarobar/features/orders/domain/bundle_pricing.dart';
+import 'package:flowkarobar/features/orders/domain/order_balance.dart';
+import 'package:flowkarobar/features/orders/domain/order_edit_policy.dart';
+import 'package:flowkarobar/features/orders/domain/order_dashboard_metrics.dart';
+import 'package:flowkarobar/features/orders/domain/order_fulfillment_progress.dart';
+import 'package:flowkarobar/features/orders/domain/order_refund_status.dart';
+import 'package:flowkarobar/features/orders/domain/order_return_disposition.dart';
+import 'package:flowkarobar/features/orders/domain/order_shipment.dart';
+import 'package:flowkarobar/features/orders/domain/return_batch_labels.dart';
+import 'package:flowkarobar/features/orders/domain/return_damaged_exception.dart';
 import 'package:uuid/uuid.dart';
 
 class OrdersRepository {

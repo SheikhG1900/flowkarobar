@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/utils/date_formatter.dart';
+import 'package:flowkarobar/core/utils/date_formatter.dart';
 
 /// A centralized, elevated, non-transparent pill that shows when a transaction was updated.
 /// Displays an update icon and relative time within a styled orange border.

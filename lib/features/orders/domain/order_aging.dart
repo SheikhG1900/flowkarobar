@@ -1,5 +1,5 @@
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/orders/domain/order_balance.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/orders/domain/order_balance.dart';
 
 /// Standard AR/AP aging buckets keyed off invoice [Order.dueDate]
 /// (falls back to [Order.orderDate] when due date is null).

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/features/settings/data/user_preferences_repository.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/features/transactions/data/transaction_scenarios.dart';
-import 'package:flowpaisa/features/transactions/domain/transaction_scenario.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/features/settings/data/user_preferences_repository.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowkarobar/features/transactions/data/transaction_scenarios.dart';
+import 'package:flowkarobar/features/transactions/domain/transaction_scenario.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 /// Returns the localized label for a scenario [id].
 String getScenarioLabel(AppLocalizations l10n, String id) {

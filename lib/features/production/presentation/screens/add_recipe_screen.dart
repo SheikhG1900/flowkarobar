@@ -3,20 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
-import 'package:flowpaisa/features/orders/presentation/widgets/order_entity_pickers.dart';
-import 'package:flowpaisa/features/production/domain/production_models.dart';
-import 'package:flowpaisa/features/production/presentation/providers/production_provider.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/providers/currency_provider.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/shared/widgets/batch_label_widgets.dart';
-import 'package:flowpaisa/shared/widgets/form_section_card.dart';
-import 'package:flowpaisa/shared/widgets/gradient_button.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/features/inventory/presentation/providers/inventory_provider.dart';
+import 'package:flowkarobar/features/orders/presentation/widgets/order_entity_pickers.dart';
+import 'package:flowkarobar/features/production/domain/production_models.dart';
+import 'package:flowkarobar/features/production/presentation/providers/production_provider.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/providers/currency_provider.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowkarobar/shared/widgets/batch_label_widgets.dart';
+import 'package:flowkarobar/shared/widgets/form_section_card.dart';
+import 'package:flowkarobar/shared/widgets/gradient_button.dart';
 
 final _decimalFormatters = [
   FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),

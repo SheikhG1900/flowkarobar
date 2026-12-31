@@ -1,14 +1,14 @@
 import 'package:drift/drift.dart';
-import 'package:flowpaisa/core/constants/app_constants.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/categories/domain/category_budget_models.dart';
-import 'package:flowpaisa/features/categories/domain/category_catalog.dart';
-import 'package:flowpaisa/features/categories/domain/category_stock_models.dart';
-import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
-import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
-import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
-import 'package:flowpaisa/shared/models/date_range_state.dart';
+import 'package:flowkarobar/core/constants/app_constants.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/categories/domain/category_budget_models.dart';
+import 'package:flowkarobar/features/categories/domain/category_catalog.dart';
+import 'package:flowkarobar/features/categories/domain/category_stock_models.dart';
+import 'package:flowkarobar/features/inventory/domain/batch_models.dart';
+import 'package:flowkarobar/features/orders/domain/return_batch_labels.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart';
+import 'package:flowkarobar/features/transactions/domain/transaction_related_context.dart';
+import 'package:flowkarobar/shared/models/date_range_state.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:uuid/uuid.dart';
 

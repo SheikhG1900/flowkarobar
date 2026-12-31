@@ -1,14 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
-import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
-import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
-import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
-import 'package:flowpaisa/features/orders/presentation/providers/orders_provider.dart';
-import 'package:flowpaisa/features/settings/data/user_preferences_repository.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
-import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
+import 'package:flowkarobar/features/accounts/presentation/providers/accounts_provider.dart';
+import 'package:flowkarobar/features/categories/presentation/providers/categories_provider.dart';
+import 'package:flowkarobar/features/contacts/presentation/providers/contacts_provider.dart';
+import 'package:flowkarobar/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowkarobar/features/orders/presentation/providers/orders_provider.dart';
+import 'package:flowkarobar/features/settings/data/user_preferences_repository.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowkarobar/features/transactions/presentation/providers/transactions_provider.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
+import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
 
 class DashboardPinnedItemsNotifier
     extends AsyncNotifier<List<DashboardWidgetConfig>> {

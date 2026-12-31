@@ -1,6 +1,6 @@
-import 'package:flowpaisa/core/database/database.dart' hide Category;
-import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/shared/models/date_range_state.dart';
+import 'package:flowkarobar/core/database/database.dart' hide Category;
+import 'package:flowkarobar/features/transactions/domain/models.dart';
+import 'package:flowkarobar/shared/models/date_range_state.dart';
 
 /// Net activity for a category in [start]..[end]: sum(EXPENSE amounts) − sum(INCOME amounts),
 /// counting only active transactions (not deleted, processed).

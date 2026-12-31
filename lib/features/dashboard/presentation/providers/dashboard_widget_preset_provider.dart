@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
-import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_preset.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
-import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
+import 'package:flowkarobar/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowkarobar/features/dashboard/domain/dashboard_widget_preset.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
+import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _kUserPresets = 'dashboard_widget_presets_v1';

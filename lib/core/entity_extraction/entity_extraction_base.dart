@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flowpaisa/features/transactions/domain/models/parsed_transaction_input.dart';
+import 'package:flowkarobar/features/transactions/domain/models/parsed_transaction_input.dart';
 
 /// Base contract for text-to-transaction parsers.
 abstract class TransactionTextParser {

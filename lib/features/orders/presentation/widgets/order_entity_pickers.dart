@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/constants/app_constants.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/core/utils/icon_helper.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_sale_pick.dart';
-import 'package:flowpaisa/features/catalog/presentation/providers/catalog_provider.dart';
-import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
-import 'package:flowpaisa/features/contacts/presentation/screens/add_contact_screen.dart';
-import 'package:flowpaisa/features/categories/presentation/screens/add_category_screen.dart';
-import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
-import 'package:flowpaisa/features/inventory/presentation/screens/add_product_screen.dart';
-import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
-import 'package:flowpaisa/features/transactions/domain/models.dart' show Category;
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/widgets/entity_picker_sheet.dart';
+import 'package:flowkarobar/core/constants/app_constants.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/core/utils/icon_helper.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_sale_pick.dart';
+import 'package:flowkarobar/features/catalog/presentation/providers/catalog_provider.dart';
+import 'package:flowkarobar/features/contacts/presentation/providers/contacts_provider.dart';
+import 'package:flowkarobar/features/contacts/presentation/screens/add_contact_screen.dart';
+import 'package:flowkarobar/features/categories/presentation/screens/add_category_screen.dart';
+import 'package:flowkarobar/features/inventory/presentation/providers/inventory_provider.dart';
+import 'package:flowkarobar/features/inventory/presentation/screens/add_product_screen.dart';
+import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart' show Category;
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/widgets/entity_picker_sheet.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 Color parseCategoryColor(String? hex, [Color? fallback]) {

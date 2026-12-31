@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
-import 'package:flowpaisa/features/dashboard/presentation/widgets/dashboard_entity_widget_card.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
+import 'package:flowkarobar/features/dashboard/presentation/widgets/dashboard_entity_widget_card.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 class DashboardPinnedItemsWidget extends ConsumerWidget {
   const DashboardPinnedItemsWidget({super.key});

@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 class NativeShare {
   static const MethodChannel _channel =
-      MethodChannel('com.tamatasoft.flowpaisa/native_share');
+      MethodChannel('com.flowkarobar.app/native_share');
 
   /// Share a file using native Android sharing (bypasses share_plus FileProvider issues)
   static Future<bool> shareFile(String filePath) async {

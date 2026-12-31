@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
-import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
-import 'package:flowpaisa/features/production/domain/production_models.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/inventory/data/inventory_repository.dart';
+import 'package:flowkarobar/features/inventory/domain/batch_models.dart';
+import 'package:flowkarobar/features/production/domain/production_models.dart';
 import 'package:uuid/uuid.dart';
 
 class ProductionStockShortfall {

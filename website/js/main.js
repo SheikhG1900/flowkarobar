@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <button class="modal-close" id="closeModal" aria-label="Close modal">
                     <i class="fas fa-times"></i>
                 </button>
-                <h2 class="modal-title">Download Flowpaisa</h2>
+                <h2 class="modal-title">Download FlowKarobar</h2>
                 <p class="modal-subtitle">Choose your platform to get started tracking every paisa</p>
                 <div class="modal-options">
                     <div class="modal-option-card android">
@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                         <h3>Android App</h3>
                         <p>Track expenses on the go with our fully featured mobile application.</p>
-                        <a href="https://play.google.com/store/apps/details?id=com.tamatasoft.flowpaisa" target="_blank" rel="noopener noreferrer" class="modal-option-btn">
+                        <a href="https://play.google.com/store/apps/details?id=com.flowkarobar.app" target="_blank" rel="noopener noreferrer" class="modal-option-btn">
                             <i class="fab fa-google-play" style="margin-right: 6px;"></i> Get it on Google Play
                         </a>
                     </div>
@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                         <h3>Windows App</h3>
                         <p>Manage your cashbooks on your PC with our fast, elegant desktop app.</p>
-                        <a href="https://github.com/tamatasoft/flowpaisa/releases/latest/download/flowpaisa_setup.exe" target="_blank" rel="noopener noreferrer" class="modal-option-btn">
+                        <a href="https://github.com/tamatasoft/flowkarobar/releases/latest/download/flowkarobar_setup.exe" target="_blank" rel="noopener noreferrer" class="modal-option-btn">
                             <i class="fas fa-download" style="margin-right: 6px;"></i> Download Installer
                         </a>
                     </div>

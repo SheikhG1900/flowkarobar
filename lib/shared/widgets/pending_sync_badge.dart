@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 /// Small corner badge matching transaction list items.
 class PendingSyncCornerBadge extends StatelessWidget {

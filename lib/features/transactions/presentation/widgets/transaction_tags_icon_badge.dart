@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/features/transactions/presentation/providers/transactions_provider.dart';
 import 'corner_badge_container.dart';
 
 /// Small colorful tag indicator on the card corner with a soft elevated shadow effect.

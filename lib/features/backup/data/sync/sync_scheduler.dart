@@ -1,7 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 
-const String syncTaskName = 'com.flowpaisa.app.sync_task';
+const String syncTaskName = 'com.flowkarobar.app.sync_task';
 
 /// SharedPreferences keys for sync-in-progress guard (avoid duplicate tasks).
 const String _syncInProgressKey = 'sync_in_progress';

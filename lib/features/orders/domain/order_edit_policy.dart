@@ -1,4 +1,4 @@
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/database/database.dart';
 
 /// Commercial line sent from the full-edit form (pre-bundle-explode).
 class OrderCommercialLineInput {

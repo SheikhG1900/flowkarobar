@@ -1,7 +1,7 @@
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/orders/data/orders_repository.dart';
-import 'package:flowpaisa/features/orders/domain/order_aging.dart';
-import 'package:flowpaisa/features/orders/domain/order_balance.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/orders/data/orders_repository.dart';
+import 'package:flowkarobar/features/orders/domain/order_aging.dart';
+import 'package:flowkarobar/features/orders/domain/order_balance.dart';
 
 /// Bulk pay / receive for a contact against open order balances.
 ///

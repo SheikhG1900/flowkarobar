@@ -5,55 +5,55 @@ import 'package:flutter/material.dart' hide Category;
 import 'package:flutter/services.dart';
 import 'package:flutter_undraw/flutter_undraw.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/database/database.dart';
 import 'package:flutter_sticky_header/flutter_sticky_header.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/features/accounts/presentation/widgets/transfer_account_box.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/core/utils/date_formatter.dart';
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transaction_service_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/add_transaction_screen.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/edit_transaction_screen.dart';
-import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/widgets/swipeable_list_item.dart';
-import 'package:flowpaisa/shared/models/paginated_state.dart';
-import 'package:flowpaisa/shared/providers/currency_provider.dart';
-import 'package:flowpaisa/core/utils/category_helper.dart';
-import 'package:flowpaisa/core/utils/localization_helper.dart';
-import 'package:flowpaisa/core/utils/icon_helper.dart';
-import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_list_item.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/bulk_import_screen.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/export_screen.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/features/accounts/presentation/widgets/transfer_account_box.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/core/utils/date_formatter.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/features/transactions/presentation/providers/transactions_provider.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowkarobar/features/transactions/presentation/providers/transaction_service_provider.dart';
+import 'package:flowkarobar/features/transactions/presentation/screens/add_transaction_screen.dart';
+import 'package:flowkarobar/features/transactions/presentation/screens/edit_transaction_screen.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart';
+import 'package:flowkarobar/features/transactions/domain/transaction_related_context.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/widgets/swipeable_list_item.dart';
+import 'package:flowkarobar/shared/models/paginated_state.dart';
+import 'package:flowkarobar/shared/providers/currency_provider.dart';
+import 'package:flowkarobar/core/utils/category_helper.dart';
+import 'package:flowkarobar/core/utils/localization_helper.dart';
+import 'package:flowkarobar/core/utils/icon_helper.dart';
+import 'package:flowkarobar/features/accounts/presentation/providers/accounts_provider.dart';
+import 'package:flowkarobar/features/transactions/presentation/widgets/transaction_list_item.dart';
+import 'package:flowkarobar/features/transactions/presentation/screens/bulk_import_screen.dart';
+import 'package:flowkarobar/features/transactions/presentation/screens/export_screen.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:flowpaisa/core/services/in_app_review_service.dart';
-import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
-import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
-import 'package:flowpaisa/features/premium/presentation/screens/premium_screen.dart';
-import 'package:flowpaisa/shared/widgets/filter_bottom_sheet.dart';
-import 'package:flowpaisa/shared/widgets/app_loading_indicator.dart';
-import 'package:flowpaisa/shared/widgets/collapsible_list_summary.dart';
-import 'package:flowpaisa/features/analytics/presentation/providers/analytics_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_speed_dial.dart';
-import 'package:flowpaisa/shared/widgets/faded_bottom_logo.dart';
-import 'package:flowpaisa/features/receipt_scan/presentation/screens/scan_receipt_screen.dart';
-import 'package:flowpaisa/features/voice_command/presentation/screens/voice_add_screen.dart';
-import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
-import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
+import 'package:flowkarobar/core/services/in_app_review_service.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/features/premium/domain/premium_provider.dart';
+import 'package:flowkarobar/features/premium/presentation/screens/premium_screen.dart';
+import 'package:flowkarobar/shared/widgets/filter_bottom_sheet.dart';
+import 'package:flowkarobar/shared/widgets/app_loading_indicator.dart';
+import 'package:flowkarobar/shared/widgets/collapsible_list_summary.dart';
+import 'package:flowkarobar/features/analytics/presentation/providers/analytics_provider.dart';
+import 'package:flowkarobar/features/transactions/presentation/widgets/transaction_speed_dial.dart';
+import 'package:flowkarobar/shared/widgets/faded_bottom_logo.dart';
+import 'package:flowkarobar/features/receipt_scan/presentation/screens/scan_receipt_screen.dart';
+import 'package:flowkarobar/features/voice_command/presentation/screens/voice_add_screen.dart';
+import 'package:flowkarobar/features/categories/presentation/providers/categories_provider.dart';
+import 'package:flowkarobar/features/contacts/presentation/providers/contacts_provider.dart';
 import 'package:collection/collection.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 
-import 'package:flowpaisa/features/onboarding/presentation/providers/onboarding_provider.dart';
-import 'package:flowpaisa/shared/widgets/contextual_guide.dart';
+import 'package:flowkarobar/features/onboarding/presentation/providers/onboarding_provider.dart';
+import 'package:flowkarobar/shared/widgets/contextual_guide.dart';
 
 class TransactionsListScreen extends ConsumerStatefulWidget {
   final bool startTour;
@@ -351,7 +351,7 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
           isLoadingDialogOpen = false;
 
           final fileName =
-              'flowpaisa_export_${AppDateFormatter.formatForFileName(DateTime.now())}.csv';
+              'flowkarobar_export_${AppDateFormatter.formatForFileName(DateTime.now())}.csv';
           final FileSaveLocation? result = await getSaveLocation(
             suggestedName: fileName,
             acceptedTypeGroups: [
@@ -486,7 +486,7 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
 
       final directory = await getTemporaryDirectory();
       final fileName =
-          'flowpaisa_export_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
+          'flowkarobar_export_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
       final filePath = '${directory.path}/$fileName';
       final file = File(filePath);
       await file.writeAsBytes(pdfBytes);
@@ -652,7 +652,7 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
 
       final directory = await getTemporaryDirectory();
       final fileName =
-          'flowpaisa_attachments_export_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
+          'flowkarobar_attachments_export_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
       final filePath = '${directory.path}/$fileName';
       final file = File(filePath);
       await file.writeAsBytes(pdfBytes);

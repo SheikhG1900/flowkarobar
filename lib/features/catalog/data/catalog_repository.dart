@@ -1,10 +1,10 @@
 import 'package:drift/drift.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_availability.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_discounts.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_pricing.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_sale_pick.dart';
-import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_availability.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_discounts.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_pricing.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_sale_pick.dart';
+import 'package:flowkarobar/features/inventory/data/inventory_repository.dart';
 import 'package:uuid/uuid.dart';
 
 /// How to resolve unit cost / sell price for a catalog line target.

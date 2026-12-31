@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/core/database/database.dart';
 
 /// Displays an amount with a scoreboard-style transition when the value changes:
 /// the new number slides in (e.g. from below) and fades in; the old slides out.

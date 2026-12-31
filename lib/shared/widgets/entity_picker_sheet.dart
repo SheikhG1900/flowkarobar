@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 /// One row in a searchable entity bottom sheet.
 class EntityPickerItem<T> {

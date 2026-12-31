@@ -1,4 +1,4 @@
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/database/database.dart';
 
 /// Utility class for formatting amounts with dynamic font sizes
 class AmountFormatter {

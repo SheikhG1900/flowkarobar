@@ -1,4 +1,4 @@
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/database/database.dart';
 
 /// Order-level AR/AP / refund math from cached projections on [Order]:
 /// [Order.amountPaid], [Order.amountRefunded], [Order.returnCredit].

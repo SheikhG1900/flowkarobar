@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
-import 'package:flowpaisa/core/constants/app_constants.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_pricing.dart';
-import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
-import 'package:flowpaisa/features/inventory/domain/order_costing.dart';
-import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
+import 'package:flowkarobar/core/constants/app_constants.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_pricing.dart';
+import 'package:flowkarobar/features/inventory/domain/batch_models.dart';
+import 'package:flowkarobar/features/inventory/domain/order_costing.dart';
+import 'package:flowkarobar/features/orders/domain/return_batch_labels.dart';
 import 'package:uuid/uuid.dart';
 
 /// One FEFO allocation slice when consuming across lots.

@@ -10,7 +10,7 @@ class PremiumLicense {
   PremiumLicense._();
 
   /// Shared with Drive verification — keep in sync with [PremiumNotifier].
-  static const signingSecret = 'flowpaisa_premium_secret_2026';
+  static const signingSecret = 'flowkarobar_premium_secret_2026';
 
   /// Payload deviceId that means “any device” (tester licenses).
   static const anyDeviceId = '*';

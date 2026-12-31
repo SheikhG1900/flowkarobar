@@ -1,30 +1,30 @@
 import 'dart:async';
-import 'package:flowpaisa/features/businesses/domain/models/business.dart';
-import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
-import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
-import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
-import 'package:flowpaisa/core/database/database.dart' as db;
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/icon_helper.dart';
-import 'package:flowpaisa/core/utils/string_similarity.dart';
+import 'package:flowkarobar/features/businesses/domain/models/business.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/features/contacts/presentation/providers/contacts_provider.dart';
+import 'package:flowkarobar/features/categories/presentation/providers/categories_provider.dart';
+import 'package:flowkarobar/core/database/database.dart' as db;
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/icon_helper.dart';
+import 'package:flowkarobar/core/utils/string_similarity.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/voice_command/domain/voice_command_parser.dart';
-import 'package:flowpaisa/features/transactions/domain/models/parsed_transaction_input.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/add_transaction_screen.dart';
-import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
-import 'package:flowpaisa/features/currencies/presentation/providers/currencies_provider.dart';
-import 'package:flowpaisa/shared/widgets/gradient_button.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/features/voice_command/domain/voice_ai_parser.dart';
-import 'package:flowpaisa/shared/widgets/app_loading_indicator.dart';
-import 'package:flowpaisa/features/premium/presentation/screens/premium_screen.dart';
-import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
-import 'package:flowpaisa/core/utils/windows_dictation_stub.dart'
-    if (dart.library.io) 'package:flowpaisa/core/utils/windows_dictation_io.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/features/voice_command/domain/voice_command_parser.dart';
+import 'package:flowkarobar/features/transactions/domain/models/parsed_transaction_input.dart';
+import 'package:flowkarobar/features/transactions/presentation/screens/add_transaction_screen.dart';
+import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowkarobar/features/currencies/presentation/providers/currencies_provider.dart';
+import 'package:flowkarobar/shared/widgets/gradient_button.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/features/voice_command/domain/voice_ai_parser.dart';
+import 'package:flowkarobar/shared/widgets/app_loading_indicator.dart';
+import 'package:flowkarobar/features/premium/presentation/screens/premium_screen.dart';
+import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
+import 'package:flowkarobar/core/utils/windows_dictation_stub.dart'
+    if (dart.library.io) 'package:flowkarobar/core/utils/windows_dictation_io.dart';
 
 class VoiceAddScreen extends ConsumerStatefulWidget {
   const VoiceAddScreen({super.key});

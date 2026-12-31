@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_kind_meta.dart';
-import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_preset.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_preset_provider.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/features/dashboard/domain/dashboard_widget_kind_meta.dart';
+import 'package:flowkarobar/features/dashboard/domain/dashboard_widget_preset.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_widget_preset_provider.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 String dashboardPresetDisplayName(
     AppLocalizations l10n, DashboardWidgetPreset preset) {

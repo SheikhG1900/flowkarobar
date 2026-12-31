@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/contacts/data/contact_bulk_settlement_service.dart';
-import 'package:flowpaisa/features/contacts/data/contacts_repository.dart';
-import 'package:flowpaisa/features/orders/data/orders_repository.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/contacts/data/contact_bulk_settlement_service.dart';
+import 'package:flowkarobar/features/contacts/data/contacts_repository.dart';
+import 'package:flowkarobar/features/orders/data/orders_repository.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
 
 // Repository provider
 final contactsRepositoryProvider = Provider<ContactsRepository>((ref) {

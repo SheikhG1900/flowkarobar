@@ -1,6 +1,6 @@
-import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
 
-export 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
+export 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
 
 typedef CashbookNotifier = BusinessNotifier;
 typedef ActiveCashbookIdNotifier = ActiveBusinessIdNotifier;

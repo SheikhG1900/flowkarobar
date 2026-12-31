@@ -1,9 +1,9 @@
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
-import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
-import 'package:flowpaisa/features/accounts/presentation/widgets/account_picker.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/features/accounts/domain/models/account_models.dart';
+import 'package:flowkarobar/features/accounts/presentation/providers/accounts_provider.dart';
+import 'package:flowkarobar/features/accounts/presentation/widgets/account_picker.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

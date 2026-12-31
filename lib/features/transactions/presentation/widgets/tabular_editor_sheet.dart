@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/utils/tabular_parser.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/tabular_editor.dart';
+import 'package:flowkarobar/core/utils/tabular_parser.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/features/transactions/presentation/widgets/tabular_editor.dart';
 
 class TabularEditorSheet extends StatefulWidget {
   final List<TabularRow> initialRows;

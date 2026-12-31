@@ -1,21 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/features/analytics/data/analytics_repository.dart';
-import 'package:flowpaisa/features/analytics/domain/analytics_models.dart';
-import 'package:flowpaisa/features/accounts/data/accounts_repository.dart';
-import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
-import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
-import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/shared/models/date_range_state.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
-import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
+import 'package:flowkarobar/features/analytics/data/analytics_repository.dart';
+import 'package:flowkarobar/features/analytics/domain/analytics_models.dart';
+import 'package:flowkarobar/features/accounts/data/accounts_repository.dart';
+import 'package:flowkarobar/features/accounts/presentation/providers/accounts_provider.dart';
+import 'package:flowkarobar/features/categories/presentation/providers/categories_provider.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart';
+import 'package:flowkarobar/features/transactions/presentation/providers/transactions_provider.dart';
+import 'package:flowkarobar/shared/models/date_range_state.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
+import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
 import 'package:rxdart/rxdart.dart';
 
-export 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart'
+export 'package:flowkarobar/features/accounts/presentation/providers/accounts_provider.dart'
     show accountsWithBalanceProvider;
 
 // Re-export for consumers that imported from here
-export 'package:flowpaisa/shared/models/date_range_state.dart';
+export 'package:flowkarobar/shared/models/date_range_state.dart';
 
 // Repository Provider
 final analyticsRepositoryProvider = Provider<AnalyticsRepository>((ref) {

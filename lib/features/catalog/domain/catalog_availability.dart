@@ -1,4 +1,4 @@
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/database/database.dart';
 
 /// Whether a catalog may be used for new sales.
 abstract final class CatalogAvailability {

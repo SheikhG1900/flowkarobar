@@ -1,4 +1,4 @@
-import 'package:flowpaisa/features/transactions/domain/models.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart';
 
 /// Generic pagination state model for managing paginated data
 class PaginatedState<T> {

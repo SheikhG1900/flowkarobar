@@ -1,4 +1,4 @@
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/database/database.dart';
 
 /// Days-ahead window for expiring-lot alerts on the dashboard and stock list.
 const int productExpiringLotsDaysThreshold = 30;

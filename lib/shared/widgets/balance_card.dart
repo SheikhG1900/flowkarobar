@@ -1,10 +1,10 @@
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/shared/providers/currency_provider.dart';
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/shared/providers/currency_provider.dart';
+import 'package:flowkarobar/core/database/database.dart';
 
 /// Balance Card with Gradient Background
 /// Prominent balance card displaying total balance with income/expense breakdown

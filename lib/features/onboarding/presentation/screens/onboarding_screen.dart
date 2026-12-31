@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_undraw/flutter_undraw.dart';
 import 'package:introduction_screen/introduction_screen.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
-import 'package:flowpaisa/features/onboarding/presentation/providers/onboarding_provider.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
+import 'package:flowkarobar/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {

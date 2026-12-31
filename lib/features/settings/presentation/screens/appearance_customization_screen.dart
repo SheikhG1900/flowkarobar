@@ -1,17 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/businesses/domain/business_color_palette.dart';
-import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
-import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
-import 'package:flowpaisa/features/premium/presentation/screens/premium_screen.dart';
-import 'package:flowpaisa/features/settings/domain/appearance_colors.dart';
-import 'package:flowpaisa/features/settings/domain/appearance_preset.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/appearance_provider.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/widgets/premium_badge.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/features/businesses/domain/business_color_palette.dart';
+import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/features/premium/presentation/screens/premium_screen.dart';
+import 'package:flowkarobar/features/settings/domain/appearance_colors.dart';
+import 'package:flowkarobar/features/settings/domain/appearance_preset.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/appearance_provider.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/widgets/premium_badge.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Premium live-preview appearance editor (money, surfaces, shell + feature

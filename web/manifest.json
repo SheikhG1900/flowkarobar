@@ -1,6 +1,6 @@
 {
-    "name": "flowpaisa",
-    "short_name": "flowpaisa",
+    "name": "FlowKarobar",
+    "short_name": "FlowKarobar",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

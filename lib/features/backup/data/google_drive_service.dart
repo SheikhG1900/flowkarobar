@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:extension_google_sign_in_as_googleapis_auth/extension_google_sign_in_as_googleapis_auth.dart';
-import 'package:flowpaisa/private/keys.dart';
+import 'package:flowkarobar/private/keys.dart';
 
 import 'windows_auth_stub.dart' if (dart.library.io) 'windows_auth_io.dart';
 
@@ -237,6 +237,39 @@ class GoogleDriveService {
     }
   }
 
+  static const String _rootBackupFolderName = 'FlowKarobar Backups';
+  static const String _legacyRootBackupFolderName = 'Flowpaisa Backups';
+
+  /// Resolve the Drive app-data root, renaming a legacy Flowpaisa folder if needed.
+  Future<String> _getRootBackupFolderId() async {
+    final currentQuery =
+        "mimeType = 'application/vnd.google-apps.folder' and name = '$_rootBackupFolderName' and 'appDataFolder' in parents and trashed = false";
+    final current = await _driveApi!.files.list(
+      q: currentQuery,
+      spaces: 'appDataFolder',
+    );
+    if (current.files?.isNotEmpty == true) {
+      return current.files!.first.id!;
+    }
+
+    final legacyQuery =
+        "mimeType = 'application/vnd.google-apps.folder' and name = '$_legacyRootBackupFolderName' and 'appDataFolder' in parents and trashed = false";
+    final legacy = await _driveApi!.files.list(
+      q: legacyQuery,
+      spaces: 'appDataFolder',
+    );
+    if (legacy.files?.isNotEmpty == true) {
+      final legacyId = legacy.files!.first.id!;
+      await _driveApi!.files.update(
+        drive.File()..name = _rootBackupFolderName,
+        legacyId,
+      );
+      return legacyId;
+    }
+
+    return _getOrCreateFolder(_rootBackupFolderName);
+  }
+
   /// Get or Create a folder in appDataFolder
   Future<String> _getOrCreateFolder(String folderName,
       {String? parentId}) async {
@@ -274,7 +307,7 @@ class GoogleDriveService {
   Future<String> getOrCreateCashbookFolder(String cashbookId,
       {String? cashbookName, String? color, String? icon}) async {
     return _executeWithRetry(() async {
-      final rootFolderId = await _getOrCreateFolder('Flowpaisa Backups');
+      final rootFolderId = await _getRootBackupFolderId();
 
       // We search for the sync folder specifically
       final syncFolderId =
@@ -316,7 +349,7 @@ class GoogleDriveService {
   Future<String> getOrCreateBackupFolder(String cashbookId,
       {String? cashbookName, String? color, String? icon}) async {
     return _executeWithRetry(() async {
-      final rootFolderId = await _getOrCreateFolder('Flowpaisa Backups');
+      final rootFolderId = await _getRootBackupFolderId();
 
       // We search for the backups folder specifically
       final backupRootId =
@@ -379,7 +412,7 @@ class GoogleDriveService {
 
       // 2. Create file metadata
       final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-');
-      final fileName = 'flowpaisa_backup_$timestamp.db';
+      final fileName = 'flowkarobar_backup_$timestamp.db';
 
       final driveFile = drive.File()
         ..name = fileName
@@ -600,7 +633,7 @@ class GoogleDriveService {
   /// List all folders in appDataFolder to find other cashbooks
   Future<List<String>> listCashbookIds() async {
     return _executeWithRetry(() async {
-      final rootFolderId = await _getOrCreateFolder('Flowpaisa Backups');
+      final rootFolderId = await _getRootBackupFolderId();
       final syncFolderId =
           await _getOrCreateFolder('Sync Data', parentId: rootFolderId);
       final backupFolderId =
@@ -665,7 +698,7 @@ class GoogleDriveService {
   /// Delete all cloud data for a specific cashbook
   Future<void> deleteCashbookFromCloud(String cashbookId) async {
     return _executeWithRetry(() async {
-      final rootFolderId = await _getOrCreateFolder('Flowpaisa Backups');
+      final rootFolderId = await _getRootBackupFolderId();
       final syncFolderId =
           await _getOrCreateFolder('Sync Data', parentId: rootFolderId);
       final backupFolderId =

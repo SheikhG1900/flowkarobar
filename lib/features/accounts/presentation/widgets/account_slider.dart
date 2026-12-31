@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/core/utils/icon_helper.dart';
-import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
-import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
-import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
-import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
-import 'package:flowpaisa/features/accounts/presentation/screens/account_detail_screen.dart';
-import 'package:flowpaisa/features/accounts/presentation/widgets/account_card_background_patterns.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/providers/currency_provider.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/core/utils/icon_helper.dart';
+import 'package:flowkarobar/features/accounts/domain/models/account_models.dart';
+import 'package:flowkarobar/features/accounts/presentation/providers/accounts_provider.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/features/premium/domain/premium_provider.dart';
+import 'package:flowkarobar/features/accounts/presentation/screens/account_detail_screen.dart';
+import 'package:flowkarobar/features/accounts/presentation/widgets/account_card_background_patterns.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/providers/currency_provider.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 /// A reusable horizontal slider for accounts, matching the accounts screen layout and premium locks.

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/features/settings/domain/appearance_colors.dart';
+import 'package:flowkarobar/features/settings/domain/appearance_colors.dart';
 
 /// Named appearance snapshot. Built-ins ship in code; user presets live in
 /// SharedPreferences so they can be applied across businesses.

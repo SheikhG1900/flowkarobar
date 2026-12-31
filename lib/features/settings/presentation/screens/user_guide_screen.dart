@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/features/onboarding/presentation/providers/onboarding_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/add_transaction_screen.dart';
-import 'package:flowpaisa/features/orders/presentation/orders_navigation.dart';
-import 'package:flowpaisa/features/backup/presentation/screens/backup_screen.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/features/onboarding/presentation/providers/onboarding_provider.dart';
+import 'package:flowkarobar/features/transactions/presentation/screens/add_transaction_screen.dart';
+import 'package:flowkarobar/features/orders/presentation/orders_navigation.dart';
+import 'package:flowkarobar/features/backup/presentation/screens/backup_screen.dart';
 
 class UserGuideScreen extends StatefulWidget {
   const UserGuideScreen({super.key});

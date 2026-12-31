@@ -1,29 +1,29 @@
-import 'package:flowpaisa/core/utils/icon_helper.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
-import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
-import 'package:flowpaisa/features/businesses/domain/models/business_summary.dart';
+import 'package:flowkarobar/core/utils/icon_helper.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
+import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
+import 'package:flowkarobar/features/businesses/domain/models/business_summary.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/features/businesses/domain/models/business.dart';
-import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
-import 'package:flowpaisa/features/businesses/presentation/widgets/add_business_sheet.dart';
-import 'package:flowpaisa/features/businesses/presentation/widgets/cloud_business_selection_sheet.dart';
-import 'package:flowpaisa/features/businesses/presentation/widgets/copy_preferences_dialog.dart';
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/core/utils/date_formatter.dart';
-import 'package:flowpaisa/features/backup/data/local_backup_service.dart';
-import 'package:flowpaisa/features/backup/presentation/providers/backup_provider.dart';
-import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
-import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
-import 'package:flowpaisa/shared/widgets/premium_badge.dart';
-import 'package:flowpaisa/shared/widgets/app_loading_indicator.dart';
+import 'package:flowkarobar/features/businesses/domain/models/business.dart';
+import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowkarobar/features/businesses/presentation/widgets/add_business_sheet.dart';
+import 'package:flowkarobar/features/businesses/presentation/widgets/cloud_business_selection_sheet.dart';
+import 'package:flowkarobar/features/businesses/presentation/widgets/copy_preferences_dialog.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/core/utils/date_formatter.dart';
+import 'package:flowkarobar/features/backup/data/local_backup_service.dart';
+import 'package:flowkarobar/features/backup/presentation/providers/backup_provider.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/features/premium/domain/premium_provider.dart';
+import 'package:flowkarobar/shared/widgets/premium_badge.dart';
+import 'package:flowkarobar/shared/widgets/app_loading_indicator.dart';
 import 'package:file_selector/file_selector.dart' as selector;
 import 'dart:io';
 
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/widgets/app_floating_action_button.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/widgets/app_floating_action_button.dart';
 
 class BusinessesScreen extends ConsumerWidget {
   const BusinessesScreen({super.key});

@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 /// Service to handle in-app updates across platforms.
 /// - Android: Uses Google Play's In-App Update API.
@@ -55,7 +55,7 @@ class UpdateService {
       // Fetch version.json from Firebase Hosting
       final dio = Dio();
       final response = await dio.get(
-        'https://flow-paisa.firebaseapp.com/version.json',
+        'https://flowkarobar.firebaseapp.com/version.json',
         options: Options(
           headers: {'Cache-Control': 'no-cache'}, // Avoid caching issues
           responseType: ResponseType.json,
@@ -119,7 +119,7 @@ class UpdateService {
     }
   }
 
-  /// Displays a beautifully styled update dialog matching Flowpaisa theme.
+  /// Displays a beautifully styled update dialog matching FlowKarobar theme.
   void _showUpdateDialog(
     BuildContext context,
     WidgetRef ref,
@@ -334,7 +334,7 @@ class UpdateService {
 
     try {
       final tempDir = await getTemporaryDirectory();
-      final filePath = '${tempDir.path}/flowpaisa_setup.exe';
+      final filePath = '${tempDir.path}/flowkarobar_setup.exe';
 
       final dio = Dio();
       await dio.download(
@@ -506,7 +506,7 @@ class WindowsUpdateStatusIcon extends ConsumerWidget {
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Flowpaisa is up to date! (v${updateState.currentVersion ?? ""})'),
+                  content: Text('FlowKarobar is up to date! (v${updateState.currentVersion ?? ""})'),
                   duration: const Duration(seconds: 2),
                   behavior: SnackBarBehavior.floating,
                 ),

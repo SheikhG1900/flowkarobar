@@ -1,5 +1,5 @@
 import 'package:flutter_driver/driver_extension.dart';
-import 'package:flowpaisa/main.dart' as app;
+import 'package:flowkarobar/main.dart' as app;
 
 /// Debug-only entrypoint so Flutter Driver can tap, scroll, and screenshot
 /// the running app. Launch with:

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_undraw/flutter_undraw.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 class ContextualGuide extends StatelessWidget {
   final String title;

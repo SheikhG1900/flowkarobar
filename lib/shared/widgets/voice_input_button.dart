@@ -3,10 +3,10 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
-import 'package:flowpaisa/core/utils/toast_utils.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/utils/windows_dictation_stub.dart'
-    if (dart.library.io) 'package:flowpaisa/core/utils/windows_dictation_io.dart';
+import 'package:flowkarobar/core/utils/windows_dictation_stub.dart'
+    if (dart.library.io) 'package:flowkarobar/core/utils/windows_dictation_io.dart';
 
 /// A reusable cross-platform button that adds voice-to-text functionality to any [TextEditingController].
 class VoiceInputButton extends ConsumerStatefulWidget {

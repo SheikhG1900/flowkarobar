@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'package:flowpaisa/core/constants/app_constants.dart';
-import 'package:flowpaisa/features/whatsapp/domain/models/shared_data_models.dart';
+import 'package:flowkarobar/core/constants/app_constants.dart';
+import 'package:flowkarobar/features/whatsapp/domain/models/shared_data_models.dart';
 import 'package:uuid/uuid.dart';
 
-/// Result of parsing an entity open link (flowpaisa://open/transaction/uuid etc).
+/// Result of parsing an entity open link (flowkarobar://open/transaction/uuid etc).
 class OpenLinkResult {
   final String entityType; // 'transaction', 'category', 'contact', 'payable', 'receivable'
   final String uuid;
@@ -13,13 +13,23 @@ class OpenLinkResult {
 
 class DeepLinkService {
   static const String _scheme = AppConstants.deepLinkScheme;
+  static const String _legacyScheme = 'flowpaisa';
   static const String _host = 'share';
   static const String _openHost = 'open';
   static const String _webBaseUrl =
-      'https://tamatasoft.github.io/flowpaisa/share';
+      'https://tamatasoft.github.io/flowkarobar/share';
   /// HTTPS URL for entity open (display / share). Same path as deep link.
   static const String _webOpenBaseUrl =
-      'https://tamatasoft.github.io/flowpaisa/open';
+      'https://tamatasoft.github.io/flowkarobar/open';
+
+  static bool _isAppScheme(String scheme) =>
+      scheme == _scheme || scheme == _legacyScheme;
+
+  static bool _isShareHttpsPath(String path) =>
+      path == '/flowkarobar/share' || path == '/flowpaisa/share';
+
+  static bool _isOpenHttpsPath(String path) =>
+      path.startsWith('/flowkarobar/open/') || path.startsWith('/flowpaisa/open/');
 
   /// Shorten a UUID by removing dashes and taking a stable prefix
   static String shortenUuid(String uuid) {
@@ -145,11 +155,12 @@ class DeepLinkService {
     try {
       final uri = Uri.parse(uriString);
 
-      // Validate scheme and host for both flowpaisa:// and https://tamatasoft.github.io/flowpaisa/share
-      final isCustomScheme = uri.scheme == _scheme && uri.host == _host;
+      // Validate scheme and host for flowkarobar:// (and legacy flowpaisa://)
+      // plus https://tamatasoft.github.io/flowkarobar/share (and legacy /flowpaisa/share).
+      final isCustomScheme = _isAppScheme(uri.scheme) && uri.host == _host;
       final isHttpsScheme = uri.scheme == 'https' &&
           uri.host == 'tamatasoft.github.io' &&
-          uri.path == '/flowpaisa/share';
+          _isShareHttpsPath(uri.path);
 
       if (!isCustomScheme && !isHttpsScheme) {
         return null;
@@ -186,7 +197,7 @@ class DeepLinkService {
   }
 
   /// Generate entity open link (for copy link on detail screens).
-  /// Format: flowpaisa://open/<entityType>/<uuid>
+  /// Format: flowkarobar://open/<entityType>/<uuid>
   String generateEntityOpenLink(String entityType, String uuid) {
     return '$_scheme://$_openHost/$entityType/$uuid';
   }
@@ -198,23 +209,23 @@ class DeepLinkService {
   }
 
   /// Parse open link. Returns null if not an open link or invalid.
-  /// Accepts both flowpaisa://open/entityType/uuid and https://tamatasoft.github.io/flowpaisa/open/entityType/uuid.
+  /// Accepts both flowkarobar://open/entityType/uuid and https://tamatasoft.github.io/flowkarobar/open/entityType/uuid.
   OpenLinkResult? parseOpenLink(String uriString) {
     try {
       final uri = Uri.parse(uriString);
       List<String> segments;
-      if (uri.scheme == _scheme && uri.host == _openHost) {
-        // flowpaisa://open/transaction/uuid
+      if (_isAppScheme(uri.scheme) && uri.host == _openHost) {
+        // flowkarobar://open/transaction/uuid
         final path = uri.path;
         if (path.isEmpty || path == '/') return null;
         segments = path.split('/').where((s) => s.isNotEmpty).toList();
       } else if (uri.scheme == 'https' &&
           uri.host == 'tamatasoft.github.io' &&
-          uri.path.startsWith('/flowpaisa/open/')) {
-        // https://tamatasoft.github.io/flowpaisa/open/transaction/uuid
+          _isOpenHttpsPath(uri.path)) {
+        // https://tamatasoft.github.io/flowkarobar/open/transaction/uuid
         final path = uri.path;
         segments = path.split('/').where((s) => s.isNotEmpty).toList();
-        // ['flowpaisa', 'open', 'transaction', 'uuid'] -> take last two
+        // ['flowkarobar', 'open', 'transaction', 'uuid'] -> take last two
         if (segments.length < 4) return null;
         segments = segments.sublist(2);
       } else {
@@ -240,14 +251,14 @@ class DeepLinkService {
     }
   }
 
-  /// Validate if a URI string is a valid Flowpaisa deep link
+  /// Validate if a URI string is a valid FlowKarobar deep link
   bool isValidDeepLink(String uriString) {
     try {
       final uri = Uri.parse(uriString);
-      final isCustomScheme = uri.scheme == _scheme && uri.host == _host;
+      final isCustomScheme = _isAppScheme(uri.scheme) && uri.host == _host;
       final isHttpsScheme = uri.scheme == 'https' &&
           uri.host == 'tamatasoft.github.io' &&
-          uri.path == '/flowpaisa/share';
+          _isShareHttpsPath(uri.path);
       return isCustomScheme || isHttpsScheme;
     } catch (e) {
       return false;

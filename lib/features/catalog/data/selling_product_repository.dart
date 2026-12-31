@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_pricing.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_pricing.dart';
 import 'package:uuid/uuid.dart';
 
 /// Input line when creating/updating a selling product.

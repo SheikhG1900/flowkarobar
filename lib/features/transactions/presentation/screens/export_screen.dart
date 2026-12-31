@@ -1,21 +1,21 @@
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/core/utils/export_service.dart';
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
-import 'package:flowpaisa/core/services/in_app_review_service.dart';
-import 'package:flowpaisa/core/utils/date_formatter.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
-import 'package:flowpaisa/shared/providers/currency_provider.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/core/utils/export_service.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/features/transactions/presentation/providers/transactions_provider.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
+import 'package:flowkarobar/core/services/in_app_review_service.dart';
+import 'package:flowkarobar/core/utils/date_formatter.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/shared/providers/currency_provider.dart';
 import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
 import 'package:path_provider/path_provider.dart';
@@ -112,7 +112,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
 
           // Ask for save location
           final fileName =
-              'flowpaisa_export_${AppDateFormatter.formatForFileName(DateTime.now())}.csv';
+              'flowkarobar_export_${AppDateFormatter.formatForFileName(DateTime.now())}.csv';
           final FileSaveLocation? result = await getSaveLocation(
             suggestedName: fileName,
             acceptedTypeGroups: [
@@ -243,7 +243,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       // Save PDF to temporary file for save/share actions
       final directory = await getTemporaryDirectory();
       final fileName =
-          'flowpaisa_export_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
+          'flowkarobar_export_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
       final filePath = '${directory.path}/$fileName';
       final file = File(filePath);
       await file.writeAsBytes(pdfBytes);
@@ -409,7 +409,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       // Save PDF to temporary file for save/share actions
       final directory = await getTemporaryDirectory();
       final fileName =
-          'flowpaisa_attachments_export_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
+          'flowkarobar_attachments_export_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
       final filePath = '${directory.path}/$fileName';
       final file = File(filePath);
       await file.writeAsBytes(pdfBytes);
@@ -545,7 +545,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       // Save PDF to temporary file for save/share actions
       final directory = await getTemporaryDirectory();
       final fileName =
-          'flowpaisa_test_categories_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
+          'flowkarobar_test_categories_${AppDateFormatter.formatForFileName(DateTime.now())}.pdf';
       final filePath = '${directory.path}/$fileName';
       final file = File(filePath);
       await file.writeAsBytes(pdfBytes);

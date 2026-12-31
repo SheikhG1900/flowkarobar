@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
 
 /// List card with transaction-style hover: border opacity/width only
 /// (no background fill change on hover).

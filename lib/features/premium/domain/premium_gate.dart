@@ -1,17 +1,17 @@
 import 'dart:math';
 import 'package:flutter/material.dart' hide Category;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
-import 'package:flowpaisa/features/premium/data/usage_tracker_repository.dart';
-import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
-import 'package:flowpaisa/features/premium/presentation/screens/premium_screen.dart';
-import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
-import 'package:flowpaisa/features/transactions/domain/models.dart' show Category;
-import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
-import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
-import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
-import 'package:flowpaisa/features/categories/data/categories_repository.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/premium/domain/premium_provider.dart';
+import 'package:flowkarobar/features/premium/data/usage_tracker_repository.dart';
+import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
+import 'package:flowkarobar/features/premium/presentation/screens/premium_screen.dart';
+import 'package:flowkarobar/features/contacts/presentation/providers/contacts_provider.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart' show Category;
+import 'package:flowkarobar/features/categories/presentation/providers/categories_provider.dart';
+import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowkarobar/features/accounts/presentation/providers/accounts_provider.dart';
+import 'package:flowkarobar/features/categories/data/categories_repository.dart';
 
 // Providers for dependencies
 final usageTrackerRepositoryProvider = Provider<UsageTrackerRepository>((ref) {

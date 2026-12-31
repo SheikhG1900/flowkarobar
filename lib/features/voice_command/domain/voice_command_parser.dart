@@ -1,6 +1,6 @@
-import 'package:flowpaisa/features/transactions/domain/models/parsed_transaction_input.dart';
-import 'package:flowpaisa/core/extensions/list_extensions.dart';
-import 'package:flowpaisa/core/extensions/string_extensions.dart';
+import 'package:flowkarobar/features/transactions/domain/models/parsed_transaction_input.dart';
+import 'package:flowkarobar/core/extensions/list_extensions.dart';
+import 'package:flowkarobar/core/extensions/string_extensions.dart';
 
 class VoiceCommandParser {
   ParsedTransactionInput parse(String text) {

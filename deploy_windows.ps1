@@ -1,5 +1,5 @@
 # deploy_windows.ps1
-# Flowpaisa Windows Build, Package & Deploy Automation Script
+# FlowKarobar Windows Build, Package & Deploy Automation Script
 # This script automates compiling, packaging with Inno Setup, committing/pushing to GitHub, creating a GitHub Release with the installer asset, and deploying to Firebase Hosting.
 
 # Supported parameters:
@@ -36,7 +36,7 @@ $env:NODE_OPTIONS = "--dns-result-order=ipv4first"
 $InnoSetupPath = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
 $InstallerScript = ".\windows_installer.iss"
 $BuildDir = ".\build\windows\x64\runner\Release"
-$SetupOutputName = "flowpaisa_setup.exe"
+$SetupOutputName = "flowkarobar_setup.exe"
 $WebsiteDir = ".\website"
 $WebsiteDownloadsDir = "$WebsiteDir\downloads"
 $GeneratedSetupPath = ".\Output\$SetupOutputName" # Default Inno Setup output directory is .\Output\
@@ -45,7 +45,7 @@ $GeneratedSetupPath = ".\Output\$SetupOutputName" # Default Inno Setup output di
 $FlutterPath = "C:\flutter_github\flutter\bin\flutter.bat"
 
 Write-Host "==================================================" -ForegroundColor Cyan
-Write-Host "   Flowpaisa Windows Auto-Deploy Pipeline" -ForegroundColor Cyan
+Write-Host "   FlowKarobar Windows Auto-Deploy Pipeline" -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 
 if ($SkipRelease) {
@@ -216,20 +216,20 @@ if ($From -le 4) {
             # Handle GitHub Release creation via GitHub CLI (gh)
             $GhCmd = Get-Command "gh" -ErrorAction SilentlyContinue
             if ($GhCmd) {
-                Write-Host "GitHub CLI (gh) detected. Creating/updating release 'v$AppVersion' on tamatasoft/flowpaisa..." -ForegroundColor Gray
+                Write-Host "GitHub CLI (gh) detected. Creating/updating release 'v$AppVersion' on tamatasoft/flowkarobar..." -ForegroundColor Gray
                 if (Test-Path $GeneratedSetupPath) {
                     # Temporarily allow errors so 'release delete' failing (if release doesn't exist yet) doesn't halt the script
                     $oldPreference = $ErrorActionPreference
                     $ErrorActionPreference = "Continue"
 
                     # Attempt to delete release if it already exists to avoid conflicts
-                    & gh release delete "v$AppVersion" --repo "tamatasoft/flowpaisa" --yes 2>$null
+                    & gh release delete "v$AppVersion" --repo "tamatasoft/flowkarobar" --yes 2>$null
                     
-                    # Create a release on tamatasoft/flowpaisa and upload the installer asset.
-                    & gh release create "v$AppVersion" $GeneratedSetupPath --repo "tamatasoft/flowpaisa" --title "v$AppVersion" --notes "Release v$AppVersion (Build $BuildNumber)"
+                    # Create a release on tamatasoft/flowkarobar and upload the installer asset.
+                    & gh release create "v$AppVersion" $GeneratedSetupPath --repo "tamatasoft/flowkarobar" --title "v$AppVersion" --notes "Release v$AppVersion (Build $BuildNumber)"
                     
                     $ErrorActionPreference = $oldPreference
-                    Write-Host "Successfully created GitHub Release on tamatasoft/flowpaisa and uploaded flowpaisa_setup.exe!" -ForegroundColor Green
+                    Write-Host "Successfully created GitHub Release on tamatasoft/flowkarobar and uploaded flowkarobar_setup.exe!" -ForegroundColor Green
                 } else {
                     Write-Host "WARNING: Could not upload release asset because '$GeneratedSetupPath' was not found." -ForegroundColor Yellow
                 }
@@ -269,16 +269,16 @@ if ($From -le 5) {
             Write-Host "==================================================" -ForegroundColor Green
             Write-Host "[-] App Version:             v$AppVersion" -ForegroundColor Gray
             Write-Host "[-] Build Number:            $BuildNumber" -ForegroundColor Gray
-            Write-Host "[-] Landing Page Website:    https://flow-paisa.firebaseapp.com" -ForegroundColor Cyan
-            Write-Host "[-] Auto-Update Config:      https://flow-paisa.firebaseapp.com/version.json" -ForegroundColor Cyan
-            Write-Host "[-] GitHub Release Page:     https://github.com/tamatasoft/flowpaisa/releases/tag/v$AppVersion" -ForegroundColor Cyan
-            Write-Host "[-] Public Download Link:    https://github.com/tamatasoft/flowpaisa/releases/download/v$AppVersion/$SetupOutputName" -ForegroundColor Cyan
-            Write-Host "[-] Latest Download Link:    https://github.com/tamatasoft/flowpaisa/releases/latest/download/$SetupOutputName" -ForegroundColor Cyan
+            Write-Host "[-] Landing Page Website:    https://flowkarobar.firebaseapp.com" -ForegroundColor Cyan
+            Write-Host "[-] Auto-Update Config:      https://flowkarobar.firebaseapp.com/version.json" -ForegroundColor Cyan
+            Write-Host "[-] GitHub Release Page:     https://github.com/tamatasoft/flowkarobar/releases/tag/v$AppVersion" -ForegroundColor Cyan
+            Write-Host "[-] Public Download Link:    https://github.com/tamatasoft/flowkarobar/releases/download/v$AppVersion/$SetupOutputName" -ForegroundColor Cyan
+            Write-Host "[-] Latest Download Link:    https://github.com/tamatasoft/flowkarobar/releases/latest/download/$SetupOutputName" -ForegroundColor Cyan
             Write-Host "==================================================" -ForegroundColor Green
             
             if (!$SkipRelease -and !(Get-Command "gh" -ErrorAction SilentlyContinue) -and $From -le 4) {
                 Write-Host "`n[!] ACTION REQUIRED: GitHub CLI (gh) was not found." -ForegroundColor Yellow
-                Write-Host "Please go to: https://github.com/tamatasoft/flowpaisa/releases" -ForegroundColor Yellow
+                Write-Host "Please go to: https://github.com/tamatasoft/flowkarobar/releases" -ForegroundColor Yellow
                 Write-Host "1. Create a release named 'v$AppVersion'" -ForegroundColor Yellow
                 Write-Host "2. Upload the installer located at: .\Output\$SetupOutputName" -ForegroundColor Yellow
             } else {

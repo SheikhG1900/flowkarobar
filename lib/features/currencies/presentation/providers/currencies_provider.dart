@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
-import 'package:flowpaisa/features/currencies/data/currencies_repository.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
+import 'package:flowkarobar/features/currencies/data/currencies_repository.dart';
 
 // Currencies Repository Provider
 final currenciesRepositoryProvider = Provider<CurrenciesRepository>((ref) {

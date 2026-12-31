@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/utils/export_service.dart';
-import 'package:flowpaisa/features/currencies/data/currencies_repository.dart';
-import 'package:flowpaisa/features/settings/data/user_preferences_repository.dart';
-import 'package:flowpaisa/features/transactions/data/transactions_repository.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/utils/export_service.dart';
+import 'package:flowkarobar/features/currencies/data/currencies_repository.dart';
+import 'package:flowkarobar/features/settings/data/user_preferences_repository.dart';
+import 'package:flowkarobar/features/transactions/data/transactions_repository.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:printing/printing.dart';
 
 class InvoicePdfService {

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowkarobar/features/dashboard/domain/dashboard_widget_models.dart';
 
 /// Default quick-action codes for a seller (purchase → stock → sell) dashboard.
 const List<String> kDefaultSellerQuickActionCodes = [

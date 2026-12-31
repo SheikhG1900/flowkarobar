@@ -8,9 +8,9 @@ class PremiumRepository {
   final SharedPreferences _prefs;
   
   // Product IDs configured in Google Play Console
-  static const String premiumMonthlyId = 'flowpaisa_premium_monthly';
-  static const String premiumYearlyId = 'flowpaisa_premium_yearly';
-  static const String premiumLifetimeId = 'flowpaisa_premium_lifetime';
+  static const String premiumMonthlyId = 'flowkarobar_premium_monthly';
+  static const String premiumYearlyId = 'flowkarobar_premium_yearly';
+  static const String premiumLifetimeId = 'flowkarobar_premium_lifetime';
 
   static const String _isPremiumKey = 'is_premium_user';
   static const String _expiryDateKey = 'premium_expiry_date';

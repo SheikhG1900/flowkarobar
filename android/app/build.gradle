@@ -37,7 +37,7 @@ if (keystorePropertiesFile.exists()) {
 def releaseKeystoreFile = new File(privateDir, 'upload-keystore.jks')
 
 android {
-    namespace "com.tamatasoft.flowpaisa"
+    namespace "com.flowkarobar.app"
     compileSdkVersion flutter.compileSdkVersion
     ndkVersion flutter.ndkVersion
 
@@ -56,7 +56,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.tamatasoft.flowpaisa"
+        applicationId "com.flowkarobar.app"
         minSdkVersion flutter.minSdkVersion
         targetSdkVersion flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()

@@ -1,7 +1,7 @@
 import 'dart:io';
-import 'package:flowpaisa/features/backup/data/google_drive_service.dart';
-import 'package:flowpaisa/features/backup/domain/models/sync_manifest.dart';
-import 'package:flowpaisa/core/database/connection/native.dart' as native;
+import 'package:flowkarobar/features/backup/data/google_drive_service.dart';
+import 'package:flowkarobar/features/backup/domain/models/sync_manifest.dart';
+import 'package:flowkarobar/core/database/connection/native.dart' as native;
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
@@ -15,7 +15,7 @@ class BackupRepository {
   /// Get the path to the local database file
   Future<File> getDatabaseFile({String? fileName}) async {
     final dbFolder = await getApplicationDocumentsDirectory();
-    final rawName = fileName ?? 'flowpaisa';
+    final rawName = fileName ?? 'flowkarobar';
     // `rawName` may contain an extension; Drift stores as '<name>.sqlite'.
     final logicalName =
         rawName.replaceAll(RegExp(r'\.(db|sqlite)$'), '');
@@ -89,7 +89,7 @@ class BackupRepository {
 
       if (clearDocuments) {
         final folderId = await _driveService.getOrCreateBackupFolder(cashbookId);
-        final query = "'$folderId' in parents and name contains 'flowpaisa_documents_backup_' and trashed = false";
+        final query = "'$folderId' in parents and name contains 'documents_backup_' and trashed = false";
         final docs = await _driveService.listFilesWithQuery(query);
         for (final file in docs) {
           if (file.id != null) {

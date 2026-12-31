@@ -1,4 +1,4 @@
-import 'package:flowpaisa/core/constants/app_constants.dart';
+import 'package:flowkarobar/core/constants/app_constants.dart';
 
 /// Catalog vs cash-posting categories, plus the uncategorized sentinel.
 abstract final class CategoryCatalog {

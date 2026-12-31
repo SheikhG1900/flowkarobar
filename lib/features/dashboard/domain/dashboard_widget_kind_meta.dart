@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 class DashboardWidgetKindMeta {
   final DashboardWidgetKind kind;

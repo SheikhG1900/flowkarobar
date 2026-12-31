@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/accounts/data/accounts_repository.dart';
-import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/accounts/data/accounts_repository.dart';
+import 'package:flowkarobar/features/accounts/domain/models/account_models.dart';
+import 'package:flowkarobar/features/transactions/presentation/providers/transactions_provider.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
 
 final accountsRepositoryProvider = Provider<AccountsRepository>((ref) {
   final db = ref.watch(databaseProvider);

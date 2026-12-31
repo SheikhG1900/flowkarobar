@@ -32,7 +32,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     if (argv != NULL && argc > 1) {
       std::wstring argStr = argv[1];
       // Check if argument is custom scheme or web redirect
-      if (argStr.rfind(L"flowkarobar://", 0) == 0 || argStr.find(L"tamatasoft.github.io") != std::wstring::npos) {
+      if (argStr.rfind(L"flowkarobar://", 0) == 0 || argStr.rfind(L"flowpaisa://", 0) == 0 || argStr.find(L"tamatasoft.github.io") != std::wstring::npos) {
         // Convert UTF-16 wide string to standard UTF-8 (since app_links plugin expects a char* payload)
         int size_needed = WideCharToMultiByte(CP_UTF8, 0, argStr.c_str(), (int)argStr.length(), NULL, 0, NULL, NULL);
         std::string utf8Link(size_needed, 0);

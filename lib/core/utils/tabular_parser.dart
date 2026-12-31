@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flowpaisa/core/utils/date_formatter.dart';
+import 'package:flowkarobar/core/utils/date_formatter.dart';
 
 class TabularRow {
   DateTime date;

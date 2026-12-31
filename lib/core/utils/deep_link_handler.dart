@@ -2,18 +2,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app_links/app_links.dart';
-import 'package:flowpaisa/features/whatsapp/domain/deep_link_service.dart';
-import 'package:flowpaisa/features/whatsapp/domain/models/shared_data_models.dart';
-import 'package:flowpaisa/shared/widgets/import_dialog.dart';
-import 'package:flowpaisa/shared/widgets/import_classification_sheet.dart';
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/transactions/presentation/widgets/transaction_details_dialog.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/features/orders/presentation/orders_navigation.dart';
-import 'package:flowpaisa/features/contacts/presentation/screens/contact_details_screen.dart';
-import 'package:flowpaisa/features/categories/presentation/screens/category_details_screen.dart';
-import 'package:flowpaisa/features/accounts/presentation/screens/account_detail_screen.dart';
-import 'package:flowpaisa/features/analytics/presentation/screens/analytics_screen.dart';
+import 'package:flowkarobar/features/whatsapp/domain/deep_link_service.dart';
+import 'package:flowkarobar/features/whatsapp/domain/models/shared_data_models.dart';
+import 'package:flowkarobar/shared/widgets/import_dialog.dart';
+import 'package:flowkarobar/shared/widgets/import_classification_sheet.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/features/transactions/presentation/widgets/transaction_details_dialog.dart';
+import 'package:flowkarobar/features/transactions/presentation/providers/transactions_provider.dart';
+import 'package:flowkarobar/features/orders/presentation/orders_navigation.dart';
+import 'package:flowkarobar/features/contacts/presentation/screens/contact_details_screen.dart';
+import 'package:flowkarobar/features/categories/presentation/screens/category_details_screen.dart';
+import 'package:flowkarobar/features/accounts/presentation/screens/account_detail_screen.dart';
+import 'package:flowkarobar/features/analytics/presentation/screens/analytics_screen.dart';
 
 class DeepLinkHandler {
   final DeepLinkService _deepLinkService;
@@ -72,14 +72,14 @@ class DeepLinkHandler {
       return;
     }
 
-    // Entity open links (flowpaisa://open/transaction/uuid etc) — navigate to detail
+    // Entity open links (flowkarobar://open/transaction/uuid etc) — navigate to detail
     final openResult = _deepLinkService.parseOpenLink(uriString);
     if (openResult != null) {
       await _navigateToEntity(openResult);
       return;
     }
 
-    // Share links (flowpaisa://share?type=...&data=...) — decode and show import dialog
+    // Share links (flowkarobar://share?type=...&data=...) — decode and show import dialog
     final sharedData = _deepLinkService.decodeLink(uriString);
 
     if (sharedData == null) {

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_discounts.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_discounts.dart';
 
 void main() {
   group('SaleLinePricing', () {

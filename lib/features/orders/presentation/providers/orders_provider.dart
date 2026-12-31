@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/inventory/presentation/providers/inventory_provider.dart';
-import 'package:flowpaisa/features/orders/data/orders_repository.dart';
-import 'package:flowpaisa/features/orders/data/invoice_pdf_service.dart';
-import 'package:flowpaisa/features/orders/domain/order_dashboard_metrics.dart';
-import 'package:flowpaisa/features/orders/domain/order_fulfillment_progress.dart';
-import 'package:flowpaisa/features/orders/domain/order_shipment.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/inventory/presentation/providers/inventory_provider.dart';
+import 'package:flowkarobar/features/orders/data/orders_repository.dart';
+import 'package:flowkarobar/features/orders/data/invoice_pdf_service.dart';
+import 'package:flowkarobar/features/orders/domain/order_dashboard_metrics.dart';
+import 'package:flowkarobar/features/orders/domain/order_fulfillment_progress.dart';
+import 'package:flowkarobar/features/orders/domain/order_shipment.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
 
 final ordersRepositoryProvider = Provider<OrdersRepository>((ref) {
   final db = ref.watch(databaseProvider);

@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/accounts/domain/models/account_models.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/accounts/domain/models/account_models.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:uuid/uuid.dart';
 import 'package:collection/collection.dart';

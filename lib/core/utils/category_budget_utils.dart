@@ -1,6 +1,6 @@
-import 'package:flowpaisa/core/database/database.dart' hide Category;
-import 'package:flowpaisa/features/transactions/domain/models.dart' show Category;
-import 'package:flowpaisa/shared/models/date_range_state.dart';
+import 'package:flowkarobar/core/database/database.dart' hide Category;
+import 'package:flowkarobar/features/transactions/domain/models.dart' show Category;
+import 'package:flowkarobar/shared/models/date_range_state.dart';
 
 /// Resolves which budget column applies for [range.type].
 double? budgetAmountForPeriod(Category category, DateRangeState range) {

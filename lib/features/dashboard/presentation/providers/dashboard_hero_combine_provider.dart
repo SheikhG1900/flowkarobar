@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flowpaisa/features/businesses/domain/models/business.dart';
-import 'package:flowpaisa/features/businesses/domain/models/business_summary.dart';
-import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_provider.dart';
-import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
+import 'package:flowkarobar/features/businesses/domain/models/business.dart';
+import 'package:flowkarobar/features/businesses/domain/models/business_summary.dart';
+import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
 
 /// Legacy: one global list (replaced by per–active-cashbook keys below).
 const _kLegacyGlobalCombineUuids = 'dashboard_hero_combine_uuids_v1';

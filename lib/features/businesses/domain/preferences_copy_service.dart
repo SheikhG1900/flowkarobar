@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/businesses/domain/models/business.dart';
-import 'package:flowpaisa/features/settings/data/user_preferences_repository.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/businesses/domain/models/business.dart';
+import 'package:flowkarobar/features/settings/data/user_preferences_repository.dart';
 
 /// Service for copying preferences between businesses
 class PreferencesCopyService {

@@ -3,23 +3,65 @@
     "platforms": {
       "android": {
         "default": {
-          "projectId": "flow-paisa",
-          "appId": "1:1023275580584:android:134757a9588468a079569d",
+          "projectId": "flowkarobar",
+          "appId": "1:644372518880:android:654a4f5a7cef767c07bd85",
           "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "flowkarobar",
+          "appId": "1:644372518880:ios:798fec0312c4d67d07bd85",
+          "uploadDebugSymbols": false
+        }
+      },
+      "macos": {
+        "default": {
+          "projectId": "flowkarobar",
+          "appId": "1:644372518880:ios:798fec0312c4d67d07bd85",
+          "uploadDebugSymbols": false
+        }
+      },
+      "web": {
+        "default": {
+          "projectId": "flowkarobar",
+          "appId": "1:644372518880:web:e33b0a3430076ff907bd85"
+        }
+      },
+      "windows": {
+        "default": {
+          "projectId": "flowkarobar",
+          "appId": "1:644372518880:web:79f0173da505329307bd85"
         }
       },
       "dart": {
         "lib/firebase_options.dart": {
-          "projectId": "flow-paisa",
+          "projectId": "flowkarobar",
           "configurations": {
-            "android": "1:1023275580584:android:134757a9588468a079569d"
+            "android": "1:644372518880:android:654a4f5a7cef767c07bd85",
+            "ios": "1:644372518880:ios:798fec0312c4d67d07bd85",
+            "macos": "1:644372518880:ios:798fec0312c4d67d07bd85",
+            "web": "1:644372518880:web:e33b0a3430076ff907bd85",
+            "windows": "1:644372518880:web:79f0173da505329307bd85"
           }
         }
       }
     }
   },
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "FlowKarobar",
+        "supportEmail": "tamata.soft@gmail.com",
+        "authorizedRedirectUris": [
+          "https://flowkarobar.firebaseapp.com/__/auth/handler",
+          "https://flowkarobar.web.app/__/auth/handler"
+        ]
+      }
+    }
+  },
   "hosting": {
-    "site": "flow-paisa",
+    "site": "flowkarobar",
     "public": "website",
     "ignore": [
       "firebase.json",

@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
-import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_preset.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_preset_provider.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowkarobar/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowkarobar/features/dashboard/domain/dashboard_widget_preset.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_widget_preset_provider.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
 
-export 'package:flowpaisa/features/dashboard/domain/dashboard_widget_preset.dart'
+export 'package:flowkarobar/features/dashboard/domain/dashboard_widget_preset.dart'
     show
         defaultDashboardWidgetLayout,
         defaultDashboardWidgetKinds,

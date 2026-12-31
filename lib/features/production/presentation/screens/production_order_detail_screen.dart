@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/core/utils/date_formatter.dart';
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
-import 'package:flowpaisa/features/production/data/production_repository.dart';
-import 'package:flowpaisa/features/production/domain/production_models.dart';
-import 'package:flowpaisa/features/production/presentation/providers/production_provider.dart';
-import 'package:flowpaisa/features/production/presentation/screens/add_production_order_screen.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/widgets/form_section_card.dart';
-import 'package:flowpaisa/shared/widgets/gradient_button.dart';
-import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/core/utils/date_formatter.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/features/production/data/production_repository.dart';
+import 'package:flowkarobar/features/production/domain/production_models.dart';
+import 'package:flowkarobar/features/production/presentation/providers/production_provider.dart';
+import 'package:flowkarobar/features/production/presentation/screens/add_production_order_screen.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/widgets/form_section_card.dart';
+import 'package:flowkarobar/shared/widgets/gradient_button.dart';
+import 'package:flowkarobar/shared/widgets/pending_sync_badge.dart';
 
 class ProductionOrderDetailScreen extends ConsumerStatefulWidget {
   final String orderUuid;

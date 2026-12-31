@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>644372518880-61r0faliqgq5lai8is77seosg6qcuu9h.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.644372518880-61r0faliqgq5lai8is77seosg6qcuu9h</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>644372518880-ooja1oem85d7l2ejdioshdt4pfuihg1f.apps.googleusercontent.com</string>
+	<key>API_KEY</key>
+	<string>AIzaSyA-7PJ2PyqKVAr7Sm7TCoNMOU-KFdMR5E0</string>
+	<key>GCM_SENDER_ID</key>
+	<string>644372518880</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.flowkarobar.app</string>
+	<key>PROJECT_ID</key>
+	<string>flowkarobar</string>
+	<key>STORAGE_BUCKET</key>
+	<string>flowkarobar.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:644372518880:ios:798fec0312c4d67d07bd85</string>
+</dict>
+</plist>

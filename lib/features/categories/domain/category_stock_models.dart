@@ -1,5 +1,5 @@
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/transactions/domain/models.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart';
 
 /// Live on-hand stock for a catalog category (always overall / as of now).
 class CategoryStockStats {

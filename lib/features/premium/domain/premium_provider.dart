@@ -6,10 +6,10 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:flowpaisa/features/backup/presentation/providers/backup_provider.dart';
-import 'package:flowpaisa/features/premium/data/premium_repository.dart';
-import 'package:flowpaisa/features/premium/domain/premium_license.dart';
-import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
+import 'package:flowkarobar/features/backup/presentation/providers/backup_provider.dart';
+import 'package:flowkarobar/features/premium/data/premium_repository.dart';
+import 'package:flowkarobar/features/premium/domain/premium_license.dart';
+import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
 
 // Repository Provider
 final premiumRepositoryProvider = Provider<PremiumRepository>((ref) {
@@ -311,7 +311,7 @@ class PremiumNotifier extends Notifier<PremiumState> {
       final signature = tokenData['signature'] as String;
       
       final payloadString = json.encode(payload);
-      const secret = 'flowpaisa_premium_secret_2026';
+      const secret = 'flowkarobar_premium_secret_2026';
       final hmac = Hmac(sha256, utf8.encode(secret));
       final expectedSignature = hmac.convert(utf8.encode(payloadString)).toString();
       

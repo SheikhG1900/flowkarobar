@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/features/transactions/domain/transaction_scenario.dart';
+import 'package:flowkarobar/features/transactions/domain/transaction_scenario.dart';
 
 /// All transaction/schedule help scenarios. Labels are resolved via
 /// [TransactionScenarioHelper.getLabel] using AppLocalizations.

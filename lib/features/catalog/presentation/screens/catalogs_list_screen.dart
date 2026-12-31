@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/date_formatter.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_availability.dart';
-import 'package:flowpaisa/features/catalog/presentation/providers/catalog_provider.dart';
-import 'package:flowpaisa/features/catalog/presentation/screens/add_edit_catalog_screen.dart';
-import 'package:flowpaisa/features/catalog/presentation/screens/catalog_detail_screen.dart';
-import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/widgets/app_floating_action_button.dart';
-import 'package:flowpaisa/shared/widgets/hover_border_card.dart';
-import 'package:flowpaisa/shared/widgets/pending_sync_badge.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/date_formatter.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_availability.dart';
+import 'package:flowkarobar/features/catalog/presentation/providers/catalog_provider.dart';
+import 'package:flowkarobar/features/catalog/presentation/screens/add_edit_catalog_screen.dart';
+import 'package:flowkarobar/features/catalog/presentation/screens/catalog_detail_screen.dart';
+import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/widgets/app_floating_action_button.dart';
+import 'package:flowkarobar/shared/widgets/hover_border_card.dart';
+import 'package:flowkarobar/shared/widgets/pending_sync_badge.dart';
 
 class CatalogsListScreen extends ConsumerStatefulWidget {
   const CatalogsListScreen({super.key});

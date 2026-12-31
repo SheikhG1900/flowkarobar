@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/accounts/presentation/widgets/transfer_account_box.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/accounts/presentation/widgets/transfer_account_box.dart';
 import 'corner_badge_container.dart';
 
 /// Small account icon on the card corner (bottom, same horizontal side as split badge in LTR).

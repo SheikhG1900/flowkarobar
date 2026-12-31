@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/utils/date_formatter.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/models/date_range_state.dart';
+import 'package:flowkarobar/core/utils/date_formatter.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/models/date_range_state.dart';
 
 /// Month / quarter / year / custom chips + prev–next navigation, shared by
 /// category list and category details (uses [categoryBudgetDateRangeProvider]).

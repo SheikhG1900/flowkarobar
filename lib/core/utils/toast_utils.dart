@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flowpaisa/features/businesses/domain/models/business.dart';
+import 'package:flowkarobar/features/businesses/domain/models/business.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/businesses/presentation/providers/business_provider.dart';

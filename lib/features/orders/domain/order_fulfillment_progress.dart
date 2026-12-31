@@ -1,4 +1,4 @@
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/database/database.dart';
 
 enum OrderFulfillmentMeasure { quantity, packages, stock }
 

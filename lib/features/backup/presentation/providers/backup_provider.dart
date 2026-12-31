@@ -1,26 +1,26 @@
-import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
-import 'package:flowpaisa/features/backup/data/sync/sync_engine.dart';
-import 'package:flowpaisa/features/backup/data/sync/sync_tables.dart';
-import 'package:flowpaisa/features/premium/domain/premium_provider.dart';
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/features/backup/data/sync/sync_engine.dart';
+import 'package:flowkarobar/features/backup/data/sync/sync_tables.dart';
+import 'package:flowkarobar/features/premium/domain/premium_provider.dart';
+import 'package:flowkarobar/core/database/database.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/features/backup/data/google_drive_service.dart';
-import 'package:flowpaisa/features/backup/data/backup_repository.dart';
-import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
-import 'package:flowpaisa/features/businesses/domain/models/business.dart';
+import 'package:flowkarobar/features/backup/data/google_drive_service.dart';
+import 'package:flowkarobar/features/backup/data/backup_repository.dart';
+import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowkarobar/features/businesses/domain/models/business.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
-import 'package:flowpaisa/features/backup/domain/models/sync_manifest.dart';
-import 'package:flowpaisa/features/notifications/presentation/providers/notification_provider.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
+import 'package:flowkarobar/features/backup/domain/models/sync_manifest.dart';
+import 'package:flowkarobar/features/notifications/presentation/providers/notification_provider.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'dart:async';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
-import 'package:flowpaisa/shared/providers/currency_provider.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_pinned_items_provider.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
+import 'package:flowkarobar/shared/providers/currency_provider.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:device_info_plus/device_info_plus.dart' as import_device_info;
@@ -362,7 +362,9 @@ class BackupNotifier extends Notifier<BackupState> {
       final List<String> ids = [];
 
       for (final name in folderNames) {
-        if (name == 'Flowpaisa Backups') continue;
+        if (name == 'FlowKarobar Backups' || name == 'Flowpaisa Backups') {
+          continue;
+        }
 
         final parts = name.split('|');
         final id = parts[0];
@@ -1563,7 +1565,7 @@ class BackupNotifier extends Notifier<BackupState> {
 
       // 1. Find the root folder ID in appDataFolder
       final query =
-          "name = 'Flowpaisa Backups' and 'appDataFolder' in parents and trashed = false";
+          "(name = 'FlowKarobar Backups' or name = 'Flowpaisa Backups') and 'appDataFolder' in parents and trashed = false";
       final list = await _driveService.listFoldersWithQuery(query);
 
       // 2. Delete the entire root folder if it exists
@@ -1573,7 +1575,7 @@ class BackupNotifier extends Notifier<BackupState> {
             await _driveService.deleteFile(folder.id!);
             if (kDebugMode) {
               print(
-                  'BackupNotifier: Successfully deleted root Flowpaisa Backups folder (${folder.id})');
+                  'BackupNotifier: Successfully deleted root FlowKarobar Backups folder (${folder.id})');
             }
           }
         }

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_discounts.dart';
-import 'package:flowpaisa/features/orders/domain/order_refund_status.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/providers/currency_provider.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_discounts.dart';
+import 'package:flowkarobar/features/orders/domain/order_refund_status.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/providers/currency_provider.dart';
 
 const String orderTypeSale = 'SALE';
 const String orderTypePurchase = 'PURCHASE';

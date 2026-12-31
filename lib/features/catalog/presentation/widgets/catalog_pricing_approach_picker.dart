@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_pricing.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_pricing.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 typedef _PricingOption = ({
   String id,

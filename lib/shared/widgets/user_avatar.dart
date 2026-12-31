@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:flowpaisa/core/utils/name_utils.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/name_utils.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
 
 class UserAvatar extends StatelessWidget {
   final GoogleSignInAccount? user;

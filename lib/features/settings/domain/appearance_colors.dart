@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/theme/app_theme.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/theme/app_theme.dart';
 
 /// Customizable appearance tokens.
 /// v1: money colors. v2: surfaces. v3 Modules: section chrome

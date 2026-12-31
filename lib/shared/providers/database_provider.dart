@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
 import 'package:drift/drift.dart';
 
 // Database instance cache to prevent multiple instances during Phoenix restart

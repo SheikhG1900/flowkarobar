@@ -1,6 +1,6 @@
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/categories/domain/category_stock_models.dart';
-import 'package:flowpaisa/features/orders/domain/order_aging.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/categories/domain/category_stock_models.dart';
+import 'package:flowkarobar/features/orders/domain/order_aging.dart';
 
 /// Period sales / purchases billed, collected, and still due.
 class TradePeriodSummary {

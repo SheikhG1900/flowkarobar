@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/orders/domain/return_batch_labels.dart';
 import 'package:drift/drift.dart';
 
 // Repository for user preferences

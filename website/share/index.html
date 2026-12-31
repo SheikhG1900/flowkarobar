@@ -5,23 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <!-- Primary Meta Tags -->
-    <title>Flowpaisa - Shared Transaction</title>
-    <meta name="title" content="Flowpaisa - Shared Transaction">
-    <meta name="description" content="View and import this shared transaction into your Flowpaisa app. Track every paisa with ease.">
+    <title>FlowKarobar - Shared Transaction</title>
+    <meta name="title" content="FlowKarobar - Shared Transaction">
+    <meta name="description" content="View and import this shared transaction into your FlowKarobar app. Track every paisa with ease.">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://tamatasoft.github.io/flowpaisa/share/">
-    <meta property="og:title" content="Flowpaisa - Shared Transaction">
-    <meta property="og:description" content="A transaction has been shared with you via Flowpaisa. Tap to view details and import.">
-    <meta property="og:image" content="https://tamatasoft.github.io/flowpaisa/assets/logo.png">
+    <meta property="og:url" content="https://tamatasoft.github.io/flowkarobar/share/">
+    <meta property="og:title" content="FlowKarobar - Shared Transaction">
+    <meta property="og:description" content="A transaction has been shared with you via FlowKarobar. Tap to view details and import.">
+    <meta property="og:image" content="https://tamatasoft.github.io/flowkarobar/assets/logo.png">
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary">
-    <meta property="twitter:url" content="https://tamatasoft.github.io/flowpaisa/share/">
-    <meta property="twitter:title" content="Flowpaisa - Shared Transaction">
-    <meta property="twitter:description" content="A transaction has been shared with you via Flowpaisa. Tap to view details and import.">
-    <meta property="twitter:image" content="https://tamatasoft.github.io/flowpaisa/assets/logo.png">
+    <meta property="twitter:url" content="https://tamatasoft.github.io/flowkarobar/share/">
+    <meta property="twitter:title" content="FlowKarobar - Shared Transaction">
+    <meta property="twitter:description" content="A transaction has been shared with you via FlowKarobar. Tap to view details and import.">
+    <meta property="twitter:image" content="https://tamatasoft.github.io/flowkarobar/assets/logo.png">
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="../assets/logo.png">
@@ -184,8 +184,8 @@
         <div class="container">
             <nav>
                 <a href="../index.html" class="logo">
-                    <img src="../assets/logo.png" alt="Flowpaisa Logo">
-                    <span>lowpaisa</span>
+                    <img src="../assets/logo.png" alt="FlowKarobar Logo">
+                    <span>lowKarobar</span>
                 </a>
                 <ul class="nav-links">
                     <li><a href="../index.html">Home</a></li>
@@ -207,7 +207,7 @@
             <div id="content-state" class="hidden">
                 <div id="type-badge" class="badge">Transaction</div>
                 <h1 class="share-title" id="display-title">Shared with you</h1>
-                <p class="share-subtitle">You can import this record directly into your Flowpaisa app.</p>
+                <p class="share-subtitle">You can import this record directly into your FlowKarobar app.</p>
 
                 <div class="transaction-preview">
                     <span class="amount-display" id="amount-val">--</span>
@@ -226,8 +226,8 @@
                     </div>
                 </div>
 
-                <button class="cta-button import-btn" onclick="openFlowpaisa()">
-                    <i class="fas fa-file-import"></i> &nbsp; Import to Flowpaisa
+                <button class="cta-button import-btn" onclick="openFlowKarobar()">
+                    <i class="fas fa-file-import"></i> &nbsp; Import to FlowKarobar
                 </button>
             </div>
 
@@ -280,7 +280,7 @@
             try {
                 const parsed = JSON.parse(json);
                 render(type, parsed);
-                appLink = `flowpaisa://share?type=${type}&data=${data}`;
+                appLink = `flowkarobar://share?type=${type}&data=${data}`;
             } catch (e) {
                 showErr();
             }
@@ -319,10 +319,10 @@
             if (sender) {
                 document.getElementById('sender-val').innerText = sender;
                 document.getElementById('display-title').innerText = sender + ' shared a ' + type;
-                document.title = 'Shared by ' + sender + ' | Flowpaisa';
+                document.title = 'Shared by ' + sender + ' | FlowKarobar';
             } else {
                 document.getElementById('sender-row').classList.add('hidden');
-                document.title = 'Shared ' + type + ' | Flowpaisa';
+                document.title = 'Shared ' + type + ' | FlowKarobar';
             }
         }
 
@@ -331,7 +331,7 @@
             document.getElementById('error-state').classList.remove('hidden');
         }
 
-        function openFlowpaisa() {
+        function openFlowKarobar() {
             if (appLink) {
                 // Check if user is on Windows platform
                 const isWindows = navigator.platform.indexOf('Win') > -1 || navigator.userAgent.indexOf('Windows') > -1;
@@ -361,7 +361,7 @@
 
                         // If the page blurred/lost focus, it means the application launched successfully!
                         if (!hasBlurred) {
-                            if (confirm("Flowpaisa desktop app didn't open. Make sure it is installed and running, or do you want to download Cashbook?")) {
+                            if (confirm("FlowKarobar desktop app didn't open. Make sure it is installed and running, or do you want to download Cashbook?")) {
                                 window.location.href = "../index.html#download";
                             }
                         }
@@ -374,7 +374,7 @@
                         document.removeEventListener('visibilitychange', onBlur);
 
                         if (!hasBlurred) {
-                            if (confirm("Flowpaisa app didn't open. Go to download page?")) {
+                            if (confirm("FlowKarobar app didn't open. Go to download page?")) {
                                 window.location.href = "../index.html#download";
                             }
                         }

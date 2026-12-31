@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
 
 /// A widget that animates a numeric value changes by counting up or down.
 class AnimatedAmount extends ImplicitlyAnimatedWidget {

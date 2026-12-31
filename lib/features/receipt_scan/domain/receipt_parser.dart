@@ -1,4 +1,4 @@
-import 'package:flowpaisa/features/transactions/domain/models/parsed_transaction_input.dart';
+import 'package:flowkarobar/features/transactions/domain/models/parsed_transaction_input.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
 class ReceiptData {

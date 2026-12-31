@@ -1,12 +1,12 @@
 import 'package:drift/drift.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/contacts/data/contacts_repository.dart';
-import 'package:flowpaisa/features/transactions/data/transaction_documents_repository.dart';
-import 'package:flowpaisa/features/inventory/data/inventory_repository.dart';
-import 'package:flowpaisa/features/orders/domain/return_batch_labels.dart';
-import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/features/transactions/domain/transaction_related_context.dart';
-import 'package:flowpaisa/features/dashboard/domain/models.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/contacts/data/contacts_repository.dart';
+import 'package:flowkarobar/features/transactions/data/transaction_documents_repository.dart';
+import 'package:flowkarobar/features/inventory/data/inventory_repository.dart';
+import 'package:flowkarobar/features/orders/domain/return_batch_labels.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart';
+import 'package:flowkarobar/features/transactions/domain/transaction_related_context.dart';
+import 'package:flowkarobar/features/dashboard/domain/models.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:uuid/uuid.dart';
 

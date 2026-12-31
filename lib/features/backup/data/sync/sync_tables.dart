@@ -1,5 +1,5 @@
 import 'package:drift/drift.dart';
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/database/database.dart';
 
 /// Canonical sync table names and dependency order for push/pull.
 ///

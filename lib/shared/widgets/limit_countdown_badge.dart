@@ -1,4 +1,4 @@
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 class LimitCountdownBadge extends StatelessWidget {

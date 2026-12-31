@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:drift/drift.dart';
-import 'package:flowpaisa/core/constants/app_constants.dart';
+import 'package:flowkarobar/core/constants/app_constants.dart';
 import 'connection/connection.dart'
     if (dart.library.io) 'connection/native.dart'
     if (dart.library.html) 'connection/web.dart'
@@ -9,7 +9,7 @@ import 'connection/connection.dart'
 
 // ignore: deprecated_member_use_from_same_package
 // ignore: deprecated_member_use_from_same_package
-export 'package:flowpaisa/features/transactions/domain/models.dart' show Category, Payable, Receivable, Tag, TransactionDocument, WhatsAppQueueData, CategoryExpense, MonthlyFinancials, ContactSummary, PayableReceivableTrend, PayablesCompanion, ReceivablesCompanion;
+export 'package:flowkarobar/features/transactions/domain/models.dart' show Category, Payable, Receivable, Tag, TransactionDocument, WhatsAppQueueData, CategoryExpense, MonthlyFinancials, ContactSummary, PayableReceivableTrend, PayablesCompanion, ReceivablesCompanion;
 
 part 'database.g.dart';
 

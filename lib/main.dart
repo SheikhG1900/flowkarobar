@@ -6,92 +6,93 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/database/database.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flowpaisa/core/theme/app_theme.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/core/utils/localization_helper.dart';
-import 'package:flowpaisa/core/constants/app_constants.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/add_transaction_screen.dart';
-import 'package:flowpaisa/features/receipt_scan/presentation/screens/scan_receipt_screen.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_provider.dart';
-import 'package:flowpaisa/shared/models/date_range_state.dart';
-import 'package:flowpaisa/shared/widgets/date_range_selector.dart';
-import 'package:flowpaisa/features/contacts/presentation/screens/contacts_list_screen.dart';
-import 'package:flowpaisa/features/categories/presentation/screens/categories_list_screen.dart';
-import 'package:flowpaisa/features/currencies/presentation/screens/currencies_list_screen.dart';
+import 'package:flowkarobar/core/theme/app_theme.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/core/utils/localization_helper.dart';
+import 'package:flowkarobar/core/constants/app_constants.dart';
+import 'package:flowkarobar/features/transactions/presentation/screens/add_transaction_screen.dart';
+import 'package:flowkarobar/features/receipt_scan/presentation/screens/scan_receipt_screen.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:flowkarobar/shared/models/date_range_state.dart';
+import 'package:flowkarobar/shared/widgets/date_range_selector.dart';
+import 'package:flowkarobar/features/contacts/presentation/screens/contacts_list_screen.dart';
+import 'package:flowkarobar/features/categories/presentation/screens/categories_list_screen.dart';
+import 'package:flowkarobar/features/currencies/presentation/screens/currencies_list_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flowpaisa/features/analytics/presentation/screens/analytics_screen.dart';
-import 'package:flowpaisa/features/backup/presentation/screens/backup_screen.dart';
-import 'package:flowpaisa/features/backup/presentation/providers/backup_provider.dart';
-import 'package:flowpaisa/features/settings/presentation/screens/language_selector_screen.dart';
-import 'package:flowpaisa/features/settings/presentation/screens/font_selector_screen.dart';
-import 'package:flowpaisa/features/settings/presentation/screens/theme_selector_screen.dart';
-import 'package:flowpaisa/features/settings/presentation/screens/about_screen.dart';
-import 'package:flowpaisa/features/settings/presentation/screens/dev_screen.dart';
-import 'package:flowpaisa/features/settings/presentation/screens/profile_screen.dart';
-import 'package:flowpaisa/features/notifications/presentation/screens/notifications_screen.dart';
-import 'package:flowpaisa/features/notifications/presentation/providers/notification_provider.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/appearance_provider.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/export_screen.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/documents_screen.dart';
-import 'package:flowpaisa/features/settings/presentation/screens/user_guide_screen.dart';
-import 'package:flowpaisa/features/orders/domain/orders_list_filters.dart';
-import 'package:flowpaisa/features/orders/presentation/orders_navigation.dart';
-import 'package:flowpaisa/features/orders/presentation/screens/orders_list_screen.dart';
-import 'package:flowpaisa/features/orders/presentation/screens/add_order_screen.dart';
-import 'package:flowpaisa/features/orders/presentation/widgets/order_action_sheet.dart';
-import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
-import 'package:flowpaisa/features/inventory/presentation/screens/products_list_screen.dart';
-import 'package:flowpaisa/features/catalog/presentation/screens/catalogs_list_screen.dart';
-import 'package:flowpaisa/features/production/presentation/screens/production_orders_list_screen.dart';
-import 'package:flowpaisa/features/more/presentation/screens/more_screen.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/features/analytics/presentation/screens/analytics_screen.dart';
+import 'package:flowkarobar/features/backup/presentation/screens/backup_screen.dart';
+import 'package:flowkarobar/features/backup/presentation/providers/backup_provider.dart';
+import 'package:flowkarobar/features/settings/presentation/screens/language_selector_screen.dart';
+import 'package:flowkarobar/features/settings/presentation/screens/font_selector_screen.dart';
+import 'package:flowkarobar/features/settings/presentation/screens/theme_selector_screen.dart';
+import 'package:flowkarobar/features/settings/presentation/screens/about_screen.dart';
+import 'package:flowkarobar/features/settings/presentation/screens/dev_screen.dart';
+import 'package:flowkarobar/features/settings/presentation/screens/profile_screen.dart';
+import 'package:flowkarobar/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:flowkarobar/features/notifications/presentation/providers/notification_provider.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/appearance_provider.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowkarobar/features/transactions/presentation/screens/export_screen.dart';
+import 'package:flowkarobar/features/transactions/presentation/screens/documents_screen.dart';
+import 'package:flowkarobar/features/settings/presentation/screens/user_guide_screen.dart';
+import 'package:flowkarobar/features/orders/domain/orders_list_filters.dart';
+import 'package:flowkarobar/features/orders/presentation/orders_navigation.dart';
+import 'package:flowkarobar/features/orders/presentation/screens/orders_list_screen.dart';
+import 'package:flowkarobar/features/orders/presentation/screens/add_order_screen.dart';
+import 'package:flowkarobar/features/orders/presentation/widgets/order_action_sheet.dart';
+import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/features/inventory/presentation/screens/products_list_screen.dart';
+import 'package:flowkarobar/features/catalog/presentation/screens/catalogs_list_screen.dart';
+import 'package:flowkarobar/features/production/presentation/screens/production_orders_list_screen.dart';
+import 'package:flowkarobar/features/more/presentation/screens/more_screen.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flowpaisa/core/services/in_app_review_service.dart';
-import 'package:flowpaisa/core/utils/deep_link_handler.dart';
-import 'package:flowpaisa/features/premium/domain/premium_gate.dart';
-import 'package:flowpaisa/shared/widgets/premium_badge.dart';
-import 'package:flowpaisa/shared/widgets/user_avatar.dart';
-import 'package:flowpaisa/features/businesses/presentation/screens/businesses_screen.dart';
-import 'package:flowpaisa/features/onboarding/presentation/providers/onboarding_provider.dart';
-import 'package:flowpaisa/features/onboarding/presentation/screens/onboarding_screen.dart';
-import 'package:flowpaisa/features/businesses/presentation/providers/business_provider.dart';
-import 'package:flowpaisa/features/accounts/presentation/screens/accounts_screen.dart';
-import 'package:flowpaisa/features/accounts/presentation/providers/accounts_provider.dart';
-import 'package:flowpaisa/features/accounts/data/credit_card_notification_service.dart';
+import 'package:flowkarobar/firebase_options.dart';
+import 'package:flowkarobar/core/services/in_app_review_service.dart';
+import 'package:flowkarobar/core/utils/deep_link_handler.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/shared/widgets/premium_badge.dart';
+import 'package:flowkarobar/shared/widgets/user_avatar.dart';
+import 'package:flowkarobar/features/businesses/presentation/screens/businesses_screen.dart';
+import 'package:flowkarobar/features/onboarding/presentation/providers/onboarding_provider.dart';
+import 'package:flowkarobar/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
+import 'package:flowkarobar/features/accounts/presentation/screens/accounts_screen.dart';
+import 'package:flowkarobar/features/accounts/presentation/providers/accounts_provider.dart';
+import 'package:flowkarobar/features/accounts/data/credit_card_notification_service.dart';
 
-import 'package:flowpaisa/features/dashboard/presentation/widgets/sync_status_section.dart';
-import 'package:flowpaisa/features/dashboard/domain/dashboard_widget_models.dart';
-import 'package:flowpaisa/core/utils/toast_utils.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_preset_provider.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
-import 'package:flowpaisa/features/dashboard/presentation/widgets/dashboard_entity_widget_card.dart';
-import 'package:flowpaisa/features/dashboard/presentation/widgets/dashboard_presets_widget.dart';
-import 'package:flowpaisa/features/dashboard/presentation/widgets/dashboard_summary_widget_card.dart';
-import 'package:flowpaisa/features/dashboard/presentation/widgets/dashboard_financial_summary_grid.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_hero_combine_provider.dart';
-import 'package:flowpaisa/features/dashboard/presentation/widgets/dashboard_hero_combine_sheet.dart';
-import 'package:flowpaisa/shared/providers/shared_preferences_provider.dart';
-import 'package:flowpaisa/shared/providers/currency_provider.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/shared/widgets/entrance_animation.dart';
-import 'package:flowpaisa/shared/widgets/rolling_amount.dart';
-import 'package:flowpaisa/shared/widgets/app_loading_indicator.dart';
-import 'package:flowpaisa/shared/widgets/shell_bottom_fab_inset.dart';
+import 'package:flowkarobar/features/dashboard/presentation/widgets/sync_status_section.dart';
+import 'package:flowkarobar/features/dashboard/domain/dashboard_widget_models.dart';
+import 'package:flowkarobar/core/utils/toast_utils.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_widget_preset_provider.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_widget_provider.dart';
+import 'package:flowkarobar/features/dashboard/presentation/widgets/dashboard_entity_widget_card.dart';
+import 'package:flowkarobar/features/dashboard/presentation/widgets/dashboard_presets_widget.dart';
+import 'package:flowkarobar/features/dashboard/presentation/widgets/dashboard_summary_widget_card.dart';
+import 'package:flowkarobar/features/dashboard/presentation/widgets/dashboard_financial_summary_grid.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_hero_combine_provider.dart';
+import 'package:flowkarobar/features/dashboard/presentation/widgets/dashboard_hero_combine_sheet.dart';
+import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
+import 'package:flowkarobar/shared/providers/currency_provider.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/shared/widgets/entrance_animation.dart';
+import 'package:flowkarobar/shared/widgets/rolling_amount.dart';
+import 'package:flowkarobar/shared/widgets/app_loading_indicator.dart';
+import 'package:flowkarobar/shared/widgets/shell_bottom_fab_inset.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flowpaisa/core/services/update_service.dart';
+import 'package:flowkarobar/core/services/update_service.dart';
 import 'package:flutter_phoenix/flutter_phoenix.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:flowpaisa/features/voice_command/presentation/screens/voice_add_screen.dart';
-import 'package:flowpaisa/core/utils/windows_protocol_helper.dart';
+import 'package:flowkarobar/features/voice_command/presentation/screens/voice_add_screen.dart';
+import 'package:flowkarobar/core/utils/windows_protocol_helper.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Register Windows Custom Protocol (flowpaisa://)
+  // Register Windows Custom Protocol (flowkarobar://)
   if (Platform.isWindows) {
     await WindowsProtocolHelper.registerProtocol();
   }
@@ -114,7 +115,9 @@ void main() async {
 
   // Initialize Firebase
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
   } catch (e) {
     // Firebase initialization may fail if not configured yet
     if (kDebugMode) {
@@ -135,7 +138,7 @@ void main() async {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
         ],
-        child: const FlowpaisaApp(),
+        child: const FlowKarobarApp(),
       ),
     ),
   );
@@ -163,14 +166,14 @@ Future<void> _initializeFonts(SharedPreferences prefs) async {
   }
 }
 
-class FlowpaisaApp extends ConsumerStatefulWidget {
-  const FlowpaisaApp({super.key});
+class FlowKarobarApp extends ConsumerStatefulWidget {
+  const FlowKarobarApp({super.key});
 
   @override
-  ConsumerState<FlowpaisaApp> createState() => _FlowpaisaAppState();
+  ConsumerState<FlowKarobarApp> createState() => _FlowKarobarAppState();
 }
 
-class _FlowpaisaAppState extends ConsumerState<FlowpaisaApp>
+class _FlowKarobarAppState extends ConsumerState<FlowKarobarApp>
     with WidgetsBindingObserver {
   @override
   void initState() {

@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/currencies/presentation/providers/currencies_provider.dart';
-import 'package:flowpaisa/features/settings/data/user_preferences_repository.dart';
-import 'package:flowpaisa/features/settings/presentation/providers/settings_provider.dart';
-import 'package:flowpaisa/core/utils/currency_detector.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/currencies/presentation/providers/currencies_provider.dart';
+import 'package:flowkarobar/features/settings/data/user_preferences_repository.dart';
+import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
+import 'package:flowkarobar/core/utils/currency_detector.dart';
 
 /// Initialize currency on first launch by detecting from system locale
 final currencyInitializerProvider = FutureProvider<void>((ref) async {

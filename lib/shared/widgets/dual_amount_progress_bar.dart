@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/utils/amount_formatter.dart';
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/core/utils/amount_formatter.dart';
+import 'package:flowkarobar/core/database/database.dart';
 
 /// Filled progress bar (same style as credit card balance on account details):
 /// left vs right amounts, centre % badge, left-to-right fill.

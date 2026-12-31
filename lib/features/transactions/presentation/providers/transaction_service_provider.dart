@@ -1,14 +1,14 @@
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/transactions/data/transactions_repository.dart';
-import 'package:flowpaisa/features/transactions/domain/models.dart';
-import 'package:flowpaisa/features/categories/data/categories_repository.dart';
-import 'package:flowpaisa/features/contacts/data/contacts_repository.dart';
-import 'package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart';
-import 'package:flowpaisa/features/categories/presentation/providers/categories_provider.dart';
-import 'package:flowpaisa/features/contacts/presentation/providers/contacts_provider.dart';
-import 'package:flowpaisa/shared/providers/database_provider.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/transactions/data/transactions_repository.dart';
+import 'package:flowkarobar/features/transactions/domain/models.dart';
+import 'package:flowkarobar/features/categories/data/categories_repository.dart';
+import 'package:flowkarobar/features/contacts/data/contacts_repository.dart';
+import 'package:flowkarobar/features/transactions/presentation/providers/transactions_provider.dart';
+import 'package:flowkarobar/features/categories/presentation/providers/categories_provider.dart';
+import 'package:flowkarobar/features/contacts/presentation/providers/contacts_provider.dart';
+import 'package:flowkarobar/shared/providers/database_provider.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';

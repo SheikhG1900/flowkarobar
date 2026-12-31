@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart' hide Category;
-import 'package:flowpaisa/core/utils/icon_helper.dart';
+import 'package:flowkarobar/core/utils/icon_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:flowpaisa/core/database/database.dart' hide Category;
-import 'package:flowpaisa/features/transactions/domain/models.dart' show Category;
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/database/database.dart' hide Category;
+import 'package:flowkarobar/features/transactions/domain/models.dart' show Category;
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 class CategoryHelper {
   /// Builds a category icon widget with appropriate styling

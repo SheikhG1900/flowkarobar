@@ -1,5 +1,5 @@
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/inventory/domain/batch_models.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/inventory/domain/batch_models.dart';
 
 /// How this cash row sits on a linked sale or purchase order.
 enum TransactionOrderRole {

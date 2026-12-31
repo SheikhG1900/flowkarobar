@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/utils/date_formatter.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
-import 'package:flowpaisa/shared/models/date_range_state.dart';
+import 'package:flowkarobar/core/utils/date_formatter.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
+import 'package:flowkarobar/shared/models/date_range_state.dart';
 
 /// Standard date range selector (Month / Quarter / Year / Custom) with prev/next.
 /// Used in analytics and in transaction/payable/receivable filters.

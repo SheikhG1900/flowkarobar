@@ -1,5 +1,5 @@
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/catalog/domain/catalog_discounts.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/catalog/domain/catalog_discounts.dart';
 
 /// A catalog line chosen on a sale order (price snapshot + discount inputs).
 class CatalogSalePick {

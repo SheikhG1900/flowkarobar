@@ -1,14 +1,14 @@
-import "package:flowpaisa/l10n/app_localizations.dart";
+import "package:flowkarobar/l10n/app_localizations.dart";
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:flowpaisa/core/theme/app_colors.dart";
-import "package:flowpaisa/core/utils/date_formatter.dart";
-import "package:flowpaisa/core/utils/amount_formatter.dart";
-import "package:flowpaisa/features/whatsapp/domain/models/shared_data_models.dart";
-import "package:flowpaisa/features/transactions/presentation/providers/transactions_provider.dart";
-import "package:flowpaisa/features/transactions/presentation/widgets/transaction_details_dialog.dart";
-import "package:flowpaisa/shared/providers/currency_provider.dart";
-import "package:flowpaisa/features/transactions/presentation/screens/add_transaction_screen.dart";
+import "package:flowkarobar/core/theme/app_colors.dart";
+import "package:flowkarobar/core/utils/date_formatter.dart";
+import "package:flowkarobar/core/utils/amount_formatter.dart";
+import "package:flowkarobar/features/whatsapp/domain/models/shared_data_models.dart";
+import "package:flowkarobar/features/transactions/presentation/providers/transactions_provider.dart";
+import "package:flowkarobar/features/transactions/presentation/widgets/transaction_details_dialog.dart";
+import "package:flowkarobar/shared/providers/currency_provider.dart";
+import "package:flowkarobar/features/transactions/presentation/screens/add_transaction_screen.dart";
 
 class ImportDialog extends ConsumerStatefulWidget {
   final SharedData sharedData;

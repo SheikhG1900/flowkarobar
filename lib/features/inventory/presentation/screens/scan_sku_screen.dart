@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 /// Whether camera barcode/QR scanning is supported on this platform.

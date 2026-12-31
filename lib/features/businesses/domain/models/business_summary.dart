@@ -1,15 +1,15 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flowpaisa/core/database/database.dart';
-import 'package:flowpaisa/features/accounts/data/accounts_repository.dart';
-import 'package:flowpaisa/features/transactions/data/transactions_repository.dart';
-import 'package:flowpaisa/features/businesses/domain/models/business.dart';
-import 'package:flowpaisa/features/currencies/data/currencies_repository.dart';
-import 'package:flowpaisa/features/dashboard/presentation/providers/dashboard_provider.dart';
-import 'package:flowpaisa/features/orders/data/orders_repository.dart';
-import 'package:flowpaisa/features/settings/data/user_preferences_repository.dart';
-import 'package:flowpaisa/shared/models/date_range_state.dart';
+import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/features/accounts/data/accounts_repository.dart';
+import 'package:flowkarobar/features/transactions/data/transactions_repository.dart';
+import 'package:flowkarobar/features/businesses/domain/models/business.dart';
+import 'package:flowkarobar/features/currencies/data/currencies_repository.dart';
+import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:flowkarobar/features/orders/data/orders_repository.dart';
+import 'package:flowkarobar/features/settings/data/user_preferences_repository.dart';
+import 'package:flowkarobar/shared/models/date_range_state.dart';
 
 class BusinessSummary {
   final String uuid;

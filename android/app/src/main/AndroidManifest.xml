@@ -39,7 +39,7 @@
     </queries>
 
     <application
-        android:label="flowpaisa"
+        android:label="FlowKarobar"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon"
         android:extractNativeLibs="false">
@@ -63,14 +63,28 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Deep Link Handler for flowpaisa://share (import dialog) -->
+            <!-- Deep Link Handler for flowkarobar://share (import dialog) -->
             <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="flowkarobar" android:host="share" />
+            </intent-filter>
+            <!-- Legacy Flowpaisa share links -->
+            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="flowpaisa" android:host="share" />
             </intent-filter>
-            <!-- Open entity links: flowpaisa://open/transaction/uuid etc -->
+            <!-- Open entity links: flowkarobar://open/transaction/uuid etc -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="flowkarobar" android:host="open" android:pathPrefix="/" />
+            </intent-filter>
+            <!-- Legacy Flowpaisa open links -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

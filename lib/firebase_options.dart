@@ -41,48 +41,50 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyDYxy4HxHWTIz2KjI4GlzRbU7LrqlqkkgU',
-    appId: '1:816176576454:web:53654ec591ae366c6164c7',
-    messagingSenderId: '816176576454',
-    projectId: 'flowpaisa-dev-3d790',
-    authDomain: 'flowpaisa-dev-3d790.firebaseapp.com',
-    storageBucket: 'flowpaisa-dev-3d790.firebasestorage.app',
-    measurementId: 'G-059DZG87BE',
+    apiKey: 'AIzaSyBt2T51KQ24gi77dnlQ6v-j-OjpKKMqkIk',
+    appId: '1:644372518880:web:e33b0a3430076ff907bd85',
+    messagingSenderId: '644372518880',
+    projectId: 'flowkarobar',
+    authDomain: 'flowkarobar.firebaseapp.com',
+    storageBucket: 'flowkarobar.firebasestorage.app',
+    measurementId: 'G-K8R1EQEQ1B',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBSkUzQAgt8e1ojXDuyJI86I7O-txpVlgI',
-    appId: '1:1023275580584:android:134757a9588468a079569d',
-    messagingSenderId: '1023275580584',
-    projectId: 'flow-paisa',
-    storageBucket: 'flow-paisa.firebasestorage.app',
+    apiKey: 'AIzaSyDZBWruuVOdFTncWm2bRWWzmvOzgC2gFdI',
+    appId: '1:644372518880:android:654a4f5a7cef767c07bd85',
+    messagingSenderId: '644372518880',
+    projectId: 'flowkarobar',
+    storageBucket: 'flowkarobar.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyCUy9I-ab9srBinjDLZe4eDc8yoEFHK6k4',
-    appId: '1:816176576454:ios:53eca627cb5f26c96164c7',
-    messagingSenderId: '816176576454',
-    projectId: 'flowpaisa-dev-3d790',
-    storageBucket: 'flowpaisa-dev-3d790.firebasestorage.app',
-    iosBundleId: 'com.flowpaisa.flowpaisa',
+    apiKey: 'AIzaSyA-7PJ2PyqKVAr7Sm7TCoNMOU-KFdMR5E0',
+    appId: '1:644372518880:ios:798fec0312c4d67d07bd85',
+    messagingSenderId: '644372518880',
+    projectId: 'flowkarobar',
+    storageBucket: 'flowkarobar.firebasestorage.app',
+    androidClientId: '644372518880-ooja1oem85d7l2ejdioshdt4pfuihg1f.apps.googleusercontent.com',
+    iosClientId: '644372518880-61r0faliqgq5lai8is77seosg6qcuu9h.apps.googleusercontent.com',
+    iosBundleId: 'com.flowkarobar.app',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyCUy9I-ab9srBinjDLZe4eDc8yoEFHK6k4',
-    appId: '1:816176576454:ios:53eca627cb5f26c96164c7',
-    messagingSenderId: '816176576454',
-    projectId: 'flowpaisa-dev-3d790',
-    storageBucket: 'flowpaisa-dev-3d790.firebasestorage.app',
-    iosBundleId: 'com.flowpaisa.flowpaisa',
+    apiKey: 'AIzaSyA-7PJ2PyqKVAr7Sm7TCoNMOU-KFdMR5E0',
+    appId: '1:644372518880:ios:798fec0312c4d67d07bd85',
+    messagingSenderId: '644372518880',
+    projectId: 'flowkarobar',
+    storageBucket: 'flowkarobar.firebasestorage.app',
+    androidClientId: '644372518880-ooja1oem85d7l2ejdioshdt4pfuihg1f.apps.googleusercontent.com',
+    iosClientId: '644372518880-61r0faliqgq5lai8is77seosg6qcuu9h.apps.googleusercontent.com',
+    iosBundleId: 'com.flowkarobar.app',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyDYxy4HxHWTIz2KjI4GlzRbU7LrqlqkkgU',
-    appId: '1:816176576454:web:dd85ff609873d95a6164c7',
-    messagingSenderId: '816176576454',
-    projectId: 'flowpaisa-dev-3d790',
-    authDomain: 'flowpaisa-dev-3d790.firebaseapp.com',
-    storageBucket: 'flowpaisa-dev-3d790.firebasestorage.app',
-    measurementId: 'G-L8651YY4RS',
+    apiKey: 'AIzaSyBt2T51KQ24gi77dnlQ6v-j-OjpKKMqkIk',
+    appId: '1:644372518880:web:79f0173da505329307bd85',
+    messagingSenderId: '644372518880',
+    projectId: 'flowkarobar',
+    authDomain: 'flowkarobar.firebaseapp.com',
+    storageBucket: 'flowkarobar.firebasestorage.app',
+    measurementId: 'G-BSDYPVZTCR',
   );
 }

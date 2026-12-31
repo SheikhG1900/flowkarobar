@@ -46,26 +46,26 @@ Your app is currently using debug signing for release builds. This **MUST** be f
 Your app has premium purchase functionality implemented, but you need to configure the products in Google Play Console.
 
 #### Product IDs in Your Code:
-- `flowpaisa_premium_monthly` - Monthly subscription
-- `flowpaisa_premium_yearly` - Yearly subscription  
-- `flowpaisa_premium_lifetime` - One-time purchase
+- `flowkarobar_premium_monthly` - Monthly subscription
+- `flowkarobar_premium_yearly` - Yearly subscription  
+- `flowkarobar_premium_lifetime` - One-time purchase
 
 #### Steps to Configure in Google Play Console:
 
 1. **Go to Google Play Console** → Your App → Monetize → Products → Subscriptions/In-app products
 
 2. **Create the Products**:
-   - **Monthly Subscription** (`flowpaisa_premium_monthly`):
+   - **Monthly Subscription** (`flowkarobar_premium_monthly`):
      - Type: Subscription
      - Base plan: Monthly recurring
      - Set your price
    
-   - **Yearly Subscription** (`flowpaisa_premium_yearly`):
+   - **Yearly Subscription** (`flowkarobar_premium_yearly`):
      - Type: Subscription
      - Base plan: Yearly recurring
      - Set your price
    
-   - **Lifetime Purchase** (`flowpaisa_premium_lifetime`):
+   - **Lifetime Purchase** (`flowkarobar_premium_lifetime`):
      - Type: In-app product (one-time purchase)
      - Set your price
 

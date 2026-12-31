@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flowpaisa/core/theme/app_colors.dart';
-import 'package:flowpaisa/features/inventory/presentation/screens/add_product_screen.dart';
-import 'package:flowpaisa/features/orders/presentation/screens/add_order_screen.dart';
-import 'package:flowpaisa/features/orders/presentation/screens/orders_list_screen.dart';
-import 'package:flowpaisa/features/orders/presentation/widgets/order_widgets.dart';
-import 'package:flowpaisa/features/production/presentation/screens/add_production_order_screen.dart';
-import 'package:flowpaisa/features/transactions/presentation/screens/add_transaction_screen.dart';
-import 'package:flowpaisa/l10n/app_localizations.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/features/inventory/presentation/screens/add_product_screen.dart';
+import 'package:flowkarobar/features/orders/presentation/screens/add_order_screen.dart';
+import 'package:flowkarobar/features/orders/presentation/screens/orders_list_screen.dart';
+import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/features/production/presentation/screens/add_production_order_screen.dart';
+import 'package:flowkarobar/features/transactions/presentation/screens/add_transaction_screen.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 /// Finflow center-button create hub: sale / purchase / payment first,
 /// then secondary creates (stock, production, cash entry).

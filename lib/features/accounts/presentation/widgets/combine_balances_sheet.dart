@@ -1,5 +1,5 @@
-import 'package:flowpaisa/shared/providers/currency_provider.dart';
-import 'package:flowpaisa/core/database/database.dart';
+import 'package:flowkarobar/shared/providers/currency_provider.dart';
+import 'package:flowkarobar/core/database/database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/amount_formatter.dart';
