@@ -1,4 +1,5 @@
 import 'package:flowkarobar/core/database/database.dart';
+import 'package:flowkarobar/core/utils/compact_amount_hint.dart';
 
 /// Utility class for formatting amounts with dynamic font sizes
 class AmountFormatter {
@@ -34,20 +35,20 @@ class AmountFormatter {
     required int decimalPlaces,
   }) {
     if (!amount.isFinite) return 0;
-    final rem =
-        remaining.isFinite ? remaining.clamp(0, double.infinity).toDouble() : 0.0;
+    final rem = remaining.isFinite
+        ? remaining.clamp(0, double.infinity).toDouble()
+        : 0.0;
     final roundedAmount = roundToDecimals(amount, decimalPlaces);
     final roundedRemaining = roundToDecimals(rem, decimalPlaces);
     if ((roundedAmount - roundedRemaining).abs() < 1e-9) {
       return rem;
     }
-    return roundToDecimals(amount, decimalPlaces)
-        .clamp(0, rem)
-        .toDouble();
+    return roundToDecimals(amount, decimalPlaces).clamp(0, rem).toDouble();
   }
 
   /// Format amount with proper comma separation and specified decimal places
-  static String formatAmount(double amount, int decimalPlaces, {double scaleFactor = 1.0}) {
+  static String formatAmount(double amount, int decimalPlaces,
+      {double scaleFactor = 1.0}) {
     final isNegative = amount < 0;
     final absAmount = amount.abs() / scaleFactor;
     final formatter = absAmount.toStringAsFixed(decimalPlaces);
@@ -78,37 +79,27 @@ class AmountFormatter {
 
     if (absAmount >= 1000000000) {
       final value = absAmount / 1000000000;
-      return '${isNegative ? '-' : ''}${_formatCompactValue(value)}B';
+      return '${isNegative ? '-' : ''}${CompactAmountHint.formatScaledValue(value)}B';
     } else if (absAmount >= 1000000) {
       final value = absAmount / 1000000;
-      return '${isNegative ? '-' : ''}${_formatCompactValue(value)}M';
+      return '${isNegative ? '-' : ''}${CompactAmountHint.formatScaledValue(value)}M';
     } else if (absAmount >= 1000) {
       final value = absAmount / 1000;
-      return '${isNegative ? '-' : ''}${_formatCompactValue(value)}K';
+      return '${isNegative ? '-' : ''}${CompactAmountHint.formatScaledValue(value)}K';
     } else {
       return formatAmount(amount, 0);
     }
   }
 
-  static String _formatCompactValue(double value) {
-    if (value >= 10) {
-      return value.toStringAsFixed(0);
-    } else {
-      final s = value.toStringAsFixed(1);
-      if (s.endsWith('.0')) {
-        return s.substring(0, s.length - 2);
-      }
-      return s;
-    }
-  }
-
   /// Get formatted text with currency symbol
-  static String formatWithCurrency(
-      dynamic amountOrCurrency, [dynamic symbolOrIsRtl, dynamic decimalPlaces, dynamic isRtl]) {
+  static String formatWithCurrency(dynamic amountOrCurrency,
+      [dynamic symbolOrIsRtl, dynamic decimalPlaces, dynamic isRtl]) {
     if (amountOrCurrency is num && symbolOrIsRtl is AppCurrency) {
       final isRtlVal = decimalPlaces is bool ? decimalPlaces : false;
       final isNegative = amountOrCurrency < 0;
-      final formattedAmount = formatAmount(amountOrCurrency.toDouble().abs(), symbolOrIsRtl.decimalPlaces, scaleFactor: symbolOrIsRtl.scaleFactor);
+      final formattedAmount = formatAmount(
+          amountOrCurrency.toDouble().abs(), symbolOrIsRtl.decimalPlaces,
+          scaleFactor: symbolOrIsRtl.scaleFactor);
       if (isRtlVal) {
         return isNegative
             ? '($formattedAmount ${symbolOrIsRtl.symbol})'
@@ -117,11 +108,16 @@ class AmountFormatter {
       return isNegative
           ? '(${symbolOrIsRtl.symbol}$formattedAmount)'
           : '${symbolOrIsRtl.symbol}$formattedAmount';
-    } else if (amountOrCurrency is num && symbolOrIsRtl is String && decimalPlaces is int) {
+    } else if (amountOrCurrency is num &&
+        symbolOrIsRtl is String &&
+        decimalPlaces is int) {
       final isRtlVal = isRtl is bool ? isRtl : false;
-      return formatWithCurrencyRaw(amountOrCurrency.toDouble(), symbolOrIsRtl, decimalPlaces, isRtl: isRtlVal);
+      return formatWithCurrencyRaw(
+          amountOrCurrency.toDouble(), symbolOrIsRtl, decimalPlaces,
+          isRtl: isRtlVal);
     }
-    throw ArgumentError('Invalid arguments passed to formatWithCurrency: amountOrCurrency=$amountOrCurrency, symbolOrIsRtl=$symbolOrIsRtl');
+    throw ArgumentError(
+        'Invalid arguments passed to formatWithCurrency: amountOrCurrency=$amountOrCurrency, symbolOrIsRtl=$symbolOrIsRtl');
   }
 
   /// Legacy helper to format with raw symbol and decimal places (for backwards compatibility)
@@ -129,22 +125,22 @@ class AmountFormatter {
       double amount, String symbol, int decimalPlaces,
       {bool isRtl = false, double scaleFactor = 1.0}) {
     final isNegative = amount < 0;
-    final formattedAmount = formatAmount(amount.abs(), decimalPlaces, scaleFactor: scaleFactor);
+    final formattedAmount =
+        formatAmount(amount.abs(), decimalPlaces, scaleFactor: scaleFactor);
     if (isRtl) {
       return isNegative
           ? '($formattedAmount $symbol)'
           : '$formattedAmount $symbol';
     }
-    return isNegative
-        ? '($symbol$formattedAmount)'
-        : '$symbol$formattedAmount';
+    return isNegative ? '($symbol$formattedAmount)' : '$symbol$formattedAmount';
   }
 
   /// Temporary fallback for existing codebase calls that pass (double, String, int)
   static String formatWithCurrencyLegacy(
       double amount, String symbol, int decimalPlaces,
       {bool isRtl = false, double scaleFactor = 1.0}) {
-    return formatWithCurrencyRaw(amount, symbol, decimalPlaces, isRtl: isRtl, scaleFactor: scaleFactor);
+    return formatWithCurrencyRaw(amount, symbol, decimalPlaces,
+        isRtl: isRtl, scaleFactor: scaleFactor);
   }
 
   /// Readonly currency chrome for amount text fields.
