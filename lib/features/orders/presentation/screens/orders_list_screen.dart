@@ -17,6 +17,7 @@ import 'package:flowkarobar/features/orders/presentation/screens/add_order_scree
 import 'package:flowkarobar/features/orders/presentation/screens/order_detail_screen.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_return_detail_sheet.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
 import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowkarobar/features/transactions/presentation/widgets/contact_solid_pill.dart';
 import 'package:flowkarobar/l10n/app_localizations.dart';
@@ -77,6 +78,10 @@ class _OrdersListScreenState extends ConsumerState<OrdersListScreen>
   }
 
   void _openAddOrder(String orderType) {
+    if (orderType == orderTypeSale &&
+        !PremiumGate.ensurePremium(context, ref)) {
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(

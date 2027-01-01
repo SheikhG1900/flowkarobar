@@ -5,6 +5,7 @@ import 'package:flowkarobar/features/inventory/presentation/screens/add_product_
 import 'package:flowkarobar/features/orders/presentation/screens/add_order_screen.dart';
 import 'package:flowkarobar/features/orders/presentation/screens/orders_list_screen.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
 import 'package:flowkarobar/features/production/presentation/screens/add_production_order_screen.dart';
 import 'package:flowkarobar/features/transactions/presentation/screens/add_transaction_screen.dart';
 import 'package:flowkarobar/l10n/app_localizations.dart';
@@ -56,10 +57,13 @@ Future<void> showOrderActionSheet(BuildContext context, WidgetRef ref) {
               icon: Icons.point_of_sale_rounded,
               color: AppColors.incomeColor,
               title: l10n.newSale,
-              onTap: () => push(
-                sheetContext,
-                const AddOrderScreen(orderType: orderTypeSale),
-              ),
+              onTap: () {
+                if (!PremiumGate.ensurePremium(context, ref)) return;
+                push(
+                  sheetContext,
+                  const AddOrderScreen(orderType: orderTypeSale),
+                );
+              },
             ),
             _ActionTile(
               icon: Icons.shopping_cart_outlined,
@@ -99,8 +103,10 @@ Future<void> showOrderActionSheet(BuildContext context, WidgetRef ref) {
               icon: Icons.precision_manufacturing_outlined,
               color: AppColors.productionSectionColor,
               title: l10n.newProductionOrder,
-              onTap: () =>
-                  push(sheetContext, const AddProductionOrderScreen()),
+              onTap: () {
+                if (!PremiumGate.ensurePremium(context, ref)) return;
+                push(sheetContext, const AddProductionOrderScreen());
+              },
             ),
             _ActionTile(
               icon: Icons.swap_vert_rounded,

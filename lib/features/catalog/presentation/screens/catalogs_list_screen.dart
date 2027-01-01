@@ -8,6 +8,8 @@ import 'package:flowkarobar/features/catalog/presentation/providers/catalog_prov
 import 'package:flowkarobar/features/catalog/presentation/screens/add_edit_catalog_screen.dart';
 import 'package:flowkarobar/features/catalog/presentation/screens/catalog_detail_screen.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/features/premium/domain/premium_provider.dart';
 import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:flowkarobar/shared/widgets/app_floating_action_button.dart';
 import 'package:flowkarobar/shared/widgets/hover_border_card.dart';
@@ -63,6 +65,12 @@ class _CatalogsListScreenState extends ConsumerState<CatalogsListScreen> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final accent = AppColors.receivableColor;
+    if (!ref.watch(premiumProvider).isPremiumActive) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.catalogs)),
+        body: PremiumGate.lockedBody(context),
+      );
+    }
     final async = ref.watch(catalogsStreamProvider);
 
     return Scaffold(

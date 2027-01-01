@@ -5276,19 +5276,19 @@ abstract class AppLocalizations {
   /// No description provided for @featurePdfReportsDesc.
   ///
   /// In en, this message translates to:
-  /// **'Generate beautiful PDF reports with charts and summaries for any date range.'**
+  /// **'Generate PDF reports, sale invoices, and summaries for any date range.'**
   String get featurePdfReportsDesc;
 
   /// No description provided for @featureUnlimitedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Unlimited Transactions'**
+  /// **'Unlimited Orders & Records'**
   String get featureUnlimitedTitle;
 
   /// No description provided for @featureUnlimitedDesc.
   ///
   /// In en, this message translates to:
-  /// **'No limits on the number of transactions, contacts, or categories you can create.'**
+  /// **'No limits on purchases, sales, transactions, contacts, products, or categories.'**
   String get featureUnlimitedDesc;
 
   /// No description provided for @featureSupportTitle.
@@ -11387,6 +11387,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set monthly, quarterly, or yearly spending limits and savings targets for any category.'**
   String get featureCategoryBudgetsDesc;
+
+  /// No description provided for @featurePurchaseToSaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase to Selling'**
+  String get featurePurchaseToSaleTitle;
+
+  /// No description provided for @featurePurchaseToSaleDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Run the full shop flow: purchases, sales, invoices, and collections. Free users can create purchases and simple products.'**
+  String get featurePurchaseToSaleDesc;
+
+  /// No description provided for @featureSellingProductsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling Products'**
+  String get featureSellingProductsTitle;
+
+  /// No description provided for @featureSellingProductsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Create sell offers and bundles from your stock products, then sell them on orders.'**
+  String get featureSellingProductsDesc;
+
+  /// No description provided for @featureCatalogsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogs & Price Lists'**
+  String get featureCatalogsTitle;
+
+  /// No description provided for @featureCatalogsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Build customer price lists, assign catalogs, and sell with catalog pricing.'**
+  String get featureCatalogsDesc;
+
+  /// No description provided for @featureProductionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Production & Recipes'**
+  String get featureProductionTitle;
+
+  /// No description provided for @featureProductionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Create recipes, run production orders, and turn raw materials into finished stock.'**
+  String get featureProductionDesc;
+
+  /// No description provided for @featureStockManagementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Stock Management'**
+  String get featureStockManagementTitle;
+
+  /// No description provided for @featureStockManagementDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage lots, batches, opening stock, and adjustments. Free users can view stock created from purchase orders.'**
+  String get featureStockManagementDesc;
 
   /// No description provided for @onDashboard.
   ///

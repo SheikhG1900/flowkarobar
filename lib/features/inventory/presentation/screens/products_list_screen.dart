@@ -12,6 +12,8 @@ import 'package:flowkarobar/features/inventory/presentation/screens/add_product_
 import 'package:flowkarobar/features/inventory/presentation/screens/product_details_screen.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/features/premium/domain/premium_provider.dart';
 import 'package:flowkarobar/features/production/presentation/screens/production_orders_list_screen.dart';
 import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:flowkarobar/shared/widgets/app_floating_action_button.dart';
@@ -89,6 +91,7 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen>
   }
 
   Future<void> _openSellingEditor() async {
+    if (!PremiumGate.ensurePremium(context, ref)) return;
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -353,6 +356,7 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen>
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final onSellingTab = _tabController.index == 1;
+    final isPremium = ref.watch(premiumProvider).isPremiumActive;
     final accent = onSellingTab
         ? AppColors.receivableColor
         : theme.colorScheme.primary;
@@ -365,6 +369,7 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen>
             tooltip: l10n.productionOrders,
             icon: const Icon(Icons.precision_manufacturing_outlined),
             onPressed: () {
+              if (!PremiumGate.ensurePremium(context, ref)) return;
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -415,33 +420,37 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen>
               controller: _tabController,
               children: [
                 _buildProductsTab(context, l10n: l10n, theme: theme),
-                SellingProductsListScreen(
-                  showAppBar: false,
-                  showFab: false,
-                  showSearch: false,
-                  externalSearchQuery: _query,
-                ),
+                isPremium
+                    ? SellingProductsListScreen(
+                        showAppBar: false,
+                        showFab: false,
+                        showSearch: false,
+                        externalSearchQuery: _query,
+                      )
+                    : PremiumGate.lockedBody(context),
               ],
             ),
           ),
         ],
       ),
-      floatingActionButton: ShellFabPadding(
-        child: AppFloatingActionButton(
-          heroTag: 'stock_list_fab',
-          backgroundColor: onSellingTab ? accent : null,
-          foregroundColor: onSellingTab ? Colors.white : null,
-          tooltip: onSellingTab ? l10n.newSellingProduct : l10n.addProduct,
-          onPressed: () {
-            if (onSellingTab) {
-              _openSellingEditor();
-            } else {
-              _openEditor();
-            }
-          },
-          child: const Icon(Icons.add),
-        ),
-      ),
+      floatingActionButton: onSellingTab && !isPremium
+          ? null
+          : ShellFabPadding(
+              child: AppFloatingActionButton(
+                heroTag: 'stock_list_fab',
+                backgroundColor: onSellingTab ? accent : null,
+                foregroundColor: onSellingTab ? Colors.white : null,
+                tooltip: onSellingTab ? l10n.newSellingProduct : l10n.addProduct,
+                onPressed: () {
+                  if (onSellingTab) {
+                    _openSellingEditor();
+                  } else {
+                    _openEditor();
+                  }
+                },
+                child: const Icon(Icons.add),
+              ),
+            ),
     );
   }
 }

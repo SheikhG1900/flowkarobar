@@ -2809,14 +2809,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get featurePdfReportsDesc =>
-      'Generate beautiful PDF reports with charts and summaries for any date range.';
+      'Generate PDF reports, sale invoices, and summaries for any date range.';
 
   @override
-  String get featureUnlimitedTitle => 'Unlimited Transactions';
+  String get featureUnlimitedTitle => 'Unlimited Orders & Records';
 
   @override
   String get featureUnlimitedDesc =>
-      'No limits on the number of transactions, contacts, or categories you can create.';
+      'No limits on purchases, sales, transactions, contacts, products, or categories.';
 
   @override
   String get featureSupportTitle => 'Priority Support';
@@ -6191,6 +6191,41 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get featureCategoryBudgetsDesc =>
       'Set monthly, quarterly, or yearly spending limits and savings targets for any category.';
+
+  @override
+  String get featurePurchaseToSaleTitle => 'Purchase to Selling';
+
+  @override
+  String get featurePurchaseToSaleDesc =>
+      'Run the full shop flow: purchases, sales, invoices, and collections. Free users can create purchases and simple products.';
+
+  @override
+  String get featureSellingProductsTitle => 'Selling Products';
+
+  @override
+  String get featureSellingProductsDesc =>
+      'Create sell offers and bundles from your stock products, then sell them on orders.';
+
+  @override
+  String get featureCatalogsTitle => 'Catalogs & Price Lists';
+
+  @override
+  String get featureCatalogsDesc =>
+      'Build customer price lists, assign catalogs, and sell with catalog pricing.';
+
+  @override
+  String get featureProductionTitle => 'Production & Recipes';
+
+  @override
+  String get featureProductionDesc =>
+      'Create recipes, run production orders, and turn raw materials into finished stock.';
+
+  @override
+  String get featureStockManagementTitle => 'Full Stock Management';
+
+  @override
+  String get featureStockManagementDesc =>
+      'Manage lots, batches, opening stock, and adjustments. Free users can view stock created from purchase orders.';
 
   @override
   String get onDashboard => 'On Dashboard';

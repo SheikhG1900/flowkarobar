@@ -7,6 +7,8 @@ import 'package:flowkarobar/core/utils/date_formatter.dart';
 import 'package:flowkarobar/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/features/premium/domain/premium_provider.dart';
 import 'package:flowkarobar/features/production/domain/production_models.dart';
 import 'package:flowkarobar/features/production/presentation/providers/production_provider.dart';
 import 'package:flowkarobar/features/production/presentation/screens/add_production_order_screen.dart';
@@ -49,6 +51,12 @@ class ProductionOrdersListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    if (!ref.watch(premiumProvider).isPremiumActive) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.productionOrders)),
+        body: PremiumGate.lockedBody(context),
+      );
+    }
     final ordersAsync = ref.watch(productionOrdersStreamProvider);
     final dateFormat = ref.watch(userProfileProvider).dateFormat;
 

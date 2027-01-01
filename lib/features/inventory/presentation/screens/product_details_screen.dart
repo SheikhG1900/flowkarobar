@@ -13,6 +13,7 @@ import 'package:flowkarobar/features/orders/domain/return_batch_labels.dart';
 import 'package:flowkarobar/features/orders/presentation/screens/order_detail_screen.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
 import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flowkarobar/features/transactions/presentation/widgets/transaction_details_dialog.dart';
 import 'package:flowkarobar/l10n/app_localizations.dart';
@@ -52,6 +53,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     Product product, {
     ProductBatche? existing,
   }) async {
+    if (!PremiumGate.ensurePremium(context, ref)) return;
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -80,6 +82,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     Product product,
     ProductBatche lot,
   ) async {
+    if (!PremiumGate.ensurePremium(context, ref)) return;
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,

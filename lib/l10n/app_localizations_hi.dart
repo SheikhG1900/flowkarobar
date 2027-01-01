@@ -2814,14 +2814,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get featurePdfReportsDesc =>
-      'किसी भी तारीख सीमा के लिए चार्ट और सारांश के साथ सुंदर पीडीएफ रिपोर्ट बनाएं।';
+      'किसी भी तारीख सीमा के लिए पीडीएफ रिपोर्ट, बिक्री चालान और सारांश बनाएं।';
 
   @override
-  String get featureUnlimitedTitle => 'असीमित लेन-देन';
+  String get featureUnlimitedTitle => 'असीमित ऑर्डर और रिकॉर्ड';
 
   @override
   String get featureUnlimitedDesc =>
-      'लेन-देन, संपर्कों या श्रेणियों की संख्या पर कोई प्रतिबंध नहीं है।';
+      'खरीद, बिक्री, लेन-देन, संपर्क, उत्पाद या श्रेणियों पर कोई सीमा नहीं।';
 
   @override
   String get featureSupportTitle => 'प्राथमिकता सहायता';
@@ -6204,6 +6204,41 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get featureCategoryBudgetsDesc =>
       'किसी भी श्रेणी के लिए मासिक, त्रैमासिक या वार्षिक खर्च सीमा और बचत लक्ष्य निर्धारित करें।';
+
+  @override
+  String get featurePurchaseToSaleTitle => 'खरीद से बिक्री तक';
+
+  @override
+  String get featurePurchaseToSaleDesc =>
+      'पूरी दुकान प्रक्रिया चलाएं: खरीद, बिक्री, चालान और वसूली। मुफ्त उपयोगकर्ता खरीद और सामान्य उत्पाद बना सकते हैं।';
+
+  @override
+  String get featureSellingProductsTitle => 'बिक्री उत्पाद';
+
+  @override
+  String get featureSellingProductsDesc =>
+      'स्टॉक उत्पादों से बिक्री ऑफ़र और बंडल बनाएं, फिर उन्हें ऑर्डर पर बेचें।';
+
+  @override
+  String get featureCatalogsTitle => 'कैटलॉग और मूल्य सूची';
+
+  @override
+  String get featureCatalogsDesc =>
+      'ग्राहक मूल्य सूचियां बनाएं, कैटलॉग असाइन करें और कैटलॉग कीमतों पर बेचें।';
+
+  @override
+  String get featureProductionTitle => 'उत्पादन और रेसिपी';
+
+  @override
+  String get featureProductionDesc =>
+      'रेसिपी बनाएं, उत्पादन ऑर्डर चलाएं और कच्चे माल को तैयार स्टॉक में बदलें।';
+
+  @override
+  String get featureStockManagementTitle => 'पूरा स्टॉक प्रबंधन';
+
+  @override
+  String get featureStockManagementDesc =>
+      'लॉट, बैच, शुरुआती स्टॉक और समायोजन प्रबंधित करें। मुफ्त उपयोगकर्ता खरीद ऑर्डर से बना स्टॉक देख सकते हैं।';
 
   @override
   String get onDashboard => 'डैशबोर्ड पर';

@@ -9,6 +9,8 @@ import 'package:flowkarobar/features/catalog/presentation/screens/add_selling_pr
 import 'package:flowkarobar/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/features/premium/domain/premium_provider.dart';
 import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:flowkarobar/shared/widgets/app_floating_action_button.dart';
 import 'package:flowkarobar/shared/widgets/entity_picker_sheet.dart';
@@ -79,6 +81,7 @@ class _SellingProductsListScreenState
   }
 
   Future<void> _openEditor({String? existingUuid}) async {
+    if (!PremiumGate.ensurePremium(context, ref)) return;
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -90,6 +93,14 @@ class _SellingProductsListScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    if (!ref.watch(premiumProvider).isPremiumActive) {
+      final locked = PremiumGate.lockedBody(context);
+      if (!widget.showAppBar) return locked;
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.sellingProducts)),
+        body: locked,
+      );
+    }
     final theme = Theme.of(context);
     final accent = AppColors.receivableColor;
     final async = ref.watch(sellingProductsStreamProvider);

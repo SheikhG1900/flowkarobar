@@ -1010,12 +1010,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         break;
       case 'new_sale':
         icon = Icons.point_of_sale_rounded;
-        onTap = () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const AddOrderScreen(orderType: orderTypeSale),
-              ),
-            );
+        onTap = () {
+          if (!PremiumGate.ensurePremium(context, ref)) return;
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const AddOrderScreen(orderType: orderTypeSale),
+            ),
+          );
+        };
         break;
       case 'new_purchase':
         icon = Icons.shopping_cart_outlined;
@@ -1034,15 +1037,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         break;
       case 'catalog':
         icon = Icons.price_change_outlined;
-        onTap = () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const CatalogsListScreen()));
+        onTap = () {
+          if (!PremiumGate.ensurePremium(context, ref)) return;
+          Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const CatalogsListScreen()));
+        };
         break;
       case 'production':
         icon = Icons.precision_manufacturing_outlined;
-        onTap = () => Navigator.push(
+        onTap = () {
+          if (!PremiumGate.ensurePremium(context, ref)) return;
+          Navigator.push(
             context,
             MaterialPageRoute(
                 builder: (_) => const ProductionOrdersListScreen()));
+        };
         break;
       case 'orders':
         icon = Icons.receipt_long;
@@ -2354,6 +2363,7 @@ class _DashboardTab extends ConsumerWidget {
                       label: l10n.newSale,
                       gradient: AppColors.incomeGradient,
                       onTap: () {
+                        if (!PremiumGate.ensurePremium(context, ref)) return;
                         Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -2487,12 +2497,15 @@ class _DashboardTab extends ConsumerWidget {
         break;
       case 'new_sale':
         icon = Icons.point_of_sale_rounded;
-        onTap = () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const AddOrderScreen(orderType: orderTypeSale),
-              ),
-            );
+        onTap = () {
+          if (!PremiumGate.ensurePremium(context, ref)) return;
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const AddOrderScreen(orderType: orderTypeSale),
+            ),
+          );
+        };
         break;
       case 'new_purchase':
         icon = Icons.shopping_cart_outlined;
@@ -2511,15 +2524,21 @@ class _DashboardTab extends ConsumerWidget {
         break;
       case 'catalog':
         icon = Icons.price_change_outlined;
-        onTap = () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const CatalogsListScreen()));
+        onTap = () {
+          if (!PremiumGate.ensurePremium(context, ref)) return;
+          Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const CatalogsListScreen()));
+        };
         break;
       case 'production':
         icon = Icons.precision_manufacturing_outlined;
-        onTap = () => Navigator.push(
+        onTap = () {
+          if (!PremiumGate.ensurePremium(context, ref)) return;
+          Navigator.push(
             context,
             MaterialPageRoute(
                 builder: (_) => const ProductionOrdersListScreen()));
+        };
         break;
       case 'orders':
         icon = Icons.receipt_long;

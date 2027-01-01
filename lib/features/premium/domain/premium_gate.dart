@@ -12,6 +12,7 @@ import 'package:flowkarobar/features/categories/presentation/providers/categorie
 import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
 import 'package:flowkarobar/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:flowkarobar/features/categories/data/categories_repository.dart';
+import 'package:flowkarobar/l10n/app_localizations.dart';
 
 // Providers for dependencies
 final usageTrackerRepositoryProvider = Provider<UsageTrackerRepository>((ref) {
@@ -235,6 +236,44 @@ class PremiumGate {
   // Helper to check premium status (using read for callbacks)
   static bool isPremium(WidgetRef ref) {
     return ref.read(premiumProvider).isPremiumActive;
+  }
+
+  /// Returns true when the user is premium. Otherwise opens the premium page.
+  static bool ensurePremium(BuildContext context, WidgetRef ref) {
+    if (isPremium(ref)) return true;
+    showPremiumDialog(context);
+    return false;
+  }
+
+  static Widget lockedBody(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.lock_outline,
+              size: 48,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.premiumRequired,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => showPremiumDialog(context),
+              child: Text(l10n.premium),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // --- Public API for getting limits ---

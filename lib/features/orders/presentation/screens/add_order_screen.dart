@@ -365,6 +365,15 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
   void initState() {
     super.initState();
     _contactUuid = widget.initialContactUuid;
+    if (_isSale) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (!PremiumGate.isPremium(ref)) {
+          PremiumGate.showPremiumDialog(context);
+          Navigator.pop(context);
+        }
+      });
+    }
     if (_isEdit) {
       _loadingEdit = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadExistingOrder());
@@ -771,13 +780,9 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
     }
 
     final isPremium = PremiumGate.isPremium(ref);
-    if (!_isEdit && _isSale && !isPremium) {
-      final limits = await ref.read(receivableLimitsProvider.future);
-      if (!mounted) return;
-      if (!limits.canAdd) {
-        PremiumGate.showPremiumDialog(context);
-        return;
-      }
+    if (_isSale && !isPremium) {
+      PremiumGate.showPremiumDialog(context);
+      return;
     }
 
     setState(() => _saving = true);
@@ -893,11 +898,6 @@ class _AddOrderScreenState extends ConsumerState<AddOrderScreen> {
         accountUuid: payment > 0 ? _accountUuid : null,
       );
 
-      if (_isSale && !isPremium) {
-        await ref
-            .read(usageTrackerRepositoryProvider)
-            .incrementReceivableCount();
-      }
       if (_isSale) ref.invalidate(receivableLimitsProvider);
 
       if (!mounted) return;

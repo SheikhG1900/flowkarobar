@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
 import 'package:flowkarobar/core/utils/toast_utils.dart';
 import 'package:flowkarobar/features/premium/data/premium_repository.dart';
 import 'package:flowkarobar/features/premium/domain/premium_license.dart';
@@ -456,6 +457,56 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                   ],
 
                   // Feature list (what's included)
+                  _buildFeatureCard(
+                    context,
+                    icon: Icons.storefront_outlined,
+                    title: l10n.featurePurchaseToSaleTitle,
+                    description: l10n.featurePurchaseToSaleDesc,
+                    color: AppColors.incomeColor,
+                    isPremium: premiumState.isPremiumActive,
+                  ),
+                  const SizedBox(height: 12),
+
+                  _buildFeatureCard(
+                    context,
+                    icon: Icons.sell_outlined,
+                    title: l10n.featureSellingProductsTitle,
+                    description: l10n.featureSellingProductsDesc,
+                    color: AppColors.receivableColor,
+                    isPremium: premiumState.isPremiumActive,
+                  ),
+                  const SizedBox(height: 12),
+
+                  _buildFeatureCard(
+                    context,
+                    icon: Icons.price_change_outlined,
+                    title: l10n.featureCatalogsTitle,
+                    description: l10n.featureCatalogsDesc,
+                    color: Colors.indigo,
+                    isPremium: premiumState.isPremiumActive,
+                  ),
+                  const SizedBox(height: 12),
+
+                  _buildFeatureCard(
+                    context,
+                    icon: Icons.precision_manufacturing_outlined,
+                    title: l10n.featureProductionTitle,
+                    description: l10n.featureProductionDesc,
+                    color: AppColors.productionSectionColor,
+                    isPremium: premiumState.isPremiumActive,
+                  ),
+                  const SizedBox(height: 12),
+
+                  _buildFeatureCard(
+                    context,
+                    icon: Icons.inventory_2_outlined,
+                    title: l10n.featureStockManagementTitle,
+                    description: l10n.featureStockManagementDesc,
+                    color: AppColors.stockSectionColor,
+                    isPremium: premiumState.isPremiumActive,
+                  ),
+                  const SizedBox(height: 12),
+
                   _buildFeatureCard(
                     context,
                     icon: Icons.account_balance_wallet_outlined,

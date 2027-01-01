@@ -18,6 +18,8 @@ import 'package:flowkarobar/features/contacts/presentation/providers/contacts_pr
 import 'package:flowkarobar/features/inventory/presentation/providers/inventory_provider.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_entity_pickers.dart';
 import 'package:flowkarobar/features/orders/presentation/widgets/order_widgets.dart';
+import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
+import 'package:flowkarobar/features/premium/domain/premium_provider.dart';
 import 'package:flowkarobar/l10n/app_localizations.dart';
 import 'package:flowkarobar/shared/providers/currency_provider.dart';
 import 'package:flowkarobar/shared/widgets/app_floating_action_button.dart';
@@ -384,6 +386,12 @@ class _CatalogDetailScreenState extends ConsumerState<CatalogDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    if (!ref.watch(premiumProvider).isPremiumActive) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.catalog)),
+        body: PremiumGate.lockedBody(context),
+      );
+    }
     final theme = Theme.of(context);
     final accent = AppColors.receivableColor;
     final catalogAsync = ref.watch(catalogStreamProvider(widget.catalogUuid));

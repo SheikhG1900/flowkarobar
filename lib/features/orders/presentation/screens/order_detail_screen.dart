@@ -333,6 +333,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   }
 
   Future<void> _editOrder(Order order) async {
+    if (order.orderType == orderTypeSale &&
+        !PremiumGate.ensurePremium(context, ref)) {
+      return;
+    }
     final updated = await Navigator.push<bool>(
       context,
       MaterialPageRoute(

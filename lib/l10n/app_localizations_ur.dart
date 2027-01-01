@@ -2813,14 +2813,14 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get featurePdfReportsDesc =>
-      'کسی بھی تاریخ کی حد کے لیے چارٹس اور خلاصوں کے ساتھ خوبصورت پی ڈی ایف رپورٹس بنائیں۔';
+      'کسی بھی تاریخ کی حد کے لیے پی ڈی ایف رپورٹس، فروخت انوائسز اور خلاصے بنائیں۔';
 
   @override
-  String get featureUnlimitedTitle => 'لامحدود لین دین';
+  String get featureUnlimitedTitle => 'لامحدود آرڈرز اور ریکارڈز';
 
   @override
   String get featureUnlimitedDesc =>
-      'لین دین، رابطوں یا زمرہ جات کی تعداد پر کوئی پابندی نہیں ہے۔';
+      'خریداری، فروخت، لین دین، رابطوں، مصنوعات یا زمرہ جات پر کوئی حد نہیں۔';
 
   @override
   String get featureSupportTitle => 'ترجیحی سپورٹ';
@@ -6208,6 +6208,41 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get featureCategoryBudgetsDesc =>
       'کسی بھی زمرے کے لیے ماہانہ، سہ ماہی یا سالانہ خرچ کی حد اور بچت کے اہداف مقرر کریں۔';
+
+  @override
+  String get featurePurchaseToSaleTitle => 'خریداری سے فروخت تک';
+
+  @override
+  String get featurePurchaseToSaleDesc =>
+      'پوری دکان کا عمل چلائیں: خریداری، فروخت، انوائس اور وصولی۔ مفت صارف خریداری اور سادہ مصنوعات بنا سکتے ہیں۔';
+
+  @override
+  String get featureSellingProductsTitle => 'فروخت کی مصنوعات';
+
+  @override
+  String get featureSellingProductsDesc =>
+      'اسٹاک مصنوعات سے فروخت کی پیشکشیں اور بنڈل بنائیں، پھر انہیں آرڈرز پر بیچیں۔';
+
+  @override
+  String get featureCatalogsTitle => 'کیٹلاگ اور قیمت کی فہرستیں';
+
+  @override
+  String get featureCatalogsDesc =>
+      'گاہک کی قیمت کی فہرستیں بنائیں، کیٹلاگ تفویض کریں اور کیٹلاگ قیمتوں پر فروخت کریں۔';
+
+  @override
+  String get featureProductionTitle => 'پروڈکشن اور ترکیبیں';
+
+  @override
+  String get featureProductionDesc =>
+      'ترکیبیں بنائیں، پروڈکشن آرڈرز چلائیں اور خام مال کو تیار اسٹاک میں تبدیل کریں۔';
+
+  @override
+  String get featureStockManagementTitle => 'مکمل اسٹاک انتظام';
+
+  @override
+  String get featureStockManagementDesc =>
+      'لاٹس، بیجز، ابتدائی اسٹاک اور ایڈجسٹمنٹ کا انتظام کریں۔ مفت صارف خریداری آرڈر سے بنا اسٹاک دیکھ سکتے ہیں۔';
 
   @override
   String get onDashboard => 'ڈیش بورڈ پر';
