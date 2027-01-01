@@ -1,14 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;800&display=swap');
 
 :root {
-    --primary-cyan: #00D4FF;
-    --primary-blue: #0088CC;
-    --secondary-blue: #00B8FF;
-    --electric-blue: #0066FF;
-    --income-green: #10B981;
-    --expense-orange: #FF7043;
-    --receivable-cyan: #22D3EE;
-    --payable-amber: #FBBF24;
+    /* FlowKarobar default appearance: muted purple brand + quiet money colors */
+    --primary-cyan: #9B88B8;
+    --primary-blue: #8068A8;
+    --secondary-blue: #6B578C;
+    --electric-blue: #6A5E84;
+    --income-green: #4A9A7C;
+    --expense-orange: #C97A62;
+    --receivable-cyan: #4A96A6;
+    --payable-amber: #C4A04E;
     
     --bg-light: #F8FAFC;
     --text-dark: #1E293B;
@@ -17,7 +18,7 @@
     
     --glass-bg: rgba(255, 255, 255, 0.7);
     --glass-border: rgba(255, 255, 255, 0.3);
-    --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+    --shadow: 0 8px 32px 0 rgba(128, 104, 168, 0.12);
 }
 
 * {
@@ -102,7 +103,7 @@ nav {
 /* Hero Section */
 .hero {
     padding: 180px 0 100px;
-    background: linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(0, 136, 204, 0.05) 100%);
+    background: linear-gradient(135deg, rgba(128, 104, 168, 0.12) 0%, rgba(107, 87, 140, 0.05) 100%);
     text-align: center;
 }
 
@@ -130,13 +131,13 @@ nav {
     text-decoration: none;
     font-weight: 700;
     border-radius: 50px;
-    box-shadow: 0 10px 20px rgba(0, 136, 204, 0.2);
+    box-shadow: 0 10px 20px rgba(128, 104, 168, 0.22);
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
 .cta-button:hover {
     transform: translateY(-3px);
-    box-shadow: 0 15px 30px rgba(0, 136, 204, 0.3);
+    box-shadow: 0 15px 30px rgba(128, 104, 168, 0.32);
 }
 
 /* Features Section */
@@ -205,11 +206,17 @@ nav {
 
 /* Colors for features */
 .icon-transactions { background: linear-gradient(135deg, var(--primary-cyan), var(--primary-blue)); }
-.icon-receivables { background: linear-gradient(135deg, var(--receivable-cyan), #0EA5E9); }
-.icon-payables { background: linear-gradient(135deg, var(--payable-amber), #F59E0B); }
-.icon-analytics { background: linear-gradient(135deg, #8B5CF6, #7C3AED); }
-.icon-backup { background: linear-gradient(135deg, #10B981, #059669); }
+.icon-receivables { background: linear-gradient(135deg, var(--receivable-cyan), #3D7F8C); }
+.icon-payables { background: linear-gradient(135deg, var(--payable-amber), #A6863F); }
+.icon-analytics { background: linear-gradient(135deg, #7D6BA3, #6A5E84); }
+.icon-backup { background: linear-gradient(135deg, #4A9A7C, #3D7F68); }
 .icon-privacy { background: linear-gradient(135deg, #64748B, #475569); }
+.icon-orders { background: linear-gradient(135deg, #4A9A7C, #3D7F68); }
+.icon-stock { background: linear-gradient(135deg, #C97A62, #A86652); }
+.icon-catalogs { background: linear-gradient(135deg, #C06B8C, #9A5672); }
+.icon-production { background: linear-gradient(135deg, #8C7548, #6F5C38); }
+.icon-accounts { background: linear-gradient(135deg, #4A8F86, #3B736C); }
+.icon-contacts { background: linear-gradient(135deg, #6A6BA3, #545586); }
 
 /* Security Section */
 .security {
@@ -236,7 +243,7 @@ nav {
 .security-badge {
     display: inline-block;
     padding: 8px 16px;
-    background: rgba(16, 185, 129, 0.1);
+    background: rgba(74, 154, 124, 0.12);
     color: var(--income-green);
     border-radius: 50px;
     font-weight: 700;
@@ -513,8 +520,8 @@ footer {
 }
 
 .modal-option-card.android .modal-option-btn:hover {
-    background: #059669;
-    box-shadow: 0 5px 15px rgba(16, 185, 129, 0.3);
+    background: #3D7F68;
+    box-shadow: 0 5px 15px rgba(74, 154, 124, 0.28);
 }
 
 .modal-option-card.windows .modal-option-btn {
@@ -523,8 +530,8 @@ footer {
 }
 
 .modal-option-card.windows .modal-option-btn:hover {
-    background: #0066FF;
-    box-shadow: 0 5px 15px rgba(0, 136, 204, 0.3);
+    background: #6B578C;
+    box-shadow: 0 5px 15px rgba(128, 104, 168, 0.28);
 }
 
 @media (max-width: 576px) {
