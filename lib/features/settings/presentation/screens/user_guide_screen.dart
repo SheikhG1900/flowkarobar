@@ -157,10 +157,6 @@ class _UserGuideScreenState extends State<UserGuideScreen> {
                   icon: Icons.auto_awesome_outlined,
                   items: [
                     _GuideItem(
-                      question: l10n.receiptScan,
-                      answer: l10n.guideScanReceiptStep,
-                    ),
-                    _GuideItem(
                       question: l10n.cloudBackup,
                       answer: l10n.guideCloudBackupStep,
                       tourAction: (context) {

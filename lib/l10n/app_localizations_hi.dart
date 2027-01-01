@@ -3621,7 +3621,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get tourSettingsPremiumDesc =>
-      'फ्लोपैसा प्रीमियम के साथ उन्नत विश्लेषण, कस्टम संदेश टेम्पलेट और बहुत कुछ अनलॉक करें।';
+      'फ्लोकरोबार प्रीमियम के साथ बिक्री, बिक्री वाले उत्पाद, कैटलॉग, उत्पादन, विश्लेषण और बहुत कुछ अनलॉक करें।';
 
   @override
   String get tourAddTxAmountTitle => 'राशि दर्ज करें';
@@ -7125,6 +7125,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get appearancePresetBuiltIn => 'बिल्ट-इन';
+
+  @override
+  String get appearancePresetDefault => 'डिफ़ॉल्ट';
 
   @override
   String get appearancePresetOceanMist => 'ओशन मिस्ट';

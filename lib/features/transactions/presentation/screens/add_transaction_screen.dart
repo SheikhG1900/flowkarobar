@@ -3,7 +3,6 @@ import 'package:path/path.dart' as p;
 import 'package:flowkarobar/core/services/in_app_review_service.dart';
 import 'package:flowkarobar/core/utils/category_helper.dart';
 import 'package:flowkarobar/core/utils/localization_helper.dart';
-import 'package:flowkarobar/features/settings/presentation/providers/settings_provider.dart';
 import 'package:flutter/material.dart' hide Category;
 import 'package:flutter/services.dart';
 import 'package:flowkarobar/features/transactions/presentation/widgets/tag_selection_sheet.dart';
@@ -14,14 +13,12 @@ import 'package:flowkarobar/core/theme/app_colors.dart';
 import 'package:flowkarobar/core/utils/toast_utils.dart';
 import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
 import 'package:flowkarobar/core/utils/amount_formatter.dart';
-import 'package:flowkarobar/core/utils/date_formatter.dart';
 import 'package:flowkarobar/core/utils/tabular_parser.dart';
 import 'package:flowkarobar/features/transactions/presentation/widgets/tabular_editor_sheet.dart';
 import 'package:flowkarobar/features/transactions/presentation/providers/transaction_service_provider.dart';
 import 'package:flowkarobar/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flowkarobar/features/transactions/presentation/widgets/transaction_details_dialog.dart';
 import 'package:flowkarobar/features/categories/presentation/providers/categories_provider.dart';
-import 'package:flowkarobar/features/categories/domain/category_monthly_hint_key.dart';
 import 'package:flowkarobar/features/contacts/presentation/providers/contacts_provider.dart';
 import 'package:flowkarobar/features/categories/presentation/screens/add_category_screen.dart';
 import 'package:flowkarobar/features/contacts/presentation/screens/add_contact_screen.dart';
@@ -33,9 +30,7 @@ import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
 import 'package:flowkarobar/shared/widgets/limit_countdown_badge.dart';
 import 'package:flowkarobar/shared/providers/currency_provider.dart';
 import 'package:flowkarobar/core/utils/icon_helper.dart';
-import 'package:flowkarobar/shared/widgets/dual_amount_progress_bar.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:flowkarobar/features/transactions/presentation/widgets/transaction_scenario_picker.dart';
 import 'package:flowkarobar/features/transactions/presentation/widgets/transaction_attachment_section.dart';
 import 'package:flowkarobar/shared/widgets/amount_calculator_sheet.dart';
 import 'package:flowkarobar/features/accounts/presentation/providers/accounts_provider.dart';
@@ -209,43 +204,26 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       _initializeEntities();
     });
 
-    // Auto-show scenario picker when user opens Add Transaction manually and preference is on
     if (_isManualEntry) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        final repo = ref.read(userPreferencesRepositoryProvider);
-        final autoSuggest = await repo.getAutoSuggestTransactionScenario();
-        if (!mounted) return;
-        if (!autoSuggest) {
-          // Wait for the route push animation to complete before requesting
-          // focus, mirroring Flutter's own autofocus behaviour which also
-          // defers until the route has settled.
-          final animation = ModalRoute.of(context)?.animation;
-          if (animation == null ||
-              animation.status == AnimationStatus.completed) {
-            _amountFocusNode.requestFocus();
-          } else {
-            late AnimationStatusListener onStatus;
-            onStatus = (status) {
-              if (status == AnimationStatus.completed) {
-                animation.removeStatusListener(onStatus);
-                if (mounted) _amountFocusNode.requestFocus();
-              }
-            };
-            animation.addStatusListener(onStatus);
-          }
-          return;
+        // Wait for the route push animation to complete before requesting
+        // focus, mirroring Flutter's own autofocus behaviour which also
+        // defers until the route has settled.
+        final animation = ModalRoute.of(context)?.animation;
+        if (animation == null ||
+            animation.status == AnimationStatus.completed) {
+          _amountFocusNode.requestFocus();
+        } else {
+          late AnimationStatusListener onStatus;
+          onStatus = (status) {
+            if (status == AnimationStatus.completed) {
+              animation.removeStatusListener(onStatus);
+              if (mounted) _amountFocusNode.requestFocus();
+            }
+          };
+          animation.addStatusListener(onStatus);
         }
-        await showTransactionScenarioPicker(context,
-            onScenarioSelected: (type, relationship) {
-          setState(() {
-            _selectedType = type;
-            _isProcessed = relationship != 'PAID_BY' &&
-                relationship != 'WILL_RECEIVE';
-          });
-        });
-        if (!mounted) return;
-        _amountFocusNode.requestFocus();
       });
     }
   }
@@ -1230,19 +1208,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               const SizedBox(height: 24),
 
               // Category Selector
-              Consumer(
-                builder: (context, ref, _) {
-                  final hintAsync = ref.watch(
-                    categoryMonthlyBudgetHintProvider(
-                      CategoryMonthlyHintKey(
-                        _selectedCategory?.uuid,
-                        _selectedDate,
-                      ),
-                    ),
-                  );
-                  final sym = ref.watch(currencySymbolProvider);
-                  final dec = ref.watch(currencyDecimalPlacesProvider);
-                  return InkWell(
+              InkWell(
                     onTap: _showCategoryPicker,
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
@@ -1353,140 +1319,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                                 const Icon(Icons.arrow_forward_ios, size: 16),
                             ],
                           ),
-                          hintAsync.when(
-                            data: (snap) {
-                              if (snap == null) {
-                                return const SizedBox.shrink();
-                              }
 
-                              final isPremium =
-                                  ref.watch(premiumProvider).isPremium;
-                              final isBudgetLocked = !isPremium &&
-                                  (_selectedCategory?.budgetSeq ?? 0) >
-                                      PremiumGate.categoryBudgetTotalLimit;
-
-                              if (isBudgetLocked) {
-                                return const SizedBox.shrink();
-                              }
-
-                              // If no budget is set, only show for premium users
-                              if (!snap.hasBudget && !isPremium) {
-                                return const SizedBox.shrink();
-                              }
-
-                              // If no budget and no consumption, hide even for premium
-                              if (!snap.hasBudget && snap.netAmount <= 0) {
-                                return const SizedBox.shrink();
-                              }
-
-                              final catColor = _selectedCategory?.color != null
-                                  ? Color(int.parse(_selectedCategory!.color!
-                                      .replaceAll('#', '0xFF')))
-                                  : (_selectedType == 'EXPENSE'
-                                      ? AppColors.expenseColor
-                                      : AppColors.incomeColor);
-
-                              final monthStr = AppDateFormatter.formatMonth(
-                                  snap.period.startDate,
-                                  context: context);
-
-                              final currencyAsync = ref.watch(currentCurrencyProvider);
-                              final currency = currencyAsync.value;
-
-                              if (currency == null) {
-                                return const SizedBox.shrink();
-                              }
-
-                              if (!snap.hasBudget) {
-                                // Premium feature: show consumption even without budget
-                                final consumedStr =
-                                    AmountFormatter.formatWithCurrency(
-                                  snap.netAmount,
-                                  currency,
-                                );
-                                return Padding(
-                                  padding: const EdgeInsets.only(top: 10),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            _selectedType == 'EXPENSE'
-                                                ? Icons.shopping_cart_outlined
-                                                : Icons.account_balance_wallet_outlined,
-                                            size: 14,
-                                            color: catColor,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              _selectedType == 'EXPENSE'
-                                                  ? '$consumedStr ${l10n.budgetBarUsed.toLowerCase()} ($monthStr)'
-                                                  : '$consumedStr ${l10n.budgetBarProgress.toLowerCase()} ($monthStr)',
-                                              style: theme.textTheme.bodySmall
-                                                  ?.copyWith(
-                                                color: theme.colorScheme
-                                                    .onSurfaceVariant,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }
-
-                              final rem = snap.remainingOrGap;
-                              final remStr = AmountFormatter.formatWithCurrency(
-                                rem.abs(),
-                                currency,
-                              );
-                              final budStr = AmountFormatter.formatWithCurrency(
-                                snap.budgetAmount!,
-                                currency,
-                              );
-                              final sub = rem >= 0
-                                  ? l10n.budgetRemainingOf(remStr, budStr)
-                                  : l10n.budgetOverBy(remStr);
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    DualAmountProgressBar(
-                                      leftLabel: _selectedType == 'EXPENSE'
-                                          ? '${l10n.budgetBarUsed} ($monthStr)'
-                                          : '${l10n.budgetBarProgress} ($monthStr)',
-                                      leftAmount: snap.netAmount > 0
-                                          ? snap.netAmount
-                                          : 0.0,
-                                      rightLabel: '${l10n.remaining} ($monthStr)',
-                                      rightAmount: snap.remainingOrGap > 0
-                                          ? snap.remainingOrGap
-                                          : 0.0,
-                                      currency: currency,
-                                      filledColor: snap.progressRatio > 1
-                                          ? AppColors.expenseColor
-                                          : catColor,
-                                      compact: true,
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                            loading: () => const SizedBox.shrink(),
-                            error: (_, __) => const SizedBox.shrink(),
-                          ),
                         ],
                       ),
                     ),
-                  );
-                },
               ),
               if (widget.initialCategoryName != null &&
                   _selectedCategory == null)

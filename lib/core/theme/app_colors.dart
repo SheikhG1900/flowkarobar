@@ -102,6 +102,8 @@ class AppColors {
   // Solid Brand Colors (extracted from GermGuard palette)
   static const brightCyan = Color(0xFF00B8E6);
   static const deepBlue = Color(0xFF006699);
+  /// FlowKarobar logo tint. Same mark as Flowpaisa, recolored to purple.
+  static const brandLogo = Color(0xFF7C3AED);
   static const electricBlue = Color(0xFF0099CC);
   static const secondaryColor = Color(0xFF0099CC); // Secondary brand color
   static const teal = Color(0xFF00B8A3);

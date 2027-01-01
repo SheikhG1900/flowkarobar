@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
 import 'package:flowkarobar/features/settings/domain/appearance_colors.dart';
 
 /// Named appearance snapshot. Built-ins ship in code; user presets live in
@@ -11,7 +12,8 @@ class AppearancePreset {
   final DateTime? createdAt;
 
   /// Optional business accent (`Business.colorCode`, `#RRGGBB`).
-  /// Built-ins leave this null and derive accent on apply.
+  /// Factory Default stores the first-run accent; other built-ins leave this
+  /// null and derive accent on apply.
   final String? cashbookColorCode;
 
   const AppearancePreset({
@@ -55,22 +57,29 @@ class AppearancePreset {
     final isLight = brightness == Brightness.light;
     Color pick(Color? light, Color? dark, Color fallback) =>
         (isLight ? light : dark) ?? fallback;
+    final accent = cashbookColorCode != null && cashbookColorCode!.isNotEmpty
+        ? Color(int.parse(cashbookColorCode!.replaceAll('#', '0xFF')))
+        : AppearancePresets.defaultBusinessColor;
     return [
-      pick(colors.incomeLight, colors.incomeDark, const Color(0xFF10B981)),
-      pick(colors.expenseLight, colors.expenseDark, const Color(0xFFFF7043)),
-      pick(colors.schemePrimaryLight, colors.schemePrimaryDark,
-          const Color(0xFF0288D1)),
-      pick(colors.dashboardLight, colors.dashboardDark, const Color(0xFF00B8E6)),
-      pick(colors.ordersLight, colors.ordersDark, const Color(0xFF0891B2)),
-      pick(colors.stockLight, colors.stockDark, const Color(0xFF0D9488)),
+      pick(colors.incomeLight, colors.incomeDark, AppColors.defaultIncomeColor),
+      pick(colors.expenseLight, colors.expenseDark,
+          AppColors.defaultExpenseColor),
+      pick(colors.schemePrimaryLight, colors.schemePrimaryDark, accent),
+      pick(colors.dashboardLight, colors.dashboardDark,
+          AppColors.defaultDashboardSectionColor),
+      pick(colors.ordersLight, colors.ordersDark,
+          AppColors.defaultOrdersSectionColor),
+      pick(colors.stockLight, colors.stockDark,
+          AppColors.defaultStockSectionColor),
     ];
   }
 }
 
-/// Built-in elegant palettes (light + dark profiles).
+/// Built-in palettes (light + dark profiles), including factory Default.
 class AppearancePresets {
   AppearancePresets._();
 
+  static const defaultId = 'builtin_default';
   static const oceanMistId = 'builtin_ocean_mist';
   static const midnightGraphiteId = 'builtin_midnight_graphite';
   static const forestLedgerId = 'builtin_forest_ledger';
@@ -78,7 +87,12 @@ class AppearancePresets {
   static const arcticMinimalId = 'builtin_arctic_minimal';
   static const obsidianGrayId = 'builtin_obsidian_gray';
 
+  /// First-run business accent (`Main Business`).
+  static const defaultBusinessColorCode = '#05DCF0';
+  static const defaultBusinessColor = Color(0xFF05DCF0);
+
   static List<AppearancePreset> get builtIn => [
+        defaultPreset,
         oceanMist,
         midnightGraphite,
         forestLedger,
@@ -86,6 +100,15 @@ class AppearancePresets {
         arcticMinimal,
         obsidianGray,
       ];
+
+  /// Factory look: no appearance overrides, original business accent.
+  static const defaultPreset = AppearancePreset(
+    id: defaultId,
+    name: 'Default',
+    isBuiltIn: true,
+    colors: AppearanceColors.empty,
+    cashbookColorCode: defaultBusinessColorCode,
+  );
 
   /// Soft teal & sky — calm finance.
   static final oceanMist = AppearancePreset(

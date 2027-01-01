@@ -3623,7 +3623,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get tourSettingsPremiumDesc =>
-      'فلو پیسہ پریمیم کے ساتھ جدید تجزیات، حسب ضرورت میسج ٹیمپلیٹس اور بہت کچھ ان لاک کریں۔';
+      'فلو کاروبار پریمیم کے ساتھ فروخت، فروخت والے مصنوعات، کیٹلاگ، پروڈکشن، تجزیات اور بہت کچھ ان لاک کریں۔';
 
   @override
   String get tourAddTxAmountTitle => 'رقم درج کریں';
@@ -7129,6 +7129,9 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get appearancePresetBuiltIn => 'بلٹ اِن';
+
+  @override
+  String get appearancePresetDefault => 'ڈیفالٹ';
 
   @override
   String get appearancePresetOceanMist => 'اوشن مسٹ';

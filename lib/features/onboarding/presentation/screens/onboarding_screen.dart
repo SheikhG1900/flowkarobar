@@ -55,7 +55,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       PageViewModel(
         title: l10n.onboardingWelcomeTitle,
         body: l10n.onboardingWelcomeBody,
-        image: _buildWelcomeLogo(primaryColor, isDark, theme),
+        image: _buildWelcomeLogo(AppColors.brandLogo, isDark, theme),
         decoration: pageDecoration,
       ),
       if (!Platform.isWindows)

@@ -65,8 +65,8 @@ class _AboutBody extends StatelessWidget {
                   'assets/images/logo_square.svg',
                   height: 40,
                   fit: BoxFit.contain,
-                  colorFilter: ColorFilter.mode(
-                    theme.colorScheme.primary,
+                  colorFilter: const ColorFilter.mode(
+                    AppColors.brandLogo,
                     BlendMode.srcIn,
                   ),
                 ),
@@ -76,7 +76,7 @@ class _AboutBody extends StatelessWidget {
                     'lowKarobar',
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: theme.colorScheme.primary,
+                      color: AppColors.brandLogo,
                       letterSpacing: -0.5,
                     ),
                   ),
@@ -225,7 +225,6 @@ class _AboutBody extends StatelessWidget {
       {'icon': Icons.payment, 'label': l10n.payables},
       {'icon': Icons.people, 'label': l10n.contacts},
       {'icon': Icons.analytics, 'label': l10n.analytics},
-      if (!Platform.isWindows) {'icon': Icons.camera_alt, 'label': l10n.receiptScan},
       {'icon': Icons.cloud_upload, 'label': l10n.cloudBackup},
       {'icon': Icons.language, 'label': l10n.multilingual},
     ];

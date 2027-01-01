@@ -43,8 +43,6 @@ class UserPreferencesRepository {
   /// JSON `{"start": iso8601, "end": iso8601, "type": "month"}`; absent/null
   /// means "all time".
   static const String keyDashboardPeriodFilter = 'dashboard_period_filter';
-  static const String keyAutoSuggestTransactionScenario =
-      'auto_suggest_transaction_scenario';
   static const String keyIncludeUncategorizedInCategorySummary =
       'include_uncategorized_in_category_summary';
   static const String keyBottomBarQuickAction = 'bottom_bar_quick_action';
@@ -166,19 +164,6 @@ class UserPreferencesRepository {
 
   Future<void> setDateFormat(String format) async {
     await setPreference(keyDateFormat, format);
-  }
-
-  /// Auto-show transaction scenario picker when user opens Add Transaction
-  /// manually. Default true for new users.
-  Future<bool> getAutoSuggestTransactionScenario() async {
-    final value =
-        await getPreference(keyAutoSuggestTransactionScenario);
-    return value != 'false';
-  }
-
-  Future<void> setAutoSuggestTransactionScenario(bool value) async {
-    await setPreference(
-        keyAutoSuggestTransactionScenario, value ? 'true' : 'false');
   }
 
   /// When true, category list aggregate total includes uncategorized net.

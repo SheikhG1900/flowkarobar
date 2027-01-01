@@ -6722,7 +6722,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourSettingsPremiumDesc.
   ///
   /// In en, this message translates to:
-  /// **'Unlock advanced analytics, custom message templates, and more with FlowKarobar Premium.'**
+  /// **'Unlock sales, selling products, catalogs, production, analytics, and more with FlowKarobar Premium.'**
   String get tourSettingsPremiumDesc;
 
   /// No description provided for @tourAddTxAmountTitle.
@@ -13049,6 +13049,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Built-in'**
   String get appearancePresetBuiltIn;
+
+  /// No description provided for @appearancePresetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get appearancePresetDefault;
 
   /// No description provided for @appearancePresetOceanMist.
   ///

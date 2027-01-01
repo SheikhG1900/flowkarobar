@@ -36,15 +36,10 @@ import 'package:flowkarobar/features/analytics/presentation/providers/analytics_
 import 'package:flowkarobar/features/analytics/presentation/screens/analytics_screen.dart';
 import 'package:flowkarobar/features/orders/presentation/orders_navigation.dart';
 import 'package:flowkarobar/features/premium/domain/premium_gate.dart';
-import 'package:flowkarobar/features/voice_command/presentation/screens/voice_add_screen.dart';
-import 'package:flowkarobar/features/receipt_scan/presentation/screens/scan_receipt_screen.dart';
 import 'package:flowkarobar/features/transactions/presentation/screens/add_transaction_screen.dart';
 import 'package:flowkarobar/features/settings/presentation/screens/user_guide_screen.dart';
 import 'package:flowkarobar/features/businesses/presentation/providers/business_provider.dart';
 import 'package:flowkarobar/core/utils/category_helper.dart';
-import 'package:flowkarobar/features/categories/presentation/widgets/category_budget_progress_bar.dart';
-import 'package:flowkarobar/core/utils/category_budget_utils.dart';
-import 'package:flowkarobar/shared/widgets/dual_amount_progress_bar.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flowkarobar/features/accounts/presentation/widgets/account_slider.dart';
 import 'package:flowkarobar/features/accounts/presentation/widgets/account_card_background_patterns.dart';
@@ -2562,7 +2557,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
 
     return categoriesAsync.when(
       skipLoadingOnRefresh: true,
-      data: (categories) {
+      data: (_) {
         return amountAsync.when(
           skipLoadingOnRefresh: true,
           data: (totalAmount) {
@@ -2640,36 +2635,11 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                   );
                 }
 
-                double totalBudgetCap = 0;
-                for (final c in categories) {
-                  final isCatLocked = !PremiumGate.isPremium(ref) &&
-                      !c.isDefault &&
-                      (c.addSeq ?? 0) > PremiumGate.categoryTotalLimit;
-                  final isBudgetLocked = !PremiumGate.isPremium(ref) &&
-                      (c.budgetSeq ?? 0) > PremiumGate.categoryBudgetTotalLimit;
-
-                  if (!isCatLocked && !isBudgetLocked) {
-                    final b = budgetAmountForPeriod(c, range);
-                    if (b != null && b > 0) {
-                      totalBudgetCap += b;
-                    }
-                  }
-                }
-
                 final totalNet = totalAmount;
-
-                final hasBudget = totalBudgetCap > 0;
-                final pr = hasBudget ? totalNet / totalBudgetCap : 0.0;
-                final over = hasBudget && pr > 1.0;
-                final barFillColor = over ? AppColors.expenseColor : color;
 
                 final netStr = AmountFormatter.formatWithCurrency(
                   totalNet,
                   currency!,
-                );
-                final budgetStr = AmountFormatter.formatWithCurrency(
-                  totalBudgetCap,
-                  currency,
                 );
                 final uncategorizedStr = AmountFormatter.formatWithCurrency(
                   uncategorizedAmt,
@@ -2830,25 +2800,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                                 if (selectedTags.isNotEmpty)
                                                   buildSelectedTagsIndicator(
                                                       selectedTags, tags),
-                                                if (hasBudget &&
-                                                    viewMode == 'list') ...[
-                                                  const SizedBox(height: 6),
-                                                  Text(
-                                                    key: ValueKey(
-                                                        'inc-exp-budget-$type'),
-                                                    budgetStr,
-                                                    style: theme
-                                                        .textTheme.labelLarge
-                                                        ?.copyWith(
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      fontSize: 12,
-                                                      color: Colors.white
-                                                          .withValues(
-                                                              alpha: 0.92),
-                                                    ),
-                                                  ),
-                                                ],
                                               ],
                                             ),
                                             PositionedDirectional(
@@ -2953,7 +2904,7 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                       l10n,
                                       type,
                                       range,
-                                      totalBudgetCap,
+                                      0,
                                       color,
                                       symbol,
                                       decimals,
@@ -3008,22 +2959,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        if (hasBudget && viewMode == 'list') ...[
-                          const SizedBox(height: 8),
-                          DualAmountProgressBar(
-                            leftLabel: isIncome
-                                ? l10n.budgetBarProgress
-                                : l10n.budgetBarUsed,
-                            leftAmount: totalNet > 0 ? totalNet : 0.0,
-                            rightLabel: l10n.remaining,
-                            rightAmount: (totalBudgetCap - totalNet) > 0
-                                ? (totalBudgetCap - totalNet)
-                                : 0.0,
-                            currency: currency,
-                            filledColor: barFillColor,
-                            compact: true,
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -4455,9 +4390,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
         l10n.productionOrders,
         Icons.precision_manufacturing_outlined
       ),
-      ('voice_add', l10n.voiceAdd, Icons.mic_none_rounded),
-      if (!Platform.isWindows)
-        ('scan_receipt', l10n.scan, Icons.document_scanner_outlined),
       (
         'accounts',
         l10n.accounts,
@@ -4840,21 +4772,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                               },
                             ),
                           if (config.quickActionCodes == null ||
-                              config.quickActionCodes!.contains('voice_add'))
-                            _QuickActionButton(
-                              icon: Icons.mic_none_rounded,
-                              label: l10n.voiceAdd,
-                              gradient: AppColors.transactionsSectionGradient,
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => VoiceAddScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-                          if (config.quickActionCodes == null ||
                               config.quickActionCodes!
                                   .contains('add_transaction'))
                             _QuickActionButton(
@@ -4867,23 +4784,6 @@ class DashboardSummaryWidgetCard extends ConsumerWidget {
                                   MaterialPageRoute(
                                     builder: (context) =>
                                         const AddTransactionScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-                          if (!Platform.isWindows &&
-                              (config.quickActionCodes == null ||
-                                  config.quickActionCodes!
-                                      .contains('scan_receipt')))
-                            _QuickActionButton(
-                              icon: Icons.document_scanner_outlined,
-                              label: l10n.scan,
-                              gradient: AppColors.transactionsSectionGradient,
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => ScanReceiptScreen(),
                                   ),
                                 );
                               },

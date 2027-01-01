@@ -215,41 +215,6 @@ class _AppearanceCustomizationScreenState
             ],
           ],
         ),
-        actions: [
-          PopupMenuButton<String>(
-            onSelected: (value) async {
-              if (!isPremium) {
-                PremiumGate.showPremiumDialog(context);
-                return;
-              }
-              if (value == 'mode') {
-                await ref
-                    .read(appearanceColorsProvider.notifier)
-                    .resetMode(_editBrightness);
-                if (context.mounted) {
-                  ToastUtils.showSuccessToast(
-                      context, ref, l10n.appearanceResetMode);
-                }
-              } else if (value == 'all') {
-                await ref.read(appearanceColorsProvider.notifier).resetAll();
-                if (context.mounted) {
-                  ToastUtils.showSuccessToast(
-                      context, ref, l10n.appearanceResetAll);
-                }
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'mode',
-                child: Text(l10n.appearanceResetMode),
-              ),
-              PopupMenuItem(
-                value: 'all',
-                child: Text(l10n.appearanceResetAll),
-              ),
-            ],
-          ),
-        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -337,8 +302,43 @@ class _AppearanceCustomizationScreenState
   }
 }
 
+bool _sameAppearanceColors(AppearanceColors a, AppearanceColors b) {
+  final left = a.toJson();
+  final right = b.toJson();
+  if (left.length != right.length) return false;
+  for (final key in left.keys) {
+    if ((left[key] ?? '') != (right[key] ?? '')) return false;
+  }
+  return true;
+}
+
+String? _presetAccentHex(AppearancePreset preset) {
+  if (preset.cashbookColorCode != null &&
+      preset.cashbookColorCode!.trim().isNotEmpty) {
+    return BusinessColorPalette.toHex(
+      BusinessColorPalette.parse(preset.cashbookColorCode!),
+    );
+  }
+  final accent =
+      preset.colors.schemePrimaryLight ?? preset.colors.dashboardLight;
+  return accent != null ? BusinessColorPalette.toHex(accent) : null;
+}
+
+bool _isPresetActive(WidgetRef ref, AppearancePreset preset) {
+  final current = ref.watch(appearanceColorsProvider);
+  if (!_sameAppearanceColors(current, preset.colors)) return false;
+  final expected = _presetAccentHex(preset);
+  if (expected == null) return true;
+  return BusinessColorPalette.sameHex(
+    expected,
+    ref.watch(activeBusinessProvider).colorCode,
+  );
+}
+
 String _presetDisplayName(AppLocalizations l10n, AppearancePreset preset) {
   switch (preset.id) {
+    case AppearancePresets.defaultId:
+      return l10n.appearancePresetDefault;
     case AppearancePresets.oceanMistId:
       return l10n.appearancePresetOceanMist;
     case AppearancePresets.midnightGraphiteId:
@@ -561,6 +561,7 @@ class _AppearancePresetsPanel extends ConsumerWidget {
                 builtInLabel: l10n.appearancePresetBuiltIn,
                 swatches: swatches,
                 theme: theme,
+                isSelected: _isPresetActive(ref, preset),
                 onTap: () => _apply(context, ref, preset.id),
                 onUpdate: preset.isBuiltIn
                     ? null
@@ -585,6 +586,7 @@ class _PresetCard extends StatelessWidget {
   final String builtInLabel;
   final List<Color> swatches;
   final ThemeData theme;
+  final bool isSelected;
   final VoidCallback onTap;
   final VoidCallback? onUpdate;
   final VoidCallback? onDelete;
@@ -597,6 +599,7 @@ class _PresetCard extends StatelessWidget {
     required this.builtInLabel,
     required this.swatches,
     required this.theme,
+    required this.isSelected,
     required this.onTap,
     this.onUpdate,
     this.onDelete,
@@ -634,7 +637,10 @@ class _PresetCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+              color: isSelected
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+              width: isSelected ? 2 : 1,
             ),
           ),
           child: Column(
@@ -1020,7 +1026,10 @@ class _ThemeColorsDebugPanel extends StatelessWidget {
       ('AppColors.ordersSectionColor', AppColors.ordersSectionColor),
       ('AppColors.stockSectionColor', AppColors.stockSectionColor),
       ('AppColors.moreSectionColor', AppColors.moreSectionColor),
-      ('AppColors.transactionsSectionColor', AppColors.transactionsSectionColor),
+      (
+        'AppColors.transactionsSectionColor',
+        AppColors.transactionsSectionColor
+      ),
       ('AppColors.contactsSectionColor', AppColors.contactsSectionColor),
       ('AppColors.accountsSectionColor', AppColors.accountsSectionColor),
       ('AppColors.analyticsSectionColor', AppColors.analyticsSectionColor),
@@ -1196,7 +1205,8 @@ class _ModulesSectionPanel extends StatelessWidget {
       ),
     ];
 
-    Widget group(String title, List<(AppearanceColorRole, String, Color)> rows) {
+    Widget group(
+        String title, List<(AppearanceColorRole, String, Color)> rows) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1657,202 +1667,201 @@ class _AppearanceColorPickerSheetState
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         child: SingleChildScrollView(
           child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              widget.title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
+              const SizedBox(height: 12),
+              Text(
+                widget.title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              widget.brightness == Brightness.light
-                  ? l10n.appearancePickLightSafe
-                  : l10n.appearancePickDarkSafe,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              const SizedBox(height: 4),
+              Text(
+                widget.brightness == Brightness.light
+                    ? l10n.appearancePickLightSafe
+                    : l10n.appearancePickDarkSafe,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.appearancePickHue,
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
+              const SizedBox(height: 16),
+              Text(
+                l10n.appearancePickHue,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  for (final family in families) ...[
-                    _swatch(
-                      color: family.seed,
-                      selected: _sameColor(family.seed, _family.seed),
-                      onTap: () {
-                        setState(() {
-                          _family = family;
-                          // Keep current shade index when possible.
-                          final idx = shades.indexWhere(
-                            (c) => _sameColor(c, _selected),
-                          );
-                          if (idx >= 0 && idx < family.shades.length) {
-                            _selected = family.shades[idx];
-                          } else {
-                            // Mid shade of the new family.
-                            _selected = family.shades[
-                                (family.shades.length / 2).floor().clamp(
-                                      0,
-                                      family.shades.length - 1,
-                                    )];
-                          }
-                        });
-                      },
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              l10n.appearancePickShade,
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              l10n.appearancePickShadeHint,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 10),
-            // Ribbon: previous neighbor → blends → selected → blends → next
-            ...[
-              for (final row in AppearanceSwatches.ribbonShadeRows(
-                selected: _family,
-                families: families,
-                brightness: widget.brightness,
-                kind: widget.kind,
-              )) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: row.isSelectedHue
-                          ? Border.all(
-                              color: theme.colorScheme.outlineVariant,
-                            )
-                          : null,
-                      color: row.isSelectedHue
-                          ? theme.colorScheme.surfaceContainerHighest
-                              .withValues(alpha: 0.35)
-                          : null,
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: row.isSelectedHue ? 8 : 0,
-                        vertical: row.isSelectedHue ? 4 : 0,
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    for (final family in families) ...[
+                      _swatch(
+                        color: family.seed,
+                        selected: _sameColor(family.seed, _family.seed),
+                        onTap: () {
+                          setState(() {
+                            _family = family;
+                            // Keep current shade index when possible.
+                            final idx = shades.indexWhere(
+                              (c) => _sameColor(c, _selected),
+                            );
+                            if (idx >= 0 && idx < family.shades.length) {
+                              _selected = family.shades[idx];
+                            } else {
+                              // Mid shade of the new family.
+                              _selected = family.shades[
+                                  (family.shades.length / 2).floor().clamp(
+                                        0,
+                                        family.shades.length - 1,
+                                      )];
+                            }
+                          });
+                        },
                       ),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        // Keep default clip so circles stay inside the drawer;
-                        // swatch padding absorbs shadow without overflowing.
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Row(
-                          children: [
-                            // Mini seed marker for this ribbon lane
-                            Container(
-                              width: 10,
-                              height: 28,
-                              margin: const EdgeInsetsDirectional.only(
-                                start: 4,
-                                end: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: row.seed,
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 1,
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                l10n.appearancePickShade,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.appearancePickShadeHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 10),
+              // Ribbon: previous neighbor → blends → selected → blends → next
+              ...[
+                for (final row in AppearanceSwatches.ribbonShadeRows(
+                  selected: _family,
+                  families: families,
+                  brightness: widget.brightness,
+                  kind: widget.kind,
+                )) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: row.isSelectedHue
+                            ? Border.all(
+                                color: theme.colorScheme.outlineVariant,
+                              )
+                            : null,
+                        color: row.isSelectedHue
+                            ? theme.colorScheme.surfaceContainerHighest
+                                .withValues(alpha: 0.35)
+                            : null,
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: row.isSelectedHue ? 8 : 0,
+                          vertical: row.isSelectedHue ? 4 : 0,
+                        ),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          // Keep default clip so circles stay inside the drawer;
+                          // swatch padding absorbs shadow without overflowing.
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            children: [
+                              // Mini seed marker for this ribbon lane
+                              Container(
+                                width: 10,
+                                height: 28,
+                                margin: const EdgeInsetsDirectional.only(
+                                  start: 4,
+                                  end: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: row.seed,
+                                  borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 1,
+                                  ),
                                 ),
                               ),
-                            ),
-                            for (final c in row.shades)
-                              _swatch(
-                                color: c,
-                                selected: _sameColor(c, _selected),
-                                onTap: () =>
-                                    setState(() => _selected = c),
-                                size: row.isSelectedHue
-                                    ? 40
-                                    : (row.isBlend ? 30 : 34),
-                              ),
-                          ],
+                              for (final c in row.shades)
+                                _swatch(
+                                  color: c,
+                                  selected: _sameColor(c, _selected),
+                                  onTap: () => setState(() => _selected = c),
+                                  size: row.isSelectedHue
+                                      ? 40
+                                      : (row.isBlend ? 30 : 34),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  _swatch(
+                    color: widget.defaultColor,
+                    selected: _sameColor(_selected, widget.defaultColor),
+                    onTap: () =>
+                        setState(() => _selected = widget.defaultColor),
+                    size: 36,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(
+                        context,
+                        _AppearanceColorPick.reset,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      child: Text(l10n.resetToDefault),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(context, _selected),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _selected,
+                        foregroundColor: _selected.computeLuminance() > 0.55
+                            ? Colors.black
+                            : Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      child: Text(l10n.save),
+                    ),
+                  ),
+                ],
+              ),
             ],
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                _swatch(
-                  color: widget.defaultColor,
-                  selected: _sameColor(_selected, widget.defaultColor),
-                  onTap: () =>
-                      setState(() => _selected = widget.defaultColor),
-                  size: 36,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(
-                      context,
-                      _AppearanceColorPick.reset,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    child: Text(l10n.resetToDefault),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(context, _selected),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _selected,
-                      foregroundColor: _selected.computeLuminance() > 0.55
-                          ? Colors.black
-                          : Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    child: Text(l10n.save),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
         ),
       ),
     );
@@ -2007,8 +2016,7 @@ class _BusinessAccentColorPickerSheetState
                             _selectedHex,
                             entry.$2,
                           ),
-                          onTap: () =>
-                              setState(() => _selectedHex = entry.$2),
+                          onTap: () => setState(() => _selectedHex = entry.$2),
                         ),
                       ),
                   ],
@@ -2039,8 +2047,7 @@ class _BusinessAccentColorPickerSheetState
                               _selectedHex,
                               hex,
                             ),
-                            onTap: () =>
-                                setState(() => _selectedHex = hex),
+                            onTap: () => setState(() => _selectedHex = hex),
                           ),
                       ],
                     );
@@ -2052,12 +2059,11 @@ class _BusinessAccentColorPickerSheetState
                 onPressed: () => Navigator.pop(context, _selectedHex),
                 style: FilledButton.styleFrom(
                   backgroundColor: BusinessColorPalette.parse(_selectedHex),
-                  foregroundColor:
-                      BusinessColorPalette.parse(_selectedHex)
-                                  .computeLuminance() >
-                              0.55
-                          ? Colors.black
-                          : Colors.white,
+                  foregroundColor: BusinessColorPalette.parse(_selectedHex)
+                              .computeLuminance() >
+                          0.55
+                      ? Colors.black
+                      : Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 child: Text(l10n.save),

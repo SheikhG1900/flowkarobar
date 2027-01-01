@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
 
 class AppLoadingIndicator extends StatefulWidget {
   final double size;
@@ -54,8 +55,7 @@ class _AppLoadingIndicatorState extends State<AppLoadingIndicator>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final logoColor = widget.color ?? theme.colorScheme.primary;
+    final logoColor = widget.color ?? AppColors.brandLogo;
 
     Widget indicator = AnimatedBuilder(
       animation: _controller,

@@ -3613,7 +3613,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourSettingsPremiumDesc =>
-      'Unlock advanced analytics, custom message templates, and more with FlowKarobar Premium.';
+      'Unlock sales, selling products, catalogs, production, analytics, and more with FlowKarobar Premium.';
 
   @override
   String get tourAddTxAmountTitle => 'Enter Amount';
@@ -7108,6 +7108,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appearancePresetBuiltIn => 'Built-in';
+
+  @override
+  String get appearancePresetDefault => 'Default';
 
   @override
   String get appearancePresetOceanMist => 'Ocean Mist';

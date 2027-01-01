@@ -1,9 +1,6 @@
 import 'dart:io';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart' hide Category;
-import 'package:flutter/services.dart';
-import 'package:flutter_undraw/flutter_undraw.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flowkarobar/core/database/database.dart';
 import 'package:flutter_sticky_header/flutter_sticky_header.dart';
@@ -28,7 +25,6 @@ import 'package:flowkarobar/core/utils/localization_helper.dart';
 import 'package:flowkarobar/core/utils/icon_helper.dart';
 import 'package:flowkarobar/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:flowkarobar/features/transactions/presentation/widgets/transaction_list_item.dart';
-import 'package:flowkarobar/features/transactions/presentation/screens/bulk_import_screen.dart';
 import 'package:flowkarobar/features/transactions/presentation/screens/export_screen.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:printing/printing.dart';
@@ -42,10 +38,8 @@ import 'package:flowkarobar/shared/widgets/filter_bottom_sheet.dart';
 import 'package:flowkarobar/shared/widgets/app_loading_indicator.dart';
 import 'package:flowkarobar/shared/widgets/collapsible_list_summary.dart';
 import 'package:flowkarobar/features/analytics/presentation/providers/analytics_provider.dart';
-import 'package:flowkarobar/features/transactions/presentation/widgets/transaction_speed_dial.dart';
+import 'package:flowkarobar/shared/widgets/app_floating_action_button.dart';
 import 'package:flowkarobar/shared/widgets/faded_bottom_logo.dart';
-import 'package:flowkarobar/features/receipt_scan/presentation/screens/scan_receipt_screen.dart';
-import 'package:flowkarobar/features/voice_command/presentation/screens/voice_add_screen.dart';
 import 'package:flowkarobar/features/categories/presentation/providers/categories_provider.dart';
 import 'package:flowkarobar/features/contacts/presentation/providers/contacts_provider.dart';
 import 'package:collection/collection.dart';
@@ -53,7 +47,6 @@ import 'package:collection/collection.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:flowkarobar/features/onboarding/presentation/providers/onboarding_provider.dart';
-import 'package:flowkarobar/shared/widgets/contextual_guide.dart';
 
 class TransactionsListScreen extends ConsumerStatefulWidget {
   final bool startTour;
@@ -68,10 +61,6 @@ class TransactionsListScreen extends ConsumerStatefulWidget {
 }
 
 class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen> {
-  /// Lets the bottom sheet (and loading dialog) finish closing before the next step.
-  static const Duration _bulkImportSheetCloseDelay =
-      Duration(milliseconds: 320);
-
   late ScrollController _scrollController;
   late TextEditingController _searchController;
   bool _isSearching = false;
@@ -130,36 +119,7 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
   void _checkAndShowGuide() {
     final hasSeen = ref.read(transactionsGuideSeenProvider);
     if (!hasSeen) {
-      final l10n = AppLocalizations.of(context)!;
-      ContextualGuide.show(
-        context,
-        title: l10n.transactions,
-        items: [
-          GuideItem(
-            illustration: UndrawIllustration.fileBundle,
-            title: l10n.guideBulkImportTitle,
-            description: l10n.guideBulkImportBody,
-          ),
-          GuideItem(
-            illustration: UndrawIllustration.cloudSync,
-            title: l10n.guideAutoSettleTitle,
-            description: l10n.guideAutoSettleBody,
-          ),
-          GuideItem(
-            illustration: UndrawIllustration.teamCollaboration,
-            title: l10n.guideSplitSettleTitle,
-            description: l10n.guideSplitSettleBody,
-          ),
-          GuideItem(
-            illustration: UndrawIllustration.activeOptions,
-            title: l10n.guideBudgetsTitle,
-            description: l10n.guideBudgetsBody,
-          ),
-        ],
-        onDismiss: () {
-          ref.read(transactionsGuideSeenProvider.notifier).setSeen();
-        },
-      );
+      ref.read(transactionsGuideSeenProvider.notifier).setSeen();
     }
   }
 
@@ -755,162 +715,6 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
     }
   }
 
-  void _showImportOptions(BuildContext parentContext) {
-    final l10n = AppLocalizations.of(parentContext)!;
-    final isPremium = ref.read(premiumProvider).isPremium;
-    final theme = Theme.of(parentContext);
-    final loadingBarrierColor = theme.brightness == Brightness.dark
-        ? Colors.black.withValues(alpha: 0.26)
-        : Colors.black.withValues(alpha: 0.06);
-
-    showModalBottomSheet(
-      context: parentContext,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                children: [
-                  Text(
-                    l10n.bulkImport,
-                    style: Theme.of(sheetContext)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(width: 8),
-                  if (!isPremium)
-                    const Icon(Icons.lock, color: Colors.orange, size: 20),
-                  if (isPremium)
-                    const Icon(Icons.verified, color: Colors.blue, size: 20),
-                ],
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.content_paste),
-              title: Text(l10n.pasteFromClipboard),
-              onTap: () async {
-                Navigator.pop(sheetContext);
-                await Future<void>.delayed(_bulkImportSheetCloseDelay);
-                if (!parentContext.mounted) {
-                  return;
-                }
-                if (!isPremium) {
-                  Navigator.push(
-                      parentContext,
-                      MaterialPageRoute(
-                          builder: (context) => const PremiumScreen()));
-                  return;
-                }
-                final data = await Clipboard.getData(Clipboard.kTextPlain);
-                if (data?.text != null) {
-                  final text = data!.text!;
-                  if (text.length > 4000 && parentContext.mounted) {
-                    showDialog<void>(
-                      context: parentContext,
-                      barrierDismissible: false,
-                      barrierColor: loadingBarrierColor,
-                      builder: (dialogContext) =>
-                          const _BulkImportLoadingDialog(),
-                    );
-                    await Future<void>.delayed(Duration.zero);
-                    if (!parentContext.mounted) {
-                      return;
-                    }
-                    Navigator.of(parentContext).pop();
-                    await Future<void>.delayed(_bulkImportSheetCloseDelay);
-                    if (!parentContext.mounted) {
-                      return;
-                    }
-                  }
-                  if (!parentContext.mounted) {
-                    return;
-                  }
-                  Navigator.push(
-                    parentContext,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          BulkImportScreen(initialContent: text),
-                    ),
-                  );
-                } else {
-                  ToastUtils.showInfoToast(
-                      parentContext, ref, 'Clipboard is empty');
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.file_open),
-              title: Text(l10n.pickCsvFile),
-              onTap: () async {
-                Navigator.pop(sheetContext);
-                await Future<void>.delayed(_bulkImportSheetCloseDelay);
-                if (!parentContext.mounted) {
-                  return;
-                }
-                if (!isPremium) {
-                  Navigator.push(
-                      parentContext,
-                      MaterialPageRoute(
-                          builder: (context) => const PremiumScreen()));
-                  return;
-                }
-                final result = await FilePicker.platform.pickFiles(
-                  type: FileType.custom,
-                  allowedExtensions: ['csv', 'txt'],
-                );
-
-                if (result != null && result.files.single.path != null) {
-                  if (!parentContext.mounted) {
-                    return;
-                  }
-                  showDialog<void>(
-                    context: parentContext,
-                    barrierDismissible: false,
-                    barrierColor: loadingBarrierColor,
-                    builder: (dialogContext) =>
-                        const _BulkImportLoadingDialog(),
-                  );
-                  try {
-                    final file = File(result.files.single.path!);
-                    final content = await file.readAsString();
-                    if (!parentContext.mounted) {
-                      return;
-                    }
-                    Navigator.of(parentContext).pop();
-                    await Future<void>.delayed(_bulkImportSheetCloseDelay);
-                    if (!parentContext.mounted) {
-                      return;
-                    }
-                    Navigator.push(
-                      parentContext,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            BulkImportScreen(initialContent: content),
-                      ),
-                    );
-                  } catch (e) {
-                    if (parentContext.mounted) {
-                      Navigator.of(parentContext).pop();
-                      ToastUtils.showErrorToast(
-                          parentContext, ref, e.toString());
-                    }
-                  }
-                }
-              },
-            ),
-            const SizedBox(height: 16),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final ref = this.ref;
@@ -1158,11 +962,14 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
             key: const ValueKey('tx-body-stack'),
             children: [
               _buildBody(paginatedState, theme),
-              Positioned.fill(
-                child: TransactionSpeedDial(
-                  key: const ValueKey('tx-speed-dial'),
-                  activeColor: AppColors.transactionsSectionColor,
-                  onAddTransaction: () {
+              PositionedDirectional(
+                end: 16,
+                bottom: 16 + MediaQuery.viewPaddingOf(context).bottom,
+                child: AppFloatingActionButton(
+                  heroTag: 'transactions_list_fab',
+                  tooltip: l10n.addTransaction,
+                  backgroundColor: AppColors.transactionsSectionColor,
+                  onPressed: () {
                     final filters = ref.read(transactionsPaginatedProvider.notifier).currentFilters;
                     String? initialType = filters.type;
                     String? initialCategoryUuid;
@@ -1193,23 +1000,7 @@ class _TransactionsListScreenState extends ConsumerState<TransactionsListScreen>
                       ),
                     );
                   },
-                  onVoiceAdd: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const VoiceAddScreen(),
-                      ),
-                    );
-                  },
-                  onScanReceipt: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const ScanReceiptScreen(),
-                      ),
-                    );
-                  },
-                  onBulkImport: () => _showImportOptions(context),
+                  child: const Icon(Icons.add),
                 ),
               ),
             ],
@@ -2578,49 +2369,6 @@ class _TransactionListSummaryContent extends ConsumerWidget {
         ),
       ),
       error: (_, __) => const SizedBox.shrink(),
-    );
-  }
-}
-
-/// Lightweight dim + floating panel (avoids default dark [Colors.black54] dialog barrier).
-class _BulkImportLoadingDialog extends StatelessWidget {
-  const _BulkImportLoadingDialog();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Material(
-          elevation: 6,
-          shadowColor: theme.colorScheme.shadow.withValues(alpha: 0.18),
-          surfaceTintColor: theme.colorScheme.surfaceTint,
-          borderRadius: BorderRadius.circular(20),
-          color: theme.colorScheme.surfaceContainerHigh,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppLoadingIndicator(
-                  size: 48,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  l10n.bulkImportLoadingContent,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

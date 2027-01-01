@@ -14,7 +14,6 @@ import 'package:flowkarobar/core/theme/app_colors.dart';
 import 'package:flowkarobar/core/utils/localization_helper.dart';
 import 'package:flowkarobar/core/constants/app_constants.dart';
 import 'package:flowkarobar/features/transactions/presentation/screens/add_transaction_screen.dart';
-import 'package:flowkarobar/features/receipt_scan/presentation/screens/scan_receipt_screen.dart';
 import 'package:flowkarobar/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:flowkarobar/shared/models/date_range_state.dart';
 import 'package:flowkarobar/shared/widgets/date_range_selector.dart';
@@ -87,7 +86,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flowkarobar/core/services/update_service.dart';
 import 'package:flutter_phoenix/flutter_phoenix.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:flowkarobar/features/voice_command/presentation/screens/voice_add_screen.dart';
 import 'package:flowkarobar/core/utils/windows_protocol_helper.dart';
 
 void main() async {
@@ -281,8 +279,8 @@ class _FlowKarobarAppState extends ConsumerState<FlowKarobarApp>
                   child: SvgPicture.asset(
                     'assets/images/logo_square.svg',
                     height: 280,
-                    colorFilter: ColorFilter.mode(
-                      activeColor,
+                    colorFilter: const ColorFilter.mode(
+                      AppColors.brandLogo,
                       BlendMode.srcIn,
                     ),
                   ),
@@ -297,8 +295,8 @@ class _FlowKarobarAppState extends ConsumerState<FlowKarobarApp>
                   child: SvgPicture.asset(
                     'assets/images/logo_square.svg',
                     height: 280,
-                    colorFilter: ColorFilter.mode(
-                      activeColor,
+                    colorFilter: const ColorFilter.mode(
+                      AppColors.brandLogo,
                       BlendMode.srcIn,
                     ),
                   ),
@@ -427,9 +425,6 @@ class HomeScreen extends ConsumerStatefulWidget {
         l10n.productionOrders,
         Icons.precision_manufacturing_outlined
       ),
-      ('voice_add', l10n.voiceAdd, Icons.mic_none_rounded),
-      if (!Platform.isWindows)
-        ('scan_receipt', l10n.scan, Icons.document_scanner_outlined),
       (
         'accounts',
         l10n.accounts,
@@ -988,16 +983,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     VoidCallback onTap;
 
     switch (code) {
-      case 'voice_add':
-        icon = Icons.mic_none_rounded;
-        onTap = () => Navigator.push(
-            context, MaterialPageRoute(builder: (_) => VoiceAddScreen()));
-        break;
-      case 'scan_receipt':
-        icon = Icons.document_scanner_outlined;
-        onTap = () => Navigator.push(
-            context, MaterialPageRoute(builder: (_) => ScanReceiptScreen()));
-        break;
       case 'accounts':
         icon = Symbols.account_balance;
         onTap = () => Navigator.push(
@@ -1324,9 +1309,6 @@ class _DashboardTab extends ConsumerWidget {
         l10n.productionOrders,
         Icons.precision_manufacturing_outlined
       ),
-      ('voice_add', l10n.voiceAdd, Icons.mic_none_rounded),
-      if (!Platform.isWindows)
-        ('scan_receipt', l10n.scan, Icons.document_scanner_outlined),
       (
         'accounts',
         l10n.accounts,
@@ -2293,19 +2275,6 @@ class _DashboardTab extends ConsumerWidget {
                   childAspectRatio: childAspectRatio,
                   children: [
                     _QuickActionButton(
-                      icon: Icons.mic_none_rounded,
-                      label: l10n.voiceAdd,
-                      gradient: AppColors.transactionsSectionGradient,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const VoiceAddScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _QuickActionButton(
                       icon: Icons.add,
                       label: l10n.add,
                       gradient: AppColors.transactionsSectionGradient,
@@ -2314,19 +2283,6 @@ class _DashboardTab extends ConsumerWidget {
                           context,
                           MaterialPageRoute(
                             builder: (context) => const AddTransactionScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    _QuickActionButton(
-                      icon: Icons.document_scanner_outlined,
-                      label: l10n.scan,
-                      gradient: AppColors.transactionsSectionGradient,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const ScanReceiptScreen(),
                           ),
                         );
                       },
@@ -2475,16 +2431,6 @@ class _DashboardTab extends ConsumerWidget {
     VoidCallback onTap;
 
     switch (code) {
-      case 'voice_add':
-        icon = Icons.mic_none_rounded;
-        onTap = () => Navigator.push(
-            context, MaterialPageRoute(builder: (_) => VoiceAddScreen()));
-        break;
-      case 'scan_receipt':
-        icon = Icons.document_scanner_outlined;
-        onTap = () => Navigator.push(
-            context, MaterialPageRoute(builder: (_) => ScanReceiptScreen()));
-        break;
       case 'accounts':
         icon = Symbols.account_balance;
         onTap = () => Navigator.push(
@@ -2938,13 +2884,8 @@ class _DashboardHeader extends ConsumerWidget {
                                       'assets/images/logo_square.svg',
                                       fit: BoxFit.contain,
                                       height: 36,
-                                      colorFilter: ColorFilter.mode(
-                                        Color.lerp(
-                                              theme.colorScheme.onSurface,
-                                              theme.colorScheme.primary,
-                                              .5,
-                                            ) ??
-                                            theme.colorScheme.onSurface,
+                                      colorFilter: const ColorFilter.mode(
+                                        AppColors.brandLogo,
                                         BlendMode.srcIn,
                                       ),
                                     ),
@@ -2956,12 +2897,7 @@ class _DashboardHeader extends ConsumerWidget {
                                             ?.copyWith(
                                           fontSize: 22,
                                           fontWeight: FontWeight.w800,
-                                          color: Color.lerp(
-                                                theme.colorScheme.onSurface,
-                                                theme.colorScheme.primary,
-                                                .5,
-                                              ) ??
-                                              theme.colorScheme.onSurface,
+                                          color: AppColors.brandLogo,
                                         ),
                                       ),
                                     ),
@@ -3043,8 +2979,8 @@ class _DashboardHeader extends ConsumerWidget {
                         height: 88,
                         width: 88,
                         fit: BoxFit.contain,
-                        colorFilter: ColorFilter.mode(
-                          activeColor,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.brandLogo,
                           BlendMode.srcIn,
                         ),
                       ),
@@ -3083,13 +3019,8 @@ class _DashboardHeader extends ConsumerWidget {
                           'assets/images/logo_square.svg',
                           height: 24,
                           fit: BoxFit.contain,
-                          colorFilter: ColorFilter.mode(
-                            Color.lerp(
-                                  theme.colorScheme.onSurface,
-                                  theme.colorScheme.primary,
-                                  .3,
-                                ) ??
-                                theme.colorScheme.onSurface,
+                          colorFilter: const ColorFilter.mode(
+                            AppColors.brandLogo,
                             BlendMode.srcIn,
                           ),
                         ),
@@ -3100,12 +3031,7 @@ class _DashboardHeader extends ConsumerWidget {
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
-                              color: Color.lerp(
-                                    theme.colorScheme.onSurface,
-                                    theme.colorScheme.primary,
-                                    .3,
-                                  ) ??
-                                  theme.colorScheme.onSurface,
+                              color: AppColors.brandLogo,
                             ),
                           ),
                         ),
