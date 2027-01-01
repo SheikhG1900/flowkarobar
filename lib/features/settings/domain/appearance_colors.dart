@@ -354,70 +354,165 @@ class AppearanceColors {
     return AppearanceColors(
       incomeLight: clearIncomeLight ? null : (incomeLight ?? this.incomeLight),
       incomeDark: clearIncomeDark ? null : (incomeDark ?? this.incomeDark),
-      expenseLight: clearExpenseLight ? null : (expenseLight ?? this.expenseLight),
+      expenseLight:
+          clearExpenseLight ? null : (expenseLight ?? this.expenseLight),
       expenseDark: clearExpenseDark ? null : (expenseDark ?? this.expenseDark),
-      receivableLight: clearReceivableLight ? null : (receivableLight ?? this.receivableLight),
-      receivableDark: clearReceivableDark ? null : (receivableDark ?? this.receivableDark),
-      payableLight: clearPayableLight ? null : (payableLight ?? this.payableLight),
+      receivableLight: clearReceivableLight
+          ? null
+          : (receivableLight ?? this.receivableLight),
+      receivableDark:
+          clearReceivableDark ? null : (receivableDark ?? this.receivableDark),
+      payableLight:
+          clearPayableLight ? null : (payableLight ?? this.payableLight),
       payableDark: clearPayableDark ? null : (payableDark ?? this.payableDark),
-      backgroundLight: clearBackgroundLight ? null : (backgroundLight ?? this.backgroundLight),
-      backgroundDark: clearBackgroundDark ? null : (backgroundDark ?? this.backgroundDark),
+      backgroundLight: clearBackgroundLight
+          ? null
+          : (backgroundLight ?? this.backgroundLight),
+      backgroundDark:
+          clearBackgroundDark ? null : (backgroundDark ?? this.backgroundDark),
       cardLight: clearCardLight ? null : (cardLight ?? this.cardLight),
       cardDark: clearCardDark ? null : (cardDark ?? this.cardDark),
       textLight: clearTextLight ? null : (textLight ?? this.textLight),
       textDark: clearTextDark ? null : (textDark ?? this.textDark),
-      textSecondaryLight: clearTextSecondaryLight ? null : (textSecondaryLight ?? this.textSecondaryLight),
-      textSecondaryDark: clearTextSecondaryDark ? null : (textSecondaryDark ?? this.textSecondaryDark),
-      dashboardLight: clearDashboardLight ? null : (dashboardLight ?? this.dashboardLight),
-      dashboardDark: clearDashboardDark ? null : (dashboardDark ?? this.dashboardDark),
+      textSecondaryLight: clearTextSecondaryLight
+          ? null
+          : (textSecondaryLight ?? this.textSecondaryLight),
+      textSecondaryDark: clearTextSecondaryDark
+          ? null
+          : (textSecondaryDark ?? this.textSecondaryDark),
+      dashboardLight:
+          clearDashboardLight ? null : (dashboardLight ?? this.dashboardLight),
+      dashboardDark:
+          clearDashboardDark ? null : (dashboardDark ?? this.dashboardDark),
       ordersLight: clearOrdersLight ? null : (ordersLight ?? this.ordersLight),
       ordersDark: clearOrdersDark ? null : (ordersDark ?? this.ordersDark),
       stockLight: clearStockLight ? null : (stockLight ?? this.stockLight),
       stockDark: clearStockDark ? null : (stockDark ?? this.stockDark),
       moreLight: clearMoreLight ? null : (moreLight ?? this.moreLight),
       moreDark: clearMoreDark ? null : (moreDark ?? this.moreDark),
-      transactionsLight: clearTransactionsLight ? null : (transactionsLight ?? this.transactionsLight),
-      transactionsDark: clearTransactionsDark ? null : (transactionsDark ?? this.transactionsDark),
-      contactsLight: clearContactsLight ? null : (contactsLight ?? this.contactsLight),
-      contactsDark: clearContactsDark ? null : (contactsDark ?? this.contactsDark),
-      accountsLight: clearAccountsLight ? null : (accountsLight ?? this.accountsLight),
-      accountsDark: clearAccountsDark ? null : (accountsDark ?? this.accountsDark),
-      analyticsLight: clearAnalyticsLight ? null : (analyticsLight ?? this.analyticsLight),
-      analyticsDark: clearAnalyticsDark ? null : (analyticsDark ?? this.analyticsDark),
-      catalogsLight: clearCatalogsLight ? null : (catalogsLight ?? this.catalogsLight),
-      catalogsDark: clearCatalogsDark ? null : (catalogsDark ?? this.catalogsDark),
-      categoriesLight: clearCategoriesLight ? null : (categoriesLight ?? this.categoriesLight),
-      categoriesDark: clearCategoriesDark ? null : (categoriesDark ?? this.categoriesDark),
-      productionLight: clearProductionLight ? null : (productionLight ?? this.productionLight),
-      productionDark: clearProductionDark ? null : (productionDark ?? this.productionDark),
-      schemePrimaryLight: clearSchemePrimaryLight ? null : (schemePrimaryLight ?? this.schemePrimaryLight),
-      schemePrimaryDark: clearSchemePrimaryDark ? null : (schemePrimaryDark ?? this.schemePrimaryDark),
-      schemeOnPrimaryLight: clearSchemeOnPrimaryLight ? null : (schemeOnPrimaryLight ?? this.schemeOnPrimaryLight),
-      schemeOnPrimaryDark: clearSchemeOnPrimaryDark ? null : (schemeOnPrimaryDark ?? this.schemeOnPrimaryDark),
-      schemePrimaryContainerLight: clearSchemePrimaryContainerLight ? null : (schemePrimaryContainerLight ?? this.schemePrimaryContainerLight),
-      schemePrimaryContainerDark: clearSchemePrimaryContainerDark ? null : (schemePrimaryContainerDark ?? this.schemePrimaryContainerDark),
-      schemeOnPrimaryContainerLight: clearSchemeOnPrimaryContainerLight ? null : (schemeOnPrimaryContainerLight ?? this.schemeOnPrimaryContainerLight),
-      schemeOnPrimaryContainerDark: clearSchemeOnPrimaryContainerDark ? null : (schemeOnPrimaryContainerDark ?? this.schemeOnPrimaryContainerDark),
-      schemeSecondaryLight: clearSchemeSecondaryLight ? null : (schemeSecondaryLight ?? this.schemeSecondaryLight),
-      schemeSecondaryDark: clearSchemeSecondaryDark ? null : (schemeSecondaryDark ?? this.schemeSecondaryDark),
-      schemeOnSecondaryLight: clearSchemeOnSecondaryLight ? null : (schemeOnSecondaryLight ?? this.schemeOnSecondaryLight),
-      schemeOnSecondaryDark: clearSchemeOnSecondaryDark ? null : (schemeOnSecondaryDark ?? this.schemeOnSecondaryDark),
-      schemeSecondaryContainerLight: clearSchemeSecondaryContainerLight ? null : (schemeSecondaryContainerLight ?? this.schemeSecondaryContainerLight),
-      schemeSecondaryContainerDark: clearSchemeSecondaryContainerDark ? null : (schemeSecondaryContainerDark ?? this.schemeSecondaryContainerDark),
-      schemeOnSecondaryContainerLight: clearSchemeOnSecondaryContainerLight ? null : (schemeOnSecondaryContainerLight ?? this.schemeOnSecondaryContainerLight),
-      schemeOnSecondaryContainerDark: clearSchemeOnSecondaryContainerDark ? null : (schemeOnSecondaryContainerDark ?? this.schemeOnSecondaryContainerDark),
-      schemeSurfaceLight: clearSchemeSurfaceLight ? null : (schemeSurfaceLight ?? this.schemeSurfaceLight),
-      schemeSurfaceDark: clearSchemeSurfaceDark ? null : (schemeSurfaceDark ?? this.schemeSurfaceDark),
-      schemeOnSurfaceLight: clearSchemeOnSurfaceLight ? null : (schemeOnSurfaceLight ?? this.schemeOnSurfaceLight),
-      schemeOnSurfaceDark: clearSchemeOnSurfaceDark ? null : (schemeOnSurfaceDark ?? this.schemeOnSurfaceDark),
-      schemeSurfaceContainerHighestLight: clearSchemeSurfaceContainerHighestLight ? null : (schemeSurfaceContainerHighestLight ?? this.schemeSurfaceContainerHighestLight),
-      schemeSurfaceContainerHighestDark: clearSchemeSurfaceContainerHighestDark ? null : (schemeSurfaceContainerHighestDark ?? this.schemeSurfaceContainerHighestDark),
-      schemeOnSurfaceVariantLight: clearSchemeOnSurfaceVariantLight ? null : (schemeOnSurfaceVariantLight ?? this.schemeOnSurfaceVariantLight),
-      schemeOnSurfaceVariantDark: clearSchemeOnSurfaceVariantDark ? null : (schemeOnSurfaceVariantDark ?? this.schemeOnSurfaceVariantDark),
-      schemeOutlineLight: clearSchemeOutlineLight ? null : (schemeOutlineLight ?? this.schemeOutlineLight),
-      schemeOutlineDark: clearSchemeOutlineDark ? null : (schemeOutlineDark ?? this.schemeOutlineDark),
-      schemeOutlineVariantLight: clearSchemeOutlineVariantLight ? null : (schemeOutlineVariantLight ?? this.schemeOutlineVariantLight),
-      schemeOutlineVariantDark: clearSchemeOutlineVariantDark ? null : (schemeOutlineVariantDark ?? this.schemeOutlineVariantDark),
+      transactionsLight: clearTransactionsLight
+          ? null
+          : (transactionsLight ?? this.transactionsLight),
+      transactionsDark: clearTransactionsDark
+          ? null
+          : (transactionsDark ?? this.transactionsDark),
+      contactsLight:
+          clearContactsLight ? null : (contactsLight ?? this.contactsLight),
+      contactsDark:
+          clearContactsDark ? null : (contactsDark ?? this.contactsDark),
+      accountsLight:
+          clearAccountsLight ? null : (accountsLight ?? this.accountsLight),
+      accountsDark:
+          clearAccountsDark ? null : (accountsDark ?? this.accountsDark),
+      analyticsLight:
+          clearAnalyticsLight ? null : (analyticsLight ?? this.analyticsLight),
+      analyticsDark:
+          clearAnalyticsDark ? null : (analyticsDark ?? this.analyticsDark),
+      catalogsLight:
+          clearCatalogsLight ? null : (catalogsLight ?? this.catalogsLight),
+      catalogsDark:
+          clearCatalogsDark ? null : (catalogsDark ?? this.catalogsDark),
+      categoriesLight: clearCategoriesLight
+          ? null
+          : (categoriesLight ?? this.categoriesLight),
+      categoriesDark:
+          clearCategoriesDark ? null : (categoriesDark ?? this.categoriesDark),
+      productionLight: clearProductionLight
+          ? null
+          : (productionLight ?? this.productionLight),
+      productionDark:
+          clearProductionDark ? null : (productionDark ?? this.productionDark),
+      schemePrimaryLight: clearSchemePrimaryLight
+          ? null
+          : (schemePrimaryLight ?? this.schemePrimaryLight),
+      schemePrimaryDark: clearSchemePrimaryDark
+          ? null
+          : (schemePrimaryDark ?? this.schemePrimaryDark),
+      schemeOnPrimaryLight: clearSchemeOnPrimaryLight
+          ? null
+          : (schemeOnPrimaryLight ?? this.schemeOnPrimaryLight),
+      schemeOnPrimaryDark: clearSchemeOnPrimaryDark
+          ? null
+          : (schemeOnPrimaryDark ?? this.schemeOnPrimaryDark),
+      schemePrimaryContainerLight: clearSchemePrimaryContainerLight
+          ? null
+          : (schemePrimaryContainerLight ?? this.schemePrimaryContainerLight),
+      schemePrimaryContainerDark: clearSchemePrimaryContainerDark
+          ? null
+          : (schemePrimaryContainerDark ?? this.schemePrimaryContainerDark),
+      schemeOnPrimaryContainerLight: clearSchemeOnPrimaryContainerLight
+          ? null
+          : (schemeOnPrimaryContainerLight ??
+              this.schemeOnPrimaryContainerLight),
+      schemeOnPrimaryContainerDark: clearSchemeOnPrimaryContainerDark
+          ? null
+          : (schemeOnPrimaryContainerDark ?? this.schemeOnPrimaryContainerDark),
+      schemeSecondaryLight: clearSchemeSecondaryLight
+          ? null
+          : (schemeSecondaryLight ?? this.schemeSecondaryLight),
+      schemeSecondaryDark: clearSchemeSecondaryDark
+          ? null
+          : (schemeSecondaryDark ?? this.schemeSecondaryDark),
+      schemeOnSecondaryLight: clearSchemeOnSecondaryLight
+          ? null
+          : (schemeOnSecondaryLight ?? this.schemeOnSecondaryLight),
+      schemeOnSecondaryDark: clearSchemeOnSecondaryDark
+          ? null
+          : (schemeOnSecondaryDark ?? this.schemeOnSecondaryDark),
+      schemeSecondaryContainerLight: clearSchemeSecondaryContainerLight
+          ? null
+          : (schemeSecondaryContainerLight ??
+              this.schemeSecondaryContainerLight),
+      schemeSecondaryContainerDark: clearSchemeSecondaryContainerDark
+          ? null
+          : (schemeSecondaryContainerDark ?? this.schemeSecondaryContainerDark),
+      schemeOnSecondaryContainerLight: clearSchemeOnSecondaryContainerLight
+          ? null
+          : (schemeOnSecondaryContainerLight ??
+              this.schemeOnSecondaryContainerLight),
+      schemeOnSecondaryContainerDark: clearSchemeOnSecondaryContainerDark
+          ? null
+          : (schemeOnSecondaryContainerDark ??
+              this.schemeOnSecondaryContainerDark),
+      schemeSurfaceLight: clearSchemeSurfaceLight
+          ? null
+          : (schemeSurfaceLight ?? this.schemeSurfaceLight),
+      schemeSurfaceDark: clearSchemeSurfaceDark
+          ? null
+          : (schemeSurfaceDark ?? this.schemeSurfaceDark),
+      schemeOnSurfaceLight: clearSchemeOnSurfaceLight
+          ? null
+          : (schemeOnSurfaceLight ?? this.schemeOnSurfaceLight),
+      schemeOnSurfaceDark: clearSchemeOnSurfaceDark
+          ? null
+          : (schemeOnSurfaceDark ?? this.schemeOnSurfaceDark),
+      schemeSurfaceContainerHighestLight:
+          clearSchemeSurfaceContainerHighestLight
+              ? null
+              : (schemeSurfaceContainerHighestLight ??
+                  this.schemeSurfaceContainerHighestLight),
+      schemeSurfaceContainerHighestDark: clearSchemeSurfaceContainerHighestDark
+          ? null
+          : (schemeSurfaceContainerHighestDark ??
+              this.schemeSurfaceContainerHighestDark),
+      schemeOnSurfaceVariantLight: clearSchemeOnSurfaceVariantLight
+          ? null
+          : (schemeOnSurfaceVariantLight ?? this.schemeOnSurfaceVariantLight),
+      schemeOnSurfaceVariantDark: clearSchemeOnSurfaceVariantDark
+          ? null
+          : (schemeOnSurfaceVariantDark ?? this.schemeOnSurfaceVariantDark),
+      schemeOutlineLight: clearSchemeOutlineLight
+          ? null
+          : (schemeOutlineLight ?? this.schemeOutlineLight),
+      schemeOutlineDark: clearSchemeOutlineDark
+          ? null
+          : (schemeOutlineDark ?? this.schemeOutlineDark),
+      schemeOutlineVariantLight: clearSchemeOutlineVariantLight
+          ? null
+          : (schemeOutlineVariantLight ?? this.schemeOutlineVariantLight),
+      schemeOutlineVariantDark: clearSchemeOutlineVariantDark
+          ? null
+          : (schemeOutlineVariantDark ?? this.schemeOutlineVariantDark),
     );
   }
 
@@ -550,14 +645,17 @@ class AppearanceColors {
         'schemeOnSecondaryDark': _hex(schemeOnSecondaryDark),
         'schemeSecondaryContainerLight': _hex(schemeSecondaryContainerLight),
         'schemeSecondaryContainerDark': _hex(schemeSecondaryContainerDark),
-        'schemeOnSecondaryContainerLight': _hex(schemeOnSecondaryContainerLight),
+        'schemeOnSecondaryContainerLight':
+            _hex(schemeOnSecondaryContainerLight),
         'schemeOnSecondaryContainerDark': _hex(schemeOnSecondaryContainerDark),
         'schemeSurfaceLight': _hex(schemeSurfaceLight),
         'schemeSurfaceDark': _hex(schemeSurfaceDark),
         'schemeOnSurfaceLight': _hex(schemeOnSurfaceLight),
         'schemeOnSurfaceDark': _hex(schemeOnSurfaceDark),
-        'schemeSurfaceContainerHighestLight': _hex(schemeSurfaceContainerHighestLight),
-        'schemeSurfaceContainerHighestDark': _hex(schemeSurfaceContainerHighestDark),
+        'schemeSurfaceContainerHighestLight':
+            _hex(schemeSurfaceContainerHighestLight),
+        'schemeSurfaceContainerHighestDark':
+            _hex(schemeSurfaceContainerHighestDark),
         'schemeOnSurfaceVariantLight': _hex(schemeOnSurfaceVariantLight),
         'schemeOnSurfaceVariantDark': _hex(schemeOnSurfaceVariantDark),
         'schemeOutlineLight': _hex(schemeOutlineLight),
@@ -615,22 +713,30 @@ class AppearanceColors {
       schemeOnPrimaryDark: _parse(json['schemeOnPrimaryDark']),
       schemePrimaryContainerLight: _parse(json['schemePrimaryContainerLight']),
       schemePrimaryContainerDark: _parse(json['schemePrimaryContainerDark']),
-      schemeOnPrimaryContainerLight: _parse(json['schemeOnPrimaryContainerLight']),
-      schemeOnPrimaryContainerDark: _parse(json['schemeOnPrimaryContainerDark']),
+      schemeOnPrimaryContainerLight:
+          _parse(json['schemeOnPrimaryContainerLight']),
+      schemeOnPrimaryContainerDark:
+          _parse(json['schemeOnPrimaryContainerDark']),
       schemeSecondaryLight: _parse(json['schemeSecondaryLight']),
       schemeSecondaryDark: _parse(json['schemeSecondaryDark']),
       schemeOnSecondaryLight: _parse(json['schemeOnSecondaryLight']),
       schemeOnSecondaryDark: _parse(json['schemeOnSecondaryDark']),
-      schemeSecondaryContainerLight: _parse(json['schemeSecondaryContainerLight']),
-      schemeSecondaryContainerDark: _parse(json['schemeSecondaryContainerDark']),
-      schemeOnSecondaryContainerLight: _parse(json['schemeOnSecondaryContainerLight']),
-      schemeOnSecondaryContainerDark: _parse(json['schemeOnSecondaryContainerDark']),
+      schemeSecondaryContainerLight:
+          _parse(json['schemeSecondaryContainerLight']),
+      schemeSecondaryContainerDark:
+          _parse(json['schemeSecondaryContainerDark']),
+      schemeOnSecondaryContainerLight:
+          _parse(json['schemeOnSecondaryContainerLight']),
+      schemeOnSecondaryContainerDark:
+          _parse(json['schemeOnSecondaryContainerDark']),
       schemeSurfaceLight: _parse(json['schemeSurfaceLight']),
       schemeSurfaceDark: _parse(json['schemeSurfaceDark']),
       schemeOnSurfaceLight: _parse(json['schemeOnSurfaceLight']),
       schemeOnSurfaceDark: _parse(json['schemeOnSurfaceDark']),
-      schemeSurfaceContainerHighestLight: _parse(json['schemeSurfaceContainerHighestLight']),
-      schemeSurfaceContainerHighestDark: _parse(json['schemeSurfaceContainerHighestDark']),
+      schemeSurfaceContainerHighestLight:
+          _parse(json['schemeSurfaceContainerHighestLight']),
+      schemeSurfaceContainerHighestDark:
+          _parse(json['schemeSurfaceContainerHighestDark']),
       schemeOnSurfaceVariantLight: _parse(json['schemeOnSurfaceVariantLight']),
       schemeOnSurfaceVariantDark: _parse(json['schemeOnSurfaceVariantDark']),
       schemeOutlineLight: _parse(json['schemeOutlineLight']),
@@ -896,61 +1002,103 @@ class ResolvedAppearanceColors {
     );
     final scheme = AppTheme.applySchemeOverrides(
       baseScheme,
-      primary: (isLight ? overrides.schemePrimaryLight : overrides.schemePrimaryDark),
-      onPrimary: (isLight ? overrides.schemeOnPrimaryLight : overrides.schemeOnPrimaryDark),
-      primaryContainer: (isLight ? overrides.schemePrimaryContainerLight : overrides.schemePrimaryContainerDark),
-      onPrimaryContainer: (isLight ? overrides.schemeOnPrimaryContainerLight : overrides.schemeOnPrimaryContainerDark),
-      secondary: (isLight ? overrides.schemeSecondaryLight : overrides.schemeSecondaryDark),
-      onSecondary: (isLight ? overrides.schemeOnSecondaryLight : overrides.schemeOnSecondaryDark),
-      secondaryContainer: (isLight ? overrides.schemeSecondaryContainerLight : overrides.schemeSecondaryContainerDark),
-      onSecondaryContainer: (isLight ? overrides.schemeOnSecondaryContainerLight : overrides.schemeOnSecondaryContainerDark),
-      surface: (isLight ? overrides.schemeSurfaceLight : overrides.schemeSurfaceDark),
-      onSurface: (isLight ? overrides.schemeOnSurfaceLight : overrides.schemeOnSurfaceDark),
-      surfaceContainerHighest: (isLight ? overrides.schemeSurfaceContainerHighestLight : overrides.schemeSurfaceContainerHighestDark),
-      onSurfaceVariant: (isLight ? overrides.schemeOnSurfaceVariantLight : overrides.schemeOnSurfaceVariantDark),
-      outline: (isLight ? overrides.schemeOutlineLight : overrides.schemeOutlineDark),
-      outlineVariant: (isLight ? overrides.schemeOutlineVariantLight : overrides.schemeOutlineVariantDark),
+      primary: (isLight
+          ? overrides.schemePrimaryLight
+          : overrides.schemePrimaryDark),
+      onPrimary: (isLight
+          ? overrides.schemeOnPrimaryLight
+          : overrides.schemeOnPrimaryDark),
+      primaryContainer: (isLight
+          ? overrides.schemePrimaryContainerLight
+          : overrides.schemePrimaryContainerDark),
+      onPrimaryContainer: (isLight
+          ? overrides.schemeOnPrimaryContainerLight
+          : overrides.schemeOnPrimaryContainerDark),
+      secondary: (isLight
+          ? overrides.schemeSecondaryLight
+          : overrides.schemeSecondaryDark),
+      onSecondary: (isLight
+          ? overrides.schemeOnSecondaryLight
+          : overrides.schemeOnSecondaryDark),
+      secondaryContainer: (isLight
+          ? overrides.schemeSecondaryContainerLight
+          : overrides.schemeSecondaryContainerDark),
+      onSecondaryContainer: (isLight
+          ? overrides.schemeOnSecondaryContainerLight
+          : overrides.schemeOnSecondaryContainerDark),
+      surface: (isLight
+          ? overrides.schemeSurfaceLight
+          : overrides.schemeSurfaceDark),
+      onSurface: (isLight
+          ? overrides.schemeOnSurfaceLight
+          : overrides.schemeOnSurfaceDark),
+      surfaceContainerHighest: (isLight
+          ? overrides.schemeSurfaceContainerHighestLight
+          : overrides.schemeSurfaceContainerHighestDark),
+      onSurfaceVariant: (isLight
+          ? overrides.schemeOnSurfaceVariantLight
+          : overrides.schemeOnSurfaceVariantDark),
+      outline: (isLight
+          ? overrides.schemeOutlineLight
+          : overrides.schemeOutlineDark),
+      outlineVariant: (isLight
+          ? overrides.schemeOutlineVariantLight
+          : overrides.schemeOutlineVariantDark),
     );
     return ResolvedAppearanceColors(
       income: (isLight ? overrides.incomeLight : overrides.incomeDark) ??
           AppColors.defaultIncomeColor,
       expense: (isLight ? overrides.expenseLight : overrides.expenseDark) ??
           AppColors.defaultExpenseColor,
-      receivable: (isLight ? overrides.receivableLight : overrides.receivableDark) ??
-          AppColors.defaultReceivableColor,
+      receivable:
+          (isLight ? overrides.receivableLight : overrides.receivableDark) ??
+              AppColors.defaultReceivableColor,
       payable: (isLight ? overrides.payableLight : overrides.payableDark) ??
           AppColors.defaultPayableColor,
-      background: (isLight ? overrides.backgroundLight : overrides.backgroundDark) ??
-          (isLight ? AppColors.defaultLightBackground : AppColors.defaultDarkBackground),
+      background:
+          (isLight ? overrides.backgroundLight : overrides.backgroundDark) ??
+              (isLight
+                  ? AppColors.defaultLightBackground
+                  : AppColors.defaultDarkBackground),
       card: (isLight ? overrides.cardLight : overrides.cardDark) ??
           (isLight ? AppColors.defaultLightCard : AppColors.defaultDarkCard),
       text: (isLight ? overrides.textLight : overrides.textDark) ??
           (isLight ? AppColors.defaultLightText : AppColors.defaultDarkText),
-      textSecondary: (isLight ? overrides.textSecondaryLight : overrides.textSecondaryDark) ??
-          (isLight ? AppColors.defaultLightTextSecondary : AppColors.defaultDarkTextSecondary),
+      textSecondary: (isLight
+              ? overrides.textSecondaryLight
+              : overrides.textSecondaryDark) ??
+          (isLight
+              ? AppColors.defaultLightTextSecondary
+              : AppColors.defaultDarkTextSecondary),
       // Modules use fixed section defaults — NEVER the business accent.
-      dashboard: (isLight ? overrides.dashboardLight : overrides.dashboardDark) ??
-          AppColors.defaultDashboardSectionColor,
+      dashboard:
+          (isLight ? overrides.dashboardLight : overrides.dashboardDark) ??
+              AppColors.defaultDashboardSectionColor,
       orders: (isLight ? overrides.ordersLight : overrides.ordersDark) ??
           AppColors.defaultOrdersSectionColor,
       stock: (isLight ? overrides.stockLight : overrides.stockDark) ??
           AppColors.defaultStockSectionColor,
       more: (isLight ? overrides.moreLight : overrides.moreDark) ??
           AppColors.defaultMoreSectionColor,
-      transactions: (isLight ? overrides.transactionsLight : overrides.transactionsDark) ??
+      transactions: (isLight
+              ? overrides.transactionsLight
+              : overrides.transactionsDark) ??
           AppColors.defaultTransactionsSectionColor,
       contacts: (isLight ? overrides.contactsLight : overrides.contactsDark) ??
           AppColors.defaultContactsSectionColor,
       accounts: (isLight ? overrides.accountsLight : overrides.accountsDark) ??
           AppColors.defaultAccountsSectionColor,
-      analytics: (isLight ? overrides.analyticsLight : overrides.analyticsDark) ??
-          AppColors.defaultAnalyticsSectionColor,
+      analytics:
+          (isLight ? overrides.analyticsLight : overrides.analyticsDark) ??
+              AppColors.defaultAnalyticsSectionColor,
       catalogs: (isLight ? overrides.catalogsLight : overrides.catalogsDark) ??
           AppColors.defaultCatalogsSectionColor,
-      categories: (isLight ? overrides.categoriesLight : overrides.categoriesDark) ??
-          AppColors.defaultCategoriesSectionColor,
-      production: (isLight ? overrides.productionLight : overrides.productionDark) ??
-          AppColors.defaultProductionSectionColor,
+      categories:
+          (isLight ? overrides.categoriesLight : overrides.categoriesDark) ??
+              AppColors.defaultCategoriesSectionColor,
+      production:
+          (isLight ? overrides.productionLight : overrides.productionDark) ??
+              AppColors.defaultProductionSectionColor,
       schemePrimary: scheme.primary,
       schemeOnPrimary: scheme.onPrimary,
       schemePrimaryContainer: scheme.primaryContainer,
@@ -1046,7 +1194,7 @@ class ResolvedAppearanceColors {
     Color? businessAccent,
   }) {
     final isLight = brightness == Brightness.light;
-    final accent = businessAccent ?? AppColors.brightCyan;
+    final accent = businessAccent ?? AppColors.brandLogo;
     final base = AppTheme.baseColorScheme(
       brightness: brightness,
       primaryColor: accent,
@@ -1083,13 +1231,17 @@ class ResolvedAppearanceColors {
       case AppearanceColorRole.production:
         return AppColors.defaultProductionSectionColor;
       case AppearanceColorRole.background:
-        return isLight ? AppColors.defaultLightBackground : AppColors.defaultDarkBackground;
+        return isLight
+            ? AppColors.defaultLightBackground
+            : AppColors.defaultDarkBackground;
       case AppearanceColorRole.card:
         return isLight ? AppColors.defaultLightCard : AppColors.defaultDarkCard;
       case AppearanceColorRole.text:
         return isLight ? AppColors.defaultLightText : AppColors.defaultDarkText;
       case AppearanceColorRole.textSecondary:
-        return isLight ? AppColors.defaultLightTextSecondary : AppColors.defaultDarkTextSecondary;
+        return isLight
+            ? AppColors.defaultLightTextSecondary
+            : AppColors.defaultDarkTextSecondary;
       case AppearanceColorRole.schemePrimary:
         return base.primary;
       case AppearanceColorRole.schemeOnPrimary:
@@ -1151,7 +1303,7 @@ class AppearanceSwatches {
 
   /// Seed hues shown as the top-level color row (money + surfaces share this).
   static const List<Color> hueSeeds = [
-    Color(0xFF05DCF0), // Brand cyan
+    Color(0xFF8068A8), // Brand muted purple
     Color(0xFF0EA5E9), // Sky
     Color(0xFF0288D1), // Blue
     Color(0xFF6366F1), // Indigo

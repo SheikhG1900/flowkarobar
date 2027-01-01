@@ -62,9 +62,9 @@ class ExportService {
   /// App mark used on every PDF report watermark / footer.
   static const String appReportLogoAsset = 'assets/images/logo_square.svg';
 
-  /// Brand purple for watermark / footer logo tint (#7C3AED).
+  /// Brand muted purple for watermark / footer logo tint (#8068A8).
   static const PdfColor appReportBrandBlue =
-      PdfColor(124 / 255.0, 58 / 255.0, 237 / 255.0);
+      PdfColor(128 / 255.0, 104 / 255.0, 168 / 255.0);
 
   /// Loads the shared app SVG logo for report chrome. Prefer this over ad-hoc
   /// `rootBundle` loads in new PDF exporters.

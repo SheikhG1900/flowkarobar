@@ -55,7 +55,7 @@ class _AddBusinessSheetState extends ConsumerState<AddBusinessSheet> {
     super.initState();
     _nameController = TextEditingController(text: widget.business?.name ?? '');
     _selectedColor =
-        widget.business?.colorCode ?? BusinessColorPalette.variants[0][0];
+        widget.business?.colorCode ?? AppColors.defaultBusinessColorCode;
 
     String initialIcon = widget.business?.iconCodePoint ??
         Symbols.business_center.codePoint.toString();

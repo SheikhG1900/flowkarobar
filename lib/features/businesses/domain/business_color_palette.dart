@@ -9,6 +9,7 @@ class BusinessColorPalette {
 
   /// Columns of related shades (light → dark).
   static const List<List<String>> variants = [
+    ['#C9BED6', '#8068A8', '#6B578C', '#4E3F68'],
     ['#90CAF9', '#2196F3', '#1976D2', '#0D47A1'],
     ['#80DEEA', '#00BCD4', '#0097A7', '#006064'],
     ['#80CBC4', '#009688', '#00796B', '#004D40'],

@@ -102,8 +102,18 @@ class AppColors {
   // Solid Brand Colors (extracted from GermGuard palette)
   static const brightCyan = Color(0xFF00B8E6);
   static const deepBlue = Color(0xFF006699);
-  /// FlowKarobar logo tint. Same mark as Flowpaisa, recolored to purple.
-  static const brandLogo = Color(0xFF7C3AED);
+
+  /// FlowKarobar logo tint. Same mark as Flowpaisa, recolored to muted purple.
+  static const brandLogo = Color(0xFF8068A8);
+
+  /// First-run / factory business accent, aligned with [brandLogo].
+  static const defaultBusinessColorCode = '#8068A8';
+
+  /// Previous factory cyan accent, migrated to [brandLogo] on load.
+  static const legacyDefaultBusinessColorCode = '#05DCF0';
+
+  /// Previous vivid purple factory accent, migrated to the muted [brandLogo].
+  static const previousPurpleBusinessColorCode = '#7C3AED';
   static const electricBlue = Color(0xFF0099CC);
   static const secondaryColor = Color(0xFF0099CC); // Secondary brand color
   static const teal = Color(0xFF00B8A3);
@@ -155,11 +165,11 @@ class AppColors {
   static const infoLight = Color(0xFF7DD3FC);
 
   // Transaction Type Colors — defaults (overridable via Appearance customization)
-  static const defaultIncomeColor = Color(0xFF10B981);
+  static const defaultIncomeColor = Color(0xFF4A9A7C);
   static const defaultExpenseColor =
-      Color(0xFFFF7043); // Warm orange instead of shocking pink
-  static const defaultReceivableColor = Color(0xFF00ACC1); // Darker Cyan
-  static const defaultPayableColor = Color(0xFFFBBF24); // Amber
+      Color(0xFFC97A62); // Muted coral instead of shocking pink
+  static const defaultReceivableColor = Color(0xFF4A96A6); // Muted teal
+  static const defaultPayableColor = Color(0xFFC4A04E); // Muted amber
 
   /// Effective income color (custom appearance or default).
   static Color get incomeColor => _appearanceIncome ?? defaultIncomeColor;
@@ -260,18 +270,20 @@ class AppColors {
       FilledButton.styleFrom(backgroundColor: receivableColor);
 
   // Section Colors — defaults (overridable via Appearance Modules)
-  static const defaultDashboardSectionColor = Color(0xFF00B8E6); // Cyan
-  static const defaultOrdersSectionColor = Color(0xFF10B981); // Emerald
-  static const defaultStockSectionColor = Color(0xFFFF7043); // Warm orange
+  static const defaultDashboardSectionColor = brandLogo; // Muted purple brand
+  static const defaultOrdersSectionColor = Color(0xFF4A9A7C); // Muted emerald
+  static const defaultStockSectionColor = Color(0xFFC97A62); // Muted coral
   static const defaultMoreSectionColor = Color(0xFF64748B); // Slate Gray
   static const defaultTransactionsSectionColor =
-      Color(0xFF0099CC); // Darker Electric Blue
-  static const defaultContactsSectionColor = Color(0xFF6366F1); // Indigo
-  static const defaultAccountsSectionColor = Color(0xFF0D9488); // Teal
-  static const defaultAnalyticsSectionColor = Color(0xFF8B5CF6); // Purple
-  static const defaultCatalogsSectionColor = Color(0xFFEC4899); // Pink
-  static const defaultCategoriesSectionColor = Color(0xFFF97316); // Orange
-  static const defaultProductionSectionColor = Color(0xFFA16207); // Amber brown
+      Color(0xFF6A5E84); // Dusty violet
+  static const defaultContactsSectionColor = Color(0xFF6A6BA3); // Muted indigo
+  static const defaultAccountsSectionColor = Color(0xFF4A8F86); // Muted teal
+  static const defaultAnalyticsSectionColor = Color(0xFF7D6BA3); // Muted purple
+  static const defaultCatalogsSectionColor = Color(0xFFC06B8C); // Muted pink
+  static const defaultCategoriesSectionColor =
+      Color(0xFFC9844E); // Muted orange
+  static const defaultProductionSectionColor =
+      Color(0xFF8C7548); // Muted amber brown
 
   /// Shell: Dashboard (nav, FABs, quick actions).
   static Color get dashboardSectionColor =>
@@ -458,7 +470,7 @@ class AppColors {
 
   // Generate a consistent color from a seed string (e.g. contact name)
   static Color getContactColor(String seed) {
-    if (seed.isEmpty) return brightCyan;
+    if (seed.isEmpty) return brandLogo;
 
     final int hash = seed.hashCode;
     final List<Color> colors = [
@@ -535,8 +547,8 @@ class AppColors {
     Color(0xFFCA8A04), // Apr — gold
     Color(0xFF15803D), // May — green
     Color(0xFFA16207), // Jun — amber
-	Color(0xFFC2410C), // Jul — orange
-	Color(0xFF0F766E), // Aug — teal
+    Color(0xFFC2410C), // Jul — orange
+    Color(0xFF0F766E), // Aug — teal
     Color(0xFF6D28D9), // Sep — violet
     Color(0xFF9A3412), // Oct — rust
     Color(0xFF4338CA), // Nov — indigo

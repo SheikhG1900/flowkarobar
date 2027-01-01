@@ -87,9 +87,9 @@ class AppearancePresets {
   static const arcticMinimalId = 'builtin_arctic_minimal';
   static const obsidianGrayId = 'builtin_obsidian_gray';
 
-  /// First-run business accent (`Main Business`).
-  static const defaultBusinessColorCode = '#05DCF0';
-  static const defaultBusinessColor = Color(0xFF05DCF0);
+  /// First-run business accent (`Main Business`), aligned with the purple logo.
+  static const defaultBusinessColorCode = AppColors.defaultBusinessColorCode;
+  static const defaultBusinessColor = AppColors.brandLogo;
 
   static List<AppearancePreset> get builtIn => [
         defaultPreset,

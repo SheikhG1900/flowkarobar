@@ -5,6 +5,8 @@ import 'package:flutter_phoenix/flutter_phoenix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:flowkarobar/core/theme/app_colors.dart';
+import 'package:flowkarobar/features/businesses/domain/business_color_palette.dart';
 import 'package:flowkarobar/features/businesses/domain/models/business.dart';
 import 'package:flowkarobar/shared/providers/shared_preferences_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,7 +42,7 @@ class BusinessNotifier extends Notifier<List<Business>> {
       final defaultBusiness = Business(
         id: 'default',
         name: 'Main Business',
-        colorCode: '#05DCF0',
+        colorCode: AppColors.defaultBusinessColorCode,
         iconCodePoint: Symbols.business_center.codePoint.toString(),
         dbPath: 'flowkarobar',
         createdAt: DateTime.now(),
@@ -54,7 +56,8 @@ class BusinessNotifier extends Notifier<List<Business>> {
     bool needsSave = false;
 
     // Check if backfill is already done
-    final backfillDone = _prefs.getBool('business_sequence_backfill_done') ?? false;
+    final backfillDone =
+        _prefs.getBool('business_sequence_backfill_done') ?? false;
 
     // Smart migration for addSeq
     final migrated = businesses.map((c) {
@@ -62,8 +65,22 @@ class BusinessNotifier extends Notifier<List<Business>> {
       String? newIconCodePoint = c.iconCodePoint;
       int? newAddSeq = c.addSeq;
 
-      if (c.iconCodePoint == 'business_center' || c.iconCodePoint == 'water_drop') {
+      if (c.iconCodePoint == 'business_center' ||
+          c.iconCodePoint == 'water_drop') {
         newIconCodePoint = Symbols.business_center.codePoint.toString();
+        modified = true;
+      }
+
+      var newColorCode = c.colorCode;
+      if (BusinessColorPalette.sameHex(
+            c.colorCode,
+            AppColors.legacyDefaultBusinessColorCode,
+          ) ||
+          BusinessColorPalette.sameHex(
+            c.colorCode,
+            AppColors.previousPurpleBusinessColorCode,
+          )) {
+        newColorCode = AppColors.defaultBusinessColorCode;
         modified = true;
       }
 
@@ -96,6 +113,7 @@ class BusinessNotifier extends Notifier<List<Business>> {
         return c.copyWith(
           iconCodePoint: newIconCodePoint,
           addSeq: newAddSeq,
+          colorCode: newColorCode,
         );
       }
       return c;

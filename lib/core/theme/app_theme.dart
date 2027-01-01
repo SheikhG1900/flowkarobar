@@ -155,8 +155,7 @@ class AppTheme {
         tertiary: Color.lerp(primary, Colors.grey.shade600, 0.35) ?? primary,
         onTertiary: onPrimary,
         tertiaryContainer: primary.withValues(alpha: 0.08),
-        onTertiaryContainer:
-            Color.lerp(Colors.black, primary, 0.7) ?? primary,
+        onTertiaryContainer: Color.lerp(Colors.black, primary, 0.7) ?? primary,
         error: AppColors.error,
         onError: Colors.white,
         errorContainer: const Color(0xFFFFDAD6),
@@ -182,7 +181,8 @@ class AppTheme {
       primary: primary,
       onPrimary: onPrimary,
       primaryContainer: Color.lerp(Colors.black, primary, 0.45) ?? primary,
-      onPrimaryContainer: Color.lerp(Colors.white, primary, 0.2) ?? Colors.white,
+      onPrimaryContainer:
+          Color.lerp(Colors.white, primary, 0.2) ?? Colors.white,
       secondary: Color.lerp(primary, Colors.white, 0.2) ?? primary,
       onSecondary: onPrimary,
       secondaryContainer: Color.lerp(Colors.black, primary, 0.55) ?? primary,
@@ -283,7 +283,7 @@ class AppTheme {
       Color? schemeOutlineVariant}) {
     final textTheme = getTextTheme(languageCode, fontName,
         letterSpacing: letterSpacing, lineSpacing: lineSpacing);
-    final primary = primaryColor ?? const Color.fromARGB(255, 0, 82, 98);
+    final primary = primaryColor ?? AppColors.brandLogo;
     final colorScheme = applySchemeOverrides(
       baseColorScheme(brightness: Brightness.light, primaryColor: primary),
       primary: schemePrimary,
@@ -459,7 +459,7 @@ class AppTheme {
       Color? schemeOutlineVariant}) {
     final textTheme = getTextTheme(languageCode, fontName,
         letterSpacing: letterSpacing, lineSpacing: lineSpacing);
-    final primary = primaryColor ?? AppColors.brightCyan;
+    final primary = primaryColor ?? AppColors.brandLogo;
     final colorScheme = applySchemeOverrides(
       baseColorScheme(brightness: Brightness.dark, primaryColor: primary),
       primary: schemePrimary,
@@ -501,7 +501,8 @@ class AppTheme {
           statusBarColor: Colors.transparent,
           systemNavigationBarColor: Colors.transparent,
           systemNavigationBarDividerColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.light, // For Android (light icons)
+          statusBarIconBrightness:
+              Brightness.light, // For Android (light icons)
           statusBarBrightness: Brightness.dark, // For iOS (light icons)
           systemNavigationBarIconBrightness: Brightness.light,
         ),
@@ -562,8 +563,7 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return IconThemeData(color: primary, size: 24);
           }
-          return IconThemeData(
-              color: AppColors.darkTextSecondary, size: 24);
+          return IconThemeData(color: AppColors.darkTextSecondary, size: 24);
         }),
       ),
 
