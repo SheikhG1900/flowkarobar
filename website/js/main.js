@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                         <h3>Windows App</h3>
                         <p>Manage your businesses on your PC with our fast, elegant desktop app.</p>
-                        <a href="https://github.com/tamatasoft/flowkarobar/releases/latest/download/flowkarobar_setup.exe" target="_blank" rel="noopener noreferrer" class="modal-option-btn">
+                        <a href="https://github.com/SheikhG1900/flowkarobar/releases/latest/download/flowkarobar_setup.exe" target="_blank" rel="noopener noreferrer" class="modal-option-btn">
                             <i class="fas fa-download" style="margin-right: 6px;"></i> Download Installer
                         </a>
                     </div>

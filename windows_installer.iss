@@ -2,7 +2,7 @@
 ; SEE THE DOCUMENTATION FOR DETAILS ON CREATING INNO SETUP SCRIPT FILES!
 
 #define MyAppName "FlowKarobar"
-#define MyAppVersion "1.0.0+61"
+#define MyAppVersion "1.0.0+1"
 #define MyAppPublisher "FlowKarobar"
 #define MyAppURL "https://flowkarobar.firebaseapp.com"
 #define MyAppExeName "flowkarobar.exe"
@@ -10,7 +10,7 @@
 [Setup]
 ; NOTE: The value of AppId uniquely identifies this application. Do not use the same AppId value in installers for other applications.
 ; (To generate a new GUID, click Tools | Generate GUID inside the IDE.)
-AppId={{C6D27301-B110-4449-9B3B-8C4B2C899F12}
+AppId={{7E4B9A12-6C8F-4D3A-B5E1-9F2A8C0D47B6}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}

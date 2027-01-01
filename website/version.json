@@ -1,6 +1,6 @@
-{
-  "version": "1.0.0",
-  "buildNumber": 99,
-  "url": "https://github.com/tamatasoft/flowkarobar/releases/latest/download/flowkarobar_setup.exe",
-  "changelog": "Initial Windows release with Google Drive sync, voice commands, and elegant ambient background."
+﻿{
+    "version":  "1.0.0",
+    "buildNumber":  1,
+    "url":  "https://github.com/SheikhG1900/flowkarobar/releases/latest/download/flowkarobar_setup.exe",
+    "changelog":  "Initial Windows release with Google Drive sync, voice commands, and elegant ambient background."
 }

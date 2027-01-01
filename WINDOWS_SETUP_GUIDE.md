@@ -66,7 +66,7 @@ flutter config --enable-windows-desktop
 From the project root:
 
 ```powershell
-cd E:\work\github\cashbook
+cd E:\work\github\finflow
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
 flutter run -d windows
